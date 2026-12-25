@@ -44,7 +44,7 @@
 - **`daemon.sh` niemals ohne vorherige ausdrückliche Zustimmung des Nutzers anfassen**: nicht ändern, ersetzen, verschieben, löschen oder in den Dateirechten anpassen. Gewünschte Änderungen nur vorschlagen und auf die Freigabe warten.
 - `daemon.sh` nicht selbst starten. Das macht der Nutzer auf dem Host.
 - Veröffentlicht wird genau der aktuelle Inhalt von `dist/` nach <https://garvinhicking.github.io/zoo/>. Branch und Commit-Stand spielen dafür keine Rolle, `dist/` bleibt von Git ignoriert.
-- Sagt der Nutzer „publish“ oder „publish on github“, ist damit dieser Weg gemeint, kein eigenes `git push`. Nur dann, nie von sich aus, auslösen:
+- Sagt der Nutzer „publish“ oder „publish on github“, ist damit dieser Weg gemeint, kein eigenes `git push`. Nach jedem fertig umgesetzten und geprüften Change darf und soll der Agent das auch selbständig auslösen, ohne nachzufragen. Unfertige Zwischenstände nur auf ausdrücklichen Wunsch veröffentlichen. Ablauf:
   1. Änderungen committen, damit die angezeigte Build-Nummer zum Stand passt. Danach `npm run typecheck`, `npm test` und `npm run build` ausführen. Schlägt etwas fehl, nicht veröffentlichen, sondern melden.
   2. `rm -f .daemon/publish.result && mkdir -p .daemon && touch .daemon/publish.request`
   3. Der Daemon prüft alle 2 Sekunden, löscht die Anfrage und startet das Skript. Verschwindet die Anfrage nicht innerhalb von etwa 10 Sekunden, läuft er nicht: Anfrage wieder löschen und den Nutzer bitten, `./daemon.sh` auf dem Host zu starten.
