@@ -1,0 +1,42 @@
+# Zoo
+
+3D-Browserspiel, in dem man Tiere aus Körperteilen verschiedener Arten zusammensetzt. Nicht-kommerzielles Open-Source-Projekt.
+
+## Arbeitsweise
+
+- Dieses Projekt wird spec-driven mit OpenSpec entwickelt. Jedes Feature läuft über einen Change in `openspec/changes/`, gültige Specs liegen in `openspec/specs/`.
+- Einstieg: `openspec list`, `openspec list --specs` oder der Skill `openspec`.
+- Arten, Körperteile und Bewegungseigenschaften werden zentral in der Spec `merkmalskatalog` geführt.
+
+## Sprache
+
+- Kommunikation, Specs und Dokumentation auf Deutsch, Code und Bezeichner auf Englisch.
+- In Specs bleiben die OpenSpec-Schlüsselwörter englisch (`MUST`, `SHALL`, `WHEN`, `THEN`, Abschnittstitel).
+
+## Modelle
+
+- **Opus:** Standard für Umsetzung und Einarbeiten von Review-Feedback
+- **Sonnet:** analysiert Testergebnisse und führt zum Abschluss jedes Features 1 bis 3 Reviews durch (Bedienbarkeit, Realismus, Performance)
+- **Haiku:** führt Tests aus
+- **Fable:** nur für schwere oder detaillierte Aufgaben und Recherche
+
+## Tests
+
+- Jeder Change braucht schnelle Unit- oder Funktionstests, möglichst algorithmisch und mit Fixtures.
+- So wenige UI- und visuelle Tests wie möglich.
+
+## Git
+
+- Committen ist in diesem Projekt jederzeit ohne Rückfrage erlaubt.
+- **Niemals pushen.** Das kann und macht nur der Nutzer.
+
+## Veröffentlichen über `daemon.sh`
+
+- `daemon.sh` läuft auf dem Host des Nutzers und führt dort `/Users/garvin/Code/publish-zoo.sh` aus. Der Nutzer prüft und kontrolliert dieses Skript streng.
+- **`daemon.sh` niemals ohne vorherige ausdrückliche Zustimmung des Nutzers anfassen**: nicht ändern, ersetzen, verschieben, löschen oder in den Dateirechten anpassen. Gewünschte Änderungen nur vorschlagen und auf die Freigabe warten.
+- `daemon.sh` nicht selbst starten. Das macht der Nutzer auf dem Host.
+- Sagt der Nutzer „publish“ oder „publish on github“, ist damit dieser Weg gemeint, kein eigenes `git push`. Nur dann, nie von sich aus, auslösen:
+  1. `npm run typecheck`, `npm test` und `npm run build` ausführen. Das Publish-Skript erwartet den fertigen Build in `dist/`. Schlägt etwas fehl, nicht veröffentlichen, sondern melden.
+  2. `rm -f .daemon/publish.result && mkdir -p .daemon && touch .daemon/publish.request`
+  3. Der Daemon prüft alle 2 Sekunden, löscht die Anfrage und startet das Skript. Verschwindet die Anfrage nicht innerhalb von etwa 10 Sekunden, läuft er nicht: Anfrage wieder löschen und den Nutzer bitten, `./daemon.sh` auf dem Host zu starten.
+  4. Nach dem Ende steht in `.daemon/publish.result` der Exit-Code, z. B. `exit 0`. Die Ausgabe des Skripts sieht nur der Nutzer in seinem Terminal. Erfolg erst bei `exit 0` melden.
