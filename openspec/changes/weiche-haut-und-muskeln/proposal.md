@@ -26,7 +26,7 @@ Keine. Die bestehenden Specs bleiben gültig und werden nur ergänzt.
 
 ## Impact
 
-- Der Kiefer aus der Spec `maul` läuft als weiteres Gelenk mit
+- Der Kiefer bleibt unverändert: Seine Lippen treffen sich seit der Spec `maul` bereits ohne Durchdringung
 - Betroffen: Merkmalskatalog, Körperberechnung im Worker, Animation, Materialien beider Modi
 - Mehr Rechenaufwand auf der GPU je Hautpunkt, besonders wichtig auf dem Fire-Tablet
 - Keine neuen Abhängigkeiten

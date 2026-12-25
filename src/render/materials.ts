@@ -2,12 +2,14 @@ import {
   DataTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
+  MeshDepthMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
   RepeatWrapping,
   type Material,
 } from 'three';
 import type { RenderMode } from '../mesh/quality';
+import { applySoftSkin } from './softSkin';
 import { SKIN_TEXTURE_SIZE, skinTexturePixels } from './skinTexture';
 
 /** Computing the pattern takes a while, so mode changes reuse it. */
@@ -16,13 +18,16 @@ let cachedPixels: ReturnType<typeof skinTexturePixels> | undefined;
 export interface CreatureMaterials {
   body: Material;
   details: Material;
+  /** Casts the shadow of the deformed body. */
+  bodyDepth: Material | null;
   dispose(): void;
 }
 
 export function createMaterials(mode: RenderMode): CreatureMaterials {
   if (mode === 'performance') {
     const shared = new MeshLambertMaterial({ vertexColors: true });
-    return { body: shared, details: shared, dispose: () => shared.dispose() };
+    shared.onBeforeCompile = (shader) => applySoftSkin(shader, false);
+    return { body: shared, details: shared, bodyDepth: null, dispose: () => shared.dispose() };
   }
   const texture = new DataTexture((cachedPixels ??= skinTexturePixels()), SKIN_TEXTURE_SIZE, SKIN_TEXTURE_SIZE);
   texture.wrapS = texture.wrapT = RepeatWrapping;
@@ -33,10 +38,14 @@ export function createMaterials(mode: RenderMode): CreatureMaterials {
   texture.needsUpdate = true;
   const body = skinMaterial(texture);
   const details = detailMaterial();
+  const bodyDepth = new MeshDepthMaterial();
+  bodyDepth.onBeforeCompile = (shader) => applySoftSkin(shader, true);
   return {
     body,
     details,
+    bodyDepth,
     dispose() {
+      bodyDepth.dispose();
       body.dispose();
       details.dispose();
       texture.dispose();
@@ -69,6 +78,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.skinMap = { value: texture };
+    applySoftSkin(shader, true);
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -76,14 +86,17 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         attribute vec4 surfaceMix;
         varying vec4 vSurfaceMix;
         varying vec3 vRestPosition;
-        varying vec3 vRestNormal;`,
+        varying vec3 vRestNormal;
+        varying float vCrease;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vSurfaceMix = surfaceMix;
         vRestPosition = position;
-        vRestNormal = normal;`,
+        vRestNormal = normal;
+        // Light hardly reaches into a tight crease.
+        vCrease = fold.z > 0.0 ? clamp(squeezeGain * (0.5 - fold.w), 0.0, 0.6) : 0.0;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -93,6 +106,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         varying vec4 vSurfaceMix;
         varying vec3 vRestPosition;
         varying vec3 vRestNormal;
+        varying float vCrease;
         vec4 projected(float scale, vec3 axis) {
           vec3 p = vRestPosition * scale;
           return texture2D(skinMap, p.zy) * axis.x + texture2D(skinMap, p.xz) * axis.y + texture2D(skinMap, p.xy) * axis.z;
@@ -122,7 +136,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
           + vSurfaceMix.y * (0.4 + 0.75 * fine.g + 0.45 * coarse.g)
           + vSurfaceMix.w;
         tone *= mix(1.0, 0.72 + 0.32 * fold, vSurfaceMix.z);
-        diffuseColor.rgb *= tone * (0.88 + 0.24 * coarse.b);`,
+        diffuseColor.rgb *= (1.0 - vCrease) * tone * (0.88 + 0.24 * coarse.b);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',

@@ -10,6 +10,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173 --strictPort",
     "test": "vitest run",
     "smoke": "vite build && node tests/smoke.mjs",
+    "test:shader": "node tests/shader.mjs",
     "decode": "node tools/decode.ts",
     "typecheck": "tsc --noEmit"
   },

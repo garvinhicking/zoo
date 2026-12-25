@@ -20,6 +20,7 @@ npm run preview    # Gebauten Stand ausliefern, Port 4173
 ```bash
 npm test           # Schnelle Tests ohne Browser
 npm run typecheck
+npm run test:shader # Vergleicht Shader und Referenz, benötigt Chromium
 npm run smoke      # Browser-Test, benötigt Chromium (Pfad über CHROMIUM_PATH)
 ```
 

@@ -71,6 +71,12 @@ export function turnPoint([x, y, z]: Vec3, turn: JawTurn | null): Vec3 {
   return [x, turn.y + dy * c - dz * s, turn.z + dy * s + dz * c];
 }
 
+/** World position of a point in part coordinates; not for noses, whose place depends on the mouth. */
+export function placeOnSocket(slot: SlotId, p: Vec3): Vec3 {
+  const { at, scale, mirror } = sockets[slot];
+  return [at[0] + p[0] * scale * (mirror ? -1 : 1), at[1] + p[1] * scale, at[2] + p[2] * scale];
+}
+
 export function placeOnPart({ origin, scale, side, turn }: PlacedDetail, p: Vec3): Vec3 {
   return turnPoint([origin[0] + p[0] * scale * side, origin[1] + p[1] * scale, origin[2] + p[2] * scale], turn);
 }

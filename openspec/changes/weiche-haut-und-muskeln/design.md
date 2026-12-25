@@ -17,14 +17,15 @@ Die Haut wird heute mit linearem Skinning verformt: höchstens vier Knochen je P
 
 ## Decisions
 
-### 1. Faltenebene je Gelenk
-Zu jedem Gelenk gehört die Ebene, die den Winkel zwischen beiden Knochen halbiert. Punkte auf der Innenseite, die nach dem Skinning jenseits ihrer Seite dieser Ebene liegen, werden weich auf die Ebene zurückgeschoben. So treffen sich beide Hautseiten genau dort. Der zurückgeschobene Weg wird anteilig in eine Bewegung nach außen umgesetzt; daraus entsteht der Wulst.
+### 1. Haut verteilt sich nach ihrem Winkel um das Gelenk
+Jeder Hautpunkt am Bein erhält seinen Anteil am unteren Knochen aus dem Winkel, unter dem er vom Gelenk aus liegt, nicht mehr aus dem Abstand zu den Knochen. Der Anteil steigt über einen festen Winkelbereich gleichmäßig an. Solange die Reihenfolge der Punkte um das Gelenk erhalten bleibt, kann sich die Haut nicht durchdringen; das gilt für alle vorkommenden Beugungen. Wie stark die Haut dabei gestaucht wird, folgt direkt aus dem Anstieg. Gestauchte Haut weicht nach außen und zur Seite aus, nur die Falte selbst bleibt liegen.
 
-- *Alternative Implicit Skinning (Haut folgt je Bild dem Distanzfeld):* genaueste Lösung, aber viele Feldauswertungen je Punkt und Bild sind für das Tablet zu teuer.
-- *Alternative Soft-Body-Simulation auf der CPU:* bei bis zu 70.000 Punkten nicht je Bild machbar und schwer stabil zu halten.
+- *Verworfen, Zurückschieben an einer Faltenebene:* repariert Durchdringung erst, nachdem sie entstanden ist, und erzeugt harte Kanten.
+- *Verworfen, Haut folgt je Bild dem Distanzfeld:* genaueste Lösung, aber zu teuer für das Tablet.
+- *Verworfen, Soft-Body-Simulation auf der CPU:* bei bis zu 70.000 Punkten nicht je Bild machbar.
 
 ### 2. Volumen auf der Außenseite
-Knochengewichte allein lassen das Gelenk einfallen. Punkte nahe dem Gelenk werden deshalb auf ihren ursprünglichen Abstand zur Gelenkachse zurückgeführt, gewichtet nach Beugung. *Alternative:* Dual-Quaternion-Skinning; es verhindert das Einfallen, beult aber die Außenseite auf und löst die Durchdringung innen nicht.
+Das gewichtete Mittel zweier gedrehter Punkte schneidet die Kurve ab. Der Faktor dafür ist aus Anteil und Beugewinkel exakt bekannt und wird herausgerechnet, der Abstand zur Gelenkachse bleibt damit erhalten.
 
 ### 3. Muskeln als Verschiebung der Haut
 Ein Muskel ist eine Spindel zwischen zwei Knochen mit Ansatz, Ursprung, Dicke und Rolle (Beuger, Strecker, tragend). Im Worker erhält jeder Hautpunkt seine zwei stärksten Muskeln mit Gewicht. Je Bild liefert die CPU eine Anspannung zwischen −1 (gedehnt, flach) und 1 (angespannt, dick). Der Shader verschiebt die Haut entlang der Normalen. Die Breite des Muskels nimmt zu, wenn seine Länge abnimmt.
@@ -35,9 +36,12 @@ In Ruhe ist die Verschiebung null, die bisherige Form bleibt also unverändert. 
 Die Anspannung folgt aus Gelenkwinkel, Winkelgeschwindigkeit und Standphase des Beins und wird gedämpft, damit sie nicht springt. *Alternative:* feste Kurven je Bewegungsart; sie müssten für jede künftige Animation neu gepflegt werden.
 
 ### 5. Nachschwingen mit wenigen Federn
-Bauch, Ohren und lose Haut hängen an je einer gedämpften Feder. Sie wird mit festem Zeitschritt berechnet und bleibt so bei jeder Bildrate stabil. Hautpunkte folgen der Feder über ein Gewicht aus dem Worker.
+Bauch, Ohren und lose Haut hängen an je einer gedämpften Feder. Sie wird mit festem Zeitschritt berechnet und bleibt so bei jeder Bildrate stabil. Hautpunkte folgen der Feder über ein Gewicht aus dem Worker, Ohren über eine zusätzliche Drehung ihrer Spitzen.
 
-### 6. Abstufung der Modi
+### 6. Daten in der Knochentextur
+Gelenke, Muskelspannung und Federwege stehen in den ersten Matrizen der Knochentextur. So erhält jedes Tier auch bei gemeinsamem Material eigene Werte, und der Schattenwurf nutzt dieselben Daten.
+
+### 7. Abstufung der Modi
 
 | | Performance | High Quality |
 |---|---|---|
@@ -48,12 +52,12 @@ Bauch, Ohren und lose Haut hängen an je einer gedämpften Feder. Sie wird mit f
 
 Die Verformung gilt auch für den Schattenwurf, sonst passt der Schatten nicht zum Körper.
 
-### 7. Prüfung über eine CPU-Fassung
-Formeln und Konstanten stehen einmal als TypeScript-Funktion; die Shader-Fassung bildet sie nach. Ein einzelner Browser-Test vergleicht beide an festen Punkten, damit sie nicht auseinanderlaufen. Alle übrigen Tests laufen in Node.
+### 8. Prüfung über eine CPU-Fassung
+Formeln und Konstanten stehen einmal als TypeScript-Funktion; die Shader-Fassung bildet sie nach. `npm run test:shader` vergleicht beide an rund 4.000 Punkten im Browser, damit sie nicht auseinanderlaufen. Auch das 2D-Bild der Pause nutzt die TypeScript-Fassung. Alle übrigen Tests laufen in Node.
 
 ## Risks / Trade-offs
 
 - [Vertex-Shader wird auf dem Fire-Tablet zu teuer] → Zuerst nur Falten und Volumen umsetzen und auf dem Tablet messen, dann Muskeln
-- [Zu wenige Gitterpunkte für saubere Falten bei niedrigem Detailgrad] → Weicher Übergang an der Faltenebene; Faltenbreite richtet sich nach der Rasterweite
+- [Zu wenige Gitterpunkte für saubere Falten bei niedrigem Detailgrad] → Faltenbreite richtet sich nach der Rasterweite
 - [Wülste wirken übertrieben] → Stärke je Körperteil im Katalog, Review auf Realismus nach Falten und nach Muskeln
-- [Kurze Hundegelenke mit dicht liegenden Faltenebenen] → Wirkung je Gelenk auf die halbe Knochenlänge begrenzen
+- [Sprunggelenk des Hundes ist nach hinten überstreckt] → Dort entsteht kaum eine Falte, die Weichheit ist verringert

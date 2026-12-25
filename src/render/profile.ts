@@ -1,7 +1,9 @@
-import { Matrix3, Matrix4 } from 'three';
 import type { MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
+import { SoftBody } from '../animation/softBody';
+import { boneTransforms } from '../animation/transforms';
 import { SURFACE_IDS, type Selection, type SurfaceId } from '../catalog';
+import { deformVertex, type Point } from '../mesh/deform';
 import type { MeshSuccess } from '../worker/meshJob';
 
 /** Flat picture of an animal seen from its left side, facing left. */
@@ -42,9 +44,11 @@ export function drawProfile(data: MeshSuccess, selection: Selection, pixelsPerMe
   const { skeleton, mesh, details } = data;
   const poser = new Poser(skeleton, selection);
   poser.update(POSE);
+  const soft = new SoftBody(skeleton, selection);
+  soft.update(poser, POSE);
   const bodyCount = mesh.positions.length / 3;
   const count = bodyCount + details.bones.length;
-  const { positions, normals } = skin(data, poser, count);
+  const { positions, normals } = skin(data, poser, soft, count);
 
   let [front, back, top, bottom] = [-Infinity, Infinity, -Infinity, Infinity];
   for (let v = 0; v < count; v++) {
@@ -173,34 +177,20 @@ function srgb(linear: number): number {
 }
 
 /** Moves all vertices into the pose, the same way the graphics card would. */
-function skin({ skeleton, mesh, details }: MeshSuccess, poser: Poser, count: number) {
-  const matrices = skeleton.bones.map(({ rest }, i) =>
-    new Matrix4()
-      .makeRotationFromQuaternion(poser.worldRotation[i])
-      .setPosition(poser.worldPosition[i])
-      .multiply(new Matrix4().makeTranslation(-rest[0], -rest[1], -rest[2])),
-  );
-  const moves = matrices.map((m) => m.elements);
-  const turns = matrices.map((m) => new Matrix3().setFromMatrix4(m).elements);
+function skin({ skeleton, mesh, details, tissue }: MeshSuccess, poser: Poser, soft: SoftBody, count: number) {
+  const bones = boneTransforms(skeleton, poser);
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
-  const add = (p: Float32Array, n: Float32Array, from: number, to: number, bone: number, weight: number) => {
-    const m = moves[bone];
-    const r = turns[bone];
-    const [x, y, z] = [p[from], p[from + 1], p[from + 2]];
-    const [u, v, w] = [n[from], n[from + 1], n[from + 2]];
-    for (let k = 0; k < 3; k++) {
-      positions[to + k] += weight * (m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]);
-      normals[to + k] += weight * (r[k] * u + r[3 + k] * v + r[6 + k] * w);
-    }
-  };
   const body = mesh.positions.length / 3;
-  for (let i = 0; i < body; i++) {
-    for (let k = 0; k < 4; k++) {
-      const weight = mesh.boneWeights[i * 4 + k];
-      if (weight > 0) add(mesh.positions, mesh.normals, i * 3, i * 3, mesh.boneIndices[i * 4 + k], weight);
-    }
+  const read = (a: Float32Array, i: number): Point => [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]];
+  for (let v = 0; v < body; v++) {
+    const result = deformVertex(tissue, v, read(mesh.positions, v), read(mesh.normals, v), soft.data, (p, w) => bones.blend(mesh, v, p, w));
+    positions.set(result.position, v * 3);
+    normals.set(result.normal, v * 3);
   }
-  details.bones.forEach((bone, i) => add(details.positions, details.normals, i * 3, (body + i) * 3, bone, 1));
+  details.bones.forEach((bone, i) => {
+    positions.set(bones.move(bone, read(details.positions, i), 1), (body + i) * 3);
+    normals.set(bones.move(bone, read(details.normals, i), 0), (body + i) * 3);
+  });
   return { positions, normals };
 }

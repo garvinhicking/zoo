@@ -1,0 +1,95 @@
+import { Bone, Skeleton, type WebGLProgramParametersWithUniforms } from 'three';
+import { DATA_MATRICES, JOINT_TEXELS, SWAY_TEXEL, type SoftBody } from '../animation/softBody';
+import { FLATTENING, MAX_SQUEEZE, SIDEWAYS } from '../mesh/deform';
+
+const float = (value: number) => value.toFixed(6);
+
+const DECLARATIONS = /* glsl */ `
+  attribute vec4 fold;
+  attribute vec4 muscles;
+  attribute vec3 muscleSlopeA;
+  attribute vec2 sway;
+  #ifdef FINE_TISSUE
+    attribute vec3 foldSlope;
+    attribute vec3 muscleSlopeB;
+  #endif
+  vec4 animalData(int i) {
+    int size = textureSize(boneTexture, 0).x;
+    return texelFetch(boneTexture, ivec2(i % size, i / size), 0);
+  }
+  float muscleTension(float index) {
+    int i = int(index + 0.5);
+    float value = animalData(${JOINT_TEXELS} + i / 4)[i % 4];
+    return value > 0.0 ? value : value * ${float(FLATTENING)};
+  }`;
+
+/** Runs once per vertex, before normals and positions are needed. */
+const PREPARE = /* glsl */ `
+  int jointIndex = int(floor(fold.x));
+  float jointShare = fract(fold.x);
+  vec4 jointPivot = jointShare > 0.0 ? animalData(jointIndex * 2) : vec4(0.0);
+  float squeezeGain = (inversesqrt(clamp(1.0 - jointPivot.w * fold.z, ${float(MAX_SQUEEZE)}, 1.6)) - 1.0) * jointShare;
+  float tensionA = muscles.y > 0.0 ? muscleTension(muscles.x) : 0.0;
+  float tensionB = 0.0;
+  #ifdef FINE_TISSUE
+    if (muscles.w > 0.0) tensionB = muscleTension(muscles.z);
+  #endif`;
+
+const NORMAL = /* glsl */ `
+  objectNormal -= tensionA * muscleSlopeA;
+  #ifdef FINE_TISSUE
+    objectNormal -= tensionB * muscleSlopeB + squeezeGain * foldSlope;
+  #endif`;
+
+const POSITION = /* glsl */ `
+  transformed += normal * (tensionA * muscles.y + tensionB * muscles.w);
+  vec4 skinVertex = bindMatrix * vec4(transformed, 1.0);
+  vec4 skinned = boneMatX * skinVertex * skinWeight.x + boneMatY * skinVertex * skinWeight.y
+    + boneMatZ * skinVertex * skinWeight.z + boneMatW * skinVertex * skinWeight.w;
+  if (jointShare > 0.0) {
+    vec3 hinge = animalData(jointIndex * 2 + 1).xyz;
+    vec3 fromPivot = skinned.xyz - jointPivot.xyz;
+    vec3 sideways = hinge * dot(fromPivot, hinge);
+    float cut = sqrt(1.0 - 2.0 * fold.y * (1.0 - fold.y) * (1.0 - cos(jointPivot.w)));
+    float radial = (1.0 - jointShare + jointShare / cut) * (1.0 + squeezeGain * fold.w);
+    float lateral = 1.0 + squeezeGain * ${float(SIDEWAYS)} * max(0.0, fold.w);
+    skinned.xyz = jointPivot.xyz + (fromPivot - sideways) * radial + sideways * lateral;
+  }
+  if (sway.x > 0.0) skinned.xyz += animalData(${SWAY_TEXEL}).xyz * sway.x;
+  if (sway.y > 0.0) skinned.xyz += animalData(${SWAY_TEXEL + 1}).xyz * sway.y;
+  transformed = (bindMatrixInverse * skinned).xyz;`;
+
+/** Replaces the plain skinning of a built-in material by the soft one. */
+export function applySoftSkin(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader'>, fine: boolean): void {
+  shader.vertexShader = (fine ? '#define FINE_TISSUE\n' : '') + shader.vertexShader
+    .replace('#include <skinning_pars_vertex>', `#include <skinning_pars_vertex>\n${DECLARATIONS}`)
+    // Depth materials have no normals, so the preparation belongs to the bones.
+    .replace('#include <skinbase_vertex>', `#include <skinbase_vertex>\n${PREPARE}`)
+    .replace('#include <skinnormal_vertex>', `${NORMAL}\n#include <skinnormal_vertex>`)
+    .replace('#include <skinning_vertex>', POSITION);
+}
+
+/**
+ * Bones of one animal. The first matrices carry the soft tissue data instead of
+ * real bones. That way every copy of an animal and its shadow get their own values.
+ */
+export class AnimalBones extends Skeleton {
+  constructor(
+    bones: Bone[],
+    private readonly soft: SoftBody,
+    private readonly root: Bone,
+  ) {
+    super([...Array.from({ length: DATA_MATRICES }, () => new Bone()), ...bones]);
+  }
+
+  override update(): void {
+    super.update();
+    const target = this.boneMatrices;
+    if (!target) return;
+    target.set(this.soft.data);
+    // Joints are given relative to the animal, which may stand anywhere.
+    const place = this.root.parent?.matrixWorld.elements;
+    if (!place) return;
+    for (let j = 0; j < JOINT_TEXELS / 2; j++) for (let k = 0; k < 3; k++) target[j * 8 + k] += place[12 + k];
+  }
+}

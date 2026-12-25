@@ -97,6 +97,18 @@ export interface TongueDef extends DetailBase {
   thickness: number;
 }
 
+/** Spindle-shaped muscle under the skin; coordinates like those of the part. */
+export interface MuscleDef {
+  /** Flexors fold the knee, extensors stretch it, carriers hold the weight. */
+  role: 'flexor' | 'extensor' | 'carrier';
+  from: Vec3;
+  to: Vec3;
+  /** How far the skin bulges when the muscle is tense. */
+  height: number;
+  /** Distance to the sides at which the bulge ends. */
+  reach: number;
+}
+
 /**
  * Hinge of the lower jaw. Everything on `bone` and its children is authored
  * with a closed mouth, but meshed opened by `restAngle` degrees; otherwise the
@@ -122,6 +134,10 @@ export interface PartDef {
   bones: readonly BoneDef[];
   shapes: readonly ShapeDef[];
   details?: readonly DetailDef[];
+  /** Only for legs. */
+  muscles?: readonly MuscleDef[];
+  /** How much squeezed skin bulges, from 0 (taut) to 1 (loose). */
+  softness?: number;
   /** Only for mouths. */
   jaw?: JawDef;
   /** Mouths carry the nose: its position and the bone it hangs on. */

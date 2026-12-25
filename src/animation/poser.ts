@@ -184,7 +184,8 @@ export class Poser {
     const across = Math.hypot(target.x - hip.x, target.z - hip.z);
     const reach = Math.sqrt(Math.max(0, leg.restLength ** 2 - across * across));
     this.slide[leg.upper] = target.y + reach - hip.y;
-    hip.y = target.y + reach;
+    // The socket slides along the torso, which may lean a little.
+    hip.add(sideways.set(0, this.slide[leg.upper], 0).applyQuaternion(this.worldRotation[parent]));
 
     footWorld.setFromAxisAngle(X, lift * leg.amplitude);
     target.copy(leg.ankle).applyQuaternion(footWorld).add(leg.contact);

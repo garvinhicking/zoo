@@ -3,13 +3,15 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
-  Skeleton as BoneSet,
   SkinnedMesh,
 } from 'three';
+import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
 import type { Poser } from '../animation/poser';
 import { SURFACE_IDS, type SurfaceId } from '../catalog';
 import type { MeshSuccess } from '../worker/meshJob';
+import type { Tissue } from '../mesh/tissue';
 import type { CreatureMaterials } from './materials';
+import { AnimalBones } from './softSkin';
 
 /** Channels of the shader attribute: skin, fur, trunk folds, moist areas. */
 const MIX: Record<SurfaceId, readonly [number, number, number, number]> = {
@@ -44,6 +46,7 @@ export class CreatureGeometry {
 
     if (highQuality) {
       fill(this.body, mesh.positions, mesh.normals, colors, mesh.boneIndices, mesh.boneWeights, mesh.indices);
+      addTissue(this.body, data.tissue, 0, true);
       this.body.setAttribute('surfaceMix', new BufferAttribute(surfaceMix(mesh.surfaceWeights), 4));
       this.details = new BufferGeometry();
       fill(this.details, details.positions, details.normals, details.colors, boneIndices, boneWeights, details.indices);
@@ -61,12 +64,28 @@ export class CreatureGeometry {
       joinFloats(mesh.boneWeights, boneWeights),
       Uint32Array.from([...mesh.indices, ...details.indices.map((i) => i + first)]),
     );
+    addTissue(this.body, data.tissue, count, false);
   }
 
   dispose(): void {
     this.body.dispose();
     this.details?.dispose();
   }
+}
+
+/** `extra` vertices without soft tissue follow after those of the body. */
+function addTissue(geometry: BufferGeometry, tissue: Tissue, extra: number, fine: boolean): void {
+  const add = (name: keyof Tissue, size: number) => {
+    const values = extra > 0 ? joinFloats(tissue[name], new Float32Array(extra * size)) : tissue[name];
+    geometry.setAttribute(name, new BufferAttribute(values, size));
+  };
+  add('fold', 4);
+  add('muscles', 4);
+  add('muscleSlopeA', 3);
+  add('sway', 2);
+  if (!fine) return;
+  add('foldSlope', 3);
+  add('muscleSlopeB', 3);
 }
 
 function joinFloats(a: Float32Array, b: Float32Array): Float32Array {
@@ -83,7 +102,7 @@ function fill(
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
-  geometry.setAttribute('skinIndex', new BufferAttribute(boneIndices, 4));
+  geometry.setAttribute('skinIndex', new BufferAttribute(boneIndices.map((bone) => bone + DATA_MATRICES), 4));
   geometry.setAttribute('skinWeight', new BufferAttribute(boneWeights, 4));
   geometry.setIndex(new BufferAttribute(indices, 1));
 }
@@ -104,12 +123,13 @@ function surfaceMix(weights: Float32Array): Float32Array {
 export class CreatureInstance {
   readonly group = new Group();
   private readonly bones: Bone[];
-  private readonly boneSet: BoneSet;
+  private readonly boneSet: AnimalBones;
+  private readonly earTips: (Bone | undefined)[];
   /** Resting height of each bone relative to its parent. */
   private readonly heights: number[];
   private readonly depths: number[];
 
-  constructor(geometry: CreatureGeometry, materials: CreatureMaterials, shadows: boolean) {
+  constructor(geometry: CreatureGeometry, materials: CreatureMaterials, soft: SoftBody, shadows: boolean) {
     const { bones } = geometry.data.skeleton;
     this.bones = bones.map(({ name, parent, rest }) => {
       const bone = new Bone();
@@ -118,6 +138,7 @@ export class CreatureInstance {
       bone.position.set(rest[0] - base[0], rest[1] - base[1], rest[2] - base[2]);
       return bone;
     });
+    this.earTips = ['earLeft.tip', 'earRight.tip'].map((name) => this.bones.find((bone) => bone.name === name));
     this.heights = this.bones.map((bone) => bone.position.y);
     this.depths = this.bones.map((bone) => bone.position.z);
     bones.forEach(({ parent }, i) => {
@@ -125,7 +146,7 @@ export class CreatureInstance {
     });
     this.group.add(this.bones[0]);
     this.group.updateMatrixWorld(true);
-    this.boneSet = new BoneSet(this.bones);
+    this.boneSet = new AnimalBones(this.bones, soft, this.bones[0]);
 
     for (const [shape, material] of [
       [geometry.body, materials.body],
@@ -136,17 +157,20 @@ export class CreatureInstance {
       mesh.bind(this.boneSet, this.group.matrixWorld);
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.receiveShadow = shadows;
+      if (shadows && shape === geometry.body && materials.bodyDepth) mesh.customDepthMaterial = materials.bodyDepth;
       this.group.add(mesh);
     }
   }
 
-  apply(poser: Poser): void {
+  /** `ears` adds the swing of the ear tips, left and right. */
+  apply(poser: Poser, ears: readonly [number, number] | null): void {
     for (let i = 0; i < this.bones.length; i++) {
       this.bones[i].quaternion.copy(poser.local[i]);
       this.bones[i].position.y = this.heights[i] + poser.slide[i];
       this.bones[i].position.z = this.depths[i] + poser.push[i];
     }
     this.bones[0].position.y += poser.rootOffset;
+    if (ears) this.earTips.forEach((tip, i) => tip?.rotateZ(i === 0 ? ears[i] : -ears[i]));
   }
 
   dispose(): void {
