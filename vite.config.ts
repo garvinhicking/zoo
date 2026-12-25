@@ -1,0 +1,10 @@
+import { defineConfig } from 'vitest/config';
+
+// Old Fire tablets run an outdated Chromium: compile syntax down and avoid
+// module workers, which only exist since Chrome 80.
+export default defineConfig({
+  base: './',
+  build: { target: 'es2017', chunkSizeWarningLimit: 1200 },
+  worker: { format: 'iife' },
+  test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+});

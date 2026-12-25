@@ -1,0 +1,128 @@
+import { chain } from './chain';
+import type { CapsuleDef, PartDef, SpeciesDef } from './types';
+
+const FUR = 'Braunes Kurzfell';
+
+const toes = (z: number): CapsuleDef[] =>
+  [-0.054, -0.019, 0.019, 0.054].map((x) => ({
+    kind: 'capsule',
+    bone: 'foot',
+    from: [x * 0.8, -0.96, z],
+    to: [x, -0.968, z + (Math.abs(x) < 0.03 ? 0.08 : 0.06)],
+    radii: [0.034, 0.032],
+  }));
+
+const frontLeg: PartDef = {
+  traits: { form: 'Schlank, Pfote mit vier Zehen', surface: FUR, motion: 'Federnd, deutliche Beugung' },
+  surface: 'dogFur',
+  motion: { frequency: 0.5, amplitude: 38 },
+  bones: [
+    { name: 'upper', at: [0, 0, 0] },
+    { name: 'lower', parent: 'upper', at: [0, -0.42, -0.06] },
+    { name: 'foot', parent: 'lower', at: [0, -0.86, 0] },
+  ],
+  shapes: [
+    { kind: 'capsule', bone: 'upper', from: [0, 0, 0.02], to: [0, -0.42, -0.06], radii: [0.16, 0.08] },
+    { kind: 'capsule', bone: 'lower', from: [0, -0.42, -0.06], to: [0, -0.86, 0], radii: [0.075, 0.052] },
+    { kind: 'capsule', bone: 'foot', from: [0, -0.86, 0], to: [0, -0.95, 0.05], radii: [0.054, 0.06] },
+    ...toes(0.07),
+  ],
+};
+
+const hindLeg: PartDef = {
+  traits: { form: 'Gewinkelt mit Sprunggelenk, Pfote', surface: FUR, motion: 'Federnd, starke Beugung' },
+  surface: 'dogFur',
+  motion: { frequency: 0.5, amplitude: 46 },
+  bones: [
+    { name: 'upper', at: [0, 0, 0] },
+    { name: 'lower', parent: 'upper', at: [0, -0.36, 0.1] },
+    { name: 'foot', parent: 'lower', at: [0, -0.7, -0.13] },
+  ],
+  shapes: [
+    { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [0, -0.36, 0.1], radii: [0.2, 0.1] },
+    { kind: 'capsule', bone: 'lower', from: [0, -0.36, 0.1], to: [0, -0.7, -0.13], radii: [0.09, 0.05] },
+    { kind: 'capsule', bone: 'foot', from: [0, -0.7, -0.13], to: [0, -0.95, -0.03], radii: [0.048, 0.055] },
+    ...toes(-0.01),
+  ],
+};
+
+const ear: PartDef = {
+  traits: { form: 'Dreieckig, hängend', surface: FUR, motion: 'Zucken, schwingen nach' },
+  surface: 'dogFur',
+  motion: { frequency: 0.8, amplitude: 10 },
+  bones: [
+    { name: 'base', at: [0, 0, 0] },
+    { name: 'tip', parent: 'base', at: [0.14, -0.2, 0] },
+  ],
+  shapes: [
+    { kind: 'ellipsoid', bone: 'base', center: [0.08, -0.03, 0], radii: [0.12, 0.2, 0.2] },
+    { kind: 'capsule', bone: 'tip', from: [0.13, -0.12, 0], to: [0.17, -0.48, 0.04], radii: [0.11, 0.05] },
+  ],
+};
+
+const tail = chain(
+  [[0, 0, 0.05], [0, 0.05, -0.3], [0, 0.2, -0.6], [0, 0.42, -0.82], [0, 0.62, -0.92]],
+  [0.13, 0.1, 0.09, 0.07, 0.04],
+);
+
+export const dog: SpeciesDef = {
+  label: 'Hund',
+  parts: {
+    legFrontLeft: frontLeg,
+    legFrontRight: frontLeg,
+    legHindLeft: hindLeg,
+    legHindRight: hindLeg,
+    earLeft: ear,
+    earRight: ear,
+    tail: {
+      traits: { form: 'Mittellang, leicht gebogen', surface: FUR, motion: 'Wedelt schnell' },
+      surface: 'dogFur',
+      motion: { frequency: 2.2, amplitude: 24 },
+      ...tail,
+    },
+    nose: {
+      traits: { form: 'Kurzer Nasenspiegel', surface: 'Schwarz, feucht glänzend', motion: 'Schnuppert leicht' },
+      surface: 'dogNose',
+      motion: { frequency: 1.5, amplitude: 4 },
+      bones: [{ name: 'tip', at: [0, 0, 0] }],
+      shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0, 0.02], radii: [0.14, 0.11, 0.13] }],
+    },
+    mouth: {
+      traits: {
+        form: 'Längliche Schnauze mit Lefzen',
+        surface: 'Braunes Kurzfell, dunkle Lefzen',
+        motion: 'Hechelt leicht',
+      },
+      surface: 'dogFur',
+      motion: { frequency: 1.8, amplitude: 6 },
+      bones: [
+        { name: 'snout', at: [0, 0.1, 0] },
+        { name: 'jaw', at: [0, -0.1, -0.1] },
+      ],
+      shapes: [
+        { kind: 'capsule', bone: 'snout', from: [0, 0.12, 0], to: [0, 0.08, 0.6], radii: [0.28, 0.18] },
+        { kind: 'capsule', bone: 'snout', from: [0.1, -0.02, 0.15], to: [0.07, -0.03, 0.58], radii: [0.12, 0.09], surface: 'dogLip' },
+        { kind: 'capsule', bone: 'snout', from: [-0.1, -0.02, 0.15], to: [-0.07, -0.03, 0.58], radii: [0.12, 0.09], surface: 'dogLip' },
+        { kind: 'capsule', bone: 'jaw', from: [0, -0.14, 0], to: [0, -0.16, 0.5], radii: [0.18, 0.1] },
+      ],
+      noseAnchor: { bone: 'snout', at: [0, 0.18, 0.74] },
+    },
+    eyes: {
+      traits: {
+        form: 'Mittelgroß, nach vorn gerichtet',
+        surface: 'Dunkelbraun, runde Pupille',
+        motion: 'Blinzeln häufiger',
+      },
+      surface: 'dogFur',
+      motion: { frequency: 0.3, amplitude: 90 },
+      bones: [
+        { name: 'left', at: [0.27, 0.12, 0.13] },
+        { name: 'right', at: [-0.27, 0.12, 0.13] },
+      ],
+      shapes: [
+        { kind: 'ellipsoid', bone: 'left', center: [0.26, 0.12, 0.11], radii: [0.1, 0.1, 0.09] },
+        { kind: 'ellipsoid', bone: 'right', center: [-0.26, 0.12, 0.11], radii: [0.1, 0.1, 0.09] },
+      ],
+    },
+  },
+};

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoo Gerätetest</title>
+<style>
+body { font: 18px/1.4 sans-serif; margin: 16px; color: #222; background: #fff; }
+table { border-collapse: collapse; width: 100%; }
+td { border-bottom: 1px solid #ccc; padding: 6px; vertical-align: top; word-break: break-word; }
+#verdict { padding: 12px; font-weight: bold; background: #eee; }
+textarea { width: 100%; height: 180px; margin-top: 16px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<h1>Zoo Gerätetest</h1>
+<p id="verdict">Test läuft nicht: JavaScript ist nicht verfügbar.</p>
+<table id="rows"></table>
+<p>Zum Weitergeben diesen Text kopieren oder ein Foto der Seite machen:</p>
+<textarea id="copy" readonly></textarea>
+<script>
+// ES5 only: this page must run on browsers that cannot run the game itself.
+(function () {
+  var lines = [];
+  function row(name, value) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td');
+    var b = document.createElement('td');
+    a.appendChild(document.createTextNode(name));
+    b.appendChild(document.createTextNode(String(value)));
+    tr.appendChild(a);
+    tr.appendChild(b);
+    document.getElementById('rows').appendChild(tr);
+    lines.push(name + ': ' + value);
+  }
+  function yesNo(v) { return v ? 'ja' : 'nein'; }
+  function context(names) {
+    for (var i = 0; i < names.length; i++) {
+      try {
+        var gl = document.createElement('canvas').getContext(names[i]);
+        if (gl) { return gl; }
+      } catch (e) { /* try the next name */ }
+    }
+    return null;
+  }
+  function syntax(code) {
+    try { new Function(code); return true; } catch (e) { return false; }
+  }
+
+  var ua = navigator.userAgent;
+  var chrome = /Chrome\/([0-9.]+)/.exec(ua);
+  var silk = /Silk\/([0-9.]+)/.exec(ua);
+  var gl2 = context(['webgl2']);
+  var gl1 = context(['webgl', 'experimental-webgl']);
+  var gl = gl2 || gl1;
+
+  row('WebGL 2', yesNo(gl2));
+  row('WebGL 1', yesNo(gl1));
+  row('Chromium', chrome ? chrome[1] : 'nicht erkannt');
+  row('Silk', silk ? silk[1] : 'nicht erkannt');
+  if (gl) {
+    var info = gl.getExtension('WEBGL_debug_renderer_info');
+    row('GPU', gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    row('Max. Texturgröße', gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    row('Max. Vertex-Uniforms', gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS));
+    row('Vertex-Texturen', gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS));
+  }
+  row('Module', yesNo('noModule' in document.createElement('script')));
+  row('ES2017 (async)', yesNo(syntax('async function f(){ await 1; }')));
+  row('Web Worker', yesNo(window.Worker));
+  row('WebAssembly', yesNo(window.WebAssembly));
+  row('CPU-Kerne', navigator.hardwareConcurrency || 'unbekannt');
+  row('RAM (GB, gerundet)', navigator.deviceMemory || 'unbekannt');
+  row('Bildschirm', screen.width + ' x ' + screen.height + ', Faktor ' + (window.devicePixelRatio || 1));
+  row('Browserkennung', ua);
+
+  document.getElementById('verdict').innerHTML = gl2
+    ? 'WebGL 2 ist verfügbar.'
+    : gl1
+      ? 'Nur WebGL 1 verfügbar. Bitte Ergebnis weitergeben.'
+      : 'Kein WebGL verfügbar. Bitte Ergebnis weitergeben.';
+  document.getElementById('copy').value = lines.join('\n');
+})();
+</script>
+</body>
+</html>

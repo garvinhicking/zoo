@@ -1,0 +1,57 @@
+import { expect, test } from 'vitest';
+import { uniformSelection } from '../src/catalog';
+import { sockets } from '../src/skeleton/body';
+import { LEG_SLOTS, buildSkeleton } from '../src/skeleton/build';
+import { allSelections, elephantWith } from './helpers';
+
+test('all 1,024 combinations give a valid hierarchy with feet on the ground', () => {
+  let count = 0;
+  for (const selection of allSelections()) {
+    count++;
+    const { bones, shapes, legs } = buildSkeleton(selection);
+    const problems: string[] = [];
+    if (new Set(bones.map((b) => b.name)).size !== bones.length) problems.push('duplicate bone');
+    bones.forEach((bone, i) => {
+      if (i === 0 ? bone.parent !== -1 : bone.parent < 0 || bone.parent >= i) problems.push(`parent of ${bone.name}`);
+      if (!bone.rest.every(Number.isFinite)) problems.push(`position of ${bone.name}`);
+    });
+    if (shapes.some((s) => !bones[s.bone])) problems.push('shape without bone');
+    for (const slot of LEG_SLOTS) {
+      const leg = legs[slot];
+      if (Math.abs(leg.contact[1]) > 1e-9) problems.push(`${slot} is off the ground`);
+      if (bones[leg.lower].parent !== leg.upper || bones[leg.foot].parent !== leg.lower) problems.push(`${slot} chain`);
+      // The lowest shape has to reach the ground, or the leg would hover.
+      const lowest = Math.min(
+        ...shapes.flatMap((s) =>
+          s.slot === slot && s.kind === 'capsule' ? [s.from[1] - s.radii[0], s.to[1] - s.radii[1]] : [],
+        ),
+      );
+      if (lowest > 0.01 * sockets[slot].scale) problems.push(`${slot} hovers by ${lowest}`);
+    }
+    expect(problems, JSON.stringify(selection)).toEqual([]);
+  }
+  expect(count).toBe(1024);
+});
+
+test('left and right parts mirror each other', () => {
+  const { bones } = buildSkeleton(uniformSelection('dog'));
+  const at = (name: string) => bones.find((b) => b.name === name)!.rest;
+  const [x, y, z] = at('earLeft.tip');
+  expect(at('earRight.tip')).toEqual([-x, y, z]);
+});
+
+test('swapping one part leaves all other parts untouched', () => {
+  const shapesOf = (s: ReturnType<typeof buildSkeleton>) =>
+    s.shapes.filter((p) => p.slot !== 'legFrontLeft').map((p) => ({ ...p, bone: s.bones[p.bone].name }));
+  const before = buildSkeleton(uniformSelection('elephant'));
+  const after = buildSkeleton(elephantWith(['legFrontLeft']));
+  expect(shapesOf(after)).toEqual(shapesOf(before));
+  expect(after.shapes).not.toEqual(before.shapes);
+});
+
+test('the nose sits on the chosen mouth', () => {
+  const { bones, anchors } = buildSkeleton(elephantWith(['mouth']));
+  const trunk = bones.find((b) => b.name === 'nose.seg0')!;
+  expect(bones[trunk.parent].name).toBe('mouth.snout');
+  expect(anchors.nose[2]).toBeGreaterThan(buildSkeleton(uniformSelection('elephant')).anchors.nose[2]);
+});
