@@ -42,3 +42,21 @@ export function browserName(userAgent: string): string {
   const safari = /Version\/([\d.]+).*Safari/i.exec(userAgent);
   return safari ? `Safari ${safari[1]}` : userAgent;
 }
+
+const MARKERS_KEY = 'zoo.showMarkers';
+
+export function loadShowMarkers(storage: Pick<Storage, 'getItem'>): boolean {
+  try {
+    return storage.getItem(MARKERS_KEY) !== 'no';
+  } catch {
+    return true;
+  }
+}
+
+export function saveShowMarkers(storage: Pick<Storage, 'setItem'>, show: boolean): void {
+  try {
+    storage.setItem(MARKERS_KEY, show ? 'yes' : 'no');
+  } catch {
+    // See saveMode.
+  }
+}

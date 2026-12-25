@@ -150,6 +150,16 @@ export class Stage {
     return { x: ((screen.x + 1) / 2) * this.width, y: ((1 - screen.y) / 2) * this.height, distance, point };
   }
 
+  /** Screen position of a point in the rest pose and the size of one metre there, in pixels. */
+  projectPoint(point: Vector3): { x: number; y: number; metre: number } | null {
+    const distance = point.distanceTo(this.camera.position);
+    const screen = point.clone().project(this.camera);
+    if (screen.z > 1) return null;
+    const free = this.width / this.camera.aspect;
+    const metre = free / (2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * distance);
+    return { x: ((screen.x + 1) / 2) * this.width, y: ((1 - screen.y) / 2) * this.height, metre };
+  }
+
   dispose(): void {
     this.clearAnimals();
     this.geometry?.dispose();

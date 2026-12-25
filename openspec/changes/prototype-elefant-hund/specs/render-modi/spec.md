@@ -86,6 +86,13 @@ Das System MUST eine ein- und ausblendbare Anzeige der aktuellen Bildrate und Dr
 - **WHEN** die Anzeige eingeschaltet wird
 - **THEN** aktualisiert sie ihre Werte mindestens einmal pro Sekunde
 
+### Requirement: Build-Angabe
+Das System MUST in den Einstellungen und im Testbericht die Build-Nummer mit Datum und Uhrzeit in der Zeitzone Europe/Berlin zeigen.
+
+#### Scenario: Einstellungen öffnen
+- **WHEN** die Einstellungen geöffnet werden
+- **THEN** stehen dort Build-Nummer, Commit, Datum und Uhrzeit des Builds, unabhängig von der Zeitzone des Geräts
+
 ### Requirement: Nicht unterstützte Geräte
 Das System MUST eine verständliche Meldung zeigen, wenn der Browser die nötige 3D-Darstellung nicht unterstützt.
 

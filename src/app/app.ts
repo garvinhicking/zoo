@@ -6,13 +6,15 @@ import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { Stage } from '../render/stage';
 import { CameraRig, viewPosition, type Clearance, type View } from '../view/camera';
-import { focusOn, overview } from '../view/focus';
+import { FairyDust } from '../view/fairyDust';
+import { focusOn, overview, samplePoint } from '../view/focus';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
 import { showQrCode } from '../share/qr';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder, type MeshWorker } from '../worker/meshBuilder';
-import { browserName, loadMode, saveMode, suggestMode } from './device';
+import { browserName, loadMode, loadShowMarkers, saveMode, saveShowMarkers, suggestMode } from './device';
+import { bindFullscreen } from './fullscreen';
 import { MARKER_BONES, SLOT_LABELS } from './labels';
 import { reportRows, reportText } from './report';
 
@@ -58,6 +60,10 @@ export class App {
   private frameWaiters: ((time: number) => void)[] = [];
   private benchmarkView: View | null = null;
   private benchmark: AbortController | null = null;
+  private showMarkers = loadShowMarkers(localStorageOrStub());
+  private readonly dust = new FairyDust(element<HTMLCanvasElement>('dust'));
+  /** Part that is being exchanged; null covers the whole animal. */
+  private changing: SlotId | null = null;
   private bottomInset = 0;
   private occluded = new Set<SlotId>();
   private occlusionCheck = 0;
@@ -75,6 +81,8 @@ export class App {
     this.bindControls();
     this.bindGestures(element('stage'));
     this.createPartList();
+    element('build').textContent = __BUILD__;
+    bindFullscreen(element('fullscreen'), element('hint'));
     window.addEventListener('resize', () => this.layout());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.benchmark?.abort();
@@ -97,20 +105,27 @@ export class App {
       level: this.level,
       view: this.rig?.view,
       spots: this.spots,
+      dust: this.dust.particles,
     };
   }
 
   // --- building -----------------------------------------------------------
 
-  private requestBuild(): void {
+  private requestBuild(changing: SlotId | null = null): void {
+    // Several quick changes in different places cover the whole animal.
+    this.changing = this.dust.covering && this.changing !== changing ? null : changing;
     this.requested = { ...this.selection };
     element('busy').hidden = false;
+    // The dust shows the progress as soon as there is an animal to cover.
+    element('busy').classList.toggle('spoken', this.build !== null);
+    if (this.build && !this.benchmark) this.dust.cover(this.changing === null);
     this.builder.request({ selection: this.requested, mode: this.mode, level: this.level });
   }
 
   private showBuild(data: MeshSuccess): void {
     this.build = { data, selection: this.requested };
     element('busy').hidden = true;
+    this.dust.reveal();
     this.stage.setAnimal(data, this.build.selection);
     for (const marker of this.markers) {
       const find = (name: string) => data.skeleton.bones.findIndex((b) => b.name === `${marker.slot}.${name}`);
@@ -134,6 +149,7 @@ export class App {
 
   private failBuild(message: string): void {
     element('busy').hidden = true;
+    this.dust.reveal();
     if (this.buildWaiter) this.buildWaiter.reject(new Error(message));
     else if (!this.build) showFailure(`Beim Berechnen des Tieres ist ein Fehler aufgetreten: ${message}`);
     this.buildWaiter = null;
@@ -196,6 +212,12 @@ export class App {
       this.requestBuild();
     });
     for (const id of ['settings', 'parts'] as const) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
+    const markersToggle = element<HTMLInputElement>('markers-toggle');
+    markersToggle.checked = this.showMarkers;
+    markersToggle.addEventListener('change', () => {
+      this.showMarkers = markersToggle.checked;
+      saveShowMarkers(localStorageOrStub(), this.showMarkers);
+    });
     element<HTMLInputElement>('stats-toggle').addEventListener('change', (event) => {
       element('stats').hidden = !(event.target as HTMLInputElement).checked;
       this.statsSince = 0;
@@ -276,7 +298,7 @@ export class App {
           this.selection = { ...this.selection, [slot]: species };
           for (const other of element('part-options').children) other.setAttribute('aria-pressed', String(other === button));
           this.syncPartList();
-          this.requestBuild();
+          this.requestBuild(slot);
         });
         return button;
       }),
@@ -342,6 +364,7 @@ export class App {
       this.motion = advanceMotion(this.motion, dt, this.benchmark ? 'walk' : this.motionChoice);
       this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
       this.placeMarkers(time);
+      this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.dustPoint());
       this.updateStats(time);
     }
     const waiters = this.frameWaiters;
@@ -350,7 +373,7 @@ export class App {
   }
 
   private placeMarkers(time: number): void {
-    if (this.benchmark) {
+    if (this.benchmark || !this.showMarkers) {
       element('markers').hidden = true;
       this.spots = [];
       return;
@@ -382,6 +405,12 @@ export class App {
       button.classList.toggle('far', far);
       this.spots.push({ id: slot, x: spot.x, y: spot.y });
     }
+  }
+
+  private dustPoint(): ReturnType<Stage['projectPoint']> {
+    const { shapes } = this.build!.data.skeleton;
+    const chosen = this.changing ? shapes.filter((shape) => shape.slot === this.changing) : shapes;
+    return this.stage.projectPoint(samplePoint(chosen, Math.random));
   }
 
   private updateStats(time: number): void {
@@ -460,7 +489,7 @@ export class App {
           return row;
         }),
       );
-      const device = `${browserName(navigator.userAgent)}, ${this.gpu}, ${window.innerWidth} x ${window.innerHeight}, Faktor ${window.devicePixelRatio}`;
+      const device = `${__BUILD__}\n${browserName(navigator.userAgent)}, ${this.gpu}, ${window.innerWidth} x ${window.innerHeight}, Faktor ${window.devicePixelRatio}`;
       const text = reportText(results, device);
       element<HTMLTextAreaElement>('benchmark-text').value = text;
       await showQrCode(element('benchmark-qr'), text).catch(console.warn);
@@ -483,7 +512,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'settings-toggle']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'settings-toggle', 'fullscreen']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {

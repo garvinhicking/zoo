@@ -2,6 +2,9 @@ import { App, showFailure } from './app/app';
 import MeshWorker from './worker/mesh.worker?worker';
 
 declare global {
+  /** Build number, commit and time, filled in by Vite. */
+  const __BUILD__: string;
+
   interface Window {
     zoo?: App;
   }

@@ -21,6 +21,11 @@ try {
   await page.getByRole('button', { name: 'OK' }).click();
   await until((s) => s.active === null, 'OK');
 
+  await page.getByRole('button', { name: 'Vollbild' }).click();
+  await page.waitForFunction(() => document.fullscreenElement !== null);
+  await page.getByRole('button', { name: 'Vollbild beenden' }).click();
+  await page.waitForFunction(() => document.fullscreenElement === null);
+
   await page.getByRole('radio', { name: 'Gehend' }).check();
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   const memory = {};
@@ -36,8 +41,15 @@ try {
   }
   for (const [mode, values] of Object.entries(memory)) assert.equal(new Set(values).size, 1, `${mode} leaks: ${values}`);
 
+  await page.getByRole('checkbox', { name: 'Punkte anzeigen' }).uncheck();
+  await until((s) => s.spots.length === 0, 'hidden points');
   await page.reload();
   assert.equal((await until((s) => s.ready, 'reload')).mode, 'performance', 'chosen mode is kept');
+  await page.waitForTimeout(300);
+  assert.equal((await debug()).spots.length, 0, 'points stay hidden');
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Schwanz' }).click();
+  await until((s) => s.active === 'tail', 'selection by list');
   assert.deepEqual(errors, []);
   console.log(`Smoke test passed in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 } finally {

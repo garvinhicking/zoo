@@ -13,6 +13,7 @@ Zoo soll ein 3D-Spiel werden, in dem man Tiere wie in einem Klappbuch aus Körpe
 - Zwei Animationen: stehend und gehend
 - Zwei Render-Modi: „High Quality“ (iPhone, macOS) und „Performance“ (Fire-Tablet), dazu ein Detail-Slider
 - Eingebauter Geschwindigkeitstest, der beide Modi vergleichbar misst
+- Vollbild-Modus, ausblendbare Punkte und eine Feenstaub-Animation während des Umbaus
 - Zentraler Merkmalskatalog als Spec, zunächst mit Elefant und Hund
 
 Nicht enthalten, jeweils als eigener späterer Change: Teile entfernen, Längen- und Breiten-Slider, Speichern und Laden, weitere Arten, Haare, Flügel, separate Hände und Füße, Arme und Zweibeiner, Hintergründe, Tageszeit und Himmel, Skelett-Bearbeitung mit IK und Gewichten, weitere Animationen.

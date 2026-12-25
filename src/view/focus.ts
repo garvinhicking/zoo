@@ -39,6 +39,19 @@ function boundingSphere(shapes: readonly PlacedShape[], details: readonly Placed
   return { center: min.clone().add(max).multiplyScalar(0.5), radius: min.distanceTo(max) / 2 };
 }
 
+/** Random point on or in the given shapes, for effects that hug a part. */
+export function samplePoint(shapes: readonly PlacedShape[], random: () => number): Vector3 {
+  const s = shapes[Math.floor(random() * shapes.length)];
+  const spread = () => (random() * 2 - 1) * 0.8;
+  if (s.kind === 'capsule') {
+    const t = random();
+    const radius = s.radii[0] + (s.radii[1] - s.radii[0]) * t;
+    return new Vector3(...s.from).lerp(new Vector3(...s.to), t).add(new Vector3(spread() * radius, spread() * radius, spread() * radius));
+  }
+  const local = new Vector3(spread() * s.radii[0], spread() * s.radii[1], spread() * s.radii[2]);
+  return local.applyAxisAngle(new Vector3(0, 1, 0), s.yaw).add(new Vector3(...s.center));
+}
+
 export function overview(skeleton: Skeleton, aspect: number): View {
   const { center, radius } = boundingSphere(skeleton.shapes, skeleton.details);
   return { target: center, distance: fitDistance(radius * 0.9, aspect), azimuth: 0.85, polar: 1.32 };

@@ -57,6 +57,13 @@
 - [x] 8.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Opus behebt die Befunde oder begründet, warum sie offen bleiben
 - [x] 8.3 (Nutzer) Geschwindigkeitstest auf Fire-Tablet, iPhone und Mac ausführen; Ergebnisse stehen in design.md und sind mit den Zielwerten verglichen
 
+## 9. Rückmeldungen aus der Abnahme
+
+- [x] 9.1 Vollbild-Button mit Hinweis für Browser ohne Vollbild ergänzen; Browser-Test schaltet um, Start vom Home-Bildschirm ist vorbereitet
+- [x] 9.2 Schalter „Punkte anzeigen“ ergänzen; Browser-Test prüft Ausblenden, Teileliste und Beibehalten nach Neuladen
+- [x] 9.3 Feenstaub auf einer 2D-Ebene umsetzen; Unit-Tests prüfen Obergrenze, Auflösen und reduzierte Bewegung, die Ebene ist im Ruhezustand ausgeschaltet
+- [x] 9.4 Build-Nummer mit Uhrzeit in Europe/Berlin in Einstellungen und Testbericht zeigen; Unit-Tests prüfen Sommer- und Winterzeit
+
 ## Workflow follow-up
 
 - Change nach bestandener Abnahme archivieren.

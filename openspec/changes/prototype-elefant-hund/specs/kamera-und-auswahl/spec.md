@@ -21,6 +21,28 @@ Das System MUST für jede Körperstelle einen sichtbaren Punkt anbieten, der per
 - **WHEN** ein Tipp mehrere Trefferflächen trifft
 - **THEN** wird der Punkt gewählt, dessen Mitte dem Tipp am nächsten liegt
 
+### Requirement: Punkte ausblenden
+Das System MUST einen Schalter bieten, der alle Punkte am Tier ein- und ausblendet und seine Einstellung beibehält.
+
+#### Scenario: Punkte ausgeblendet
+- **WHEN** die Punkte ausgeblendet sind
+- **THEN** ist das Tier ohne Punkte zu sehen, ein Tipp darauf wählt nichts aus und Körperstellen bleiben über die Teileliste wählbar
+
+#### Scenario: Neu laden
+- **WHEN** die Anwendung danach neu geladen wird
+- **THEN** bleiben die Punkte ausgeblendet
+
+### Requirement: Vollbild
+Das System MUST einen Button bieten, der die Anwendung im Vollbild zeigt und wieder zurückkehrt.
+
+#### Scenario: Vollbild umschalten
+- **WHEN** der Button gedrückt wird und der Browser Vollbild unterstützt
+- **THEN** füllt die Anwendung den ganzen Bildschirm, bis der Button erneut gedrückt wird
+
+#### Scenario: Browser ohne Vollbild
+- **WHEN** der Browser kein Vollbild für Webseiten unterstützt
+- **THEN** erklärt ein Hinweis, wie die Anwendung über den Home-Bildschirm im Vollbild startet
+
 ### Requirement: Heranzoomen
 Das System MUST nach der Auswahl weich an die gewählte Körperstelle heranzoomen.
 

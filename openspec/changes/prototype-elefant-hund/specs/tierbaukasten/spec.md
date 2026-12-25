@@ -48,3 +48,14 @@ Das System MUST während der Neuberechnung bedienbar bleiben und das bisherige T
 #### Scenario: Schnelle Folge von Änderungen
 - **WHEN** mehrere Teile schnell nacheinander getauscht werden
 - **THEN** wird am Ende die zuletzt gewählte Kombination angezeigt
+
+### Requirement: Umbau wird überdeckt
+Das System MUST die betroffene Körperstelle während des Umbaus mit einer Feenstaub-Animation überdecken.
+
+#### Scenario: Langsamer Teiletausch
+- **WHEN** ein Teil getauscht wird und die Berechnung länger dauert
+- **THEN** glitzert Feenstaub an dieser Körperstelle, bis das neue Teil sichtbar ist, und löst sich danach innerhalb von zwei Sekunden auf
+
+#### Scenario: Reduzierte Bewegung
+- **WHEN** im Betriebssystem reduzierte Bewegung eingestellt ist
+- **THEN** erscheint nur ein ruhiges Leuchten ohne umherfliegende Funken

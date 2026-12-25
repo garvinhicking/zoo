@@ -19,6 +19,7 @@ button { cursor: pointer; }
 
 #stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
 #stage canvas { display: block; width: 100%; height: 100%; }
+#dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #markers { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .marker {
   position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; padding: 0;
@@ -51,6 +52,12 @@ legend { padding: 0 0 6px; }
   max-height: calc(100% - 100px); overflow: auto; padding: 16px; display: grid; gap: 16px; z-index: 2;
 }
 #parts-toggle { top: calc(var(--edge) + 58px + env(safe-area-inset-top)); }
+#fullscreen { top: calc(var(--edge) + 116px + env(safe-area-inset-top)); }
+#fullscreen[aria-pressed='true'] .enter, #fullscreen[aria-pressed='false'] .leave { display: none; }
+#hint {
+  position: fixed; top: calc(var(--edge) + 116px + env(safe-area-inset-top)); right: calc(var(--edge) + 58px); z-index: 2;
+  width: min(300px, calc(100vw - 2 * var(--edge) - 58px)); padding: 12px 14px; border-radius: 10px; background: var(--ink); color: var(--paper);
+}
 #parts {
   top: calc(var(--edge) + env(safe-area-inset-top)); right: calc(var(--edge) + 58px); z-index: 2;
   width: min(420px, calc(100vw - 2 * var(--edge) - 58px)); max-height: calc(100% - 100px); overflow: auto;
@@ -82,6 +89,7 @@ legend { padding: 0 0 6px; }
 
 #stats { position: fixed; top: calc(var(--edge) + env(safe-area-inset-top)); left: var(--edge); padding: 8px 10px; border-radius: 8px; background: rgb(20 30 28 / 80%); color: #fff; white-space: pre; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
 #busy { position: fixed; top: calc(22px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; background: rgb(20 30 28 / 80%); color: #fff; white-space: nowrap; animation: appear 0.1s 0.25s both; }
+#busy.spoken { clip-path: inset(50%); }
 @keyframes appear { from { opacity: 0; } }
 
 #benchmark { position: fixed; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: var(--edge); }

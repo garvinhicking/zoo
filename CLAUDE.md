@@ -13,6 +13,10 @@
 - Kommunikation, Specs und Dokumentation auf Deutsch, Code und Bezeichner auf Englisch.
 - In Specs bleiben die OpenSpec-Schlüsselwörter englisch (`MUST`, `SHALL`, `WHEN`, `THEN`, Abschnittstitel).
 
+## Zeitangaben
+
+- Alle Uhrzeiten und Datumsangaben in der Zeitzone **Europe/Berlin** angeben: in der Anwendung, in Dokumenten und in Antworten, auch bei Zeitpunkten wie Token- oder Limit-Resets.
+
 ## Modelle
 
 - **Opus:** Standard für Umsetzung und Einarbeiten von Review-Feedback
@@ -41,7 +45,7 @@
 - `daemon.sh` nicht selbst starten. Das macht der Nutzer auf dem Host.
 - Veröffentlicht wird genau der aktuelle Inhalt von `dist/` nach <https://garvinhicking.github.io/zoo/>. Branch und Commit-Stand spielen dafür keine Rolle, `dist/` bleibt von Git ignoriert.
 - Sagt der Nutzer „publish“ oder „publish on github“, ist damit dieser Weg gemeint, kein eigenes `git push`. Nur dann, nie von sich aus, auslösen:
-  1. `npm run typecheck`, `npm test` und `npm run build` ausführen. Schlägt etwas fehl, nicht veröffentlichen, sondern melden.
+  1. Änderungen committen, damit die angezeigte Build-Nummer zum Stand passt. Danach `npm run typecheck`, `npm test` und `npm run build` ausführen. Schlägt etwas fehl, nicht veröffentlichen, sondern melden.
   2. `rm -f .daemon/publish.result && mkdir -p .daemon && touch .daemon/publish.request`
   3. Der Daemon prüft alle 2 Sekunden, löscht die Anfrage und startet das Skript. Verschwindet die Anfrage nicht innerhalb von etwa 10 Sekunden, läuft er nicht: Anfrage wieder löschen und den Nutzer bitten, `./daemon.sh` auf dem Host zu starten.
   4. Nach dem Ende steht in `.daemon/publish.result` der Exit-Code, z. B. `exit 0`. Die Ausgabe des Skripts sieht nur der Nutzer in seinem Terminal. Erfolg erst bei `exit 0` melden.
