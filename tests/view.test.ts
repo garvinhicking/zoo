@@ -5,6 +5,7 @@ import { CreatureField } from '../src/mesh/field';
 import { buildSkeleton } from '../src/skeleton/build';
 import { CameraRig, FIELD_OF_VIEW, FOCUS_SECONDS, viewPosition } from '../src/view/camera';
 import { focusOn, overview } from '../src/view/focus';
+import { isBehindBody } from '../src/view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot } from '../src/view/gestures';
 
 describe('picking', () => {
@@ -71,17 +72,22 @@ describe('camera', () => {
     expect(FOCUS_SECONDS).toBeLessThanOrEqual(1);
     for (let t = 0; t < 1; t += 1 / 60) rig.update(1 / 60);
     expect(rig.view.target.distanceTo(goal.target)).toBeLessThan(1e-6);
+    expect(rig.view.distance).toBeGreaterThan(0.5);
     expect(rig.view.distance).toBeLessThan(start.distance * 0.8);
 
+    // Tusks and tail hair belong to the part as well.
+    const points = skeleton.details.filter((d) => d.slot === slot).flatMap(({ detail, origin, scale, side }) =>
+      detail.kind === 'tube' ? detail.points.map((p) => new Vector3(origin[0] + p[0] * scale * side, origin[1] + p[1] * scale, origin[2] + p[2] * scale)) : [],
+    );
     // All shapes of the part lie within the vertical field of view.
     const eye = viewPosition(rig.view);
     const forward = goal.target.clone().sub(eye).normalize();
     for (const s of skeleton.shapes.filter((shape) => shape.slot === slot)) {
       for (const p of s.kind === 'capsule' ? [s.from, s.to] : [s.center]) {
-        const angle = new Vector3(...p).sub(eye).angleTo(forward);
-        expect((angle * 180) / Math.PI).toBeLessThan(FIELD_OF_VIEW / 2);
+        points.push(new Vector3(...p));
       }
     }
+    for (const p of points) expect((p.sub(eye).angleTo(forward) * 180) / Math.PI).toBeLessThan(FIELD_OF_VIEW / 2);
   });
 
   test('the camera never enters the ground or the animal', () => {
@@ -99,6 +105,19 @@ describe('camera', () => {
     }
   });
 
+  test('the chosen distance returns after orbiting past the body', () => {
+    const rig = new CameraRig({ ...focusOn(skeleton, 'earLeft', 1), distance: 1.2 });
+    rig.setClearance(clearance);
+    const before = rig.view.distance;
+    let farthest = 0;
+    for (let i = 0; i < 36; i++) {
+      rig.orbit(Math.PI / 18, 0);
+      farthest = Math.max(farthest, rig.view.distance);
+    }
+    expect(farthest).toBeGreaterThan(before + 0.5);
+    expect(rig.view.distance).toBeCloseTo(before, 5);
+  });
+
   test('gliding takes the short way around', () => {
     const base = overview(skeleton, 1);
     const rig = new CameraRig({ ...base, azimuth: 7 * Math.PI });
@@ -106,4 +125,23 @@ describe('camera', () => {
     rig.update(FOCUS_SECONDS / 2);
     expect(Math.abs(rig.view.azimuth - (-Math.PI + 0.2))).toBeLessThan(0.3);
   });
+});
+
+test('parts on the far side count as hidden', () => {
+  const skeleton = buildSkeleton(uniformSelection('elephant'));
+  const field = new CreatureField(skeleton, 0);
+  const clearance = (x: number, y: number, z: number) => field.distance(x, y, z);
+  const joint = (name: string) => new Vector3(...skeleton.bones.find((b) => b.name === name)!.rest);
+  const hidden = (name: string, camera: Vector3) => isBehindBody(joint(name), camera, clearance);
+
+  const left = new Vector3(9, 2, 0.5);
+  expect(hidden('earLeft.tip', left)).toBe(false);
+  expect(hidden('earRight.tip', left)).toBe(true);
+  expect(hidden('legFrontLeft.lower', left)).toBe(false);
+  expect(hidden('legFrontRight.lower', left)).toBe(true);
+
+  const front = new Vector3(0, 2, 11);
+  expect(hidden('nose.seg2', front)).toBe(false);
+  expect(hidden('tail.seg2', front)).toBe(true);
+  expect(hidden('tail.seg2', new Vector3(0, 2, -9))).toBe(false);
 });

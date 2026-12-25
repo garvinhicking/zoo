@@ -20,6 +20,12 @@
         <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" />
       </svg>
     </button>
+    <button id="parts-toggle" class="round" aria-label="Körperteile" aria-expanded="false" aria-controls="parts">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+      </svg>
+    </button>
+    <section id="parts" class="panel" aria-label="Körperteile" hidden></section>
     <section id="settings" class="panel" aria-label="Einstellungen" hidden>
       <fieldset>
         <legend>Darstellung</legend>
@@ -49,7 +55,7 @@
       <button id="part-ok">OK</button>
     </section>
 
-    <section id="benchmark" role="dialog" aria-labelledby="benchmark-title" hidden>
+    <section id="benchmark" role="dialog" aria-modal="true" aria-labelledby="benchmark-title" hidden>
       <div class="card">
         <h2 id="benchmark-title">Geschwindigkeitstest</h2>
         <p id="benchmark-status" role="status"></p>

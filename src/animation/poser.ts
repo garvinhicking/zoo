@@ -8,9 +8,8 @@ const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
 const RAD = Math.PI / 180;
-/** The body sinks a little so that the legs can reach their steps. */
-const CROUCH_STAND = 0.03;
-const CROUCH_WALK = 0.1;
+/** The body sinks a little while walking. */
+const CROUCH_WALK = 0.03;
 const BLINK_SECONDS = 0.2;
 const LID_OPEN = 122 * RAD;
 
@@ -28,6 +27,8 @@ interface LegRig {
   lowerDir: Vector3;
   upperLength: number;
   lowerLength: number;
+  /** Distance from hip to ankle while standing. */
+  restLength: number;
   /** Side to which the knee bends: 1 forwards, -1 backwards. */
   bend: number;
   amplitude: number;
@@ -48,6 +49,16 @@ export class Poser {
   readonly worldPosition: Vector3[];
   /** Vertical offset of the root bone. */
   rootOffset = 0;
+  /** Extra vertical offset per bone: shoulders and hips slide along the body. */
+  readonly slide: Float32Array;
+
+  private readonly footWorld = new Quaternion();
+  private readonly upperWorld = new Quaternion();
+  private readonly lowerWorld = new Quaternion();
+  private readonly target = new Vector3();
+  private readonly sideways = new Vector3();
+  private readonly knee = new Vector3();
+  private readonly shin = new Vector3();
 
   private readonly offsets: Vector3[];
   private readonly drivers: (Driver | undefined)[];
@@ -61,6 +72,7 @@ export class Poser {
     const { bones, legs } = skeleton;
     const rest = bones.map((b) => new Vector3(...b.rest));
     this.local = bones.map(() => new Quaternion());
+    this.slide = new Float32Array(bones.length);
     this.worldRotation = bones.map(() => new Quaternion());
     this.worldPosition = rest.map((p) => p.clone());
     this.offsets = bones.map((b, i) => (b.parent < 0 ? rest[i].clone() : rest[i].clone().sub(rest[b.parent])));
@@ -76,6 +88,7 @@ export class Poser {
         slot, upper, lower, foot,
         contact: new Vector3(...contact),
         ankle: rest[foot].clone().sub(new Vector3(...contact)),
+        restLength: line.length(),
         upperLength: upperDir.length(),
         lowerLength: lowerDir.length(),
         upperDir: upperDir.normalize(),
@@ -91,7 +104,7 @@ export class Poser {
     const walk = smooth(state.walk);
     const breath = 0.5 + 0.5 * Math.sin(state.time * 1.5);
     const bob = Math.cos(state.phase * Math.PI * 4);
-    this.rootOffset = -(CROUCH_STAND + (CROUCH_WALK - CROUCH_STAND) * walk) - 0.012 * breath - 0.012 * walk * bob;
+    this.rootOffset = -CROUCH_WALK * walk - 0.012 * breath - 0.012 * walk * bob;
 
     const { bones } = this.skeleton;
     for (let i = 0; i < bones.length; i++) {
@@ -122,29 +135,43 @@ export class Poser {
       .add(this.worldPosition[foot]);
   }
 
-  /** Two-bone inverse kinematics: places the sole on its target, whatever the body does. */
+  /**
+   * Two-bone inverse kinematics: places the sole on its target, whatever the
+   * body does. The socket slides along with the step, like a shoulder blade;
+   * otherwise a straight elephant leg would have to squat to reach its steps.
+   */
   private solveLeg(leg: LegRig, parent: number, phase: number, walk: number): void {
+    const { footWorld, upperWorld, lowerWorld, target, sideways, knee, shin } = this;
+    const hip = this.worldPosition[leg.upper];
     const step = footStep(leg.slot, phase);
     const lift = step.lift * walk;
-    const footWorld = new Quaternion().setFromAxisAngle(X, lift * leg.amplitude);
-    const target = leg.ankle.clone().applyQuaternion(footWorld).add(leg.contact);
-    target.z += step.z * walk;
-    target.y += lift * (0.07 + 0.3 * leg.amplitude);
 
-    const line = target.sub(this.worldPosition[leg.upper]);
+    target.copy(leg.ankle).add(leg.contact);
+    target.z += step.z * walk;
+    const across = Math.hypot(target.x - hip.x, target.z - hip.z);
+    const reach = Math.sqrt(Math.max(0, leg.restLength ** 2 - across * across));
+    this.slide[leg.upper] = target.y + reach - hip.y;
+    hip.y = target.y + reach;
+
+    footWorld.setFromAxisAngle(X, lift * leg.amplitude);
+    target.copy(leg.ankle).applyQuaternion(footWorld).add(leg.contact);
+    target.z += step.z * walk;
+    target.y += lift * (0.03 + 0.33 * leg.amplitude);
+
+    const direction = target.sub(hip);
     const a = leg.upperLength;
     const b = leg.lowerLength;
-    const distance = Math.min(line.length(), (a + b) * 0.99999);
-    const direction = line.normalize();
+    const distance = Math.min(direction.length(), (a + b) * 0.99999);
+    direction.normalize();
     const along = (a * a - b * b + distance * distance) / (2 * distance);
     const height = Math.sqrt(Math.max(0, a * a - along * along));
-    const sideways = Z.clone().multiplyScalar(leg.bend);
+    sideways.set(0, 0, leg.bend);
     sideways.addScaledVector(direction, -sideways.dot(direction)).normalize();
-    const knee = direction.clone().multiplyScalar(along).addScaledVector(sideways, height);
-    const shin = direction.clone().multiplyScalar(distance).sub(knee);
+    knee.copy(direction).multiplyScalar(along).addScaledVector(sideways, height);
+    shin.copy(direction).multiplyScalar(distance).sub(knee);
 
-    const upperWorld = new Quaternion().setFromUnitVectors(leg.upperDir, knee.normalize());
-    const lowerWorld = new Quaternion().setFromUnitVectors(leg.lowerDir, shin.normalize());
+    upperWorld.setFromUnitVectors(leg.upperDir, knee.normalize());
+    lowerWorld.setFromUnitVectors(leg.lowerDir, shin.normalize());
     this.local[leg.upper].copy(this.worldRotation[parent]).invert().multiply(upperWorld);
     this.local[leg.lower].copy(upperWorld).invert().multiply(lowerWorld);
     this.local[leg.foot].copy(lowerWorld).invert().multiply(footWorld);

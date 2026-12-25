@@ -29,7 +29,7 @@
 - [x] 4.3 Augen, Stoßzähne, Nägel, Nasenspiegel und Schwanzquaste ergänzen; alle Teile folgen ihren Knochen
 - [x] 4.4 Moduswechsel mit Freigabe des alten Renderers umsetzen; Test prüft erhaltenen Zustand, zehnfacher Wechsel lässt Geometrie- und Texturzahl nicht wachsen
 - [x] 4.5 Startmodus, gespeicherte Wahl und Meldung bei fehlender Unterstützung umsetzen; Unit-Tests decken starke, schwache und unbekannte Geräte ab
-- [ ] 4.6 Zwischenreview auf Realismus durch ein Sonnet-Modell anhand von Screenshots beider Modi; Befunde sind behoben oder begründet zurückgestellt
+- [x] 4.6 Zwischenreview auf Realismus durch ein Sonnet-Modell anhand von Screenshots beider Modi; Befunde sind behoben oder begründet zurückgestellt
 
 ## 5. Auswahl, Kamera und Bedienung
 
@@ -54,7 +54,7 @@
 ## 8. Integration und Abnahme
 
 - [x] 8.1 Einen Browser-Smoke-Test für Start, Teiletausch und Moduswechsel ergänzen; er läuft fehlerfrei und die Vitest-Suite bleibt unter 10 Sekunden
-- [ ] 8.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Opus behebt die Befunde oder begründet, warum sie offen bleiben
+- [x] 8.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Opus behebt die Befunde oder begründet, warum sie offen bleiben
 - [ ] 8.3 (Nutzer) Geschwindigkeitstest auf Fire-Tablet, iPhone und Mac ausführen; Ergebnisse stehen in design.md und sind mit den Zielwerten verglichen
 
 ## Workflow follow-up

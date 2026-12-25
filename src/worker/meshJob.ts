@@ -29,10 +29,9 @@ export function runMeshJob(request: MeshRequest): MeshResponse {
   const start = performance.now();
   try {
     const skeleton = buildSkeleton(request.selection);
-    const cell = cellSize(request.mode, request.level);
-    const mesh = meshCreature(skeleton, cell);
+    const mesh = meshCreature(skeleton, cellSize(request.mode, request.level));
     const colors = bodyColors(mesh);
-    const details = buildDetails(skeleton, cell, request.mode === 'highQuality' ? 20 : 8);
+    const details = buildDetails(skeleton, mesh, request.mode === 'highQuality' ? 20 : 8);
     return { id: request.id, skeleton, mesh, colors, details, duration: performance.now() - start };
   } catch (error) {
     return { id: request.id, error: error instanceof Error ? error.message : String(error) };

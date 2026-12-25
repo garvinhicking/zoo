@@ -36,6 +36,10 @@ export function fitDistance(radius: number, aspect: number): number {
   return radius / Math.sin(narrow);
 }
 
+function limit(view: View): View {
+  return { ...view, distance: Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, view.distance)) };
+}
+
 /** Camera that orbits a target and glides between views. */
 export class CameraRig {
   private from: View;
@@ -44,11 +48,12 @@ export class CameraRig {
   private clearance: Clearance = () => Infinity;
 
   constructor(view: View) {
-    this.from = this.to = this.constrain(view);
+    this.from = this.to = limit(view);
   }
 
+  /** Current view, moved away from ground and animal where necessary. */
   get view(): View {
-    if (this.progress >= 1) return this.to;
+    if (this.progress >= 1) return this.constrain(this.to);
     const t = smooth(this.progress);
     const mix = (a: number, b: number) => a + (b - a) * t;
     return this.constrain({
@@ -61,12 +66,11 @@ export class CameraRig {
 
   setClearance(clearance: Clearance): void {
     this.clearance = clearance;
-    this.to = this.constrain(this.to);
   }
 
   glideTo(view: View): void {
     const from = this.view;
-    const to = this.constrain(view);
+    const to = limit(view);
     // Take the short way around.
     const turn = Math.PI * 2;
     const azimuth = from.azimuth - Math.round((from.azimuth - to.azimuth) / turn) * turn;
@@ -76,7 +80,7 @@ export class CameraRig {
   }
 
   jumpTo(view: View): void {
-    this.from = this.to = this.constrain(view);
+    this.from = this.to = limit(view);
     this.progress = 1;
   }
 
@@ -85,8 +89,10 @@ export class CameraRig {
   }
 
   orbit(azimuth: number, polar: number): void {
+    // Keep the chosen distance: the body may only push the camera out temporarily.
+    const { distance } = this.progress >= 1 ? this.to : this.view;
     const view = this.view;
-    this.jumpTo({ ...view, azimuth: view.azimuth + azimuth, polar: view.polar + polar });
+    this.jumpTo({ ...view, distance, azimuth: view.azimuth + azimuth, polar: view.polar + polar });
   }
 
   zoom(factor: number): void {
@@ -96,7 +102,7 @@ export class CameraRig {
 
   /** Keeps the camera above the ground and outside of the animal. */
   private constrain(view: View): View {
-    let distance = Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, view.distance));
+    let { distance } = view;
     const polarFor = (d: number) => {
       const lowest = Math.acos(Math.max(-1, Math.min(1, (MIN_HEIGHT - view.target.y) / d)));
       return Math.max(MIN_POLAR, Math.min(lowest, view.polar));

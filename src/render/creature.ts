@@ -23,23 +23,15 @@ const MIX: Record<SurfaceId, readonly [number, number, number, number]> = {
 /** Geometry of one animal, shared by all of its copies. */
 export class CreatureGeometry {
   readonly body = new BufferGeometry();
-  readonly details = new BufferGeometry();
+  /** Null in performance mode, where everything is drawn in a single call. */
+  readonly details: BufferGeometry | null;
   readonly triangles: number;
 
   constructor(
     readonly data: MeshSuccess,
-    withSurfaceMix: boolean,
+    highQuality: boolean,
   ) {
     const { mesh, colors, details } = data;
-    const { body } = this;
-    body.setAttribute('position', new BufferAttribute(mesh.positions, 3));
-    body.setAttribute('normal', new BufferAttribute(mesh.normals, 3));
-    body.setAttribute('color', new BufferAttribute(colors, 3));
-    body.setAttribute('skinIndex', new BufferAttribute(mesh.boneIndices, 4));
-    body.setAttribute('skinWeight', new BufferAttribute(mesh.boneWeights, 4));
-    body.setIndex(new BufferAttribute(mesh.indices, 1));
-    if (withSurfaceMix) body.setAttribute('surfaceMix', new BufferAttribute(surfaceMix(mesh.surfaceWeights), 4));
-
     const count = details.bones.length;
     const boneIndices = new Uint8Array(count * 4);
     const boneWeights = new Float32Array(count * 4);
@@ -47,20 +39,52 @@ export class CreatureGeometry {
       boneIndices[i * 4] = details.bones[i];
       boneWeights[i * 4] = 1;
     }
-    this.details.setAttribute('position', new BufferAttribute(details.positions, 3));
-    this.details.setAttribute('normal', new BufferAttribute(details.normals, 3));
-    this.details.setAttribute('color', new BufferAttribute(details.colors, 3));
-    if (withSurfaceMix) this.details.setAttribute('gloss', new BufferAttribute(details.gloss, 1));
-    this.details.setAttribute('skinIndex', new BufferAttribute(boneIndices, 4));
-    this.details.setAttribute('skinWeight', new BufferAttribute(boneWeights, 4));
-    this.details.setIndex(new BufferAttribute(details.indices, 1));
     this.triangles = (mesh.indices.length + details.indices.length) / 3;
+
+    if (highQuality) {
+      fill(this.body, mesh.positions, mesh.normals, colors, mesh.boneIndices, mesh.boneWeights, mesh.indices);
+      this.body.setAttribute('surfaceMix', new BufferAttribute(surfaceMix(mesh.surfaceWeights), 4));
+      this.details = new BufferGeometry();
+      fill(this.details, details.positions, details.normals, details.colors, boneIndices, boneWeights, details.indices);
+      this.details.setAttribute('gloss', new BufferAttribute(details.gloss, 1));
+      return;
+    }
+    this.details = null;
+    const first = mesh.positions.length / 3;
+    fill(
+      this.body,
+      joinFloats(mesh.positions, details.positions),
+      joinFloats(mesh.normals, details.normals),
+      joinFloats(colors, details.colors),
+      Uint8Array.from([...mesh.boneIndices, ...boneIndices]),
+      joinFloats(mesh.boneWeights, boneWeights),
+      Uint32Array.from([...mesh.indices, ...details.indices.map((i) => i + first)]),
+    );
   }
 
   dispose(): void {
     this.body.dispose();
-    this.details.dispose();
+    this.details?.dispose();
   }
+}
+
+function joinFloats(a: Float32Array, b: Float32Array): Float32Array {
+  const joined = new Float32Array(a.length + b.length);
+  joined.set(a);
+  joined.set(b, a.length);
+  return joined;
+}
+
+function fill(
+  geometry: BufferGeometry, positions: Float32Array, normals: Float32Array, colors: Float32Array,
+  boneIndices: Uint8Array, boneWeights: Float32Array, indices: Uint32Array,
+): void {
+  geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new BufferAttribute(colors, 3));
+  geometry.setAttribute('skinIndex', new BufferAttribute(boneIndices, 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(boneWeights, 4));
+  geometry.setIndex(new BufferAttribute(indices, 1));
 }
 
 function surfaceMix(weights: Float32Array): Float32Array {
@@ -80,11 +104,11 @@ export class CreatureInstance {
   readonly group = new Group();
   private readonly bones: Bone[];
   private readonly boneSet: BoneSet;
-  private readonly rootHeight: number;
+  /** Resting height of each bone relative to its parent. */
+  private readonly heights: number[];
 
   constructor(geometry: CreatureGeometry, materials: CreatureMaterials, shadows: boolean) {
     const { bones } = geometry.data.skeleton;
-    this.rootHeight = bones[0].rest[1];
     this.bones = bones.map(({ name, parent, rest }) => {
       const bone = new Bone();
       bone.name = name;
@@ -92,6 +116,7 @@ export class CreatureInstance {
       bone.position.set(rest[0] - base[0], rest[1] - base[1], rest[2] - base[2]);
       return bone;
     });
+    this.heights = this.bones.map((bone) => bone.position.y);
     bones.forEach(({ parent }, i) => {
       if (parent >= 0) this.bones[parent].add(this.bones[i]);
     });
@@ -103,6 +128,7 @@ export class CreatureInstance {
       [geometry.body, materials.body],
       [geometry.details, materials.details],
     ] as const) {
+      if (!shape) continue;
       const mesh = new SkinnedMesh(shape, material);
       mesh.bind(this.boneSet, this.group.matrixWorld);
       mesh.frustumCulled = false;
@@ -112,8 +138,11 @@ export class CreatureInstance {
   }
 
   apply(poser: Poser): void {
-    this.bones.forEach((bone, i) => bone.quaternion.copy(poser.local[i]));
-    this.bones[0].position.y = this.rootHeight + poser.rootOffset;
+    for (let i = 0; i < this.bones.length; i++) {
+      this.bones[i].quaternion.copy(poser.local[i]);
+      this.bones[i].position.y = this.heights[i] + poser.slide[i];
+    }
+    this.bones[0].position.y += poser.rootOffset;
   }
 
   dispose(): void {

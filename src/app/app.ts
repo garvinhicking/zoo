@@ -5,8 +5,9 @@ import { SLOT_IDS, SPECIES_IDS, catalog, uniformSelection, type Selection, type 
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { Stage } from '../render/stage';
-import { CameraRig, type View } from '../view/camera';
+import { CameraRig, viewPosition, type Clearance, type View } from '../view/camera';
 import { focusOn, overview } from '../view/focus';
+import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
 import { showQrCode } from '../share/qr';
 import type { MeshSuccess } from '../worker/meshJob';
@@ -20,14 +21,8 @@ const element = <T extends HTMLElement = HTMLElement>(id: string) => document.ge
 const NO_OFFSET = new Vector3();
 /** Keeps the marker from hiding the eye itself. */
 const ABOVE_EYE = new Vector3(0, 0.24, 0);
-const TWINS: Partial<Record<SlotId, SlotId>> = {
-  legFrontLeft: 'legFrontRight',
-  legFrontRight: 'legFrontLeft',
-  legHindLeft: 'legHindRight',
-  legHindRight: 'legHindLeft',
-  earLeft: 'earRight',
-  earRight: 'earLeft',
-};
+/** Milliseconds between two checks which parts are hidden behind the body. */
+const OCCLUSION_INTERVAL = 200;
 
 interface Marker {
   slot: SlotId;
@@ -63,6 +58,10 @@ export class App {
   private frameWaiters: ((time: number) => void)[] = [];
   private benchmarkView: View | null = null;
   private benchmark: AbortController | null = null;
+  private bottomInset = 0;
+  private occluded = new Set<SlotId>();
+  private occlusionCheck = 0;
+  private clearance: Clearance = () => Infinity;
   private statsFrames = 0;
   private statsSince = 0;
   private readonly gpu: string;
@@ -75,6 +74,7 @@ export class App {
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.bindControls();
     this.bindGestures(element('stage'));
+    this.createPartList();
     window.addEventListener('resize', () => this.layout());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.benchmark?.abort();
@@ -118,8 +118,9 @@ export class App {
       marker.bones = marker.slot === 'eyes' ? found : found.slice(0, 1);
     }
     const field = new CreatureField(data.skeleton, 0);
-    const clearance = (x: number, y: number, z: number) => field.distance(x, y, z);
+    const clearance = (this.clearance = (x, y, z) => field.distance(x, y, z));
     if (!this.rig) {
+      this.layout();
       this.rig = new CameraRig(overview(data.skeleton, this.aspect()));
       this.rig.setClearance(clearance);
     } else {
@@ -157,7 +158,7 @@ export class App {
   private select(slot: SlotId | null): void {
     if (slot === this.active) return;
     this.active = slot;
-    this.toggleSettings(false);
+    this.togglePanel(null);
     this.syncControls();
     this.layout();
     if (!this.rig || !this.build) return;
@@ -194,7 +195,7 @@ export class App {
       this.level = Number(level.value) as DetailLevel;
       this.requestBuild();
     });
-    element('settings-toggle').addEventListener('click', () => this.toggleSettings(element('settings').hidden === true));
+    for (const id of ['settings', 'parts'] as const) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
     element<HTMLInputElement>('stats-toggle').addEventListener('change', (event) => {
       element('stats').hidden = !(event.target as HTMLInputElement).checked;
       this.statsSince = 0;
@@ -203,20 +204,49 @@ export class App {
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (this.benchmark) this.benchmark.abort();
-      else if (!element('settings').hidden) this.toggleSettings(false);
+      else if (!element('settings').hidden || !element('parts').hidden) this.togglePanel(null);
       else this.select(null);
     });
     element('benchmark-start').addEventListener('click', () => void this.startBenchmark());
     element('benchmark-close').addEventListener('click', () => {
       if (this.benchmark) this.benchmark.abort();
-      else element('benchmark').hidden = true;
+      else {
+        element('benchmark').hidden = true;
+        this.blockBackground(false);
+        element('settings-toggle').focus();
+      }
     });
     element('benchmark-copy').addEventListener('click', () => void this.copyReport());
   }
 
-  private toggleSettings(open: boolean): void {
-    element('settings').hidden = !open;
-    element('settings-toggle').setAttribute('aria-expanded', String(open));
+  private togglePanel(name: 'settings' | 'parts' | null): void {
+    for (const id of ['settings', 'parts']) {
+      const open = id === name && element(id).hidden === true;
+      element(id).hidden = !open;
+      element(`${id}-toggle`).setAttribute('aria-expanded', String(open));
+    }
+  }
+
+  /** Second way to every part, also for those hidden behind the body. */
+  private createPartList(): void {
+    element('parts').replaceChildren(
+      ...SLOT_IDS.map((slot) => {
+        const button = document.createElement('button');
+        button.dataset.slot = slot;
+        button.append(SLOT_LABELS[slot], document.createElement('small'));
+        button.addEventListener('click', () => {
+          if (slot === this.active) this.togglePanel(null);
+          else this.select(slot);
+        });
+        return button;
+      }),
+    );
+  }
+
+  private syncPartList(): void {
+    for (const button of element('parts').querySelectorAll('button')) {
+      button.querySelector('small')!.textContent = catalog[this.selection[button.dataset.slot as SlotId]].label;
+    }
   }
 
   private syncControls(): void {
@@ -226,6 +256,7 @@ export class App {
     element('level-value').textContent = `${this.level} von 5`;
     for (const { slot, button } of this.markers) button.setAttribute('aria-pressed', String(slot === this.active));
 
+    this.syncPartList();
     const slot = this.active;
     element('part').hidden = !slot;
     element('motion').hidden = slot !== null;
@@ -244,6 +275,7 @@ export class App {
           if (this.selection[slot] === species) return;
           this.selection = { ...this.selection, [slot]: species };
           for (const other of element('part-options').children) other.setAttribute('aria-pressed', String(other === button));
+          this.syncPartList();
           this.requestBuild();
         });
         return button;
@@ -257,7 +289,7 @@ export class App {
       if (gesture.kind === 'tap') {
         const slot = pickHotSpot(this.spots, gesture.x, gesture.y);
         if (slot) this.select(slot);
-        else this.toggleSettings(false);
+        else this.togglePanel(null);
       } else if (gesture.kind === 'drag') {
         this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
       } else {
@@ -286,17 +318,19 @@ export class App {
 
   /** Height at the bottom covered by the controls that are visible right now. */
   private inset(): number {
-    if (this.benchmarkView) return 0;
+    if (this.benchmark) return 0;
     const bar = this.active ? element('part') : element('motion');
     return window.innerHeight - bar.getBoundingClientRect().top;
   }
 
   private aspect(): number {
-    return window.innerWidth / Math.max(1, window.innerHeight - this.inset());
+    return window.innerWidth / Math.max(1, window.innerHeight - this.bottomInset);
   }
 
+  /** Reads the page layout, so it only runs when something has changed. */
   private layout(): void {
-    this.stage.resize(window.innerWidth, window.innerHeight, this.inset());
+    this.bottomInset = this.inset();
+    this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset);
   }
 
   private frame(time: number): void {
@@ -306,9 +340,8 @@ export class App {
     if (this.rig) {
       this.rig.update(dt);
       this.motion = advanceMotion(this.motion, dt, this.benchmark ? 'walk' : this.motionChoice);
-      this.layout();
       this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
-      this.placeMarkers();
+      this.placeMarkers(time);
       this.updateStats(time);
     }
     const waiters = this.frameWaiters;
@@ -316,22 +349,35 @@ export class App {
     for (const resolve of waiters) resolve(time);
   }
 
-  private placeMarkers(): void {
+  private placeMarkers(time: number): void {
+    if (this.benchmark) {
+      element('markers').hidden = true;
+      this.spots = [];
+      return;
+    }
+    element('markers').hidden = false;
     const placed = this.markers.map(({ slot, button, bones }) => {
       const offset = slot === 'eyes' ? ABOVE_EYE : NO_OFFSET;
-      const candidates = bones.map((bone) => this.stage.projectBone(bone, offset)).filter((p) => p !== null);
-      return { slot, button, spot: candidates.sort((a, b) => a.distance - b.distance)[0] };
+      let spot: ReturnType<Stage['projectBone']> = null;
+      for (const bone of bones) {
+        const candidate = this.stage.projectBone(bone, offset);
+        if (candidate && (!spot || candidate.distance < spot.distance)) spot = candidate;
+      }
+      return { slot, button, spot };
     });
+    if (time - this.occlusionCheck > OCCLUSION_INTERVAL) {
+      this.occlusionCheck = time;
+      const eye = viewPosition(this.rig!.view);
+      this.occluded = new Set(placed.filter(({ slot, spot }) => spot && slot !== this.active && isBehindBody(spot.point, eye, this.clearance)).map(({ slot }) => slot));
+    }
     this.spots = [];
     for (const { slot, button, spot } of placed) {
-      const twin = placed.find((other) => other.slot === TWINS[slot])?.spot;
-      const far = Boolean(spot && twin && spot.distance > twin.distance + 0.1);
-      // A point on the far side must not cover or steal the taps of a nearer one.
+      const far = this.occluded.has(slot);
+      // A point behind the body must not cover or steal the taps of a visible one.
       const covered =
-        far && slot !== this.active &&
-        placed.some((other) => other.slot !== slot && other.spot && Math.hypot(other.spot.x - spot.x, other.spot.y - spot.y) < 2 * HIT_RADIUS && other.spot.distance < spot.distance);
-      button.hidden = !spot || covered || this.benchmark !== null;
-      if (button.hidden) continue;
+        far && placed.some((other) => other.slot !== slot && other.spot && spot && !this.occluded.has(other.slot) && Math.hypot(other.spot.x - spot.x, other.spot.y - spot.y) < 2 * HIT_RADIUS);
+      button.hidden = !spot || covered;
+      if (!spot || covered) continue;
       button.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
       button.classList.toggle('far', far);
       this.spots.push({ id: slot, x: spot.x, y: spot.y });
@@ -361,8 +407,10 @@ export class App {
     if (this.benchmark || !this.build) return;
     const controller = (this.benchmark = new AbortController());
     const before = { mode: this.mode, level: this.level };
-    this.toggleSettings(false);
+    this.togglePanel(null);
+    this.layout();
     this.showBenchmark('Test startet …', false);
+    element('benchmark-close').focus();
 
     let distance = 1;
     const host: BenchmarkHost = {
@@ -427,9 +475,15 @@ export class App {
 
   private showBenchmark(status: string, finished: boolean): void {
     element('benchmark').hidden = false;
+    this.blockBackground(true);
     element('benchmark-result').hidden = element('benchmark-copy').hidden = !finished;
     this.showBenchmarkMessage(status);
     element('benchmark-close').textContent = finished ? 'Schließen' : 'Abbrechen';
+  }
+
+  /** Nothing behind the dialog may change the measurement. */
+  private blockBackground(blocked: boolean): void {
+    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'settings-toggle']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {

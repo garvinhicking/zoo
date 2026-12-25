@@ -1,8 +1,7 @@
 import type { Vec3 } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
 import { linearRgb } from './colors';
-import { CreatureField } from './field';
-import { MIN_RADIUS_IN_CELLS } from './surfaceNets';
+import type { CreatureMesh } from './surfaceNets';
 
 /** Eyes, tusks, nails and hair: rigid pieces, each vertex follows one bone. */
 export interface DetailMesh {
@@ -16,7 +15,7 @@ export interface DetailMesh {
 }
 
 /** How deep the eyeball sits in the head, relative to its radius. */
-const EYE_DEPTH = 0.62;
+const EYE_DEPTH = 0.7;
 const GLOSS = { eye: 1, lid: 0.05, stud: 0.45, tube: 0.4 };
 const PUPIL = 0x050404;
 const SCLERA = 0xd9cfc0;
@@ -25,8 +24,7 @@ const SCLERA = 0xd9cfc0;
  * Builds all details and moves the eyelid bones into the centre of their
  * eyeballs, because the position on the skin depends on the mesh resolution.
  */
-export function buildDetails(skeleton: Skeleton, cell: number, segments: number): DetailMesh {
-  const field = new CreatureField(skeleton, cell * MIN_RADIUS_IN_CELLS);
+export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: number): DetailMesh {
   const out = new Writer();
   for (const { detail, slot, origin, scale, side } of skeleton.details) {
     const bone = skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.bone}`);
@@ -36,7 +34,7 @@ export function buildDetails(skeleton: Skeleton, cell: number, segments: number)
       continue;
     }
     const yaw = ((detail.yaw * Math.PI) / 180) * side;
-    const skin = pushToSkin(field, place(detail.from), yaw);
+    const skin = pushToSkin(mesh, place(detail.from), yaw);
     if (detail.kind === 'stud') {
       const radii = detail.radii.map((r) => r * scale) as unknown as Vec3;
       out.ellipsoid(skin, radii, yaw, segments, () => linearRgb(detail.color), bone, GLOSS.stud);
@@ -57,15 +55,29 @@ export function buildDetails(skeleton: Skeleton, cell: number, segments: number)
   return out.finish();
 }
 
-function pushToSkin(field: CreatureField, from: Vec3, yaw: number): Vec3 {
+/** Follows a horizontal ray from inside the body to where it leaves the mesh. */
+function pushToSkin({ positions: p, indices }: CreatureMesh, from: Vec3, yaw: number): Vec3 {
   const dx = Math.sin(yaw);
   const dz = Math.cos(yaw);
-  let t = 0;
-  for (let i = 0; i < 200; i++) {
-    const d = field.distance(from[0] + dx * t, from[1], from[2] + dz * t);
-    if (d > -1e-3) break;
-    t += Math.max(-d * 0.6, 0.002);
+  // In this frame the ray points along `depth`, so the test becomes two-dimensional.
+  const side = (v: number) => (p[v] - from[0]) * dz - (p[v + 2] - from[2]) * dx;
+  const depth = (v: number) => (p[v] - from[0]) * dx + (p[v + 2] - from[2]) * dz;
+  let best = Infinity;
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+    const [ay, by, cy] = [p[a + 1] - from[1], p[b + 1] - from[1], p[c + 1] - from[1]];
+    if ((ay > 0 && by > 0 && cy > 0) || (ay < 0 && by < 0 && cy < 0)) continue;
+    const [ax, bx, cx] = [side(a), side(b), side(c)];
+    const wa = bx * cy - cx * by;
+    const wb = cx * ay - ax * cy;
+    const wc = ax * by - bx * ay;
+    if ((wa < 0 || wb < 0 || wc < 0) && (wa > 0 || wb > 0 || wc > 0)) continue;
+    const sum = wa + wb + wc;
+    if (sum === 0) continue;
+    const t = (wa * depth(a) + wb * depth(b) + wc * depth(c)) / sum;
+    if (t >= 0 && t < best) best = t;
   }
+  const t = best === Infinity ? 0 : best;
   return [from[0] + dx * t, from[1], from[2] + dz * t];
 }
 

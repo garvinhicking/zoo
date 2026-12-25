@@ -57,7 +57,7 @@ Gewichte folgen aus dem Abstand zu den Formen, höchstens vier Knochen je Punkt.
 Hautfalten und Fell entstehen als zur Laufzeit erzeugte Texturen, triplanar projiziert, da das Mesh keine UVs hat. „Performance“ nutzt stattdessen vorab berechnete Vertexfarben. *Alternative:* CC0-Texturen; später möglich, sobald die Quellen freigegeben sind.
 
 ### 6. Prozedurale Animation
-Gemeinsame Phasenuhr mit festem Versatz je Bein. Fußziele werden mit Zwei-Knochen-IK gelöst, damit Füße auch bei gemischten Beinen am Boden bleiben. Schwanz, Rüssel und Ohren folgen gedämpften Schwingungen mit Werten aus dem Katalog. Reine Funktionen `(pose, params, time) -> pose` machen das ohne Browser testbar.
+Gemeinsame Phasenuhr mit festem Versatz je Bein. Schulter und Hüfte gleiten beim Schritt leicht am Rumpf entlang, damit steife Elefantenbeine nicht in die Knie gehen müssen. Fußziele werden mit Zwei-Knochen-IK gelöst, damit Füße auch bei gemischten Beinen am Boden bleiben. Schwanz, Rüssel und Ohren folgen gedämpften Schwingungen mit Werten aus dem Katalog. Reine Funktionen `(pose, params, time) -> pose` machen das ohne Browser testbar.
 
 ### 7. Parameter der Modi
 
@@ -86,3 +86,9 @@ Schnelle Vitest-Tests in Node ohne DOM; Ziel für die gesamte Suite: unter 10 Se
 - [Umbau dauert auf dem Fire-Tablet zu lang] → Grobes Raster, Berechnung nur nahe der Oberfläche, Umbaudauer im Geschwindigkeitstest sichtbar; WASM erst bei belegtem Bedarf
 - [Formen wirken zu künstlich] → Review auf Realismus nach dem ersten sichtbaren Elefanten, bevor weitere Teile folgen
 - [Messwerte aus der Sandbox sagen nichts über echte Geräte] → Zielwerte werden nur auf echten Geräten bestätigt
+
+## Review-Ergebnisse
+
+Runde 1 (Sonnet, 25.12.2026) ergab 12 Befunde zu Realismus, Bedienbarkeit und Performance. Elf sind umgesetzt, unter anderem gerade Elefantenbeine, schwarze Hundenase, Details direkt auf dem Mesh, eine Teileliste für verdeckte Körperstellen und rund ein Viertel kürzere Umbauzeit.
+
+Zurückgestellt ist ein Teil von Befund 6: Rumpf und Schädel bleiben auch bei zehn Hundeteilen vom Elefanten. Im Prototyp ist der Rumpf keine tauschbare Körperstelle, und laut Spec ändert ein Tausch nur das gewählte Teil. Das gehört in einen eigenen Change für Brust-, Bauch- und Kopfform.

@@ -78,6 +78,33 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
   });
 });
 
+test('elephant legs stay straight while carrying, dog legs bend', () => {
+  /** Largest knee angle in degrees, separately for carrying and swinging legs. */
+  const flexion = (species: 'elephant' | 'dog', walk: number) => {
+    const selection = uniformSelection(species);
+    const skeleton = buildSkeleton(selection);
+    const poser = new Poser(skeleton, selection);
+    const result = { carrying: 0, swinging: 0 };
+    let state = { ...initialMotion(), walk };
+    for (let i = 0; i < 240; i++) {
+      poser.update((state = advanceMotion(state, DT, walk ? 'walk' : 'stand')));
+      for (const slot of LEG_SLOTS) {
+        const { upper, lower, foot } = skeleton.legs[slot];
+        const thigh = poser.worldPosition[lower].clone().sub(poser.worldPosition[upper]);
+        const shin = poser.worldPosition[foot].clone().sub(poser.worldPosition[lower]);
+        const kind = footStep(slot, state.phase).lift === 0 || !walk ? 'carrying' : 'swinging';
+        result[kind] = Math.max(result[kind], (thigh.angleTo(shin) * 180) / Math.PI);
+      }
+    }
+    return result;
+  };
+  // At rest the hind leg of an elephant is bent by 22 degrees.
+  expect(flexion('elephant', 0).carrying).toBeLessThan(24);
+  expect(flexion('elephant', 1).carrying).toBeLessThan(26);
+  expect(flexion('elephant', 1).swinging).toBeLessThan(55);
+  expect(flexion('dog', 1).swinging).toBeGreaterThan(flexion('elephant', 1).swinging + 10);
+});
+
 test('parts move at the pace of their species', () => {
   /** Counts how often the tail swings through the middle within ten seconds. */
   const swings = (dogTail: boolean) => {

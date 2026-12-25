@@ -15,12 +15,18 @@ import {
 
 const TUFTS = 90;
 const LENGTH = 24;
+const UP = new Vector3(0, 1, 0);
+const MATRIX = new Matrix4();
+const ROTATION = new Quaternion();
+const POSITION = new Vector3();
+const SCALE = new Vector3();
 
 /** Plain ground with grass tufts that show how far the animal has walked. */
 export class Ground {
   readonly group = new Group();
   private readonly plane: Mesh<CircleGeometry, MeshLambertMaterial>;
   private readonly tufts: InstancedMesh<ConeGeometry, MeshLambertMaterial>;
+  private shown = NaN;
   private readonly spots: { x: number; z: number; size: number; turn: number }[];
 
   constructor(shadows: boolean) {
@@ -41,14 +47,13 @@ export class Ground {
   }
 
   update(distance: number): void {
-    const matrix = new Matrix4();
-    const rotation = new Quaternion();
-    const up = new Vector3(0, 1, 0);
+    if (distance === this.shown) return;
+    this.shown = distance;
     this.spots.forEach(({ x, z, size, turn }, i) => {
       const along = (((z - distance) % LENGTH) + LENGTH) % LENGTH;
-      rotation.setFromAxisAngle(up, turn);
-      matrix.compose(new Vector3(x, 0.1 * size, along - LENGTH / 2), rotation, new Vector3(size, size, size));
-      this.tufts.setMatrixAt(i, matrix);
+      ROTATION.setFromAxisAngle(UP, turn);
+      POSITION.set(x, 0.1 * size, along - LENGTH / 2);
+      this.tufts.setMatrixAt(i, MATRIX.compose(POSITION, ROTATION, SCALE.setScalar(size)));
     });
     this.tufts.instanceMatrix.needsUpdate = true;
   }

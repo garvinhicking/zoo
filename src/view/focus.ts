@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { SlotId } from '../catalog';
-import type { PlacedShape, Skeleton } from '../skeleton/build';
+import type { PlacedDetail, PlacedShape, Skeleton } from '../skeleton/build';
 import { fitDistance, type View } from './camera';
 
 /** Side from which each part is best seen, in degrees. */
@@ -17,7 +17,7 @@ const AZIMUTH: Record<SlotId, number> = {
   earRight: -65,
 };
 
-function boundingSphere(shapes: readonly PlacedShape[]): { center: Vector3; radius: number } {
+function boundingSphere(shapes: readonly PlacedShape[], details: readonly PlacedDetail[]): { center: Vector3; radius: number } {
   const min = new Vector3(Infinity, Infinity, Infinity);
   const max = min.clone().negate();
   for (const s of shapes) {
@@ -27,16 +27,28 @@ function boundingSphere(shapes: readonly PlacedShape[]): { center: Vector3; radi
       max.max(new Vector3(...p).addScalar(radius));
     }
   }
+  // Tusks and tail hair reach beyond the body.
+  for (const { detail, origin, scale, side } of details) {
+    if (detail.kind !== 'tube') continue;
+    for (const [x, y, z] of detail.points) {
+      const p = new Vector3(origin[0] + x * scale * side, origin[1] + y * scale, origin[2] + z * scale);
+      min.min(p);
+      max.max(p);
+    }
+  }
   return { center: min.clone().add(max).multiplyScalar(0.5), radius: min.distanceTo(max) / 2 };
 }
 
 export function overview(skeleton: Skeleton, aspect: number): View {
-  const { center, radius } = boundingSphere(skeleton.shapes);
+  const { center, radius } = boundingSphere(skeleton.shapes, skeleton.details);
   return { target: center, distance: fitDistance(radius * 0.9, aspect), azimuth: 0.85, polar: 1.32 };
 }
 
 export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View {
-  const { center, radius } = boundingSphere(skeleton.shapes.filter((s) => s.slot === slot));
+  const { center, radius } = boundingSphere(
+    skeleton.shapes.filter((s) => s.slot === slot),
+    skeleton.details.filter((d) => d.slot === slot),
+  );
   return {
     target: center,
     distance: fitDistance(Math.max(radius, 0.35) * 1.15, aspect),

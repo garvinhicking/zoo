@@ -30,7 +30,7 @@ const eye = (name: string, side: number): DetailDef => ({
   lidColor: 0x6e4526,
   from: [0.24 * side, 0.12, 0.02],
   yaw: 28 * side,
-  radius: 0.09,
+  radius: 0.08,
 });
 
 const nostril = (side: number): DetailDef => ({
@@ -84,11 +84,11 @@ const ear: PartDef = {
   motion: { frequency: 0.8, amplitude: 10, ears: 'twitch' },
   bones: [
     { name: 'base', at: [0, 0, 0] },
-    { name: 'tip', parent: 'base', at: [0.14, -0.2, 0] },
+    { name: 'tip', parent: 'base', at: [0.22, -0.12, 0.03] },
   ],
   shapes: [
-    { kind: 'ellipsoid', bone: 'base', center: [0.08, -0.03, 0], radii: [0.12, 0.2, 0.2] },
-    { kind: 'capsule', bone: 'tip', from: [0.13, -0.12, 0], to: [0.17, -0.48, 0.04], radii: [0.11, 0.05] },
+    { kind: 'ellipsoid', bone: 'base', center: [0.11, 0.0, 0.02], radii: [0.16, 0.2, 0.24] },
+    { kind: 'capsule', bone: 'tip', from: [0.22, -0.08, 0.03], to: [0.27, -0.55, 0.08], radii: [0.15, 0.06] },
   ],
 };
 

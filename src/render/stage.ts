@@ -140,14 +140,14 @@ export class Stage {
   }
 
   /** Screen position of a joint and its distance to the camera. */
-  projectBone(bone: number, offset: Vector3): { x: number; y: number; distance: number } | null {
+  projectBone(bone: number, offset: Vector3): { x: number; y: number; distance: number; point: Vector3 } | null {
     const poser = this.animals[0]?.poser;
     if (!poser) return null;
     const point = offset.clone().applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
     const distance = point.distanceTo(this.camera.position);
-    point.project(this.camera);
-    if (point.z > 1) return null;
-    return { x: ((point.x + 1) / 2) * this.width, y: ((1 - point.y) / 2) * this.height, distance };
+    const screen = point.clone().project(this.camera);
+    if (screen.z > 1) return null;
+    return { x: ((screen.x + 1) / 2) * this.width, y: ((1 - screen.y) / 2) * this.height, distance, point };
   }
 
   dispose(): void {

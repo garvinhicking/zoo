@@ -10,6 +10,9 @@ import {
 import type { RenderMode } from '../mesh/quality';
 import { SKIN_TEXTURE_SIZE, skinTexturePixels } from './skinTexture';
 
+/** Computing the pattern takes a while, so mode changes reuse it. */
+let cachedPixels: ReturnType<typeof skinTexturePixels> | undefined;
+
 export interface CreatureMaterials {
   body: Material;
   details: Material;
@@ -21,7 +24,7 @@ export function createMaterials(mode: RenderMode): CreatureMaterials {
     const shared = new MeshLambertMaterial({ vertexColors: true });
     return { body: shared, details: shared, dispose: () => shared.dispose() };
   }
-  const texture = new DataTexture(skinTexturePixels(), SKIN_TEXTURE_SIZE, SKIN_TEXTURE_SIZE);
+  const texture = new DataTexture((cachedPixels ??= skinTexturePixels()), SKIN_TEXTURE_SIZE, SKIN_TEXTURE_SIZE);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = LinearFilter;
   texture.minFilter = LinearMipmapLinearFilter;

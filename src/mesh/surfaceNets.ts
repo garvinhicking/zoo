@@ -1,6 +1,6 @@
 import { SURFACE_IDS } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
-import { CreatureField } from './field';
+import { CreatureField, type ActiveShapes } from './field';
 
 export interface CreatureMesh {
   positions: Float32Array;
@@ -13,7 +13,6 @@ export interface CreatureMesh {
   surfaceWeights: Float32Array;
 }
 
-const BLOCK = 8;
 /** Thinner features could slip between the grid points and tear the mesh. */
 export const MIN_RADIUS_IN_CELLS = 0.95;
 
@@ -25,9 +24,11 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
   const stepY = nx;
   const stepZ = nx * ny;
   const values = new Float32Array(nx * ny * nz);
+  // Coarse grids need smaller blocks, or every block would touch most shapes.
+  const BLOCK = cell > 0.07 ? 4 : 8;
 
   // Pass 1: sample the field, but only in blocks close to the surface.
-  const blocks: { x: number; y: number; z: number; active: number[] }[] = [];
+  const blocks: { x: number; y: number; z: number; active: ActiveShapes }[] = [];
   const half = BLOCK / 2;
   const reach = Math.sqrt(3) * (half + 1) * cell;
   for (let bz = 0; bz < nz; bz += BLOCK) {
@@ -38,12 +39,12 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
         const cz = min[2] + (bz + half) * cell;
         const center = field.distance(cx, cy, cz);
         const near = Math.abs(center) <= reach * 1.5;
-        const active = near ? field.activeShapes(cx, cy, cz, reach) : [];
-        if (near) blocks.push({ x: bx, y: by, z: bz, active });
+        const active = near ? field.activeShapes(cx, cy, cz, reach) : undefined;
+        if (active) blocks.push({ x: bx, y: by, z: bz, active });
         for (let z = bz; z < Math.min(bz + BLOCK, nz); z++) {
           for (let y = by; y < Math.min(by + BLOCK, ny); y++) {
             for (let x = bx; x < Math.min(bx + BLOCK, nx); x++) {
-              values[x + y * stepY + z * stepZ] = near
+              values[x + y * stepY + z * stepZ] = active
                 ? field.distance(min[0] + x * cell, min[1] + y * cell, min[2] + z * cell, active)
                 : center;
             }

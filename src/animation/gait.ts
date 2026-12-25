@@ -18,7 +18,7 @@ const OFFSETS: Record<LegSlot, number> = {
 export interface FootStep {
   /** Offset along the walking direction relative to the standing position. */
   z: number;
-  /** 0 on the ground, 1 at the highest point of the swing. */
+  /** 0 on the ground, 1 at the highest point; starts gently because straight legs bend quickly. */
   lift: number;
 }
 
@@ -27,5 +27,5 @@ export function footStep(slot: LegSlot, phase: number): FootStep {
   if (p < DUTY) return { z: STRIDE * (0.5 - p / DUTY), lift: 0 };
   const swing = (p - DUTY) / (1 - DUTY);
   const eased = swing * swing * (3 - 2 * swing);
-  return { z: STRIDE * (eased - 0.5), lift: Math.sin(Math.PI * swing) };
+  return { z: STRIDE * (eased - 0.5), lift: Math.sin(Math.PI * swing) ** 2 };
 }
