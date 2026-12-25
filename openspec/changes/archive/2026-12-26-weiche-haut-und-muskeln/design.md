@@ -67,3 +67,7 @@ Formeln und Konstanten stehen einmal als TypeScript-Funktion; die Shader-Fassung
 Runde 1 (Sonnet, 26.12.2026) ergab acht Befunde zu Realismus, Tests und Federn, alle sind bearbeitet: weich auslaufende Falten statt harter Schlitze, sichtbare Muskeln auf der Außenseite, kein dunkler Punkt mehr am Hundeknie, Federn unabhängig von der Bildrate, stärkeres Schwingen bei weicher Haut und Tests, die die tatsächliche Bewegung der Haut prüfen.
 
 Bekannte Einschränkung: In der Achsel des Hundes kann der angehobene Ellenbogen je nach Detailgrad 1 bis 2 cm in die Bauchhaut eintauchen (bei etwa 3 m Tierhöhe). Das ist Bein gegen Rumpf und damit laut Vorschlag nicht Teil dieses Changes. Ein Test begrenzt den Wert, damit er nicht wächst.
+
+## Messergebnisse
+
+Der Nutzer hat Build 21 am 26.12.2026 auf dem Fire HD 10 angesehen und das Aussehen bestätigt. „High Quality“ läuft dort mit rund 22 FPS, was er ausdrücklich akzeptiert (vorher 28 FPS). Einen Wert für den Modus „Performance“ hat er nicht genannt; das steht in `docs/zu-pruefen.md`.

@@ -8,6 +8,11 @@
 - Einstieg: `openspec list`, `openspec list --specs` oder der Skill `openspec`.
 - Arten, Körperteile und Bewegungseigenschaften werden zentral in der Spec `merkmalskatalog` geführt.
 
+## Selbständiges Arbeiten
+
+- Ablauf je Feature: Change vorschlagen, umsetzen, Review, committen, veröffentlichen, archivieren.
+- Entscheidungen, die Specs und Anforderungen offenlassen, in `docs/entscheidungen.md` festhalten, Probleme für den Nutzer in `docs/zu-pruefen.md`, jeweils mit Uhrzeit und Build-Nummer.
+
 ## Sprache
 
 - Kommunikation, Specs und Dokumentation auf Deutsch, Code und Bezeichner auf Englisch.

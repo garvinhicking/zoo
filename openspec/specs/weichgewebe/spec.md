@@ -1,0 +1,75 @@
+# weichgewebe Specification
+
+## Purpose
+
+Lässt Haut und Gewebe bei Bewegung weich und glaubwürdig reagieren, mit Falten an Gelenken und Muskeln, die sich sichtbar an- und entspannen.
+
+## Requirements
+
+### Requirement: Haut durchdringt sich nicht
+Das System MUST verhindern, dass sich die Hautflächen beiderseits eines gebeugten Gelenks durchdringen.
+
+#### Scenario: Starke Beugung
+- **WHEN** ein Bein bis zur größten Beugung einer Bewegungsart gebeugt wird
+- **THEN** berühren sich die Hautflächen an der Falte, durchdringen sich aber höchstens um 2 % des Beindurchmessers
+
+### Requirement: Stauchung an Falten
+Das System MUST Haut, die an einer Falte zusammengedrückt wird, seitlich ausweichen lassen.
+
+#### Scenario: Innenseite des Gelenks
+- **WHEN** ein Gelenk stark gebeugt wird
+- **THEN** wölbt sich die Haut neben der Falte sichtbar nach außen
+
+#### Scenario: Gestrecktes Gelenk
+- **WHEN** das Gelenk wieder gestreckt ist
+- **THEN** hat die Haut ihre Ausgangsform
+
+### Requirement: Volumen bleibt erhalten
+Das System MUST das Volumen eines Beins beim Beugen weitgehend erhalten.
+
+#### Scenario: Volumen beim Gehen
+- **WHEN** ein Tier einen vollständigen Schrittzyklus geht
+- **THEN** weicht das Volumen jedes Beins höchstens um 8 % vom Stand ab
+
+### Requirement: Muskeln spannen sich an
+Das System MUST Muskeln unter der Haut darstellen, die beim Anspannen dicker und beim Dehnen flacher werden.
+
+#### Scenario: Beuger und Strecker
+- **WHEN** ein Gelenk gebeugt wird
+- **THEN** wölbt sich der beugende Muskel stärker und sein Gegenspieler flacht ab
+
+#### Scenario: Bein trägt Gewicht
+- **WHEN** ein Bein in der Standphase das Tier trägt
+- **THEN** sind seine tragenden Muskeln stärker angespannt als in der Schwungphase
+
+### Requirement: Weiches Nachschwingen
+Das System MUST weiche Körperpartien der Bewegung leicht verzögert folgen und wieder zur Ruhe kommen lassen.
+
+#### Scenario: Anhalten
+- **WHEN** das Tier vom Gehen zum Stehen wechselt
+- **THEN** schwingt der Bauch kurz nach und ist nach höchstens zwei Sekunden ruhig
+
+#### Scenario: Schwankende Bildrate
+- **WHEN** die Bildrate zwischen 20 und 120 Bildern pro Sekunde schwankt
+- **THEN** bleibt das Nachschwingen stabil und ähnlich stark
+
+### Requirement: Artspezifisches Gewebe
+Der Merkmalskatalog MUST je Art und Körperteil Muskeln und Weichheit festlegen.
+
+#### Scenario: Elefant und Hund
+- **WHEN** ein Tier Beine beider Arten trägt
+- **THEN** zeigt das Hundebein deutliche Muskelbewegung und das Elefantenbein vor allem weiche Hautfalten
+
+### Requirement: Übergänge bleiben nahtlos
+Das System MUST auch mit weichem Gewebe geschlossene Übergänge zwischen Körperteilen verschiedener Arten zeigen.
+
+#### Scenario: Gemischtes Tier in Bewegung
+- **WHEN** ein gemischtes Tier geht
+- **THEN** entstehen an den Übergängen weder Risse noch sichtbare Kanten
+
+### Requirement: Leistung bleibt erhalten
+Der Modus „Performance“ MUST die Zielbildrate auch mit weichem Gewebe erreichen.
+
+#### Scenario: Fire-Tablet
+- **WHEN** ein Tier auf dem Fire HD 10 von 2021 mit mittlerem Detailgrad geht
+- **THEN** erreicht die Darstellung im Mittel mindestens 30 Bilder pro Sekunde

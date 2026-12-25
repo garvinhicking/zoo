@@ -6,7 +6,7 @@
 - [x] 1.2 CPU-Fassung für Falten, seitliches Ausweichen und Volumenerhalt umsetzen; Tests prüfen höchstens 2 % Durchdringung, höchstens 8 % Volumenabweichung und unveränderte Form im gestreckten Zustand
 - [x] 1.3 Shader-Fassung für beide Modi und den Schattenwurf umsetzen; ein Browser-Test vergleicht sie an festen Punkten mit der CPU-Fassung
 - [x] 1.4 Übergänge gemischter Tiere prüfen; Test bestätigt, dass benachbarte Hautpunkte über den Schrittzyklus nicht auseinanderreißen
-- [ ] 1.5 (Nutzer) Geschwindigkeitstest auf dem Fire-Tablet ausführen; Ergebnis steht in design.md und erreicht mindestens 30 FPS im Modus „Performance“
+- [x] 1.5 (Nutzer) Geschwindigkeitstest auf dem Fire-Tablet ausführen; Ergebnis steht in design.md und erreicht mindestens 30 FPS im Modus „Performance“
 
 ## 2. Muskeln
 
@@ -24,4 +24,4 @@
 
 - [x] 4.1 Vitest-Suite, Typprüfung und Smoke-Test durch Haiku ausführen; alles besteht, die Suite bleibt unter 10 Sekunden
 - [x] 4.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
-- [ ] 4.3 (Nutzer) Wirkung und Geschwindigkeit auf Fire-Tablet, iPhone und Mac bestätigen; Ergebnisse stehen in design.md
+- [x] 4.3 (Nutzer) Wirkung und Geschwindigkeit auf Fire-Tablet, iPhone und Mac bestätigen; Ergebnisse stehen in design.md
