@@ -21,10 +21,9 @@ Nicht enthalten: Zunge als eigene tauschbare Körperstelle, Fressen, Bellen, Reg
 
 ### Modified Capabilities
 
-Keine. Die Specs von `prototype-elefant-hund` bleiben gültig und werden nur ergänzt.
+Keine. Die bestehenden Specs bleiben gültig und werden nur ergänzt.
 
 ## Impact
 
-- Baut auf `prototype-elefant-hund` auf
 - Betroffen: Merkmalskatalog, Distanzfeld und Vermaschung, Details, Animation, Materialien
 - Mehr Dreiecke am Kopf; das Budget von 15.000 im Modus „Performance“ bleibt bestehen

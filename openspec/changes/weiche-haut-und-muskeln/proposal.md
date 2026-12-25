@@ -22,11 +22,11 @@ Nicht enthalten: Kollision zwischen verschiedenen Körperteilen (etwa Rüssel ge
 
 ### Modified Capabilities
 
-Keine. Der Change `prototype-elefant-hund` ist noch nicht archiviert; seine Specs bleiben gültig und werden hier nur ergänzt.
+Keine. Die bestehenden Specs bleiben gültig und werden nur ergänzt.
 
 ## Impact
 
-- Baut auf dem Change `prototype-elefant-hund` auf und sollte erst nach dessen Abnahme umgesetzt werden
+- Sollte nach dem Change `offenes-maul-mit-zaehnen` umgesetzt werden, damit der Kiefer als weiteres Gelenk mitläuft
 - Betroffen: Merkmalskatalog, Körperberechnung im Worker, Animation, Materialien beider Modi
 - Mehr Rechenaufwand auf der GPU je Hautpunkt, besonders wichtig auf dem Fire-Tablet
 - Keine neuen Abhängigkeiten

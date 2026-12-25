@@ -1,11 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { SLOT_IDS, SPECIES_IDS, catalog, findMissingParts, type SlotId, type SpeciesId } from '../src/catalog';
 
-const SPEC = [
-  'openspec/specs/merkmalskatalog/spec.md',
-  'openspec/changes/prototype-elefant-hund/specs/merkmalskatalog/spec.md',
-].find((path) => existsSync(path))!;
+const SPEC = 'openspec/specs/merkmalskatalog/spec.md';
 
 const HEADINGS: Record<SpeciesId, string> = {
   elephant: 'Merkmale des Elefanten',
