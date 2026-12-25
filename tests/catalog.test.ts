@@ -9,10 +9,8 @@ const SPECS = [
   'openspec/specs/merkmalskatalog/spec.md',
 ].filter((path) => existsSync(path));
 
-const HEADINGS: Record<SpeciesId, string> = {
-  elephant: 'Merkmale des Elefanten',
-  dog: 'Merkmale des Hundes',
-};
+const headingOf = (species: SpeciesId): string =>
+  species === 'elephant' ? 'Merkmale des Elefanten' : species === 'dog' ? 'Merkmale des Hundes' : `Merkmale: ${catalog[species].label}`;
 const ROWS: Record<string, SlotId[]> = {
   Vorderbeine: ['legFrontLeft', 'legFrontRight'],
   Hinterbeine: ['legHindLeft', 'legHindRight'],
@@ -25,6 +23,8 @@ const ROWS: Record<string, SlotId[]> = {
   Bauch: ['belly'],
   Po: ['rump'],
   Kopf: ['head'],
+  Hörner: ['horns'],
+  Flügel: ['wings'],
 };
 
 function specTable(heading: string): string[][] {
@@ -38,7 +38,7 @@ function specTable(heading: string): string[][] {
 }
 
 test('every species provides all slots', () => {
-  expect(SLOT_IDS).toHaveLength(14);
+  expect(SLOT_IDS).toHaveLength(16);
   expect(findMissingParts(catalog)).toEqual([]);
 });
 
@@ -52,7 +52,7 @@ test('slots match the spec', () => {
 });
 
 test.each(SPECIES_IDS)('traits of %s match the spec', (species) => {
-  const rows = specTable(HEADINGS[species]);
+  const rows = specTable(headingOf(species));
   const covered = rows.flatMap(([name, form, surface, motion]) => {
     const slots = ROWS[name];
     expect(slots, `unknown spec row "${name}"`).toBeDefined();

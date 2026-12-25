@@ -2,6 +2,8 @@
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
+process.chdir(new URL('..', import.meta.url).pathname);
+
 export async function open(viewport, options = {}) {
   // ZOO_DIST lets a script test another build than dist/.
   const server = await preview({ build: { outDir: process.env.ZOO_DIST ?? 'dist' }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'silent' });

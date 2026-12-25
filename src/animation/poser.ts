@@ -174,12 +174,13 @@ export class Poser {
    */
   private solveLeg(leg: LegRig, parent: number, state: MotionState, walk: number): void {
     const { footWorld, upperWorld, lowerWorld, target, sideways, knee, shin } = this;
+    const { stride } = this.skeleton;
     const hip = this.worldPosition[leg.upper];
     const step = state.still ? { z: state.still.feet[leg.slot], lift: 0 } : footStep(leg.slot, state.phase);
     const lift = step.lift * walk;
 
     target.copy(leg.ankle).add(leg.contact);
-    target.z += step.z * walk;
+    target.z += step.z * walk * stride;
     const across = Math.hypot(target.x - hip.x, target.z - hip.z);
     const reach = Math.sqrt(Math.max(0, leg.restLength ** 2 - across * across));
     this.slide[leg.upper] = target.y + reach - hip.y;
@@ -188,8 +189,8 @@ export class Poser {
 
     footWorld.setFromAxisAngle(X, lift * leg.amplitude);
     target.copy(leg.ankle).applyQuaternion(footWorld).add(leg.contact);
-    target.z += step.z * walk;
-    target.y += lift * (0.03 + 0.33 * leg.amplitude);
+    target.z += step.z * walk * stride;
+    target.y += lift * (0.03 + 0.33 * leg.amplitude) * Math.min(1, stride);
 
     const direction = target.sub(hip);
     const a = leg.upperLength;
@@ -231,6 +232,25 @@ export class Poser {
     const { frequency, amplitude, ears } = this.motionOf(slot);
     const swing = amplitude * RAD;
 
+    if (slot.startsWith('leg')) {
+      if (this.skeleton.legSlots.includes(slot as LegSlot)) return undefined;
+      const side = slot.endsWith('Left') ? 1 : -1;
+      if (!this.skeleton.bones.some((b) => b.name === `${slot}.foot`)) {
+        // Fins row.
+        return (s, walk, q) => q.setFromAxisAngle(Z, side * swing * (0.5 + 0.5 * walk) * wave(s, frequency * (1 + 0.5 * walk)));
+      }
+      // Arms swing against the leg on their side.
+      const beat = (s: MotionState) => Math.sin(s.phase * Math.PI * 2 + (side > 0 ? 0 : Math.PI));
+      const out = new Quaternion();
+      if (bone === 'upper') return (s, walk, q) => q.setFromAxisAngle(X, (24 * walk * beat(s) + 2 * wave(s, 0.2, side)) * RAD).multiply(out.setFromAxisAngle(Z, side * 9 * RAD));
+      if (bone === 'lower') return (s, walk, q) => q.setFromAxisAngle(X, -(16 + 12 * walk * (1 - beat(s))) * RAD);
+      return (_s, _walk, q) => q.setFromAxisAngle(X, 62 * RAD);
+    }
+    if (slot === 'wings') {
+      const side = bone.endsWith('L') ? 1 : -1;
+      const part = bone.startsWith('arm') ? 0 : bone.startsWith('hand') ? 1 : 2;
+      return (s, walk, q) => q.setFromAxisAngle(Z, side * swing * [1, 1.2, 0.8][part] * (0.55 + 0.45 * walk) * wave(s, frequency * (1 + 0.6 * walk), part * 0.7));
+    }
     if (slot === 'tail' || (slot === 'nose' && bone.startsWith('seg'))) {
       const { shapes, bones } = this.skeleton;
       const index = bones.findIndex((b) => b.name === name);
@@ -264,7 +284,7 @@ export class Poser {
       const bend = [-6, 3, 30][Number(bone.slice(6))] * RAD;
       return (s, _walk, q) => q.setFromAxisAngle(X, bend * mouthOpening(s.time, motion).pant);
     }
-    if (ears) {
+    if (ears && ears !== 'still') {
       const side = slot === 'earLeft' ? 1 : -1;
       const lag = bone === 'tip' ? 0.8 : 0;
       const share = bone === 'tip' ? 0.5 : 1;

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { SURFACE_IDS, uniformSelection } from '../src/catalog';
+import { uniformSelection } from '../src/catalog';
 import { reportRows, reportText } from '../src/app/report';
 import { meshCreature } from '../src/mesh/surfaceNets';
 import { buildDetails } from '../src/mesh/details';
@@ -53,11 +53,11 @@ test('the dog nose stays black and shiny instead of fading into the fur', () => 
   const skeleton = buildSkeleton(uniformSelection('dog'));
   const mesh = meshCreature(skeleton, 0.05);
   const tip = skeleton.bones.find((b) => b.name === 'nose.tip')!.rest;
-  const nose = SURFACE_IDS.indexOf('dogNose');
+  const nose = skeleton.surfaces.indexOf('dogNose');
   let front = -1;
   for (let i = 0; i < mesh.positions.length / 3; i++) {
     const [x, y, z] = mesh.positions.subarray(i * 3, i * 3 + 3);
-    if (Math.hypot(x - tip[0], y - tip[1]) < 0.06 && z > tip[2]) front = Math.max(front, mesh.surfaceWeights[i * SURFACE_IDS.length + nose]);
+    if (Math.hypot(x - tip[0], y - tip[1]) < 0.06 && z > tip[2]) front = Math.max(front, mesh.surfaceWeights[i * skeleton.surfaces.length + nose]);
   }
   expect(front).toBeGreaterThan(0.95);
 });

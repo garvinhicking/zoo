@@ -9,6 +9,7 @@ import {
   type Material,
 } from 'three';
 import type { RenderMode } from '../mesh/quality';
+import { applyPattern } from './pattern';
 import { applySoftSkin } from './softSkin';
 import { SKIN_TEXTURE_SIZE, skinTexturePixels } from './skinTexture';
 
@@ -26,7 +27,10 @@ export interface CreatureMaterials {
 export function createMaterials(mode: RenderMode): CreatureMaterials {
   if (mode === 'performance') {
     const shared = new MeshLambertMaterial({ vertexColors: true });
-    shared.onBeforeCompile = (shader) => applySoftSkin(shader, false);
+    shared.onBeforeCompile = (shader) => {
+      applySoftSkin(shader, false);
+      applyPattern(shader);
+    };
     return { body: shared, details: shared, bodyDepth: null, dispose: () => shared.dispose() };
   }
   const texture = new DataTexture((cachedPixels ??= skinTexturePixels()), SKIN_TEXTURE_SIZE, SKIN_TEXTURE_SIZE);
@@ -84,6 +88,8 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         '#include <common>',
         `#include <common>
         attribute vec4 surfaceMix;
+        attribute vec2 surfaceMore;
+        varying vec2 vSurfaceMore;
         varying vec4 vSurfaceMix;
         varying vec3 vRestPosition;
         varying vec3 vRestNormal;`,
@@ -92,6 +98,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vSurfaceMix = surfaceMix;
+        vSurfaceMore = surfaceMore;
         vRestPosition = position;
         vRestNormal = normal;`,
       );
@@ -101,6 +108,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         `#include <common>
         uniform sampler2D skinMap;
         varying vec4 vSurfaceMix;
+        varying vec2 vSurfaceMore;
         varying vec3 vRestPosition;
         varying vec3 vRestNormal;
         vec4 projected(float scale, vec3 axis) {
@@ -127,22 +135,28 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         float fold = sqrt(abs(sin(vRestPosition.y * 38.0 + coarse.b * 5.0)));
         float skinHeight = 0.009 * coarse.r + 0.0025 * fine.r;
         float furHeight = 0.006 * fine.g + 0.004 * coarse.g;
-        float relief = vSurfaceMix.x * skinHeight + vSurfaceMix.y * furHeight + vSurfaceMix.z * 0.012 * fold;
+        vec4 plumage = projected(1.9, axis);
+        float relief = vSurfaceMix.x * skinHeight + vSurfaceMix.y * furHeight + vSurfaceMix.z * 0.012 * fold
+          + vSurfaceMore.x * 0.014 * coarse.a + vSurfaceMore.y * (0.02 * plumage.a + 0.004 * fine.g);
         float tone = vSurfaceMix.x * (0.62 + 0.3 * coarse.r + 0.16 * fine.r)
           + vSurfaceMix.y * (0.4 + 0.75 * fine.g + 0.45 * coarse.g)
-          + vSurfaceMix.w;
+          + vSurfaceMix.w
+          + max(0.0, 1.0 - vSurfaceMix.x - vSurfaceMix.y - vSurfaceMix.w - vSurfaceMore.x - vSurfaceMore.y)
+          + vSurfaceMore.x * (0.55 + 0.5 * coarse.a)
+          + vSurfaceMore.y * (0.5 + 0.4 * plumage.a + 0.25 * fine.g);
         tone *= mix(1.0, 0.72 + 0.32 * fold, vSurfaceMix.z);
         diffuseColor.rgb *= tone * (0.88 + 0.24 * coarse.b);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        `float roughnessFactor = mix(0.88, 0.3, vSurfaceMix.w);`,
+        `float roughnessFactor = mix(0.88, 0.3, vSurfaceMix.w) - 0.3 * vSurfaceMore.x;`,
       )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         normal = bumped(-vViewPosition, normal, relief);`,
       );
+    applyPattern(shader);
   };
   return material;
 }

@@ -1,4 +1,3 @@
-import { SURFACE_IDS } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
 import { CreatureField, type ActiveShapes } from './field';
 
@@ -9,7 +8,7 @@ export interface CreatureMesh {
   /** Four bone indices per vertex. */
   boneIndices: Uint8Array;
   boneWeights: Float32Array;
-  /** One weight per entry of SURFACE_IDS and vertex. */
+  /** One weight per surface of the skeleton and vertex. */
   surfaceWeights: Float32Array;
 }
 
@@ -125,7 +124,7 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
     indices: new Uint32Array(indices),
     boneIndices: new Uint8Array(count * 4),
     boneWeights: new Float32Array(count * 4),
-    surfaceWeights: new Float32Array(count * SURFACE_IDS.length),
+    surfaceWeights: new Float32Array(count * skeleton.surfaces.length),
   };
   const e = cell * 0.5 * factor;
   for (let i = 0; i < count; i++) {

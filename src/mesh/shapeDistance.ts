@@ -18,8 +18,15 @@ export function shapeDistance(s: PlacedShape, x: number, y: number, z: number, m
     return Math.sqrt(dx * dx + dy * dy + dz * dz) - Math.max(r, minRadius);
   }
   let px = x - s.center[0];
-  const py = y - s.center[1];
+  let py = y - s.center[1];
   let pz = z - s.center[2];
+  if (s.pitch !== 0) {
+    const c = Math.cos(s.pitch);
+    const n = Math.sin(s.pitch);
+    const qy = py * c - pz * n;
+    pz = py * n + pz * c;
+    py = qy;
+  }
   if (s.yaw !== 0) {
     const c = Math.cos(s.yaw);
     const n = Math.sin(s.yaw);

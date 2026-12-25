@@ -5,7 +5,7 @@ const post = self.postMessage as (message: unknown, transfer: Transferable[]) =>
 self.onmessage = (event: MessageEvent<MeshRequest>) => {
   const response = runMeshJob(event.data);
   const arrays =
-    'mesh' in response ? [...Object.values(response.mesh), ...Object.values(response.tissue), ...Object.values(response.details), response.colors] : [];
+    'mesh' in response ? [...Object.values(response.mesh), ...Object.values(response.tissue), ...Object.values(response.details), ...Object.values(response.paint)] : [];
   const buffers = arrays.map((array) => array.buffer as ArrayBuffer);
   post(response, buffers);
 };

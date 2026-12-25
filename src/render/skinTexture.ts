@@ -54,7 +54,23 @@ function tileableCracks(cells: number, seed: number): (u: number, v: number) => 
   };
 }
 
-/** RGBA pixels: R wrinkled skin height, G fur strand height, B soft noise. */
+/** Overlapping scales in staggered rows, thick at their lower rim. */
+function scaleHeight(u: number, v: number): number {
+  const rows = 28;
+  let best = 0;
+  const y = v * rows;
+  for (let r = Math.floor(y); r <= Math.floor(y) + 1; r++) {
+    const x = u * 20 + (((r % 2) + 2) % 2) * 0.5;
+    const dx = x - Math.floor(x) - 0.5;
+    const dy = y - r;
+    // Every row hangs over the one below it.
+    const inside = 1 - Math.hypot(dx * 1.9, dy * 0.92);
+    if (inside > 0) best = Math.max(best, 0.35 + 0.65 * dy * Math.min(1, inside * 5));
+  }
+  return Math.min(1, Math.max(0, best));
+}
+
+/** RGBA pixels: R wrinkled skin height, G fur strand height, B soft noise, A scales. */
 export function skinTexturePixels(size = SKIN_TEXTURE_SIZE): Uint8Array<ArrayBuffer> {
   const cracks = tileableCracks(22, 1);
   const wobble = tileableNoise(8, 8, 2);
@@ -74,7 +90,7 @@ export function skinTexturePixels(size = SKIN_TEXTURE_SIZE): Uint8Array<ArrayBuf
       pixels[at] = 255 * (0.8 * Math.sqrt(crack) + 0.2 * wobble(u * 4, v * 4));
       pixels[at + 1] = 255 * strand;
       pixels[at + 2] = 255 * soft(u, v);
-      pixels[at + 3] = 255;
+      pixels[at + 3] = 255 * scaleHeight(u, v);
     }
   }
   return pixels;

@@ -19,6 +19,8 @@ const AZIMUTH: Record<SlotId, number> = {
   belly: 90,
   rump: 135,
   head: 48,
+  horns: 40,
+  wings: 60,
 };
 
 function boundingSphere(shapes: readonly PlacedShape[], details: readonly PlacedDetail[]): { center: Vector3; radius: number } {
@@ -33,8 +35,9 @@ function boundingSphere(shapes: readonly PlacedShape[], details: readonly Placed
   }
   // Tusks and tail hair reach beyond the body.
   for (const placed of details) {
-    if (placed.detail.kind !== 'tube') continue;
-    for (const point of placed.detail.points) {
+    const { detail } = placed;
+    const points = detail.kind === 'tube' ? detail.points : detail.kind === 'sheet' ? detail.rows.flat() : [];
+    for (const point of points) {
       const p = new Vector3(...placeOnPart(placed, point));
       min.min(p);
       max.max(p);
@@ -53,7 +56,7 @@ export function samplePoint(shapes: readonly PlacedShape[], random: () => number
     return new Vector3(...s.from).lerp(new Vector3(...s.to), t).add(new Vector3(spread() * radius, spread() * radius, spread() * radius));
   }
   const local = new Vector3(spread() * s.radii[0], spread() * s.radii[1], spread() * s.radii[2]);
-  return local.applyAxisAngle(new Vector3(0, 1, 0), s.yaw).add(new Vector3(...s.center));
+  return local.applyAxisAngle(new Vector3(0, 1, 0), s.yaw).applyAxisAngle(new Vector3(1, 0, 0), -s.pitch).add(new Vector3(...s.center));
 }
 
 export function overview(skeleton: Skeleton, aspect: number): View {

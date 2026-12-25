@@ -1,0 +1,62 @@
+import type { SurfaceId } from './types';
+
+/** Structure of a surface; it decides about relief and shine. */
+export type SurfaceKind = 'skin' | 'soft' | 'folds' | 'fur' | 'wet' | 'scales' | 'feathers' | 'smooth';
+export type PatternKind = 'stripes' | 'spots' | 'net' | 'patches';
+export const PATTERN_KINDS: readonly PatternKind[] = ['stripes', 'spots', 'net', 'patches'];
+
+export interface SurfaceDef {
+  kind: SurfaceKind;
+  color: number;
+  /** Lighter colour of the underside. */
+  under?: number;
+  pattern?: { kind: PatternKind; color: number };
+  /** Width in metres over which the surface blends into its neighbours. */
+  fade: number;
+}
+
+const registry = new Map<SurfaceId, SurfaceDef>();
+
+/** Registers a surface once and returns its key. */
+export function surface(id: SurfaceId, def: Omit<SurfaceDef, 'fade'> & { fade?: number }): SurfaceId {
+  registry.set(id, { fade: def.kind === 'wet' || def.kind === 'smooth' ? 0.05 : 0.35, ...def });
+  return id;
+}
+
+export function surfaceOf(id: SurfaceId): SurfaceDef {
+  const found = registry.get(id);
+  if (!found) throw new Error(`Unknown surface: ${id}`);
+  return found;
+}
+
+/** Colours the inside of every mouth. */
+export const MOUTH_INSIDE = surface('mouthInside', { kind: 'wet', color: 0x5e2329 });
+
+/**
+ * Share of the pattern colour at a point of the rest pose, 0 to 1.
+ * The shader in render/pattern.ts repeats this line by line.
+ */
+export function patternAt(kind: PatternKind, x: number, y: number, z: number): number {
+  const wave = Math.sin(y * 3.1 + z * 1.7) + Math.sin(z * 2.9 - x * 2.3 + y * 1.3);
+  switch (kind) {
+    case 'stripes': {
+      // Around the torso, but across the legs.
+      const leg = step(1.35, 0.95, y);
+      return step(-0.1, 0.25, Math.sin((z * (1 - leg) + y * leg) * 24 + 1.5 * wave));
+    }
+    case 'spots':
+      return step(0.3, 0.42, Math.sin(x * 15 + wave) * Math.sin(y * 15 - wave * 1.3) * Math.sin(z * 15 + wave * 0.9) + 0.1 * wave);
+    case 'net': {
+      const a = Math.abs(Math.sin(y * 7.5 + 1.1 * wave));
+      const b = Math.abs(Math.sin(z * 7 - 0.9 * wave + y * 2));
+      return step(0.26, 0.14, Math.min(a, b));
+    }
+    case 'patches':
+      return step(0.05, 0.2, Math.sin(z * 3.9 + 1.3) * Math.sin(y * 4.6 + x * 2.1 + 0.4) + 0.32 * Math.sin(x * 6.1 + z * 5.3));
+  }
+}
+
+function step(a: number, b: number, value: number): number {
+  const t = Math.min(1, Math.max(0, (value - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}

@@ -34,6 +34,8 @@ export const sockets: Record<SlotId, SocketDef> = {
   belly: body,
   rump: body,
   head: body,
+  horns: { fuseWith: face, blend: 0.1 },
+  wings: { fuseWith: ['chest'], blend: 0.1 },
 };
 
 export const isRemoved = ({ removed }: Shaping, slot: SlotId): boolean => !isBodySlot(slot) && removed.includes(slot);

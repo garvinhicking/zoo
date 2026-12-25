@@ -97,7 +97,7 @@ export function buildTissue(skeleton: Skeleton, mesh: CreatureMesh, cell: number
     const p: Vec3 = [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
     const down = normals[v * 3 + 1];
     // Belly and the skin between the front legs hang freely.
-    const free = 1 - share;
+    const free = skeleton.pitch > 0.6 ? 0 : 1 - share;
     tissue.sway[v * 2] = free * band(p[2] - bellyZ, -0.9, -0.35, 0.45, 0.85) * step(-0.17, -0.72, p[1] - bellyY) * step(0.35, -0.3, down);
     tissue.sway[v * 2 + 1] = free * band(p[2] - chestZ, 0.05, 0.3, 0.75, 1.2) * step(0.2, -0.35, p[1] - chestY) * step(0.45, -0.2, down);
     if (leg < 0) continue;

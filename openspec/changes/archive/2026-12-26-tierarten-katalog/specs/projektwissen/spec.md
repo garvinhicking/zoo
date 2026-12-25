@@ -1,0 +1,106 @@
+# Spec Delta
+
+## Purpose
+
+Bewahrt alles, was ein Agent mit leerem Kontext über Arbeitsweise, Architektur und Fallstricke dieses Projekts wissen muss. Diese Spec ist das Gedächtnis des Projekts.
+
+## ADDED Requirements
+
+### Requirement: Specs sind das Gedächtnis
+Der Agent MUST zu Beginn jeder Arbeit mit frischem Kontext diese Spec lesen und alles Wichtige, das er dabei lernt, vor dem Abschluss eines Changes in die Specs schreiben.
+
+#### Scenario: Frischer Kontext
+- **WHEN** ein Agent ohne Vorwissen startet
+- **THEN** liest er `CLAUDE.md`, diese Spec, `docs/anforderungen.md`, `openspec list` und die Specs, die sein Change berührt
+
+#### Scenario: Neues Wissen
+- **WHEN** ein Change eine Architekturentscheidung, einen Fallstrick oder ein Werkzeug hervorbringt, das spätere Arbeiten betrifft
+- **THEN** wird es als geänderte oder neue Anforderung in dieser Spec festgehalten
+
+### Requirement: Frischer Kontext je Change
+Jeder Change MUST mit frischem Kontext bearbeitet werden. Ein Agent, der seinen Kontext nicht selbst leeren kann, übergibt den nächsten Change an einen neuen Agenten.
+
+#### Scenario: Nächster Change
+- **WHEN** ein Change archiviert ist
+- **THEN** startet der nächste mit einem Agenten, der nur auf die Specs verwiesen wird
+
+### Requirement: Ablauf je Change
+Der Agent MUST jeden Change vorschlagen, umsetzen, selbst prüfen, archivieren, committen und veröffentlichen, ohne auf Rückfragen zu warten.
+
+#### Scenario: Schritte
+- **WHEN** ein Change bearbeitet wird
+- **THEN** gilt diese Reihenfolge:
+
+| Schritt | Mittel |
+|---|---|
+| Planung | `openspec new change <name>`, Proposal, Specs, Design, Tasks auf Deutsch; `openspec validate <name> --strict` |
+| Umsetzung | Code und Bezeichner englisch, Oberfläche deutsch |
+| Prüfung | `tools/agent/check.sh` (Typen, Vitest, Shader-Vergleich, Smoke-Test), Bilder mit `photo.mjs` und `herd.sh` ansehen |
+| Protokoll | `python3 tools/agent/log.py entscheidungen "Thema\|Text"` und `log.py zu-pruefen "Punkt\|Was zu tun ist"` |
+| Abschluss | Tasks abhaken, `python3 tools/agent/archive.py <name>`, Tests, `tools/agent/release.sh` mit Commit-Text auf stdin, `tools/agent/live.sh` im Hintergrund |
+
+#### Scenario: Mehrere Prüfungen
+- **WHEN** lange Prüfungen nötig sind
+- **THEN** laufen sie gleichzeitig in einem Aufruf und jede einzelne bleibt unter etwa einer Minute
+
+### Requirement: Aufbau der Anwendung
+Neue Funktionen MUST sich in die bestehende Aufteilung einfügen, in der Kernlogik ohne Browser testbar bleibt.
+
+#### Scenario: Orientierung im Code
+- **WHEN** eine Funktion erweitert wird
+- **THEN** gilt diese Zuständigkeit:
+
+| Ort | Aufgabe |
+|---|---|
+| `src/catalog/` | Alle Arten als Daten. `species.ts` beschreibt sie mit den Bauformen aus `build/`; `surfaces.ts` hält Farben, Muster und Oberflächenarten; `types.ts` alle Datentypen, Körperstellen (`SLOT_IDS`) und Formänderungen (`Shaping`) |
+| `src/skeleton/` | `build.ts` setzt aus Auswahl und Formänderung ein Skelett zusammen (Knochen, Formen, Details, Ansatzpunkte, Haltung); `frame.ts` rechnet Teil- in Weltkoordinaten um; `joints.ts` Gelenke der Beine |
+| `src/mesh/` | Distanzfeld (`field.ts`), Vermaschung (`surfaceNets.ts`), Farben, Details, weiches Gewebe (`tissue.ts`), CPU-Referenz der Verformung (`deform.ts`), Detailstufen (`quality.ts`) |
+| `src/worker/` | Berechnung eines Tieres abseits der Oberfläche; `meshBuilder.ts` hält nur den neuesten Auftrag |
+| `src/animation/` | `motion.ts` Bewegungszustand, `gait.ts` Schrittfolge, `poser.ts` Gelenkwinkel mit inverser Kinematik, `softBody.ts` Muskeln und Federn |
+| `src/render/` | Three.js-Bühne, Materialien, weiche Haut und Muster im Shader, 2D-Profilbild ohne GPU |
+| `src/view/` | Kamera, Fokus, Gesten, Verdeckung, Feenstaub |
+| `src/app/` | Bedienoberfläche, Zustand, Geräteerkennung, Testbericht |
+
+### Requirement: Regeln für Körper
+Jede Änderung am Körperbau MUST die folgenden Zusammenhänge einhalten.
+
+#### Scenario: Grundregeln
+- **WHEN** Teile, Arten oder Formen geändert werden
+- **THEN** gelten diese Regeln:
+
+| Thema | Regel |
+|---|---|
+| Koordinaten | Y oben, Z nach vorn, X ist die linke Seite des Tieres; Teile werden für links beschrieben und gespiegelt |
+| Maßstab | Alle Tiere etwa elefantengroß, Hüfthöhe 1,75 m mal `reach` der Beine; Beine in Beinlängen, Sohle bei -1 |
+| Verschmelzen | Nur verbundene Teile verschmelzen; Rumpf und Kopf haben `slot: null`, `part` nennt immer die Körperstelle |
+| Dünne Teile | Flügel, Flossen, Kämme, Haare und Hörner sind Details (`sheet`, `tube`, `ball`, `stud`), keine Formen im Distanzfeld |
+| Mindestdicke | Formen sind mindestens etwa eine Rasterweite dick, sonst reißt das Mesh |
+| Dreiecke | Höchstens 15.000 je Tier im Modus „Performance“, auch auf Stufe 5 und mit allen Details |
+| Bodenkontakt | Alle tragenden Füße stehen bei Y = 0, auch bei unterschiedlich langen Beinen |
+| Beine | `legSlots` enthält nur tragende Beine; `legs` enthält auch Arme |
+
+### Requirement: Regeln für Shader
+Änderungen an der Darstellung MUST in beiden Modi, im Schattenwurf und im 2D-Bild übereinstimmen.
+
+#### Scenario: Weiche Haut und Muster
+- **WHEN** Verformung oder Muster geändert werden
+- **THEN** werden Shader (`render/softSkin.ts`, `render/pattern.ts`) und Referenz (`mesh/deform.ts`, `patternAt`) gemeinsam geändert und `npm run test:shader` besteht
+
+#### Scenario: Daten je Tier
+- **WHEN** ein Shader Werte braucht, die je Tier verschieden sind
+- **THEN** stehen sie in den ersten Matrizen der Knochentextur (`AnimalBones`), weil Tiere sich Materialien teilen; ein Material nutzt höchstens 16 Vertex-Attribute, High Quality verwendet derzeit 15
+
+### Requirement: Bekannte Fallstricke
+Der Agent MUST die folgenden Erfahrungen berücksichtigen.
+
+#### Scenario: Umgebung
+- **WHEN** in der Sandbox gearbeitet wird
+- **THEN** gilt:
+
+| Thema | Erfahrung |
+|---|---|
+| Browser | Chromium unter `/usr/bin/chromium`, WebGL nur mit `--use-gl=angle --use-angle=gl-egl` (Mesa); Bildraten sind hier ohne Aussage |
+| Veröffentlichen | GitHub Pages braucht nach `exit 0` noch ein bis drei Minuten |
+| Button-Namen | „OK“ steckt auch in „Krokodil“: in Browser-Tests `exact: true` verwenden |
+| Fire-Tablet | Fire HD 10 von 2021, rechnet etwa zehnmal langsamer als die Sandbox; „Performance“ schafft 16 Tiere mit 30 FPS (Stand Build 13), „High Quality“ rund 22 FPS (Build 21) |
+| Python-Bilder | `uv run --no-project --with pillow python …` |

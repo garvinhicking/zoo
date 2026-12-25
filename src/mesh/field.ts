@@ -1,18 +1,10 @@
-import { SLOT_IDS, SURFACE_IDS, type SlotId, type SurfaceId } from '../catalog';
-import { BODY_BLEND, sockets } from '../skeleton/body';
+import { MOUTH_INSIDE, SLOT_IDS, surfaceOf, type SlotId } from '../catalog';
+import { sockets } from '../skeleton/body';
 import type { JawJoint, PlacedShape, Skeleton } from '../skeleton/build';
 import { shapeDistance } from './shapeDistance';
 
 /** Width in metres over which bone and surface weights fade between shapes. */
 const BONE_FADE = 0.25;
-const SURFACE_FADE: Record<SurfaceId, number> = {
-  elephantSkin: 0.35,
-  elephantTrunk: 0.35,
-  dogFur: 0.35,
-  dogLip: 0.1,
-  dogNose: 0.05,
-  mouthInside: 0.05,
-};
 /** Rounding of the lips in metres. */
 const LIP_ROUNDING = 0.035;
 /** Distance in front of the hinge over which the jaws separate completely. */
@@ -41,8 +33,6 @@ function isOnFace(shape: PlacedShape, { min, max }: Skeleton['face']): boolean {
 function carve(distance: number, gap: number): number {
   return gap > LIP_ROUNDING - distance ? distance : -smoothMin(-distance, gap, LIP_ROUNDING);
 }
-
-const INSIDE = SURFACE_IDS.indexOf('mouthInside');
 
 interface PartGroup {
   slot: SlotId;
@@ -73,6 +63,9 @@ export class CreatureField {
   private readonly owner: Int32Array;
   private readonly surface: Int32Array;
   private readonly fades: Float32Array;
+  private readonly surfaceCount: number;
+  private readonly bodyBlend: number;
+  private readonly inside: number;
   private readonly all: ActiveShapes;
   /** Scratch space for the weights of one vertex. */
   private readonly boneScore: Float32Array;
@@ -95,9 +88,12 @@ export class CreatureField {
     this.shapes = skeleton.shapes;
     const jaw = (this.jaw = skeleton.jaw);
     this.fixed = Uint8Array.from(this.shapes, (s) => (jaw && s.bone === jaw.bone ? 0 : 1));
-    this.surface = Int32Array.from(this.shapes, (s) => SURFACE_IDS.indexOf(s.surface));
-    this.fades = Float32Array.from(this.shapes, (s) => SURFACE_FADE[s.surface]);
+    this.surface = Int32Array.from(this.shapes, (s) => skeleton.surfaces.indexOf(s.surface));
+    this.fades = Float32Array.from(this.shapes, (s) => surfaceOf(s.surface).fade);
     this.boneScore = new Float32Array(skeleton.bones.length);
+    this.bodyBlend = skeleton.bodyBlend;
+    this.surfaceCount = skeleton.surfaces.length;
+    this.inside = skeleton.surfaces.indexOf(MOUTH_INSIDE);
     this.d = new Float64Array(this.shapes.length);
     this.owner = new Int32Array(this.shapes.length);
     this.parts = SLOT_IDS.map((slot) => ({
@@ -105,7 +101,7 @@ export class CreatureField {
       shapes: [],
       body: [],
       carrier: slot === 'nose' ? SLOT_IDS.indexOf('mouth') : -1,
-      blend: sockets[slot].blend,
+      blend: skeleton.frames[slot]?.blend ?? sockets[slot].blend,
     }));
     this.partDistance = new Float64Array(this.parts.length);
     this.shapes.forEach((shape, i) => {
@@ -128,12 +124,12 @@ export class CreatureField {
     const { all, parts } = active;
     for (let i = 0; i < all.length; i++) d[all[i]] = shapeDistance(this.shapes[all[i]], x, y, z, this.radii[all[i]]);
     const gap = this.jawGap(y, z);
-    let result = carve(this.fuse(active.body, BODY_BLEND), gap);
+    let result = carve(this.fuse(active.body, this.bodyBlend), gap);
     for (let p = 0; p < parts.length; p++) partDistance[parts[p].index] = this.fuse(parts[p].shapes, PART_BLEND);
     for (let p = 0; p < parts.length; p++) {
       const part = parts[p];
       const own = partDistance[part.index];
-      let base = this.fuse(part.body, BODY_BLEND);
+      let base = this.fuse(part.body, this.bodyBlend);
       if (part.carrier >= 0) base = smoothMin(base, this.fuse(part.carrierShapes, PART_BLEND), this.parts[part.carrier].blend);
       const fused = smoothMin(carve(base, gap), own, part.blend);
       result = Math.min(result, part.index === this.mouth ? carve(fused, gap) : fused);
@@ -192,7 +188,7 @@ export class CreatureField {
     } else if (this.jaw) {
       lower = 0;
     }
-    const surfaceBase = vertex * SURFACE_IDS.length;
+    const surfaceBase = vertex * this.surfaceCount;
     let surfaceSum = 0;
     boneScore.fill(0);
     for (let k = 0; k < all.length; k++) {
@@ -211,12 +207,12 @@ export class CreatureField {
         surfaceSum += w;
       }
     }
-    for (let s = 0; s < SURFACE_IDS.length; s++) surfaces[surfaceBase + s] /= surfaceSum;
+    for (let s = 0; s < this.surfaceCount; s++) surfaces[surfaceBase + s] /= surfaceSum;
     if (home < 0 || home === this.mouth) {
       const forward = this.jaw ? Math.min(1, Math.max(0, (z - this.jaw.z) / 0.06)) : 0;
       const depth = forward * (1 - Math.min(1, Math.max(0, (this.jawGap(y, z) - this.rim) / 0.02)));
-      for (let s = 0; s < SURFACE_IDS.length; s++) surfaces[surfaceBase + s] *= 1 - depth;
-      surfaces[surfaceBase + INSIDE] += depth;
+      for (let s = 0; s < this.surfaceCount; s++) surfaces[surfaceBase + s] *= 1 - depth;
+      surfaces[surfaceBase + this.inside] += depth;
     }
 
     let sum = 0;

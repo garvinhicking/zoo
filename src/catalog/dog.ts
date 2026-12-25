@@ -1,6 +1,12 @@
 import { chain } from './chain';
+import { nothing } from './build/body';
+import { surface } from './surfaces';
 import { dentition } from './teeth';
 import type { CapsuleDef, DetailDef, PartDef, SpeciesDef } from './types';
+
+surface('dogFur', { kind: 'fur', color: 0xa56a38 });
+surface('dogLip', { kind: 'wet', color: 0x3d2a22, fade: 0.1 });
+surface('dogNose', { kind: 'wet', color: 0x1b191b });
 
 const FUR = 'Braunes Kurzfell';
 
@@ -103,6 +109,9 @@ const tail = chain(
 
 export const dog: SpeciesDef = {
   label: 'Hund',
+  group: 'Säugetiere',
+  stance: 4,
+  upright: 72,
   parts: {
     legFrontLeft: frontLeg,
     legFrontRight: frontLeg,
@@ -216,8 +225,10 @@ export const dog: SpeciesDef = {
       ],
       head: {
         at: [0, 0.6, 0.6], neckRadii: [0.38, 0.32, 0.27],
-        eyesSide: [0.15, 0.1, 0.2], eyesFront: [0.14, 0.13, 0.3], ear: [0.15, 0.2, 0.02], mouth: [0, -0.08, 0.34], nose: [0, 0.05, 0.42],
+        eyesSide: [0.15, 0.1, 0.2], eyesFront: [0.14, 0.13, 0.3], ear: [0.15, 0.2, 0.02], mouth: [0, -0.08, 0.34], nose: [0, 0.05, 0.42], brow: [0, 0.25, 0.2],
       },
     },
+    horns: nothing(),
+    wings: nothing(),
   },
 };

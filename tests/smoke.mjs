@@ -18,7 +18,7 @@ try {
   await page.getByRole('button', { name: /^Hund/ }).click();
   const swapped = await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'swap');
   assert.equal(Object.values(swapped.selection).filter((species) => species === 'dog').length, 1);
-  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await until((s) => s.active === null, 'OK');
 
   await page.getByRole('button', { name: 'Vollbild' }).click();
@@ -53,21 +53,41 @@ try {
   await until((s) => s.ready && s.shaping.sizes.legHindLeft?.length === 1.5 && s.level === 3, 'longer leg');
   await page.getByRole('button', { name: 'Zurücksetzen' }).click();
   await until((s) => s.ready && !s.shaping.sizes.legHindLeft, 'reset');
-  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: 'Schwanz' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
   await page.getByRole('button', { name: 'Entfernen' }).click();
   await until((s) => s.ready && s.shaping.removed.includes('tail'), 'removed tail');
   await page.getByRole('button', { name: 'Einsetzen' }).click();
   await until((s) => s.ready && s.shaping.removed.length === 0, 'tail is back');
-  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  await page.waitForTimeout(900);
+
+  // Whole animals by group, and an elephant on two feet.
+  const chooseAnimal = async (name) => {
+    await page.getByRole('button', { name: 'Tiere' }).click();
+    await page.locator('#animals').getByRole('button', { name, exact: true }).click();
+  };
+  await chooseAnimal('Giraffe');
+  await until((s) => s.ready && Object.values(s.selection).every((v) => v === 'giraffe'), 'giraffe');
+  await chooseAnimal('Elefant');
+  await until((s) => s.ready && s.selection.head === 'elephant', 'elephant again');
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Linkes Vorderbein' }).click();
+  await page.getByRole('button', { name: 'Auf 2 Beine stellen' }).click();
+  await until((s) => s.ready && s.shaping.stance === 2, 'upright');
+  await page.getByRole('button', { name: 'Auf 4 Beine stellen' }).click();
+  await until((s) => s.ready && s.shaping.stance === 4, 'on four feet');
+  await page.getByRole('button', { name: /^Hund/ }).click();
+  await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'dog leg again');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.waitForTimeout(900);
 
   // Pausing in the middle of a camera move must not keep the close-up.
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: 'Augen' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
   await page.waitForTimeout(900);
-  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('radio', { name: 'Pause' }).check();
   await until((s) => s.resting, 'pause during a move', 4000);
   await page.getByRole('radio', { name: 'Gehend' }).check();
@@ -81,9 +101,9 @@ try {
   await page.getByRole('radio', { name: 'Performance' }).check();
   await until((s) => s.ready && s.mode === 'performance' && s.resting, 'mode change back');
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: 'Augen' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
   await until((s) => !s.resting && s.active === 'eyes', 'part ends the pause');
-  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
 
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   const memory = {};
@@ -106,7 +126,7 @@ try {
   await page.waitForTimeout(300);
   assert.equal((await debug()).spots.length, 0, 'points stay hidden');
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: 'Schwanz' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
   await until((s) => s.active === 'tail', 'selection by list');
   assert.deepEqual(errors, []);
   console.log(`Smoke test passed in ${((Date.now() - started) / 1000).toFixed(1)} s`);

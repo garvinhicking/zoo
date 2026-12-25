@@ -77,3 +77,14 @@ Das System MUST das Profilbild aktuell halten, wenn sich Fenstergröße, Modus o
 #### Scenario: Gerät drehen
 - **WHEN** sich in der Pause die Fenstergröße ändert
 - **THEN** wird das Profilbild passend neu gezeichnet und die Pause bleibt bestehen
+
+### Requirement: Arme, Flügel und Flossen bewegen sich
+Das System MUST Arme beim Gehen gegengleich schwingen, Flügel leicht flattern und Flossen rudern lassen.
+
+#### Scenario: Aufrechter Gang
+- **WHEN** ein Tier auf zwei Beinen geht
+- **THEN** schwingen seine Arme im Schritttakt und die Füße rutschen nicht
+
+#### Scenario: Schrittlänge
+- **WHEN** ein Tier mit kurzen Beinen geht
+- **THEN** macht es entsprechend kleinere Schritte und der Boden bewegt sich langsamer

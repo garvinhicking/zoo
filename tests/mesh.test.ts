@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SURFACE_IDS, uniformSelection } from '../src/catalog';
+import { uniformSelection } from '../src/catalog';
 import { CreatureField } from '../src/mesh/field';
 import { DETAIL_LEVELS, PERFORMANCE_TRIANGLE_LIMIT, cellSize } from '../src/mesh/quality';
 import { meshCreature, type CreatureMesh } from '../src/mesh/surfaceNets';
@@ -76,7 +76,7 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
     const problems: string[] = [];
     for (let i = 0; i < vertices; i++) {
       const bones = mesh.boneWeights.subarray(i * 4, i * 4 + 4);
-      const surfaces = mesh.surfaceWeights.subarray(i * SURFACE_IDS.length, (i + 1) * SURFACE_IDS.length);
+      const surfaces = mesh.surfaceWeights.subarray(i * skeleton.surfaces.length, (i + 1) * skeleton.surfaces.length);
       if (Math.abs(bones.reduce((a, b) => a + b, 0) - 1) > 1e-5) problems.push(`bones of ${i}`);
       if (Math.abs(surfaces.reduce((a, b) => a + b, 0) - 1) > 1e-5) problems.push(`surfaces of ${i}`);
     }
@@ -88,9 +88,10 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
 });
 
 test('fur fades into skin at the seam', () => {
-  const mesh = meshCreature(buildSkeleton(elephantWith(['legFrontLeft'])), COARSE);
-  const fur = SURFACE_IDS.indexOf('dogFur');
-  const shares = Array.from({ length: mesh.positions.length / 3 }, (_, i) => mesh.surfaceWeights[i * SURFACE_IDS.length + fur]);
+  const skeleton = buildSkeleton(elephantWith(['legFrontLeft']));
+  const mesh = meshCreature(skeleton, COARSE);
+  const fur = skeleton.surfaces.indexOf('dogFur');
+  const shares = Array.from({ length: mesh.positions.length / 3 }, (_, i) => mesh.surfaceWeights[i * skeleton.surfaces.length + fur]);
   expect(shares.some((s) => s === 1)).toBe(true);
   expect(shares.some((s) => s > 0.2 && s < 0.8)).toBe(true);
   expect(shares.some((s) => s === 0)).toBe(true);

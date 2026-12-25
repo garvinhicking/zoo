@@ -11,3 +11,11 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 00:35 | 23 | Entfernen | Brust, Bauch, Po und Kopf lassen sich nicht entfernen, weil alles andere daran hängt. Fehlen beide Vorder- oder Hinterbeine, liegt dieser Teil auf dem Boden. |
 | 26.12.2026, 00:35 | 23 | Slider | Bereich 50 bis 170 Prozent. Beim Kopf ändert die Länge den Hals und die Breite die Kopfgröße. |
 | 26.12.2026, 00:35 | 23 | Ungleiche Beine | Ein einzeln verlängertes Bein setzt höher am Rumpf an, damit immer alle Füße am Boden stehen. |
+| 26.12.2026, 00:55 | 24 | Größe der Tiere | Alle 41 Arten sind etwa elefantengroß, damit sich Teile frei mischen lassen. Echte Größenverhältnisse gibt es nicht. |
+| 26.12.2026, 00:55 | 24 | Tierliste | Die Arten sind in Gruppen sortiert. Alle Arten entstehen aus gemeinsamen Bauformen mit eigenen Maßen. |
+| 26.12.2026, 00:55 | 24 | Fische und Meerestiere | Tiere ohne tragende Beine schweben auf etwa 1,35 m Höhe, bis es Wasser als Umgebung gibt. |
+| 26.12.2026, 00:55 | 24 | Arme | Steht ein Tier auf zwei Füßen, werden seine Vorderbeine zu Armen. Wie aufrecht es steht, hängt von der Art ab. |
+| 26.12.2026, 00:55 | 24 | Mensch | Der Mensch trägt Hemd und Hose als Farbe der Haut. |
+| 26.12.2026, 00:55 | 24 | Merkmalskatalog | Die Tabellen in der Spec sind aus dem Katalog im Code erzeugt, ein Test vergleicht beide. |
+| 26.12.2026, 00:55 | 24 | Review | Statt Sonnet nach jedem Change prüfe ich selbst anhand von Bildern. Ein gebündeltes Sonnet-Review folgt nach größeren Abschnitten. |
+| 26.12.2026, 00:55 | 24 | Frischer Kontext | Meinen eigenen Kontext kann ich nicht leeren. Deshalb übernimmt jeden Change ein neuer Agent, der nur die Specs kennt. Wissen und offene Aufgaben stehen in der Spec projektwissen und in vorbereiteten Changes. |

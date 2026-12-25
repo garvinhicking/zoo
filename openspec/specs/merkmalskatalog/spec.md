@@ -11,7 +11,7 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 
 #### Scenario: Körperstellen des Prototyps
 - **WHEN** die Körperstellen abgefragt werden
-- **THEN** enthält der Katalog mindestens diese vierzehn Einträge:
+- **THEN** enthält der Katalog mindestens diese sechzehn Einträge:
 
 | Kennung | Körperstelle |
 |---|---|
@@ -29,6 +29,8 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 | `belly` | Bauch |
 | `rump` | Po |
 | `head` | Kopf mit Hals |
+| `horns` | Hörner, Nasenhorn oder Geweih |
+| `wings` | Flügel (Paar) |
 
 ### Requirement: Merkmale des Elefanten
 Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und Bewegungseigenschaft beschreiben.
@@ -50,6 +52,8 @@ Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und
 | Bauch | Rund und schwer | Graue, faltige Haut | Schwingt weit nach |
 | Po | Breit und rund | Graue, faltige Haut | Wiegt sich beim Gehen |
 | Kopf | Hoch, zwei Stirnbeulen, kurzer Hals | Graue, faltige Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
 
 ### Requirement: Merkmale des Hundes
 Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewegungseigenschaft beschreiben.
@@ -71,6 +75,8 @@ Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewe
 | Bauch | Schlank, nach hinten hochgezogen | Braunes Kurzfell | Schwingt kaum nach |
 | Po | Schmal und fest | Braunes Kurzfell | Wiegt sich beim Gehen |
 | Kopf | Rund mit flacher Stirn, aufrechter Hals | Braunes Kurzfell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
 
 ### Requirement: Übereinstimmung von Katalog und Auswahl
 Die im Spiel wählbaren Körperteile MUST vollständig mit dem Katalog übereinstimmen.
@@ -78,3 +84,914 @@ Die im Spiel wählbaren Körperteile MUST vollständig mit dem Katalog übereins
 #### Scenario: Fehlender Eintrag
 - **WHEN** eine Art für eine Körperstelle keinen Eintrag besitzt
 - **THEN** schlägt die automatische Katalogprüfung fehl und nennt Art und Körperstelle
+
+### Requirement: Umfang der Arten
+Der Katalog MUST mindestens 40 Arten aus Säugetieren, Huftieren, Menschen und Affen, Vögeln, Reptilien und Fröschen, Wassertieren, Dinosauriern und Fabelwesen enthalten.
+
+#### Scenario: Gruppen
+- **WHEN** die Arten nach Gruppen aufgelistet werden
+- **THEN** ist jede dieser acht Gruppen mit mindestens zwei Arten vertreten
+
+### Requirement: Baukasten für neue Arten
+Der Katalog MUST neue Arten allein durch eine Beschreibung aus Bauformen, Maßen und Farben aufnehmen können.
+
+#### Scenario: Neue Art
+- **WHEN** eine Art mit allen Körperstellen beschrieben wird
+- **THEN** ist jedes ihrer Teile ohne weitere Programmlogik mit allen anderen Arten kombinierbar
+
+### Requirement: Merkmale: Katze
+Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Katze vollständig beschrieben
+- **WHEN** die Merkmale von „Katze“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Schlank, weiche Pfote | Getigertes Fell | Federnd |
+| Hinterbeine | Sprungstark, weiche Pfote | Getigertes Fell | Federnd |
+| Schwanz | Lang und biegsam | Getigertes Fell | Schlängelt langsam |
+| Rüssel/Nase | Kleine Stupsnase | Rosa, feucht | Schnuppert leicht |
+| Schnauze/Mund | Kurze Schnauze, spitze Eckzähne | Helles Fell | Maunzt selten |
+| Augen | Groß, grün | Leuchtend, große Pupille | Blinzeln häufiger |
+| Ohren | Spitz und aufrecht | Getigertes Fell | Zucken, schwingen nach |
+| Brust | Schmal und geschmeidig | Getigertes Fell | Hebt und senkt sich ruhig |
+| Bauch | Schlank | Getigertes Fell | Schwingt kaum nach |
+| Po | Rund und beweglich | Getigertes Fell | Wiegt sich beim Gehen |
+| Kopf | Rund und klein | Getigertes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Fuchs
+Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Fuchs vollständig beschrieben
+- **WHEN** die Merkmale von „Fuchs“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Zierlich, dunkle Pfote | Rotes Fell | Federnd |
+| Hinterbeine | Zierlich, dunkle Pfote | Rotes Fell | Federnd |
+| Schwanz | Buschig, weiße Spitze | Dichtes Fell | Pendelt |
+| Rüssel/Nase | Schmaler Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Spitz zulaufend | Helles Fell | Hechelt selten |
+| Augen | Schräg, bernsteinfarben | Runde Pupille | Blinzeln häufiger |
+| Ohren | Groß und spitz | Rotes Fell | Zucken, schwingen nach |
+| Brust | Schmal | Rotes Fell, heller Bauch | Hebt und senkt sich ruhig |
+| Bauch | Schlank | Rotes Fell, heller Bauch | Schwingt kaum nach |
+| Po | Schmal | Rotes Fell, heller Bauch | Wiegt sich beim Gehen |
+| Kopf | Keilförmig | Rotes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Löwe
+Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Löwe vollständig beschrieben
+- **WHEN** die Merkmale von „Löwe“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Stark, große Pranke | Sandfarbenes Fell | Federnd |
+| Hinterbeine | Stark, große Pranke | Sandfarbenes Fell | Federnd |
+| Schwanz | Lang, dunkle Quaste | Kurzes Fell | Pendelt |
+| Rüssel/Nase | Breiter Nasenspiegel | Rosabraun, feucht | Schnuppert leicht |
+| Schnauze/Mund | Breites Maul, lange Reißzähne | Helles Fell | Gähnt gelegentlich |
+| Augen | Goldgelb, ruhig | Runde Pupille | Blinzeln häufiger |
+| Ohren | Rund und klein | Sandfarbenes Fell | Zucken, schwingen nach |
+| Brust | Mächtig | Sandfarbenes Fell | Hebt und senkt sich ruhig |
+| Bauch | Straff | Sandfarbenes Fell | Schwingt kaum nach |
+| Po | Muskulös | Sandfarbenes Fell | Wiegt sich beim Gehen |
+| Kopf | Breit, mit Mähne | Dunkle Mähne | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Tiger
+Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Tiger vollständig beschrieben
+- **WHEN** die Merkmale von „Tiger“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Stark, große Pranke | Gestreiftes Fell | Federnd |
+| Hinterbeine | Stark, große Pranke | Gestreiftes Fell | Federnd |
+| Schwanz | Lang, geringelt | Gestreiftes Fell | Pendelt |
+| Rüssel/Nase | Breiter Nasenspiegel | Rosa, feucht | Schnuppert leicht |
+| Schnauze/Mund | Breites Maul, lange Reißzähne | Helles Fell | Brummt gelegentlich |
+| Augen | Gelb, durchdringend | Runde Pupille | Blinzeln häufiger |
+| Ohren | Rund, dunkel gerandet | Gestreiftes Fell | Zucken, schwingen nach |
+| Brust | Kräftig | Schwarze Streifen auf Orange | Hebt und senkt sich ruhig |
+| Bauch | Lang gestreckt | Schwarze Streifen auf Orange | Schwingt kaum nach |
+| Po | Muskulös | Schwarze Streifen auf Orange | Wiegt sich beim Gehen |
+| Kopf | Breit, Backenbart | Gestreiftes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Bär
+Der Katalog MUST die Art „Bär“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Bär vollständig beschrieben
+- **WHEN** die Merkmale von „Bär“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Dick, lange Krallen | Dichtes braunes Fell | Federnd |
+| Hinterbeine | Dick, Sohlengänger | Dichtes braunes Fell | Federnd |
+| Schwanz | Stummel | Dichtes Fell | Pendelt |
+| Rüssel/Nase | Großer Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Lange, breite Schnauze | Helleres Fell | Brummt selten |
+| Augen | Klein, dunkel | Runde Pupille | Blinzeln häufiger |
+| Ohren | Klein und rund | Dichtes braunes Fell | Zucken, schwingen nach |
+| Brust | Breit, mit Buckel | Dichtes braunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Rund | Dichtes braunes Fell | Schwingt kaum nach |
+| Po | Rund und massig | Dichtes braunes Fell | Wiegt sich beim Gehen |
+| Kopf | Massig, breite Stirn | Dichtes braunes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Panda
+Der Katalog MUST die Art „Panda“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Panda vollständig beschrieben
+- **WHEN** die Merkmale von „Panda“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Dick und schwarz | Schwarz-weißes Fell | Federnd |
+| Hinterbeine | Dick und schwarz | Schwarz-weißes Fell | Federnd |
+| Schwanz | Stummel | Weißes Fell | Pendelt |
+| Rüssel/Nase | Kleiner Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Kurz und rund | Weißes Fell | Kaut gemütlich |
+| Augen | Dunkel, in schwarzen Flecken | Runde Pupille | Blinzeln häufiger |
+| Ohren | Rund und schwarz | Schwarz-weißes Fell | Zucken, schwingen nach |
+| Brust | Breit, schwarzer Schulterstreif | Weißes Fell | Hebt und senkt sich ruhig |
+| Bauch | Kugelrund | Weißes Fell | Schwingt kaum nach |
+| Po | Rund | Weißes Fell | Wiegt sich beim Gehen |
+| Kopf | Groß und rund | Weißes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Maus
+Der Katalog MUST die Art „Maus“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Maus vollständig beschrieben
+- **WHEN** die Merkmale von „Maus“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Winzig, rosa Füßchen | Graues Fell | Federnd |
+| Hinterbeine | Kurz, lange Füßchen | Graues Fell | Federnd |
+| Schwanz | Lang und nackt | Rosa Haut | Pendelt |
+| Rüssel/Nase | Spitzes Näschen | Rosa | Schnuppert leicht |
+| Schnauze/Mund | Spitz, Nagezähne | Graues Fell | Knabbert schnell |
+| Augen | Schwarze Knopfaugen | Runde Pupille | Blinzeln häufiger |
+| Ohren | Sehr groß und rund | Graues Fell | Zucken, schwingen nach |
+| Brust | Zart | Graues Fell | Hebt und senkt sich ruhig |
+| Bauch | Rund | Graues Fell | Schwingt kaum nach |
+| Po | Rund und breit | Graues Fell | Wiegt sich beim Gehen |
+| Kopf | Spitz, große Ohren | Graues Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Hase
+Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Hase vollständig beschrieben
+- **WHEN** die Merkmale von „Hase“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kurz und zart | Graubraunes Fell | Federnd |
+| Hinterbeine | Lange Sprungbeine | Graubraunes Fell | Federnd |
+| Schwanz | Weiße Blume | Flauschig | Pendelt |
+| Rüssel/Nase | Schnuppernase | Rosa | Schnuppert leicht |
+| Schnauze/Mund | Kurz, Hasenscharte | Helles Fell | Mümmelt schnell |
+| Augen | Groß, seitlich | Runde Pupille | Blinzeln häufiger |
+| Ohren | Sehr lang, aufrecht | Graubraunes Fell | Zucken, schwingen nach |
+| Brust | Schmal | Graubraunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Weich | Graubraunes Fell | Schwingt kaum nach |
+| Po | Rund, sprungkräftig | Graubraunes Fell | Wiegt sich beim Gehen |
+| Kopf | Oval | Graubraunes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Pferd
+Der Katalog MUST die Art „Pferd“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Pferd vollständig beschrieben
+- **WHEN** die Merkmale von „Pferd“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lang und sehnig, Huf | Glänzendes braunes Fell | Federnd |
+| Hinterbeine | Lang und sehnig, Huf | Glänzendes braunes Fell | Federnd |
+| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Langes Maul, breite Zähne | Glänzendes braunes Fell | Schnaubt selten |
+| Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
+| Ohren | Spitz, beweglich | Glänzendes braunes Fell | Zucken, schwingen nach |
+| Brust | Tief und breit | Glänzendes braunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Straff | Glänzendes braunes Fell | Schwingt kaum nach |
+| Po | Kräftige Kruppe | Glänzendes braunes Fell | Wiegt sich beim Gehen |
+| Kopf | Länglich, hoher Hals, Mähne | Glänzendes braunes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Zebra
+Der Katalog MUST die Art „Zebra“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Zebra vollständig beschrieben
+- **WHEN** die Merkmale von „Zebra“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lang und sehnig, Huf | Schwarz-weiße Streifen | Federnd |
+| Hinterbeine | Lang und sehnig, Huf | Schwarz-weiße Streifen | Federnd |
+| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Langes Maul, breite Zähne | Schwarz-weiße Streifen | Schnaubt selten |
+| Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
+| Ohren | Spitz, beweglich | Schwarz-weiße Streifen | Zucken, schwingen nach |
+| Brust | Tief und breit | Schwarz-weiße Streifen | Hebt und senkt sich ruhig |
+| Bauch | Straff | Schwarz-weiße Streifen | Schwingt kaum nach |
+| Po | Kräftige Kruppe | Schwarz-weiße Streifen | Wiegt sich beim Gehen |
+| Kopf | Länglich, hoher Hals, Mähne | Schwarz-weiße Streifen | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Kuh
+Der Katalog MUST die Art „Kuh“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Kuh vollständig beschrieben
+- **WHEN** die Merkmale von „Kuh“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Stämmig, gespaltener Huf | Geflecktes Fell | Federnd |
+| Hinterbeine | Stämmig, gespaltener Huf | Geflecktes Fell | Federnd |
+| Schwanz | Dünn, mit Quaste | Kurzes Fell | Pendelt |
+| Rüssel/Nase | Breites Flotzmaul | Rosa, feucht | Schnuppert leicht |
+| Schnauze/Mund | Breites Maul | Geflecktes Fell | Kaut wieder |
+| Augen | Groß und sanft | Runde Pupille | Blinzeln häufiger |
+| Ohren | Seitlich abstehend | Geflecktes Fell | Zucken, schwingen nach |
+| Brust | Tief | Schwarz-weiß gefleckt | Hebt und senkt sich ruhig |
+| Bauch | Breit und schwer | Schwarz-weiß gefleckt | Schwingt kaum nach |
+| Po | Kantig | Schwarz-weiß gefleckt | Wiegt sich beim Gehen |
+| Kopf | Lang und breit | Geflecktes Fell | Nickt ruhig |
+| Hörner | Kurze, geschwungene Hörner | Hartes Horn | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Schwein
+Der Katalog MUST die Art „Schwein“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Schwein vollständig beschrieben
+- **WHEN** die Merkmale von „Schwein“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kurz, Klauen | Rosa Haut | Federnd |
+| Hinterbeine | Kurz, Klauen | Rosa Haut | Federnd |
+| Schwanz | Ringelschwanz | Rosa Haut | Wackelt |
+| Rüssel/Nase | Rüsselscheibe | Rosa, feucht | Schnuppert leicht |
+| Schnauze/Mund | Kurz unter der Rüsselscheibe | Rosa Haut | Schmatzt |
+| Augen | Klein | Runde Pupille | Blinzeln häufiger |
+| Ohren | Schlappohren | Rosa Haut | Zucken, schwingen nach |
+| Brust | Rund | Rosa Haut, Borsten | Hebt und senkt sich ruhig |
+| Bauch | Rund und schwer | Rosa Haut, Borsten | Schwingt kaum nach |
+| Po | Praller Schinken | Rosa Haut, Borsten | Wiegt sich beim Gehen |
+| Kopf | Dick, kaum Hals | Rosa Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Schaf
+Der Katalog MUST die Art „Schaf“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Schaf vollständig beschrieben
+- **WHEN** die Merkmale von „Schaf“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Dünn und dunkel | Dichte Wolle | Federnd |
+| Hinterbeine | Dünn und dunkel | Dichte Wolle | Federnd |
+| Schwanz | Kurz und wollig | Dichte Wolle | Pendelt |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Schmales Maul | Dunkles Gesicht | Kaut seitlich |
+| Augen | Gelb | Querliegende Pupille | Blinzeln häufiger |
+| Ohren | Seitlich, hängend | Dichte Wolle | Zucken, schwingen nach |
+| Brust | Wollig | Dichte Wolle | Hebt und senkt sich ruhig |
+| Bauch | Rund und wollig | Dichte Wolle | Schwingt kaum nach |
+| Po | Wollig | Dichte Wolle | Wiegt sich beim Gehen |
+| Kopf | Schmal, Wollschopf | Dunkles Gesicht | Nickt ruhig |
+| Hörner | Eingerollte Widderhörner | Hartes Horn | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Ziege
+Der Katalog MUST die Art „Ziege“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Ziege vollständig beschrieben
+- **WHEN** die Merkmale von „Ziege“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Trittsicher | Raues Fell | Federnd |
+| Hinterbeine | Trittsicher | Raues Fell | Federnd |
+| Schwanz | Kurz, aufgestellt | Raues Fell | Pendelt |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Schmal, Ziegenbart | Raues Fell | Meckert und kaut |
+| Augen | Gelb | Querliegende Pupille | Blinzeln häufiger |
+| Ohren | Länglich, seitlich | Raues Fell | Zucken, schwingen nach |
+| Brust | Schmal | Raues helles Fell | Hebt und senkt sich ruhig |
+| Bauch | Gewölbt | Raues helles Fell | Schwingt kaum nach |
+| Po | Eckig | Raues helles Fell | Wiegt sich beim Gehen |
+| Kopf | Schmal, mit Bart | Raues Fell | Nickt ruhig |
+| Hörner | Nach hinten gebogen | Hartes Horn | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Hirsch
+Der Katalog MUST die Art „Hirsch“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Hirsch vollständig beschrieben
+- **WHEN** die Merkmale von „Hirsch“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Sehr schlank | Rotbraunes Fell | Federnd |
+| Hinterbeine | Sehr schlank | Rotbraunes Fell | Federnd |
+| Schwanz | Kurzer Wedel | Rotbraunes Fell | Pendelt |
+| Rüssel/Nase | Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Schmales Maul | Helles Fell | Kaum bewegt |
+| Augen | Groß und dunkel | Runde Pupille | Blinzeln häufiger |
+| Ohren | Groß, seitlich | Rotbraunes Fell | Zucken, schwingen nach |
+| Brust | Schlank | Rotbraunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Hochgezogen | Rotbraunes Fell | Schwingt kaum nach |
+| Po | Heller Spiegel | Rotbraunes Fell | Wiegt sich beim Gehen |
+| Kopf | Schmal und edel | Rotbraunes Fell | Nickt ruhig |
+| Hörner | Verzweigtes Geweih | Raues Geweih | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Giraffe
+Der Katalog MUST die Art „Giraffe“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Giraffe vollständig beschrieben
+- **WHEN** die Merkmale von „Giraffe“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Sehr lang | Netzmuster | Federnd |
+| Hinterbeine | Sehr lang | Netzmuster | Federnd |
+| Schwanz | Dünn, lange Quaste | Kurzes Fell | Pendelt |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Lang, bewegliche Lippen | Helles Fell | Kaut langsam |
+| Augen | Groß, lange Wimpern | Runde Pupille | Blinzeln häufiger |
+| Ohren | Schmal, seitlich | Netzmuster | Zucken, schwingen nach |
+| Brust | Hoch und schmal | Braune Flecken mit hellem Netz | Hebt und senkt sich ruhig |
+| Bauch | Kurz | Braune Flecken mit hellem Netz | Schwingt kaum nach |
+| Po | Abfallend | Braune Flecken mit hellem Netz | Wiegt sich beim Gehen |
+| Kopf | Klein auf sehr langem Hals | Netzmuster | Nickt ruhig |
+| Hörner | Zwei Knochenzapfen | Mit Fell überzogen | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Kamel
+Der Katalog MUST die Art „Kamel“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Kamel vollständig beschrieben
+- **WHEN** die Merkmale von „Kamel“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lang, breite Schwielensohle | Sandfarbene Wolle | Federnd |
+| Hinterbeine | Lang, breite Schwielensohle | Sandfarbene Wolle | Federnd |
+| Schwanz | Dünn, kleine Quaste | Kurzes Haar | Pendelt |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Hängende, gespaltene Lippe | Helle Wolle | Mahlt seitlich |
+| Augen | Halb geschlossen, lange Wimpern | Runde Pupille | Blinzeln selten |
+| Ohren | Klein und rund | Sandfarbene Wolle | Zucken, schwingen nach |
+| Brust | Tief | Sandfarbene Wolle | Hebt und senkt sich ruhig |
+| Bauch | Mit zwei Höckern | Sandfarbene Wolle | Schwingt kaum nach |
+| Po | Schmal | Sandfarbene Wolle | Wiegt sich beim Gehen |
+| Kopf | Flach, gebogener Hals | Sandfarbene Wolle | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Nashorn
+Der Katalog MUST die Art „Nashorn“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Nashorn vollständig beschrieben
+- **WHEN** die Merkmale von „Nashorn“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Säulenförmig, drei Zehen | Panzerartige Haut | Federnd |
+| Hinterbeine | Säulenförmig, drei Zehen | Panzerartige Haut | Federnd |
+| Schwanz | Kurz, kleine Quaste | Dicke Haut | Pendelt |
+| Rüssel/Nase | Breite Nüstern | Dicke graue Haut | Schnuppert leicht |
+| Schnauze/Mund | Breites Maul | Dicke graue Haut | Kaum bewegt |
+| Augen | Klein, seitlich | Runde Pupille | Blinzeln selten |
+| Ohren | Tütenförmig | Panzerartige Haut | Zucken, schwingen nach |
+| Brust | Gewaltig, mit Nackenbuckel | Dicke graue Haut | Hebt und senkt sich ruhig |
+| Bauch | Tonnenförmig | Dicke graue Haut | Schwingt weit nach |
+| Po | Breit | Dicke graue Haut | Wiegt sich beim Gehen |
+| Kopf | Lang, tief getragen | Dicke graue Haut | Nickt ruhig |
+| Hörner | Zwei Nasenhörner | Hartes Horn | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Nilpferd
+Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Nilpferd vollständig beschrieben
+- **WHEN** die Merkmale von „Nilpferd“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kurz und dick | Glatte dicke Haut | Federnd |
+| Hinterbeine | Kurz und dick | Glatte dicke Haut | Federnd |
+| Schwanz | Kurzer Stummel | Glatte Haut | Pendelt |
+| Rüssel/Nase | Verschließbare Nüstern | Glatte Haut | Schnuppert leicht |
+| Schnauze/Mund | Riesiges Maul, Hauer | Glatte Haut | Reißt es weit auf |
+| Augen | Klein, hoch sitzend | Runde Pupille | Blinzeln häufiger |
+| Ohren | Winzig, wackeln | Glatte dicke Haut | Zucken, schwingen nach |
+| Brust | Tonnenförmig | Glatte dicke Haut | Hebt und senkt sich ruhig |
+| Bauch | Riesig und rund | Glatte dicke Haut | Schwingt weit nach |
+| Po | Rund | Glatte dicke Haut | Wiegt sich beim Gehen |
+| Kopf | Riesig, Augen oben | Glatte dicke Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Affe
+Der Katalog MUST die Art „Affe“ (Gruppe „Menschen und Affen“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Affe vollständig beschrieben
+- **WHEN** die Merkmale von „Affe“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lange Greifarme | Dunkelbraunes Fell | Federnd |
+| Hinterbeine | Kurz, Greiffuß | Dunkelbraunes Fell | Federnd |
+| Schwanz | Langer Greifschwanz | Dunkelbraunes Fell | Ringelt sich |
+| Rüssel/Nase | Flach, breite Löcher | Helle Haut | Schnuppert leicht |
+| Schnauze/Mund | Vorgewölbt | Helle Haut | Schnattert |
+| Augen | Groß, nach vorn | Runde Pupille | Blinzeln häufiger |
+| Ohren | Rund, abstehend | Dunkelbraunes Fell | Unbewegt |
+| Brust | Breite Schultern | Dunkelbraunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Rundlich | Dunkelbraunes Fell | Schwingt kaum nach |
+| Po | Schmal | Dunkelbraunes Fell | Wiegt sich beim Gehen |
+| Kopf | Rund, nacktes Gesicht | Fell und helle Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Mensch
+Der Katalog MUST die Art „Mensch“ (Gruppe „Menschen und Affen“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Mensch vollständig beschrieben
+- **WHEN** die Merkmale von „Mensch“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Arm | Haut | Federnd |
+| Hinterbeine | Langes Standbein, Schuh | Haut | Federnd |
+| Schwanz | Keiner | – | – |
+| Rüssel/Nase | Gerade Nase | Haut | Schnuppert leicht |
+| Schnauze/Mund | Kleiner Mund, Lippen | Haut | Lächelt und spricht |
+| Augen | Mandelförmig, blau | Runde Pupille | Blinzeln häufiger |
+| Ohren | Muschelförmig | Haut | Unbewegt |
+| Brust | Aufrecht, breite Schultern | Blaues Hemd | Hebt und senkt sich ruhig |
+| Bauch | Flach | Blaues Hemd | Schwingt kaum nach |
+| Po | Schmal | Dunkle Hose | Wiegt sich beim Gehen |
+| Kopf | Oval, kurzes Haar | Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Huhn
+Der Katalog MUST die Art „Huhn“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Huhn vollständig beschrieben
+- **WHEN** die Merkmale von „Huhn“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Keine, dafür Flügel | – | – |
+| Hinterbeine | Dünn, vier Zehen | Braune Federn | Federnd |
+| Schwanz | Aufgestellte Federn | Lange Federn | Pendelt |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Kurzer Schnabel, Kehllappen | Glattes Horn | Klappert gelegentlich |
+| Augen | Klein, orange | Runde Pupille | Blinzeln häufiger |
+| Ohren | Kleine Ohrscheiben | Braune Federn | Unbewegt |
+| Brust | Gewölbt | Braune Federn | Hebt und senkt sich ruhig |
+| Bauch | Rund | Braune Federn | Schwingt kaum nach |
+| Po | Aufgestellt | Braune Federn | Wiegt sich beim Gehen |
+| Kopf | Klein, roter Kamm | Federn | Ruckt beim Gehen |
+| Hörner | Keine | – | – |
+| Flügel | Kurze Flügel | Braune Federn | Flattern leicht |
+
+### Requirement: Merkmale: Adler
+Der Katalog MUST die Art „Adler“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Adler vollständig beschrieben
+- **WHEN** die Merkmale von „Adler“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Keine, dafür Flügel | – | – |
+| Hinterbeine | Befiedert, scharfe Fänge | Dunkle Federn | Federnd |
+| Schwanz | Breiter weißer Fächer | Lange Federn | Pendelt |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Kräftiger Hakenschnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Gelb, scharf | Runde Pupille | Blinzeln häufiger |
+| Ohren | Unter Federn verborgen | Dunkle Federn | Unbewegt |
+| Brust | Breit | Dunkle Federn | Hebt und senkt sich ruhig |
+| Bauch | Kompakt | Dunkle Federn | Schwingt kaum nach |
+| Po | Schmal | Dunkle Federn | Wiegt sich beim Gehen |
+| Kopf | Weiß, flache Stirn | Weiße Federn | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Riesige Schwingen | Dunkle Schwungfedern | Flattern leicht |
+
+### Requirement: Merkmale: Pinguin
+Der Katalog MUST die Art „Pinguin“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Pinguin vollständig beschrieben
+- **WHEN** die Merkmale von „Pinguin“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Keine, dafür Flügel | – | – |
+| Hinterbeine | Sehr kurz, Schwimmhäute | Dichte kurze Federn | Federnd |
+| Schwanz | Kurzer Stützschwanz | Steife Federn | Pendelt |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Schlanker Schnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Dunkel | Runde Pupille | Blinzeln häufiger |
+| Ohren | Unter Federn verborgen | Dichte kurze Federn | Unbewegt |
+| Brust | Stromlinienförmig | Schwarz, weißer Bauch | Hebt und senkt sich ruhig |
+| Bauch | Rund und weiß | Schwarz, weißer Bauch | Schwingt kaum nach |
+| Po | Breit | Schwarz, weißer Bauch | Wiegt sich beim Gehen |
+| Kopf | Rund, gelber Fleck | Schwarze Federn | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Steife Flossenflügel | Dichte kurze Federn | Flattern leicht |
+
+### Requirement: Merkmale: Strauß
+Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Strauß vollständig beschrieben
+- **WHEN** die Merkmale von „Strauß“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Keine, dafür Flügel | – | – |
+| Hinterbeine | Sehr lang und stark, zwei Zehen | Lockere Federn | Federnd |
+| Schwanz | Weiße Schmuckfedern | Lockere Federn | Pendelt |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Flacher, breiter Schnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Riesig, lange Wimpern | Runde Pupille | Blinzeln häufiger |
+| Ohren | Kleine Öffnungen | Lockere Federn | Unbewegt |
+| Brust | Rund | Schwarze lockere Federn | Hebt und senkt sich ruhig |
+| Bauch | Rund und flauschig | Schwarze lockere Federn | Schwingt kaum nach |
+| Po | Buschig | Schwarze lockere Federn | Wiegt sich beim Gehen |
+| Kopf | Winzig auf langem Hals | Fast nackte Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Kurz, zum Balancieren | Schwarz-weiße Federn | Flattern leicht |
+
+### Requirement: Merkmale: Krokodil
+Der Katalog MUST die Art „Krokodil“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Krokodil vollständig beschrieben
+- **WHEN** die Merkmale von „Krokodil“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kurz, Krallen | Gepanzerte Schuppen | Federnd |
+| Hinterbeine | Kurz, Schwimmhäute | Gepanzerte Schuppen | Federnd |
+| Schwanz | Mächtiger Ruderschwanz | Gepanzerte Schuppen | Pendelt |
+| Rüssel/Nase | Nüstern auf der Schnauzenspitze | Schuppen | Schnuppert leicht |
+| Schnauze/Mund | Sehr lang, viele Zähne | Gepanzerte Schuppen | Klappt langsam auf |
+| Augen | Gelb, hoch sitzend | Senkrechte Pupille | Blinzeln selten |
+| Ohren | Schlitze hinter den Augen | Gepanzerte Schuppen | Unbewegt |
+| Brust | Flach | Gepanzerte Schuppen | Hebt und senkt sich ruhig |
+| Bauch | Flach und breit | Gepanzerte Schuppen | Schwingt kaum nach |
+| Po | Flach | Gepanzerte Schuppen | Wiegt sich beim Gehen |
+| Kopf | Flach, Augenhöcker | Gepanzerte Schuppen | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Schildkröte
+Der Katalog MUST die Art „Schildkröte“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Schildkröte vollständig beschrieben
+- **WHEN** die Merkmale von „Schildkröte“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Stämmig, Krallen | Schuppige Haut | Federnd |
+| Hinterbeine | Stämmig, Krallen | Schuppige Haut | Federnd |
+| Schwanz | Kurz und spitz | Schuppige Haut | Pendelt |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Zahnloser Hornschnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Klein, dunkel | Runde Pupille | Blinzeln selten |
+| Ohren | Nicht sichtbar | Schuppige Haut | Unbewegt |
+| Brust | Im Panzer verborgen | Schuppige Haut | Hebt und senkt sich ruhig |
+| Bauch | Unter gewölbtem Panzer | Schuppige Haut | Schwingt kaum nach |
+| Po | Im Panzer verborgen | Schuppige Haut | Wiegt sich beim Gehen |
+| Kopf | Klein, faltiger Hals | Schuppige Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Frosch
+Der Katalog MUST die Art „Frosch“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Frosch vollständig beschrieben
+- **WHEN** die Merkmale von „Frosch“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kurz, Finger ohne Krallen | Feuchte Haut | Federnd |
+| Hinterbeine | Lange Sprungbeine | Feuchte Haut | Federnd |
+| Schwanz | Keiner | – | – |
+| Rüssel/Nase | Zwei Löcher | Feuchte Haut | Schnuppert leicht |
+| Schnauze/Mund | Sehr breit, zahnlos | Feuchte Haut | Quakt |
+| Augen | Kugelig, oben | Waagerechte Pupille | Blinzeln häufiger |
+| Ohren | Trommelfell | Feuchte Haut | Unbewegt |
+| Brust | Breit | Feuchte grüne Haut | Hebt und senkt sich ruhig |
+| Bauch | Weich und rund | Feuchte grüne Haut | Schwingt kaum nach |
+| Po | Schmal | Feuchte grüne Haut | Wiegt sich beim Gehen |
+| Kopf | Breit und flach | Feuchte grüne Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Goldfisch
+Der Katalog MUST die Art „Goldfisch“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Goldfisch vollständig beschrieben
+- **WHEN** die Merkmale von „Goldfisch“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Brustflosse | Dünne Flossenhaut | Rudert sanft |
+| Hinterbeine | Bauchflosse | Dünne Flossenhaut | Rudert sanft |
+| Schwanz | Schleierflosse | Dünne Flossenhaut | Schlägt hin und her |
+| Rüssel/Nase | Kleine Gruben | Schuppen | Schnuppert leicht |
+| Schnauze/Mund | Klein und rund | Schuppen | Schnappt nach Luft |
+| Augen | Groß, lidlos | Runde Pupille | Blinzeln selten |
+| Ohren | Kiemendeckel | Goldene Schuppen | Unbewegt |
+| Brust | Seitlich abgeflacht | Goldene Schuppen | Hebt und senkt sich ruhig |
+| Bauch | Rund | Goldene Schuppen | Schwingt kaum nach |
+| Po | Schmal | Goldene Schuppen | Wiegt sich beim Gehen |
+| Kopf | Stumpf | Goldene Schuppen | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Hai
+Der Katalog MUST die Art „Hai“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Hai vollständig beschrieben
+- **WHEN** die Merkmale von „Hai“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lange Brustflosse | Dünne Flossenhaut | Rudert sanft |
+| Hinterbeine | Bauchflosse | Dünne Flossenhaut | Rudert sanft |
+| Schwanz | Sichelförmige Flosse | Raue Haut | Schlägt kraftvoll |
+| Rüssel/Nase | Empfindliche Schnauzenspitze | Raue Haut | Schnuppert leicht |
+| Schnauze/Mund | Unterständig, Zahnreihen | Raue Haut | Leicht geöffnet |
+| Augen | Schwarz und starr | Runde Pupille | Blinzeln selten |
+| Ohren | Kiemenspalten | Raue graue Haut | Unbewegt |
+| Brust | Stromlinienförmig | Raue graue Haut, weißer Bauch | Hebt und senkt sich ruhig |
+| Bauch | Lang gestreckt | Raue graue Haut, weißer Bauch | Schwingt kaum nach |
+| Po | Schmal | Raue graue Haut, weißer Bauch | Wiegt sich beim Gehen |
+| Kopf | Spitz zulaufend | Raue graue Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Delfin
+Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Delfin vollständig beschrieben
+- **WHEN** die Merkmale von „Delfin“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Brustflosse | Dünne Flossenhaut | Rudert sanft |
+| Hinterbeine | Keine | – | – |
+| Schwanz | Waagerechte Fluke | Glatte Haut | Schlägt auf und ab |
+| Rüssel/Nase | Blasloch auf dem Kopf | Glatte Haut | Schnuppert leicht |
+| Schnauze/Mund | Schmaler Schnabel, Dauerlächeln | Glatte Haut | Schnattert |
+| Augen | Freundlich, seitlich | Runde Pupille | Blinzeln häufiger |
+| Ohren | Kaum sichtbar | Glatte Haut | Unbewegt |
+| Brust | Stromlinienförmig | Glatte blaugraue Haut | Hebt und senkt sich ruhig |
+| Bauch | Glatt und hell | Glatte blaugraue Haut | Schwingt kaum nach |
+| Po | Schmal | Glatte blaugraue Haut | Wiegt sich beim Gehen |
+| Kopf | Gewölbte Melone | Glatte Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Tyrannosaurus Rex
+Der Katalog MUST die Art „Tyrannosaurus Rex“ (Gruppe „Dinosaurier“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Tyrannosaurus Rex vollständig beschrieben
+- **WHEN** die Merkmale von „Tyrannosaurus Rex“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Winzige Ärmchen, zwei Krallen | Schuppige Haut | Federnd |
+| Hinterbeine | Gewaltige Laufbeine, drei Krallen | Schuppige Haut | Federnd |
+| Schwanz | Langer Balanceschwanz | Schuppige Haut | Schwingt zum Ausgleich |
+| Rüssel/Nase | Große Nüstern | Schuppige Haut | Schnuppert leicht |
+| Schnauze/Mund | Gewaltiges Maul, Dolchzähne | Schuppige Haut | Brüllt gelegentlich |
+| Augen | Klein, bernsteinfarben | Senkrechte Pupille | Blinzeln häufiger |
+| Ohren | Kleine Öffnungen | Schuppige Haut | Unbewegt |
+| Brust | Tief | Schuppige Haut, dunkle Streifen | Hebt und senkt sich ruhig |
+| Bauch | Gewölbt | Schuppige Haut, dunkle Streifen | Schwingt kaum nach |
+| Po | Kräftige Hüfte | Schuppige Haut, dunkle Streifen | Wiegt sich beim Gehen |
+| Kopf | Riesig, S-förmiger Hals | Schuppige Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Triceratops
+Der Katalog MUST die Art „Triceratops“ (Gruppe „Dinosaurier“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Triceratops vollständig beschrieben
+- **WHEN** die Merkmale von „Triceratops“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Stämmig, stumpfe Nägel | Dicke Schuppenhaut | Federnd |
+| Hinterbeine | Stämmig, stumpfe Nägel | Dicke Schuppenhaut | Federnd |
+| Schwanz | Kurz und dick | Dicke Schuppenhaut | Pendelt |
+| Rüssel/Nase | Große Nasenhöhlen | Schuppenhaut | Schnuppert leicht |
+| Schnauze/Mund | Papageienschnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Klein, geschützt | Runde Pupille | Blinzeln häufiger |
+| Ohren | Kleine Öffnungen | Dicke Schuppenhaut | Unbewegt |
+| Brust | Mächtig | Dicke Schuppenhaut | Hebt und senkt sich ruhig |
+| Bauch | Tonnenförmig | Dicke Schuppenhaut | Schwingt weit nach |
+| Po | Hoch gewölbt | Dicke Schuppenhaut | Wiegt sich beim Gehen |
+| Kopf | Großer Nackenschild | Dicke Schuppenhaut | Nickt ruhig |
+| Hörner | Drei Hörner | Hartes Horn | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Brachiosaurus
+Der Katalog MUST die Art „Brachiosaurus“ (Gruppe „Dinosaurier“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Brachiosaurus vollständig beschrieben
+- **WHEN** die Merkmale von „Brachiosaurus“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lange Säulen | Faltige Haut | Federnd |
+| Hinterbeine | Säulen, kürzer als vorn | Faltige Haut | Federnd |
+| Schwanz | Sehr lang, peitschenförmig | Faltige Haut | Pendelt |
+| Rüssel/Nase | Hoch auf der Stirn | Faltige Haut | Schnuppert leicht |
+| Schnauze/Mund | Breit, Löffelzähne | Faltige Haut | Kaut Blätter |
+| Augen | Klein und friedlich | Runde Pupille | Blinzeln häufiger |
+| Ohren | Kleine Öffnungen | Faltige Haut | Unbewegt |
+| Brust | Riesig und hoch | Faltige graugrüne Haut | Hebt und senkt sich ruhig |
+| Bauch | Tonnenförmig | Faltige graugrüne Haut | Schwingt weit nach |
+| Po | Abfallend | Faltige graugrüne Haut | Wiegt sich beim Gehen |
+| Kopf | Winzig auf riesigem Hals | Faltige Haut | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Stegosaurus
+Der Katalog MUST die Art „Stegosaurus“ (Gruppe „Dinosaurier“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Stegosaurus vollständig beschrieben
+- **WHEN** die Merkmale von „Stegosaurus“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kurz und stämmig | Grüne Schuppen | Federnd |
+| Hinterbeine | Lang und stämmig | Grüne Schuppen | Federnd |
+| Schwanz | Mit vier Stacheln | Grüne Schuppen | Pendelt |
+| Rüssel/Nase | Schmale Nüstern | Schuppen | Schnuppert leicht |
+| Schnauze/Mund | Schmaler Hornschnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Klein | Runde Pupille | Blinzeln häufiger |
+| Ohren | Kleine Öffnungen | Grüne Schuppen | Unbewegt |
+| Brust | Niedrig | Grüne Schuppen | Hebt und senkt sich ruhig |
+| Bauch | Hochgewölbt, Rückenplatten | Grüne Schuppen | Schwingt kaum nach |
+| Po | Hoch | Grüne Schuppen | Wiegt sich beim Gehen |
+| Kopf | Winzig, tief getragen | Grüne Schuppen | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Drache
+Der Katalog MUST die Art „Drache“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Drache vollständig beschrieben
+- **WHEN** die Merkmale von „Drache“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Stark, gebogene Krallen | Rote Schuppen | Federnd |
+| Hinterbeine | Stark, gebogene Krallen | Rote Schuppen | Federnd |
+| Schwanz | Lang, mit Pfeilspitze | Rote Schuppen | Peitscht langsam |
+| Rüssel/Nase | Rauchende Nüstern | Rote Schuppen | Schnuppert leicht |
+| Schnauze/Mund | Lang, Reißzähne | Rote Schuppen | Faucht gelegentlich |
+| Augen | Glühend gelb | Senkrechte Pupille | Blinzeln häufiger |
+| Ohren | Spitze Schuppenohren | Rote Schuppen | Zucken, schwingen nach |
+| Brust | Mächtig | Rote Schuppen, goldener Bauch | Hebt und senkt sich ruhig |
+| Bauch | Goldene Bauchplatten | Rote Schuppen, goldener Bauch | Schwingt kaum nach |
+| Po | Kräftig | Rote Schuppen, goldener Bauch | Wiegt sich beim Gehen |
+| Kopf | Gehörnt, langer Hals | Rote Schuppen | Nickt ruhig |
+| Hörner | Lang, nach hinten geschwungen | Hartes Horn | Unbewegt |
+| Flügel | Gewaltige Lederschwingen | Dünne Flughaut | Flattern leicht |
+
+### Requirement: Merkmale: Einhorn
+Der Katalog MUST die Art „Einhorn“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Einhorn vollständig beschrieben
+- **WHEN** die Merkmale von „Einhorn“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lang und sehnig, Huf | Schimmernd weißes Fell | Federnd |
+| Hinterbeine | Lang und sehnig, Huf | Schimmernd weißes Fell | Federnd |
+| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Langes Maul, breite Zähne | Schimmernd weißes Fell | Schnaubt selten |
+| Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
+| Ohren | Spitz, beweglich | Schimmernd weißes Fell | Zucken, schwingen nach |
+| Brust | Tief und breit | Schimmernd weißes Fell | Hebt und senkt sich ruhig |
+| Bauch | Straff | Schimmernd weißes Fell | Schwingt kaum nach |
+| Po | Kräftige Kruppe | Schimmernd weißes Fell | Wiegt sich beim Gehen |
+| Kopf | Länglich, hoher Hals, Mähne | Schimmernd weißes Fell | Nickt ruhig |
+| Hörner | Ein langes Horn | Goldglänzend | Unbewegt |
+| Flügel | Keine | – | – |
+
+### Requirement: Merkmale: Pegasus
+Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Pegasus vollständig beschrieben
+- **WHEN** die Merkmale von „Pegasus“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lang und sehnig, Huf | Silberweißes Fell | Federnd |
+| Hinterbeine | Lang und sehnig, Huf | Silberweißes Fell | Federnd |
+| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
+| Schnauze/Mund | Langes Maul, breite Zähne | Silberweißes Fell | Schnaubt selten |
+| Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
+| Ohren | Spitz, beweglich | Silberweißes Fell | Zucken, schwingen nach |
+| Brust | Tief und breit | Silberweißes Fell | Hebt und senkt sich ruhig |
+| Bauch | Straff | Silberweißes Fell | Schwingt kaum nach |
+| Po | Kräftige Kruppe | Silberweißes Fell | Wiegt sich beim Gehen |
+| Kopf | Länglich, hoher Hals, Mähne | Silberweißes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Große weiße Schwingen | Weiße Federn | Flattern leicht |
+
+### Requirement: Merkmale: Greif
+Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Greif vollständig beschrieben
+- **WHEN** die Merkmale von „Greif“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Adlerfänge | Löwenfell und Federn | Federnd |
+| Hinterbeine | Löwenpranken | Löwenfell und Federn | Federnd |
+| Schwanz | Löwenschwanz mit Quaste | Kurzes Fell | Pendelt |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Großer Hakenschnabel | Glattes Horn | Klappert gelegentlich |
+| Augen | Goldgelb, scharf | Runde Pupille | Blinzeln häufiger |
+| Ohren | Spitze Federohren | Löwenfell und Federn | Zucken, schwingen nach |
+| Brust | Breit, gefiedert | Braune Federn | Hebt und senkt sich ruhig |
+| Bauch | Straff | Goldenes Löwenfell | Schwingt kaum nach |
+| Po | Muskulös | Goldenes Löwenfell | Wiegt sich beim Gehen |
+| Kopf | Adlerkopf | Braune Federn | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Große Adlerschwingen | Braune Schwungfedern | Flattern leicht |

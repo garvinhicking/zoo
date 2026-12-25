@@ -24,14 +24,14 @@ const TRANSITION_SECONDS = 0.8;
 
 export const initialMotion = (): MotionState => ({ time: 0, phase: 0, walk: 0, ground: 0 });
 
-export function advanceMotion(state: MotionState, dt: number, motion: Motion): MotionState {
+export function advanceMotion(state: MotionState, dt: number, motion: Motion, stride = 1): MotionState {
   const step = dt / TRANSITION_SECONDS;
   const walk = motion === 'walk' ? Math.min(1, state.walk + step) : Math.max(0, state.walk - step);
   return {
     time: state.time + dt,
     phase: walk > 0 ? state.phase + dt * CADENCE : 0,
     walk,
-    ground: state.ground + dt * WALK_SPEED * smooth(walk),
+    ground: state.ground + dt * WALK_SPEED * smooth(walk) * stride,
   };
 }
 

@@ -15,15 +15,25 @@ export const SLOT_IDS = [
   'belly',
   'rump',
   'head',
+  'horns',
+  'wings',
 ] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 
-export const SPECIES_IDS = ['elephant', 'dog'] as const;
+export const SPECIES_IDS = [
+  'elephant', 'dog', 'cat', 'fox', 'lion', 'tiger', 'bear', 'panda', 'mouse', 'rabbit',
+  'horse', 'zebra', 'cow', 'pig', 'sheep', 'goat', 'deer', 'giraffe', 'camel', 'rhino', 'hippo',
+  'monkey', 'human',
+  'chicken', 'eagle', 'penguin', 'ostrich',
+  'crocodile', 'turtle', 'frog',
+  'goldfish', 'shark', 'dolphin',
+  'trex', 'triceratops', 'brachiosaurus', 'stegosaurus',
+  'dragon', 'unicorn', 'pegasus', 'griffin',
+] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
 
-/** Order defines the layout of the per-vertex surface weights. */
-export const SURFACE_IDS = ['elephantSkin', 'elephantTrunk', 'dogFur', 'dogLip', 'dogNose', 'mouthInside'] as const;
-export type SurfaceId = (typeof SURFACE_IDS)[number];
+/** Key of a surface in the registry of `surfaces.ts`. */
+export type SurfaceId = string;
 
 export interface BoneDef {
   name: string;
@@ -60,7 +70,7 @@ export interface MotionDef {
   /** Peak swing in degrees; for legs the peak flexion. */
   amplitude: number;
   /** How ears move: fanning around the vertical axis or twitching sideways. */
-  ears?: 'fan' | 'twitch';
+  ears?: 'fan' | 'twitch' | 'still';
   /** Mean opening of a mouth in degrees; the amplitude comes on top. */
   open?: number;
 }
@@ -75,8 +85,21 @@ export type DetailDef =
   | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number })
   | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
   | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[]; gum?: boolean })
+  | (DetailBase & { kind: 'ball'; center: Vec3; radii: Vec3 })
+  | SheetDef
   | TeethDef
   | TongueDef;
+
+/** Thin surface seen from both sides, such as a wing or a fin. Rows run from the root to the tip. */
+export interface SheetDef extends DetailBase {
+  kind: 'sheet';
+  /** Same number of points in every row. */
+  rows: readonly (readonly Vec3[])[];
+  /** Bone per row; without it all rows follow `bone`. */
+  bones?: readonly string[];
+  /** Colour of the last row; the rows in between are mixed. */
+  tipColor?: number;
+}
 
 /** A coarse row of teeth along a curve or a single canine. */
 export interface TeethDef extends DetailBase {
@@ -163,6 +186,8 @@ export interface HeadDef {
   mouth: Vec3;
   /** Where a nose sits when there is no mouth. */
   nose: Vec3;
+  /** Forehead, from which horns grow upwards. */
+  brow: Vec3;
 }
 
 export interface PartDef {
@@ -179,7 +204,21 @@ export interface PartDef {
   tone?: number;
   /** How much squeezed skin bulges, from 0 (taut) to 1 (loose). */
   softness?: number;
+  /** How widely the part fuses with the body, if not as usual for its place. */
+  blend?: number;
   eye?: EyeDef;
+  /** Only for legs: natural length compared to an elephant, 1 if omitted. */
+  reach?: number;
+  /** Only for legs: height above which the leg stretches, the ankle if omitted. */
+  stretchAbove?: number;
+  /** Only for front legs: length as an arm compared to its length as a leg. */
+  armLength?: number;
+  /** Fins and missing legs do not carry the animal. */
+  standing?: false;
+  /** Only for bellies: natural distance between chest and rump. */
+  span?: number;
+  /** Only for horns: they grow from the forehead or from the nose. */
+  hornPlace?: 'brow' | 'nose';
   chest?: ChestDef;
   rump?: RumpDef;
   head?: HeadDef;
@@ -189,8 +228,15 @@ export interface PartDef {
   noseAnchor?: { bone?: string; at: Vec3 };
 }
 
+export type SpeciesGroup = 'Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen';
+
 export interface SpeciesDef {
   label: string;
+  group: SpeciesGroup;
+  /** Number of feet on which the animal naturally stands. */
+  stance: Stance;
+  /** Lean of the torso on two feet, in degrees; 90 is upright. */
+  upright: number;
   parts: Record<SlotId, PartDef>;
 }
 
@@ -209,9 +255,14 @@ export interface Size {
 export const MIN_SIZE = 0.5;
 export const MAX_SIZE = 1.7;
 
+/** Feet on the ground. */
+export type Stance = 2 | 4;
+
 /** What the player has changed about the natural shape of the parts. */
 export interface Shaping {
   removed: readonly SlotId[];
   sizes: Partial<Record<SlotId, Size>>;
+  /** Overrides the natural stance of the torso. */
+  stance?: Stance;
 }
 export const NATURAL: Shaping = { removed: [], sizes: {} };

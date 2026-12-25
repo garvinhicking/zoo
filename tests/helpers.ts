@@ -1,13 +1,11 @@
-import { SLOT_IDS, uniformSelection, type Selection, type SlotId, type SpeciesId } from '../src/catalog';
+import { SLOT_IDS, SPECIES_IDS, uniformSelection, type Selection, type SlotId, type SpeciesId } from '../src/catalog';
 
-/** 1,024 combinations spread evenly over all possible ones; the first is all elephant, the last all dog. */
+/** 1,024 combinations spread evenly over all species; the first ones are pure animals. */
 export function* manySelections(): Generator<Selection> {
-  const all = 2 ** SLOT_IDS.length;
+  let state = 7;
+  const next = () => (state = (state * 48271) % 2147483647) % SPECIES_IDS.length;
   for (let k = 0; k < 1024; k++) {
-    const bits = k === 1023 ? all - 1 : (k * 6151) % all;
-    yield Object.fromEntries(
-      SLOT_IDS.map((slot, i) => [slot, bits & (1 << i) ? 'dog' : 'elephant']),
-    ) as Selection;
+    yield k < SPECIES_IDS.length ? uniformSelection(SPECIES_IDS[k]) : (Object.fromEntries(SLOT_IDS.map((slot) => [slot, SPECIES_IDS[next()]])) as Selection);
   }
 }
 

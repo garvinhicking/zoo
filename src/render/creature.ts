@@ -7,20 +7,24 @@ import {
 } from 'three';
 import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
 import type { Poser } from '../animation/poser';
-import { SURFACE_IDS, type SurfaceId } from '../catalog';
+import { surfaceOf, type SurfaceId, type SurfaceKind } from '../catalog';
 import type { MeshSuccess } from '../worker/meshJob';
+import type { Paint } from '../mesh/colors';
 import type { Tissue } from '../mesh/tissue';
 import type { CreatureMaterials } from './materials';
 import { AnimalBones } from './softSkin';
 
-/** Channels of the shader attribute: skin, fur, trunk folds, moist areas. */
-const MIX: Record<SurfaceId, readonly [number, number, number, number]> = {
-  elephantSkin: [1, 0, 0, 0],
-  elephantTrunk: [1, 0, 1, 0],
-  dogFur: [0, 1, 0, 0],
-  dogLip: [0, 0, 0, 1],
-  dogNose: [0, 0, 0, 1],
-  mouthInside: [0, 0, 0, 1],
+/** Channels of the shader attributes: skin, fur, folds, moist areas and scales, feathers. */
+const MIX: Record<SurfaceKind, readonly [number, number, number, number, number, number]> = {
+  skin: [1, 0, 0, 0, 0, 0],
+  // Plain skin without wrinkles: whatever is missing to 1 stays smooth.
+  soft: [0, 0, 0, 0, 0, 0],
+  folds: [1, 0, 1, 0, 0, 0],
+  fur: [0, 1, 0, 0, 0, 0],
+  wet: [0, 0, 0, 1, 0, 0],
+  smooth: [0, 0, 0, 1, 0, 0],
+  scales: [0, 0, 0, 0, 1, 0],
+  feathers: [0, 0, 0, 0, 0, 1],
 };
 
 /** Geometry of one animal, shared by all of its copies. */
@@ -34,7 +38,8 @@ export class CreatureGeometry {
     readonly data: MeshSuccess,
     highQuality: boolean,
   ) {
-    const { mesh, colors, details } = data;
+    const { mesh, paint, details, skeleton } = data;
+    const { colors } = paint;
     const count = details.bones.length;
     const boneIndices = new Uint8Array(count * 4);
     const boneWeights = new Float32Array(count * 4);
@@ -47,7 +52,10 @@ export class CreatureGeometry {
     if (highQuality) {
       fill(this.body, mesh.positions, mesh.normals, colors, mesh.boneIndices, mesh.boneWeights, mesh.indices);
       addTissue(this.body, data.tissue, 0, true);
-      this.body.setAttribute('surfaceMix', new BufferAttribute(surfaceMix(mesh.surfaceWeights), 4));
+      const [mix, more] = surfaceMix(mesh.surfaceWeights, skeleton.surfaces);
+      this.body.setAttribute('surfaceMix', new BufferAttribute(mix, 4));
+      this.body.setAttribute('surfaceMore', new BufferAttribute(more, 2));
+      addPattern(this.body, paint, 0);
       this.details = new BufferGeometry();
       fill(this.details, details.positions, details.normals, details.colors, boneIndices, boneWeights, details.indices);
       this.details.setAttribute('gloss', new BufferAttribute(details.gloss, 1));
@@ -65,6 +73,7 @@ export class CreatureGeometry {
       Uint32Array.from([...mesh.indices, ...details.indices.map((i) => i + first)]),
     );
     addTissue(this.body, data.tissue, count, false);
+    addPattern(this.body, paint, count);
   }
 
   dispose(): void {
@@ -88,6 +97,11 @@ function addTissue(geometry: BufferGeometry, tissue: Tissue, extra: number, fine
   add('muscleSlopeB', 3);
 }
 
+function addPattern(geometry: BufferGeometry, { patternColor, patternMix }: Paint, extra: number): void {
+  geometry.setAttribute('patternColor', new BufferAttribute(joinFloats(patternColor, new Float32Array(extra * 3)), 3));
+  geometry.setAttribute('patternMix', new BufferAttribute(joinFloats(patternMix, new Float32Array(extra * 4)), 4));
+}
+
 function joinFloats(a: Float32Array, b: Float32Array): Float32Array {
   const joined = new Float32Array(a.length + b.length);
   joined.set(a);
@@ -107,16 +121,21 @@ function fill(
   geometry.setIndex(new BufferAttribute(indices, 1));
 }
 
-function surfaceMix(weights: Float32Array): Float32Array {
-  const stride = SURFACE_IDS.length;
-  const mix = new Float32Array((weights.length / stride) * 4);
-  for (let v = 0; v * stride < weights.length; v++) {
-    for (let s = 0; s < stride; s++) {
-      const channels = MIX[SURFACE_IDS[s]];
-      for (let c = 0; c < 4; c++) mix[v * 4 + c] += channels[c] * weights[v * stride + s];
-    }
+/** Splits the kinds of all surfaces into one attribute of four and one of two values. */
+function surfaceMix(weights: Float32Array, surfaces: readonly SurfaceId[]): [Float32Array, Float32Array] {
+  const kinds = surfaces.map((id) => MIX[surfaceOf(id).kind]);
+  const count = weights.length / kinds.length;
+  const mix = new Float32Array(count * 4);
+  const more = new Float32Array(count * 2);
+  for (let v = 0; v < count; v++) {
+    kinds.forEach((channels, s) => {
+      const weight = weights[v * kinds.length + s];
+      if (weight === 0) return;
+      for (let c = 0; c < 4; c++) mix[v * 4 + c] += channels[c] * weight;
+      for (let c = 0; c < 2; c++) more[v * 2 + c] += channels[4 + c] * weight;
+    });
   }
-  return mix;
+  return [mix, more];
 }
 
 /** One visible animal. */

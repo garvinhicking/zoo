@@ -1,5 +1,6 @@
 import {
   BODY_SLOTS,
+  MOUTH_INSIDE,
   NATURAL,
   catalog as defaultCatalog,
   type BodySlot,
@@ -9,11 +10,12 @@ import {
   type ShapeDef,
   type Shaping,
   type SlotId,
+  type Stance,
   type SurfaceId,
   type Vec3,
 } from '../catalog';
 import { shapeDistance } from '../mesh/shapeDistance';
-import { LEG_LENGTH, isRemoved, sockets, type Creature } from './body';
+import { BODY_BLEND, LEG_LENGTH, isRemoved, sockets, type Creature } from './body';
 import { toRadii, toRadius, toWorld, type Frame, type FrameKind } from './frame';
 
 /** Height of chest and rump above shoulders and hips. */
@@ -37,7 +39,7 @@ export type PlacedShape = {
   part: SlotId;
 } & (
   | { kind: 'capsule'; from: Vec3; to: Vec3; radii: readonly [number, number] }
-  | { kind: 'ellipsoid' | 'disc'; center: Vec3; radii: Vec3; yaw: number }
+  | { kind: 'ellipsoid' | 'disc'; center: Vec3; radii: Vec3; yaw: number; pitch: number }
 );
 
 export interface Leg {
@@ -91,13 +93,23 @@ export interface Skeleton extends Creature {
   details: PlacedDetail[];
   /** Frames of all parts that are present. */
   frames: Partial<Record<SlotId, Frame>>;
-  /** Only holds the legs listed in `legSlots`. */
+  /** Holds all legs and arms that exist; check `legSlots` before using a leg. */
   legs: Record<LegSlot, Leg>;
+  /** Legs that carry the animal. */
   legSlots: LegSlot[];
   jaw: JawJoint | null;
   /** Centre of belly and chest as height and depth, for swinging skin. */
   belly: readonly [number, number];
   chest: readonly [number, number];
+  /** Width over which torso, neck and head fuse. */
+  bodyBlend: number;
+  /** All surfaces in use; per-vertex weights follow this order. */
+  surfaces: SurfaceId[];
+  /** Feet on which the animal stands and lean of its torso in radians. */
+  stance: Stance;
+  pitch: number;
+  /** Length of its steps compared to an elephant. */
+  stride: number;
   /** Region around the muzzle that is meshed more finely. */
   face: { min: Vec3; max: Vec3 };
 }
@@ -110,7 +122,6 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const details: PlacedDetail[] = [];
   const frames: Partial<Record<SlotId, Frame>> = {};
   const legs = {} as Record<LegSlot, Leg>;
-  const legSlots = LEG_SLOTS.filter((slot) => !isRemoved(shaping, slot));
   const index = new Map<string, number>();
   let jaw: JawJoint | null = null;
 
@@ -131,21 +142,41 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   };
 
   // --- torso: its height follows the legs, its length the belly ---
+  const present = (slot: SlotId) => !isRemoved(shaping, slot);
+  const canStand = (slot: SlotId) => present(slot) && partOf(slot).standing !== false;
+  const hindStands = canStand('legHindLeft') || canStand('legHindRight');
+  const wanted = shaping.stance ?? catalog[selection.rump].stance;
+  // Without hind legs nobody can stand upright.
+  const stance: Stance = wanted === 2 && hindStands ? 2 : 4;
+  const lean = catalog[selection.rump].stance === 2 ? catalog[selection.rump].upright : 72;
+  const pitch = stance === 2 ? (lean * Math.PI) / 180 : 0;
+  const legSlots = LEG_SLOTS.filter((slot) => canStand(slot) && (stance === 4 || slot.startsWith('legHind')));
+  const legLength = (slot: LegSlot) => sizeOf(slot).length * (partOf(slot).reach ?? 1);
+
+  const swims = !LEG_SLOTS.some(canStand) && LEG_SLOTS.some((slot) => partOf(slot).bones.length === 1);
   const height = (slots: readonly LegSlot[], body: 'chest' | 'rump', rise: number): number => {
-    const present = slots.filter((slot) => legSlots.includes(slot));
-    if (present.length > 0) return (present.reduce((sum, slot) => sum + sizeOf(slot).length, 0) / present.length) * LEG_LENGTH;
-    // Without legs this end of the body lies on the ground.
+    const standing = slots.filter((slot) => legSlots.includes(slot));
+    if (standing.length > 0) return (standing.reduce((sum, slot) => sum + legLength(slot), 0) / standing.length) * LEG_LENGTH;
+    // Swimmers float, everything else without legs lies on the ground.
+    if (swims) return 1.35;
     const lowest = Math.min(...partOf(body).shapes.map((s) => (s.kind === 'capsule' ? Math.min(s.from[1], s.to[1]) - Math.max(...s.radii) : s.center[1] - s.radii[1])));
     return 0.02 - lowest * sizeOf(body).width - rise;
   };
-  const shoulder = height(['legFrontLeft', 'legFrontRight'], 'chest', CHEST_RISE);
   const hip = height(['legHindLeft', 'legHindRight'], 'rump', RUMP_RISE);
-  const stretch = 0.55 * (sizeOf('belly').length - 1);
-  const chestAt: Vec3 = [0, shoulder + CHEST_RISE, 0.7 + stretch + 0.4 * (sizeOf('chest').length - 1)];
-  const rumpAt: Vec3 = [0, hip + RUMP_RISE, -0.95 - stretch - 0.4 * (sizeOf('rump').length - 1)];
-  const bellyAt: Vec3 = [0, (shoulder + hip) / 2 + 0.17, (chestAt[2] + rumpAt[2]) / 2 + 0.025];
+  const shoulder = stance === 2 ? hip : height(['legFrontLeft', 'legFrontRight'], 'chest', CHEST_RISE);
+  const span = sizeOf('belly').length * (partOf('belly').span ?? 1);
+  const stretch = 0.55 * (span - 1);
+  const [growChest, growRump] = [0.4 * (sizeOf('chest').length - 1), 0.4 * (sizeOf('rump').length - 1)];
+  const along = 1.65 + 2 * stretch + growChest + growRump;
+  // On two feet the torso swings up around the hips; its middle stays above the feet.
+  const rumpZ = stance === 2 ? -0.42 * along * Math.cos(pitch) : -0.95 - stretch - growRump;
+  const rise = stance === 2 ? RUMP_RISE * Math.cos(pitch) + 0.2 * Math.sin(pitch) : RUMP_RISE;
+  const rumpAt: Vec3 = [0, hip + rise, rumpZ];
+  const chestAt: Vec3 =
+    stance === 2 ? [0, rumpAt[1] + Math.sin(pitch) * along + 0.05, rumpAt[2] + Math.cos(pitch) * along] : [0, shoulder + CHEST_RISE, 0.7 + stretch + growChest];
+  const bellyAt: Vec3 = [0, (chestAt[1] + rumpAt[1]) / 2 - 0.1 * Math.cos(pitch), (chestAt[2] + rumpAt[2]) / 2 + 0.025];
   const torso = (slot: BodySlot, origin: Vec3, kind: FrameKind = 'torso') =>
-    (frames[slot] = { kind, origin, scale: 1, side: 1, ...sizeOf(slot) });
+    (frames[slot] = { kind, origin, scale: 1, side: 1, ...sizeOf(slot), pitch: kind === 'torso' ? pitch : 0 });
   const chestFrame = torso('chest', chestAt);
   const rumpFrame = torso('rump', rumpAt);
   torso('belly', bellyAt);
@@ -154,10 +185,15 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const rump = needed(partOf('rump').rump, 'rump');
   const head = needed(partOf('head').head, 'head');
   const neckAt = toWorld(chestFrame, chest.neck);
-  const neckLength = sizeOf('head').length;
-  const headAt: Vec3 = [0, neckAt[1] + head.at[1] * neckLength, neckAt[2] + head.at[2] * neckLength];
+  // An upright torso carries its neck upright as well.
+  const neckAngle = Math.atan2(head.at[1], head.at[2]);
+  const neckLean = neckAngle + ((88 * Math.PI) / 180 - neckAngle) * Math.min(1, pitch / 1.4) * 0.9;
+  const neckLength = Math.hypot(head.at[1], head.at[2]) * sizeOf('head').length;
+  const headAt: Vec3 = [0, neckAt[1] + Math.sin(neckLean) * neckLength, neckAt[2] + Math.cos(neckLean) * neckLength];
   const napeAt: Vec3 = [0, (neckAt[1] + headAt[1]) / 2, (neckAt[2] + headAt[2]) / 2];
   const headFrame = torso('head', headAt, 'whole');
+  const chestWidth = Math.max(...partOf('chest').shapes.map((s) => (s.kind === 'capsule' ? Math.max(...s.radii) : s.radii[0]))) * chestFrame.width;
+  const chestHeight = Math.max(...partOf('chest').shapes.map((s) => (s.kind === 'capsule' ? Math.max(...s.radii) : s.radii[1])));
 
   addBone('root', null, [0, (shoulder + hip) / 2 + 0.25, 0]);
   addBone('pelvis', 'root', rumpAt);
@@ -178,19 +214,19 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   shapes.push({ ...neck, bone: boneIndex('neck'), from: neckAt, to: napeAt, radii: [r0, r1] });
   shapes.push({ ...neck, bone: boneIndex('nape'), from: napeAt, to: headAt, radii: [r1, r2] });
 
-  /** Walks from inside of the head to its skin. */
-  const headShapes = shapes.filter((s) => s.part === 'head' && s.bone === boneIndex('head'));
-  const skinOfHead = (from: Vec3, yaw: number): Vec3 => {
-    const [dx, dz] = [Math.sin(yaw), Math.cos(yaw)];
+  /** Walks from inside of the given shapes to their skin. */
+  const skinOf = (inside: readonly PlacedShape[], from: Vec3, direction: Vec3): Vec3 => {
+    const at = (t: number): Vec3 => [from[0] + direction[0] * t, from[1] + direction[1] * t, from[2] + direction[2] * t];
     let t = 0;
     for (let i = 0; i < 60; i++) {
-      const at: Vec3 = [from[0] + dx * t, from[1], from[2] + dz * t];
-      const d = Math.min(...headShapes.map((s) => shapeDistance(s, ...at)));
+      const d = Math.min(...inside.map((s) => shapeDistance(s, ...at(t))));
       if (d > -1e-3) break;
       t += Math.max(-d * 0.7, 0.003);
     }
-    return [from[0] + dx * t, from[1], from[2] + dz * t];
+    return at(t);
   };
+  const skull = shapes.filter((s) => s.part === 'head' && s.bone === boneIndex('head'));
+  const skinOfHead = (from: Vec3, yaw: number): Vec3 => skinOf(skull, from, [Math.sin(yaw), 0, Math.cos(yaw)]);
 
   // --- everything that hangs on torso and head ---
   const attach = (slot: SlotId, carrier: string, frame: Frame) => {
@@ -214,21 +250,48 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     for (const detail of part.details ?? []) details.push({ detail, slot, frame, turn: turnOf(detail.bone) });
     if (part.jaw && turn) jaw = { ...turn, fine: part.jaw.fine === true, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
   };
-  const present = (slot: SlotId) => !isRemoved(shaping, slot);
 
-  for (const slot of legSlots) {
+  for (const slot of LEG_SLOTS) {
+    if (!present(slot) || partOf(slot).bones.length === 0) continue;
     const isFront = slot === 'legFrontLeft' || slot === 'legFrontRight';
     const side = sockets[slot].mirror ? -1 : 1;
     const size = sizeOf(slot);
+    if (partOf(slot).standing === false) {
+      // Fins grow from the lower flank.
+      const [center, wide] = isFront ? [chestAt, chestWidth] : [rumpAt, chestWidth * 0.7];
+      attach(slot, isFront ? 'chest' : 'pelvis', { kind: 'whole', origin: [wide * 0.86 * side, center[1] - (isFront ? 0.14 : 0.3), center[2]], scale: 1, side, length: size.length, width: Math.sqrt(size.length * size.width) });
+      continue;
+    }
     // Thick legs need more room than a narrow torso offers.
     const thickness = Math.max(...partOf(slot).shapes.map((s) => (s.kind === 'capsule' ? Math.abs(s.from[0]) + (s.bone === 'upper' ? (s.radii[0] + s.radii[1]) / 2 : Math.max(...s.radii)) : 0)));
     const x = Math.max(isFront ? chest.legX * chestFrame.width : rump.legX * rumpFrame.width, thickness * size.width * LEG_LENGTH + 0.07);
     const foot = partOf(slot).bones.find((b) => b.name === 'foot')!.at;
+    const ankle: [number, number] = [partOf(slot).stretchAbove ?? foot[1], partOf(slot).stretchAbove === undefined ? foot[2] : 0];
+    const length = legLength(slot);
+    if (!legSlots.includes(slot)) {
+      // Arms hang down from the shoulders.
+      const share = partOf(slot).armLength ?? 0.8;
+      const reach = 0.3 * Math.sin(pitch);
+      attach(slot, 'chest', {
+        kind: 'leg', origin: [(chestWidth * 0.98 + 0.02) * side, chestAt[1] + reach, chestAt[2] + 0.3 * Math.cos(pitch)],
+        scale: LEG_LENGTH, side, length: length * share, width: size.width * Math.min(1, share + 0.15), ankle, blend: 0.14,
+      });
+      legs[slot] = { upper: boneIndex(`${slot}.upper`), lower: boneIndex(`${slot}.lower`), foot: boneIndex(`${slot}.foot`), contact: [0, 0, 0] };
+      continue;
+    }
     // A longer leg starts higher on the body, so that every foot reaches the ground.
     attach(slot, isFront ? 'chest' : 'pelvis', {
-      kind: 'leg', origin: [x * side, size.length * LEG_LENGTH, isFront ? chestAt[2] + 0.02 : rumpAt[2]],
-      scale: LEG_LENGTH, side, ...size, ankle: [foot[1], foot[2]],
+      kind: 'leg', origin: [x * side, length * LEG_LENGTH, isFront ? chestAt[2] + 0.02 : rumpAt[2] + 0.12 * Math.sin(pitch)],
+      scale: LEG_LENGTH, side, length, width: size.width, ankle,
     });
+    // Next to a much longer leg a short one starts below the body; a stump closes the gap.
+    const top = bones[boneIndex(`${slot}.upper`)].rest;
+    const bodyAt = isFront ? chestAt : rumpAt;
+    if (top[1] < bodyAt[1] - 0.45) {
+      const upper = shapes.find((s) => s.part === slot && s.bone === boneIndex(`${slot}.upper`));
+      const radius = upper ? upper.radii[0] : 0.2;
+      shapes.push({ kind: 'capsule', slot, part: slot, surface: partOf(slot).surface, bone: boneIndex(`${slot}.upper`), from: top, to: [top[0] * 0.7, bodyAt[1] - 0.15, bodyAt[2]], radii: [radius, radius] });
+    }
     const footBone = boneIndex(`${slot}.foot`);
     legs[slot] = {
       upper: boneIndex(`${slot}.upper`),
@@ -240,12 +303,15 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   if (present('tail')) attach('tail', 'pelvis', { kind: 'chain', origin: toWorld(rumpFrame, rump.tail), scale: 1, side: 1, ...sizeOf('tail') });
 
   const mouthAt = toWorld(headFrame, head.mouth);
-  const mouthFrame: Frame = { kind: 'mouth', origin: mouthAt, scale: 1, side: 1, ...sizeOf('mouth') };
+  const mouthFrame: Frame = { kind: 'mouth', origin: mouthAt, scale: 1, side: 1, ...sizeOf('mouth'), blend: partOf('mouth').blend };
   if (present('mouth')) attach('mouth', 'head', mouthFrame);
   if (present('nose')) {
     const anchor = present('mouth') ? needed(partOf('mouth').noseAnchor, 'mouth') : null;
-    const origin = anchor ? toWorld(mouthFrame, anchor.at) : toWorld(headFrame, head.nose);
-    attach('nose', anchor?.bone ? `mouth.${anchor.bone}` : 'head', { kind: 'chain', origin, scale: 1, side: 1, ...sizeOf('nose') });
+    // Short faces would swallow the nose, so it moves out to the skin.
+    const start = anchor ? toWorld(mouthFrame, anchor.at) : toWorld(headFrame, head.nose);
+    const face = shapes.filter((s) => s.part === 'mouth' || (s.part === 'head' && s.bone === boneIndex('head')));
+    const origin = skinOf(face, start, [0, 0, 1]);
+    attach('nose', anchor?.bone ? `mouth.${anchor.bone}` : 'head', { kind: 'chain', origin, scale: 1, side: 1, ...sizeOf('nose'), blend: partOf('nose').blend });
   }
   for (const slot of ['earLeft', 'earRight'] as const) {
     if (!present(slot)) continue;
@@ -269,7 +335,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       if (side === 1) frames.eyes = frame;
       addBone(`eyes.${name}`, 'head', center);
       addBone(`eyes.${name}Lid`, `eyes.${name}`, center);
-      shapes.push({ kind: 'ellipsoid', slot: 'eyes', part: 'eyes', surface: part.surface, bone: boneIndex(`eyes.${name}`), center, radii: toRadii(frame, eye.bulge), yaw: 0 });
+      shapes.push({ kind: 'ellipsoid', slot: 'eyes', part: 'eyes', surface: partOf('head').surface, bone: boneIndex(`eyes.${name}`), center, radii: toRadii(frame, eye.bulge), yaw: 0, pitch: 0 });
       details.push({
         detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor },
         slot: 'eyes', frame, turn: null,
@@ -277,10 +343,37 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     }
   }
 
+  if (present('horns') && partOf('horns').bones.length > 0) {
+    const onNose = partOf('horns').hornPlace === 'nose' && present('mouth') && index.has('mouth.snout');
+    const inside = onNose ? shapes.filter((s) => s.part === 'mouth' && s.bone === boneIndex('mouth.snout')) : skull;
+    const start = onNose ? toWorld(mouthFrame, [0, 0.05, 0.5 * needed(partOf('mouth').noseAnchor, 'mouth').at[2] * 1.5]) : toWorld(headFrame, partOf('horns').hornPlace === 'nose' ? head.nose : head.brow);
+    const size = sizeOf('horns');
+    attach('horns', onNose ? 'mouth.snout' : 'head', { kind: 'chain', origin: skinOf(inside, start, [0, 1, 0]), scale: 1, side: 1, ...size });
+  }
+  if (present('wings') && partOf('wings').bones.length > 0) {
+    const part = partOf('wings');
+    const size = sizeOf('wings');
+    const back = toWorld(chestFrame, [0, chestHeight * 0.55, 0.1]);
+    for (const [suffix, side] of [['L', 1], ['R', -1]] as const) {
+      const frame: Frame = { kind: 'chain', origin: [chestWidth * 0.55 * side, back[1], back[2]], scale: 1, side, ...size };
+      if (side === 1) frames.wings = frame;
+      for (const bone of part.bones) addBone(`wings.${bone.name}${suffix}`, bone.parent ? `wings.${bone.parent}${suffix}` : 'chest', toWorld(frame, bone.at));
+      for (const detail of part.details ?? []) {
+        const renamed = { ...detail, bone: detail.bone + suffix, ...(detail.kind === 'sheet' && detail.bones ? { bones: detail.bones.map((b) => b + suffix) } : {}) };
+        details.push({ detail: renamed as DetailDef, slot: 'wings', frame, turn: null });
+      }
+    }
+  }
+
+  const steps = legSlots.map((slot) => legs[slot]).map((leg) => bones[leg.upper].rest[1] / LEG_LENGTH);
   return {
-    selection, shaping, bones, shapes, details, frames, legs, legSlots, jaw,
+    selection, shaping, bones, shapes, details, frames, legs, legSlots, jaw, stance, pitch,
+    surfaces: [...new Set([MOUTH_INSIDE, ...shapes.map((s) => s.surface)])],
+    stride: steps.length > 0 ? Math.min(1.35, Math.min(...steps)) : 1,
     belly: [bellyAt[1], bellyAt[2]],
     chest: [chestAt[1], chestAt[2]],
+    // Slim necks would vanish in a wide transition.
+    bodyBlend: Math.min(BODY_BLEND, head.neckRadii[2] * headFrame.width * 0.75),
     face: {
       min: [-0.2, mouthAt[1] - 0.3, mouthAt[2] + 0.1],
       max: [0.2, mouthAt[1] + 0.12, mouthAt[2] + 0.75 * mouthFrame.length],
@@ -296,5 +389,5 @@ function placeShape(
   if (shape.kind === 'capsule') {
     return { ...base, kind: 'capsule', from: place(shape.from), to: place(shape.to), radii: [toRadius(frame, shape.radii[0]), toRadius(frame, shape.radii[1])] };
   }
-  return { ...base, kind: shape.kind, center: place(shape.center), radii: toRadii(frame, shape.radii), yaw: (((shape.yaw ?? 0) * Math.PI) / 180) * frame.side };
+  return { ...base, kind: shape.kind, center: place(shape.center), radii: toRadii(frame, shape.radii), yaw: (((shape.yaw ?? 0) * Math.PI) / 180) * frame.side, pitch: frame.pitch ?? 0 };
 }

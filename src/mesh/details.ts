@@ -1,4 +1,4 @@
-import type { TeethDef, Vec3 } from '../catalog';
+import { isBodySlot, type TeethDef, type Vec3 } from '../catalog';
 import { placeOnPart, type Skeleton } from '../skeleton/build';
 import { toRadius } from '../skeleton/frame';
 import { linearRgb } from './colors';
@@ -17,7 +17,7 @@ export interface DetailMesh {
 
 /** How deep the eyeball sits in the head, relative to its radius. */
 const EYE_DEPTH = 0.7;
-const GLOSS = { eye: 1, lid: 0.05, stud: 0.45, tube: 0.4, tooth: 0.7, tongue: 0.5 };
+const GLOSS = { eye: 1, lid: 0.05, stud: 0.45, tube: 0.4, tooth: 0.7, tongue: 0.5, sheet: 0.2 };
 const PUPIL = 0x050404;
 const SCLERA = 0xd9cfc0;
 
@@ -33,7 +33,8 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     const { detail, slot, frame } = placed;
     const { side } = frame;
     const thick = (radius: number) => toRadius(frame, radius);
-    const bone = skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.bone}`);
+    const find = (name: string) => skeleton.bones.findIndex((b) => b.name === (isBodySlot(slot) ? name : `${slot}.${name}`));
+    const bone = find(detail.bone);
     const inside = detail.kind === 'teeth' || (detail.kind === 'tube' && detail.gum);
     const place = (p: Vec3): Vec3 =>
       placeOnPart(placed, inside ? [p[0] - Math.sign(p[0]) * Math.min(Math.abs(p[0]) * 0.4, inset), p[1], p[2] - inset] : p);
@@ -52,6 +53,14 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
       const rings = detail.points.map(place);
       const ringBones = rings.map(([, , z]) => chain.reduce((best, b) => (skeleton.bones[b].rest[2] <= z + 1e-6 ? b : best), chain[0]));
       out.tongue(rings, detail.widths.map(thick), thick(detail.thickness), segments, linearRgb(detail.color), ringBones);
+      continue;
+    }
+    if (detail.kind === 'ball') {
+      out.ellipsoid(place(detail.center), detail.radii.map(thick) as unknown as Vec3, 0, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
+      continue;
+    }
+    if (detail.kind === 'sheet') {
+      out.sheet(detail.rows.map((row) => row.map(place)), linearRgb(detail.color), linearRgb(detail.tipColor ?? detail.color), detail.rows.map((_, i) => (detail.bones ? find(detail.bones[i]) : bone)));
       continue;
     }
     const yaw = ((detail.yaw * Math.PI) / 180) * side;
@@ -209,6 +218,27 @@ class Writer {
       }
     });
     this.grid(start, stations.length - 1, 3, length > 0);
+  }
+
+  /** Thin surface with a front and a back. */
+  sheet(rows: Vec3[][], root: readonly number[], tip: readonly number[], bones: number[]): void {
+    const columns = rows[0].length;
+    const at = (i: number, j: number) => rows[Math.min(rows.length - 1, Math.max(0, i))][Math.min(columns - 1, Math.max(0, j))];
+    for (const face of [1, -1]) {
+      const start = this.bones.length;
+      rows.forEach((row, i) => {
+        const t = i / (rows.length - 1);
+        const color = root.map((c, k) => c + (tip[k] - c) * t);
+        row.forEach((p, j) => {
+          const [a, b, c, d] = [at(i - 1, j), at(i + 1, j), at(i, j - 1), at(i, j + 1)];
+          const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          const v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
+          const n = unit([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+          this.vertex(p, n.map((e) => e * face), color, bones[i], GLOSS.sheet);
+        });
+      });
+      this.grid(start, rows.length - 1, columns - 1, face < 0);
+    }
   }
 
   tongue(rings: Vec3[], widths: number[], thickness: number, segments: number, color: readonly number[], bones: number[]): void {

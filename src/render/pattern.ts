@@ -1,0 +1,52 @@
+import type { WebGLProgramParametersWithUniforms } from 'three';
+
+type Shader = Pick<WebGLProgramParametersWithUniforms, 'vertexShader' | 'fragmentShader'>;
+
+/**
+ * Draws stripes, spots, nets and patches per pixel, so that they stay sharp on
+ * coarse meshes. Mirrors `patternAt` in catalog/surfaces.ts.
+ */
+export function applyPattern(shader: Shader): void {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      'void main() {',
+      `attribute vec3 patternColor;
+      attribute vec4 patternMix;
+      varying vec3 vPatternColor;
+      varying vec4 vPatternMix;
+      varying vec3 vPatternPlace;
+      void main() {
+        vPatternColor = patternColor;
+        vPatternMix = patternMix;
+        vPatternPlace = position;`,
+    );
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      'void main() {',
+      `varying vec3 vPatternColor;
+      varying vec4 vPatternMix;
+      varying vec3 vPatternPlace;
+      float patternShare(vec3 p, vec4 kinds) {
+        float wave = sin(p.y * 3.1 + p.z * 1.7) + sin(p.z * 2.9 - p.x * 2.3 + p.y * 1.3);
+        float share = 0.0;
+        if (kinds.x > 0.0) {
+          float leg = 1.0 - smoothstep(0.95, 1.35, p.y);
+          share += kinds.x * smoothstep(-0.1, 0.25, sin((p.z * (1.0 - leg) + p.y * leg) * 24.0 + 1.5 * wave));
+        }
+        if (kinds.y > 0.0) {
+          share += kinds.y * smoothstep(0.3, 0.42, sin(p.x * 15.0 + wave) * sin(p.y * 15.0 - wave * 1.3) * sin(p.z * 15.0 + wave * 0.9) + 0.1 * wave);
+        }
+        if (kinds.z > 0.0) {
+          float a = abs(sin(p.y * 7.5 + 1.1 * wave));
+          float b = abs(sin(p.z * 7.0 - 0.9 * wave + p.y * 2.0));
+          share += kinds.z * (1.0 - smoothstep(0.14, 0.26, min(a, b)));
+        }
+        if (kinds.w > 0.0) {
+          share += kinds.w * smoothstep(0.05, 0.2, sin(p.z * 3.9 + 1.3) * sin(p.y * 4.6 + p.x * 2.1 + 0.4) + 0.32 * sin(p.x * 6.1 + p.z * 5.3));
+        }
+        return share;
+      }
+      void main() {`,
+    )
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vPatternColor, patternShare(vPatternPlace, vPatternMix));');
+}

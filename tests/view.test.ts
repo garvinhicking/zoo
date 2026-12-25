@@ -59,7 +59,7 @@ describe('gestures', () => {
 });
 
 describe('camera', () => {
-  const skeleton = buildSkeleton(uniformSelection('elephant'));
+  const skeleton = buildSkeleton({ ...uniformSelection('elephant'), horns: 'unicorn', wings: 'pegasus' });
   const field = new CreatureField(skeleton, 0);
   const clearance = (x: number, y: number, z: number) => field.distance(x, y, z);
 
@@ -73,7 +73,8 @@ describe('camera', () => {
     for (let t = 0; t < 1; t += 1 / 60) rig.update(1 / 60);
     expect(rig.view.target.distanceTo(goal.target)).toBeLessThan(1e-6);
     expect(rig.view.distance).toBeGreaterThan(0.5);
-    expect(rig.view.distance).toBeLessThan(start.distance * 0.8);
+    // Spread wings are almost as large as the animal.
+    expect(rig.view.distance).toBeLessThan(start.distance * (slot === 'wings' ? 1 : 0.8));
 
     // Tusks and tail hair belong to the part as well.
     const points = skeleton.details.filter((d) => d.slot === slot).flatMap((placed) =>

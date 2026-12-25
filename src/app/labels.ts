@@ -15,6 +15,8 @@ export const SLOT_LABELS: Record<SlotId, string> = {
   belly: 'Bauch',
   rump: 'Po',
   head: 'Kopf und Hals',
+  horns: 'Hörner',
+  wings: 'Flügel',
 };
 
 /** Joint at which the marker of each slot sits, first match wins. */
@@ -33,6 +35,8 @@ export const MARKER_BONES: Record<SlotId, readonly string[]> = {
   belly: ['spine'],
   rump: ['pelvis'],
   head: ['nape'],
+  horns: ['base'],
+  wings: ['handL', 'handR'],
 };
 
 /** Names of both sliders; null where a direction makes no sense. */

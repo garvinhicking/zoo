@@ -2,7 +2,7 @@ import type { MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SoftBody } from '../animation/softBody';
 import { boneTransforms } from '../animation/transforms';
-import { SURFACE_IDS, type SurfaceId } from '../catalog';
+import { patternAt, surfaceOf } from '../catalog';
 import { deformVertex, type Point } from '../mesh/deform';
 import type { MeshSuccess } from '../worker/meshJob';
 
@@ -17,14 +17,6 @@ export interface Profile {
   top: number;
 }
 
-const FLAT: Record<SurfaceId, readonly [number, number, number]> = {
-  elephantSkin: [158, 152, 148],
-  elephantTrunk: [158, 152, 148],
-  dogFur: [190, 122, 62],
-  dogLip: [84, 58, 46],
-  dogNose: [38, 34, 38],
-  mouthInside: [140, 52, 62],
-};
 const OUTLINE = [58, 48, 44] as const;
 /** Everything on the far side of the body is darker, which separates the legs. */
 const FAR_SIDE = 0.74;
@@ -104,7 +96,11 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number): Profile 
   // Pass 2: one flat colour per pixel, then lines at every edge.
   const farBones = Uint8Array.from(skeleton.bones, ({ name }) => (/Right\./.test(name) ? 1 : 0));
   const pixels = new Uint8ClampedArray(width * height * 4);
-  const stride = SURFACE_IDS.length;
+  const stride = skeleton.surfaces.length;
+  const flat = skeleton.surfaces.map((id) => {
+    const { color, under = color, pattern } = surfaceOf(id);
+    return { top: rgb(color), under: rgb(under), pattern: pattern && { kind: pattern.kind, color: rgb(pattern.color) } };
+  });
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const at = y * width + x;
@@ -136,13 +132,20 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number): Profile 
             [second, next] = [s, share];
           }
         }
-        const main = FLAT[SURFACE_IDS[best]];
+        const main = flat[best];
         // One band of mixed colour softens the step from skin to fur.
-        const other = next > 0.4 ? FLAT[SURFACE_IDS[second]] : main;
-        color = [(main[0] + other[0]) / 2, (main[1] + other[1]) / 2, (main[2] + other[2]) / 2];
+        const other = next > 0.4 ? flat[second] : main;
         bone = mesh.boneIndices[a * 4];
         const up = normals[a * 3 + 1] * wa + normals[b * 3 + 1] * wb + normals[c * 3 + 1] * wc;
         tone = up > 0.62 ? 1.1 : up < -0.3 ? 0.84 : 1;
+        const ahead = normals[a * 3 + 2] * wa + normals[b * 3 + 2] * wb + normals[c * 3 + 2] * wc;
+        const back = up * Math.cos(skeleton.pitch) - ahead * Math.sin(skeleton.pitch);
+        const side = back < -0.12 ? 'under' : 'top';
+        color = mix(main[side], other[side]);
+        if (main.pattern && (back > -0.3 || main.under === main.top)) {
+          const at = (k: number) => mesh.positions[a * 3 + k] * wa + mesh.positions[b * 3 + k] * wb + mesh.positions[c * 3 + k] * wc;
+          if (patternAt(main.pattern.kind, at(0), at(1), at(2)) > 0.5) color = main.pattern.color;
+        }
       } else {
         const v = (a - bodyCount) * 3;
         color = [srgb(details.colors[v]), srgb(details.colors[v + 1]), srgb(details.colors[v + 2])];
@@ -171,6 +174,9 @@ function isEdge(depth: Float32Array, width: number, height: number, x: number, y
   }
   return false;
 }
+
+const rgb = (hex: number): readonly number[] => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+const mix = (a: readonly number[], b: readonly number[]): readonly number[] => (a === b ? a : a.map((v, i) => (v + b[i]) / 2));
 
 function srgb(linear: number): number {
   return 255 * (linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055);

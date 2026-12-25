@@ -1,6 +1,11 @@
 import { chain } from './chain';
+import { nothing } from './build/body';
+import { surface } from './surfaces';
 import { dentition } from './teeth';
 import type { DetailDef, PartDef, SpeciesDef, Vec3 } from './types';
+
+surface('elephantSkin', { kind: 'skin', color: 0x918a83 });
+surface('elephantTrunk', { kind: 'folds', color: 0x8d8680 });
 
 const NAIL = 0xc9bda6;
 const IVORY = 0xe9dfc4;
@@ -104,6 +109,9 @@ const trunk = chain(
 
 export const elephant: SpeciesDef = {
   label: 'Elefant',
+  group: 'Säugetiere',
+  stance: 4,
+  upright: 72,
   parts: {
     legFrontLeft: frontLeg,
     legFrontRight: frontLeg,
@@ -198,8 +206,10 @@ export const elephant: SpeciesDef = {
       ],
       head: {
         at: [0, 0.3, 0.6], neckRadii: [0.52, 0.47, 0.42],
-        eyesSide: [0.2, 0.08, 0.4], eyesFront: [0.24, 0.2, 0.42], ear: [0.2, 0.25, 0.02], mouth: [0, -0.3, 0.45], nose: [0, -0.05, 0.55],
+        eyesSide: [0.2, 0.08, 0.4], eyesFront: [0.24, 0.2, 0.42], ear: [0.2, 0.25, 0.02], mouth: [0, -0.3, 0.45], nose: [0, -0.05, 0.55], brow: [0, 0.35, 0.2],
       },
     },
+    horns: nothing(),
+    wings: nothing(),
   },
 };

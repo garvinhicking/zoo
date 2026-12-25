@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { advanceMotion, initialMotion, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
 import {
-  NATURAL, SLOT_IDS, SPECIES_IDS, catalog, isBodySlot, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
+  NATURAL, SLOT_IDS, SPECIES_IDS, catalog, isBodySlot, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
 } from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
@@ -87,6 +87,7 @@ export class App {
     this.bindShapeControls();
     this.bindGestures(element('stage'));
     this.createPartList();
+    this.createAnimalList();
     element('build').textContent = __BUILD__;
     bindFullscreen(element('fullscreen'), element('hint'));
     window.addEventListener('resize', () => {
@@ -242,7 +243,7 @@ export class App {
       this.level = Number(level.value) as DetailLevel;
       this.requestBuild();
     });
-    for (const id of ['settings', 'parts'] as const) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
+    for (const id of ['settings', 'parts', 'animals'] as const) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
     const markersToggle = element<HTMLInputElement>('markers-toggle');
     markersToggle.checked = this.showMarkers;
     markersToggle.addEventListener('change', () => {
@@ -258,7 +259,7 @@ export class App {
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (this.benchmark) this.benchmark.abort();
-      else if (!element('settings').hidden || !element('parts').hidden) this.togglePanel(null);
+      else if (['settings', 'parts', 'animals'].some((id) => element(id).hidden === false)) this.togglePanel(null);
       else this.select(null);
     });
     element('benchmark-start').addEventListener('click', () => void this.startBenchmark());
@@ -273,8 +274,8 @@ export class App {
     element('benchmark-copy').addEventListener('click', () => void this.copyReport());
   }
 
-  private togglePanel(name: 'settings' | 'parts' | null): void {
-    for (const id of ['settings', 'parts']) {
+  private togglePanel(name: 'settings' | 'parts' | 'animals' | null): void {
+    for (const id of ['settings', 'parts', 'animals']) {
       const open = id === name && element(id).hidden === true;
       element(id).hidden = !open;
       element(`${id}-toggle`).setAttribute('aria-expanded', String(open));
@@ -283,21 +284,7 @@ export class App {
 
   /** Second way to every part, also for those hidden behind the body or removed. */
   private createPartList(): void {
-    const whole = document.createElement('div');
-    whole.className = 'whole';
-    const title = document.createElement('span');
-    title.textContent = 'Ganzes Tier:';
-    whole.append(
-      title,
-      ...SPECIES_IDS.map((species) => {
-        const button = document.createElement('button');
-        button.textContent = catalog[species].label;
-        button.addEventListener('click', () => this.chooseAnimal(species));
-        return button;
-      }),
-    );
     element('parts').replaceChildren(
-      whole,
       ...SLOT_IDS.map((slot) => {
         const button = document.createElement('button');
         button.dataset.slot = slot;
@@ -307,6 +294,27 @@ export class App {
           else this.select(slot);
         });
         return button;
+      }),
+    );
+  }
+
+  /** All species, sorted by group. */
+  private createAnimalList(): void {
+    const groups = new Map<string, SpeciesId[]>();
+    for (const species of SPECIES_IDS) {
+      const { group } = catalog[species];
+      groups.set(group, [...(groups.get(group) ?? []), species]);
+    }
+    element('animals').replaceChildren(
+      ...[...groups].flatMap(([group, members]) => {
+        const title = document.createElement('h3');
+        title.textContent = group;
+        return [title, ...members.map((species) => {
+          const button = document.createElement('button');
+          button.textContent = catalog[species].label;
+          button.addEventListener('click', () => this.chooseAnimal(species));
+          return button;
+        })];
       }),
     );
   }
@@ -359,9 +367,18 @@ export class App {
       this.syncShape(this.active);
       this.requestBuild(this.active);
     });
+    element('part-stance').addEventListener('click', () => {
+      this.shaping = { ...this.shaping, stance: this.stance() === 2 ? 4 : 2 };
+      if (this.active) this.syncShape(this.active);
+      this.requestBuild();
+    });
     element('part-remove').addEventListener('click', () => {
       if (this.active) this.setRemoved(this.active, !this.shaping.removed.includes(this.active));
     });
+  }
+
+  private stance(): Stance {
+    return this.shaping.stance ?? catalog[this.selection.rump].stance;
   }
 
   private setRemoved(slot: SlotId, removed: boolean): void {
@@ -383,6 +400,8 @@ export class App {
       row.querySelector('input')!.value = String(Math.round(size[key] * 100));
     }
     element('part-reset').hidden = removed || (size.length === 1 && size.width === 1);
+    element('part-stance').hidden = !slot.startsWith('leg') || removed;
+    element('part-stance').textContent = this.stance() === 2 ? 'Auf 4 Beine stellen' : 'Auf 2 Beine stellen';
     element('part-remove').hidden = isBodySlot(slot);
     element('part-remove').textContent = removed ? 'Einsetzen' : 'Entfernen';
   }
@@ -420,6 +439,7 @@ export class App {
         return button;
       }),
     );
+    element('part-options').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   private bindGestures(stage: HTMLElement): void {
@@ -533,7 +553,7 @@ export class App {
     this.lastFrame = time;
     if (this.rig) {
       this.rig.update(dt);
-      this.motion = advanceMotion(this.motion, dt, this.benchmark ? 'walk' : this.motionChoice);
+      this.motion = advanceMotion(this.motion, dt, this.benchmark ? 'walk' : this.motionChoice, this.build?.data.skeleton.stride);
       this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
       this.placeMarkers(time);
       this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.dustPoint());
@@ -687,7 +707,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'settings-toggle', 'fullscreen']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'settings-toggle', 'fullscreen']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {

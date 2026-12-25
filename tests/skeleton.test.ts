@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
 import { uniformSelection } from '../src/catalog';
 import { LEG_LENGTH } from '../src/skeleton/body';
-import { LEG_SLOTS, buildSkeleton } from '../src/skeleton/build';
+import { buildSkeleton } from '../src/skeleton/build';
 import { manySelections, elephantWith } from './helpers';
 
 test('1,024 combinations give a valid hierarchy with feet on the ground', () => {
   let count = 0;
   for (const selection of manySelections()) {
     count++;
-    const { bones, shapes, legs } = buildSkeleton(selection);
+    const { bones, shapes, legs, legSlots } = buildSkeleton(selection);
     const problems: string[] = [];
     if (new Set(bones.map((b) => b.name)).size !== bones.length) problems.push('duplicate bone');
     bones.forEach((bone, i) => {
@@ -16,7 +16,7 @@ test('1,024 combinations give a valid hierarchy with feet on the ground', () => 
       if (!bone.rest.every(Number.isFinite)) problems.push(`position of ${bone.name}`);
     });
     if (shapes.some((s) => !bones[s.bone])) problems.push('shape without bone');
-    for (const slot of LEG_SLOTS) {
+    for (const slot of legSlots) {
       const leg = legs[slot];
       if (Math.abs(leg.contact[1]) > 1e-9) problems.push(`${slot} is off the ground`);
       if (bones[leg.lower].parent !== leg.upper || bones[leg.foot].parent !== leg.lower) problems.push(`${slot} chain`);

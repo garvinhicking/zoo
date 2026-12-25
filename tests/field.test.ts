@@ -15,12 +15,12 @@ test('capsule distance', () => {
 });
 
 test('ellipsoid and disc are zero on their surface', () => {
-  const ellipsoid: PlacedShape = { ...base, kind: 'ellipsoid', center: [1, 0, 0], radii: [1, 2, 3], yaw: 0 };
+  const ellipsoid: PlacedShape = { ...base, kind: 'ellipsoid', center: [1, 0, 0], radii: [1, 2, 3], yaw: 0, pitch: 0 };
   expect(shapeDistance(ellipsoid, 2, 0, 0)).toBeCloseTo(0);
   expect(shapeDistance(ellipsoid, 1, 2, 0)).toBeCloseTo(0);
   expect(shapeDistance(ellipsoid, 1, 0, 0)).toBeLessThan(0);
 
-  const disc: PlacedShape = { ...base, kind: 'disc', center: [0, 0, 0], radii: [0.1, 1, 2], yaw: Math.PI / 2 };
+  const disc: PlacedShape = { ...base, kind: 'disc', center: [0, 0, 0], radii: [0.1, 1, 2], yaw: Math.PI / 2, pitch: 0 };
   // A quarter turn moves the long radius from Z to X.
   expect(shapeDistance(disc, 2, 0, 0)).toBeCloseTo(0);
   expect(shapeDistance(disc, 0, 0, 0.1)).toBeCloseTo(0);
