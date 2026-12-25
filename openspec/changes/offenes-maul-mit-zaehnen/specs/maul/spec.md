@@ -1,0 +1,50 @@
+# Spec Delta
+
+## Purpose
+
+Gibt Tieren ein glaubwürdiges Maul, das sich öffnen und schließen kann und dabei Zähne, Zunge und Mundraum zeigt.
+
+## ADDED Requirements
+
+### Requirement: Getrennte Kiefer
+Das System MUST Ober- und Unterkiefer als getrennte Flächen darstellen, die nur an den Mundwinkeln verbunden sind.
+
+#### Scenario: Geöffnetes Maul
+- **WHEN** das Maul geöffnet ist
+- **THEN** ist zwischen den Kiefern ein dunkler Mundraum zu sehen und keine Haut spannt sich über die Öffnung
+
+#### Scenario: Geschlossenes Maul
+- **WHEN** das Maul geschlossen ist
+- **THEN** liegen die Lippen ohne Lücke aneinander und durchdringen sich nicht
+
+### Requirement: Gebiss
+Das System MUST das zur Art gehörende Gebiss im Ober- und Unterkiefer zeigen.
+
+#### Scenario: Gebiss des Hundes
+- **WHEN** das Maul eines Hundes geöffnet ist
+- **THEN** sind Schneidezähne, vier deutlich längere Eckzähne und Backenzähne in rosa Zahnfleisch zu sehen
+
+#### Scenario: Zähne bei geschlossenem Maul
+- **WHEN** das Maul geschlossen ist
+- **THEN** ragt kein Zahn durch Lippen oder Haut, ausgenommen Stoßzähne
+
+### Requirement: Zunge
+Das System MUST eine bewegliche Zunge zeigen, die im Maul liegt und zur Art passt.
+
+#### Scenario: Hecheln
+- **WHEN** ein Hundemaul an einem stehenden Tier hechelt
+- **THEN** bewegt sich die Zunge im Takt des Kiefers und ragt leicht über die Schneidezähne hinaus
+
+### Requirement: Kieferbewegung je Art
+Das System MUST Öffnungswinkel und Rhythmus des Kiefers der Art im Merkmalskatalog entnehmen.
+
+#### Scenario: Hund und Elefant
+- **WHEN** beide Maularten im Stand verglichen werden
+- **THEN** ist das Hundemaul beim Hecheln deutlich geöffnet und das Elefantenmaul fast geschlossen
+
+### Requirement: Nase am Oberkiefer
+Das System MUST jede Nase fest am Oberkiefer führen, sodass sie sich beim Öffnen des Mauls nicht verformt.
+
+#### Scenario: Rüssel an Hundeschnauze
+- **WHEN** ein Rüssel an einer hechelnden Hundeschnauze sitzt
+- **THEN** bewegt sich der Rüsselansatz nicht mit dem Unterkiefer
