@@ -57,6 +57,11 @@ export function overview(skeleton: Skeleton, aspect: number): View {
   return { target: center, distance: fitDistance(radius * 0.9, aspect), azimuth: 0.85, polar: 1.32 };
 }
 
+/** Looks at the left side at eye level, like the flat picture. */
+export function sideView(skeleton: Skeleton, aspect: number): View {
+  return { ...overview(skeleton, aspect), azimuth: Math.PI / 2, polar: Math.PI / 2 };
+}
+
 export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View {
   const { center, radius } = boundingSphere(
     skeleton.shapes.filter((s) => s.slot === slot),

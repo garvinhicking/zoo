@@ -84,6 +84,10 @@ export class CameraRig {
     this.progress = 1;
   }
 
+  get gliding(): boolean {
+    return this.progress < 1;
+  }
+
   update(dt: number): void {
     this.progress = Math.min(1, this.progress + dt / FOCUS_SECONDS);
   }

@@ -1,3 +1,4 @@
+import type { LegSlot } from '../skeleton/build';
 import { CADENCE, WALK_SPEED } from './gait';
 
 export type Motion = 'stand' | 'walk';
@@ -10,6 +11,13 @@ export interface MotionState {
   walk: number;
   /** Distance the ground has passed below the animal. */
   ground: number;
+  /** Fixed stance for still pictures; replaces the walk cycle. */
+  still?: {
+    /** Forward offsets of the feet. */
+    feet: Record<LegSlot, number>;
+    /** Turns wide ears towards the viewer, in degrees. */
+    ears: number;
+  };
 }
 
 const TRANSITION_SECONDS = 0.8;

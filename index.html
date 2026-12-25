@@ -15,6 +15,7 @@
   </head>
   <body>
     <main id="stage" aria-label="3D-Ansicht des Tieres"></main>
+    <canvas id="flat" role="img" aria-label="Tier als flaches Profilbild" hidden></canvas>
     <canvas id="dust" aria-hidden="true" hidden></canvas>
     <div id="markers"></div>
 
@@ -60,6 +61,7 @@
       <div class="segments">
         <label><input type="radio" name="motion" value="stand" /><span>Stehend</span></label>
         <label><input type="radio" name="motion" value="walk" /><span>Gehend</span></label>
+        <label><input type="radio" name="motion" value="pause" /><span>Pause</span></label>
       </div>
     </fieldset>
 

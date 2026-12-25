@@ -4,10 +4,11 @@ import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run
 import { SLOT_IDS, SPECIES_IDS, catalog, uniformSelection, type Selection, type SlotId } from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
+import { FlatView } from '../render/flatView';
 import { Stage } from '../render/stage';
 import { CameraRig, viewPosition, type Clearance, type View } from '../view/camera';
 import { FairyDust } from '../view/fairyDust';
-import { focusOn, overview, samplePoint } from '../view/focus';
+import { focusOn, overview, samplePoint, sideView } from '../view/focus';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
 import { showQrCode } from '../share/qr';
@@ -43,6 +44,12 @@ export class App {
   private level: DetailLevel = DEFAULT_DETAIL;
   private motionChoice: Motion = 'stand';
   private motion = initialMotion();
+  /** View to return to after the pause; null while everything moves. */
+  private pausedFrom: View | null = null;
+  /** The loop rests while the flat picture is shown. */
+  private resting = false;
+  private frames = 0;
+  private readonly flat = new FlatView(element<HTMLCanvasElement>('flat'));
   private active: SlotId | null = null;
 
   private stage: Stage;
@@ -83,7 +90,10 @@ export class App {
     this.createPartList();
     element('build').textContent = __BUILD__;
     bindFullscreen(element('fullscreen'), element('hint'));
-    window.addEventListener('resize', () => this.layout());
+    window.addEventListener('resize', () => {
+      this.layout();
+      if (this.resting) this.drawFlat();
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.benchmark?.abort();
     });
@@ -102,6 +112,8 @@ export class App {
       selection: this.build?.selection,
       active: this.active,
       motion: this.motionChoice,
+      resting: this.resting,
+      frames: this.frames,
       level: this.level,
       view: this.rig?.view,
       spots: this.spots,
@@ -118,7 +130,7 @@ export class App {
     element('busy').hidden = false;
     // The dust shows the progress as soon as there is an animal to cover.
     element('busy').classList.toggle('spoken', this.build !== null);
-    if (this.build && !this.benchmark) this.dust.cover(this.changing === null);
+    if (this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null);
     this.builder.request({ selection: this.requested, mode: this.mode, level: this.level });
   }
 
@@ -143,6 +155,7 @@ export class App {
       // The exchanged part may be larger or sit elsewhere.
       if (this.active) this.rig.glideTo({ ...focusOn(data.skeleton, this.active, this.aspect()), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
     }
+    if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
   }
@@ -173,6 +186,7 @@ export class App {
 
   private select(slot: SlotId | null): void {
     if (slot === this.active) return;
+    this.resume();
     this.active = slot;
     this.togglePanel(null);
     this.syncControls();
@@ -196,7 +210,14 @@ export class App {
 
   private bindControls(): void {
     for (const input of document.querySelectorAll<HTMLInputElement>('input[name=motion]')) {
-      input.addEventListener('change', () => (this.motionChoice = input.value as Motion));
+      input.addEventListener('change', () => {
+        if (input.value === 'pause') {
+          this.pause();
+          return;
+        }
+        this.motionChoice = input.value as Motion;
+        this.resume();
+      });
     }
     for (const input of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) {
       input.addEventListener('change', () => {
@@ -272,7 +293,7 @@ export class App {
   }
 
   private syncControls(): void {
-    for (const input of document.querySelectorAll<HTMLInputElement>('input[name=motion]')) input.checked = input.value === this.motionChoice;
+    for (const input of document.querySelectorAll<HTMLInputElement>('input[name=motion]')) input.checked = input.value === (this.pausedFrom ? 'pause' : this.motionChoice);
     for (const input of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) input.checked = input.value === this.mode;
     element<HTMLInputElement>('level').value = String(this.level);
     element('level-value').textContent = `${this.level} von 5`;
@@ -307,7 +328,7 @@ export class App {
 
   private bindGestures(stage: HTMLElement): void {
     const apply = (gesture: Gesture | null) => {
-      if (!gesture || this.benchmark) return;
+      if (!gesture || this.benchmark || this.pausedFrom) return;
       if (gesture.kind === 'tap') {
         const slot = pickHotSpot(this.spots, gesture.x, gesture.y);
         if (slot) this.select(slot);
@@ -330,7 +351,7 @@ export class App {
       'wheel',
       (e) => {
         e.preventDefault();
-        if (!this.benchmark) this.rig?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.002));
+        if (!this.benchmark && !this.pausedFrom) this.rig?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.002));
       },
       { passive: false },
     );
@@ -355,7 +376,55 @@ export class App {
     this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset);
   }
 
+  /** Turns to the side, then the flat picture takes over and the loop ends. */
+  private pause(): void {
+    if (this.pausedFrom || !this.rig || !this.build) {
+      this.syncControls();
+      return;
+    }
+    this.pausedFrom = this.rig.view;
+    this.togglePanel(null);
+    this.rig.glideTo(sideView(this.build.data.skeleton, this.aspect()));
+  }
+
+  private resume(): void {
+    if (!this.pausedFrom || !this.rig) return;
+    this.rig.glideTo(this.pausedFrom);
+    this.pausedFrom = null;
+    element('flat').hidden = true;
+    element('stage').hidden = false;
+    this.syncControls();
+    if (!this.resting) return;
+    this.resting = false;
+    this.lastFrame = performance.now();
+    this.statsSince = 0;
+    requestAnimationFrame((time) => this.frame(time));
+  }
+
+  private rest(): void {
+    this.resting = true;
+    this.drawFlat();
+    element('flat').hidden = false;
+    element('markers').hidden = true;
+    this.spots = [];
+    this.dust.clear();
+    if (!element('stats').hidden) element('stats').textContent = 'Pause\nkeine 3D-Bilder';
+    // The 3D picture stays below until the flat one has faded in.
+    setTimeout(() => (element('stage').hidden = this.resting), 500);
+  }
+
+  private drawFlat(): void {
+    if (!this.build) return;
+    const { data, selection } = this.build;
+    this.flat.draw(data, selection, sideView(data.skeleton, this.aspect()), window.innerWidth, window.innerHeight, this.bottomInset);
+  }
+
   private frame(time: number): void {
+    if (this.pausedFrom && this.rig && !this.rig.gliding && element('busy').hidden) {
+      this.rest();
+      return;
+    }
+    this.frames++;
     requestAnimationFrame((next) => this.frame(next));
     const dt = Math.min(0.1, Math.max(0, (time - this.lastFrame) / 1000));
     this.lastFrame = time;
@@ -373,7 +442,7 @@ export class App {
   }
 
   private placeMarkers(time: number): void {
-    if (this.benchmark || !this.showMarkers) {
+    if (this.benchmark || this.pausedFrom || !this.showMarkers) {
       element('markers').hidden = true;
       this.spots = [];
       return;
@@ -434,6 +503,8 @@ export class App {
 
   private async startBenchmark(): Promise<void> {
     if (this.benchmark || !this.build) return;
+    this.resume();
+    this.syncControls();
     const controller = (this.benchmark = new AbortController());
     const before = { mode: this.mode, level: this.level };
     this.togglePanel(null);

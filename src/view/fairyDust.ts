@@ -32,6 +32,12 @@ export class FairyDust {
     this.dust.reveal();
   }
 
+  clear(): void {
+    this.dust.reveal();
+    this.dust.list.length = 0;
+    this.canvas.hidden = true;
+  }
+
   frame(dt: number, width: number, height: number, source: () => DustSource | null): void {
     const { canvas, context, dust } = this;
     if (!context) return;

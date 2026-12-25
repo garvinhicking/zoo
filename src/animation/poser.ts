@@ -147,7 +147,7 @@ export class Poser {
       }
       this.worldPosition[i].copy(offset).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
       const leg = this.legAt.get(i);
-      if (leg) this.solveLeg(leg, parent, state.phase, walk);
+      if (leg) this.solveLeg(leg, parent, state, walk);
       this.worldRotation[i].multiplyQuaternions(this.worldRotation[parent], this.local[i]);
     }
   }
@@ -166,10 +166,10 @@ export class Poser {
    * body does. The socket slides along with the step, like a shoulder blade;
    * otherwise a straight elephant leg would have to squat to reach its steps.
    */
-  private solveLeg(leg: LegRig, parent: number, phase: number, walk: number): void {
+  private solveLeg(leg: LegRig, parent: number, state: MotionState, walk: number): void {
     const { footWorld, upperWorld, lowerWorld, target, sideways, knee, shin } = this;
     const hip = this.worldPosition[leg.upper];
-    const step = footStep(leg.slot, phase);
+    const step = state.still ? { z: state.still.feet[leg.slot], lift: 0 } : footStep(leg.slot, state.phase);
     const lift = step.lift * walk;
 
     target.copy(leg.ankle).add(leg.contact);
@@ -261,7 +261,10 @@ export class Poser {
       const lag = bone === 'tip' ? 0.8 : 0;
       const share = bone === 'tip' ? 0.5 : 1;
       if (ears === 'fan') {
-        return (s, _walk, q) => q.setFromAxisAngle(Y, -side * swing * share * (0.5 + 0.5 * wave(s, frequency, lag)));
+        return (s, _walk, q) => {
+          const angle = s.still ? (bone === 'base' ? s.still.ears * RAD : 0) : -swing * share * (0.5 + 0.5 * wave(s, frequency, lag));
+          q.setFromAxisAngle(Y, side * angle);
+        };
       }
       // Ears twitch in bursts at different times and swing along while walking.
       return (s, walk, q) => {

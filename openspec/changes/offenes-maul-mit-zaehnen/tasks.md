@@ -19,6 +19,6 @@
 
 ## 4. Abnahme
 
-- [ ] 4.1 Typprüfung, Vitest-Suite und Smoke-Test durch Haiku ausführen; alles besteht
+- [x] 4.1 Typprüfung, Vitest-Suite und Smoke-Test durch Haiku ausführen; alles besteht
 - [ ] 4.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
 - [ ] 4.3 (Nutzer) Aussehen und Geschwindigkeit auf dem Fire-Tablet bestätigen

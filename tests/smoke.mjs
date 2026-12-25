@@ -26,7 +26,31 @@ try {
   await page.getByRole('button', { name: 'Vollbild beenden' }).click();
   await page.waitForFunction(() => document.fullscreenElement === null);
 
+  // Pause: no frames at all, then back to the same view in 3D.
   await page.getByRole('radio', { name: 'Gehend' }).check();
+  const moving = await until((s) => Math.abs(s.view.distance - start.view.distance) < 0.01, 'overview');
+  await page.getByRole('radio', { name: 'Pause' }).check();
+  await until((s) => s.resting, 'pause', 4000);
+  await page.waitForTimeout(700);
+  const frames = (await debug()).frames;
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.waitForTimeout(500);
+  assert.equal((await debug()).frames, frames, 'no 3D frames during the pause');
+  assert.ok(await page.locator('#flat').isVisible());
+  assert.ok(!(await page.locator('#stage').isVisible()));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await page.waitForTimeout(1200);
+  const resumed = await debug();
+  assert.ok(resumed.frames > frames && !resumed.resting, '3D continues');
+  assert.ok(Math.abs(resumed.view.azimuth - moving.view.azimuth) < 0.01, 'camera returns');
+  await page.getByRole('radio', { name: 'Pause' }).check();
+  await until((s) => s.resting, 'second pause', 4000);
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Augen' }).click();
+  await until((s) => !s.resting && s.active === 'eyes', 'part ends the pause');
+  await page.getByRole('button', { name: 'OK' }).click();
+
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   const memory = {};
   for (let i = 0; i < 10; i++) {
