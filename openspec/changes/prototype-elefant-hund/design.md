@@ -92,3 +92,16 @@ Schnelle Vitest-Tests in Node ohne DOM; Ziel für die gesamte Suite: unter 10 Se
 Runde 1 (Sonnet, 25.12.2026) ergab 12 Befunde zu Realismus, Bedienbarkeit und Performance. Elf sind umgesetzt, unter anderem gerade Elefantenbeine, schwarze Hundenase, Details direkt auf dem Mesh, eine Teileliste für verdeckte Körperstellen und rund ein Viertel kürzere Umbauzeit.
 
 Zurückgestellt ist ein Teil von Befund 6: Rumpf und Schädel bleiben auch bei zehn Hundeteilen vom Elefanten. Im Prototyp ist der Rumpf keine tauschbare Körperstelle, und laut Spec ändert ein Tausch nur das gewählte Teil. Das gehört in einen eigenen Change für Brust-, Bauch- und Kopfform.
+
+## Messergebnisse
+
+Geschwindigkeitstest auf den echten Geräten am 25.12.2026, mittlerer Detailgrad, gehendes Tier (Performance / High Quality):
+
+| | Fire HD 10 (2021) | iPhone | Mac (M4 Max) |
+|---|---|---|---|
+| Mittlere Bildrate (FPS) | 59,9 / 27,8 | 60,0 / 60,0 | 120,0 / 120,0 |
+| Bildzeit, 95 % (ms) | 16,8 / 50,1 | 17,0 / 17,0 | 9,1 / 9,1 |
+| Umbaudauer (ms) | 459 / 2792 | 51 / 286 | 40 / 241 |
+| Tiere mit mind. 30 FPS | 16+ / 0 | 16+ / 16+ | 16+ / 16+ |
+
+Alle Zielwerte sind erreicht: mindestens 30 FPS im Modus „Performance“ auf dem Tablet und mindestens 55 FPS in „High Quality“ auf iPhone und Mac. Das Tablet zeichnet 16 Tiere zu je 10.036 Dreiecken mit mindestens 30 FPS. Für ein einzelnes Tier bleibt dort also viel Spielraum, während der Umbau der spürbare Engpass ist.

@@ -55,7 +55,7 @@
 
 - [x] 8.1 Einen Browser-Smoke-Test für Start, Teiletausch und Moduswechsel ergänzen; er läuft fehlerfrei und die Vitest-Suite bleibt unter 10 Sekunden
 - [x] 8.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Opus behebt die Befunde oder begründet, warum sie offen bleiben
-- [ ] 8.3 (Nutzer) Geschwindigkeitstest auf Fire-Tablet, iPhone und Mac ausführen; Ergebnisse stehen in design.md und sind mit den Zielwerten verglichen
+- [x] 8.3 (Nutzer) Geschwindigkeitstest auf Fire-Tablet, iPhone und Mac ausführen; Ergebnisse stehen in design.md und sind mit den Zielwerten verglichen
 
 ## Workflow follow-up
 
