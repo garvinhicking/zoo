@@ -26,7 +26,7 @@ Keine. Die bestehenden Specs bleiben gültig und werden nur ergänzt.
 
 ## Impact
 
-- Sollte nach dem Change `offenes-maul-mit-zaehnen` umgesetzt werden, damit der Kiefer als weiteres Gelenk mitläuft
+- Der Kiefer aus der Spec `maul` läuft als weiteres Gelenk mit
 - Betroffen: Merkmalskatalog, Körperberechnung im Worker, Animation, Materialien beider Modi
 - Mehr Rechenaufwand auf der GPU je Hautpunkt, besonders wichtig auf dem Fire-Tablet
 - Keine neuen Abhängigkeiten

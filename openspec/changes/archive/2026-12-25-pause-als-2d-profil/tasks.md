@@ -14,4 +14,4 @@
 
 - [x] 3.1 Typprüfung, Vitest-Suite und Smoke-Test durch Haiku ausführen; alles besteht
 - [x] 3.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
-- [ ] 3.3 (Nutzer) Pause auf dem Fire-Tablet ansehen und bestätigen
+- [x] 3.3 (Nutzer) Pause auf dem Fire-Tablet ansehen und bestätigen
