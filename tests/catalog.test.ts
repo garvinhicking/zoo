@@ -1,8 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { SLOT_IDS, SPECIES_IDS, catalog, findMissingParts, type SlotId, type SpeciesId } from '../src/catalog';
 
-const SPEC = 'openspec/specs/merkmalskatalog/spec.md';
+/** Specs of open changes come first, because they describe what is being built. */
+const CHANGES = 'openspec/changes';
+const SPECS = [
+  ...readdirSync(CHANGES).map((change) => `${CHANGES}/${change}/specs/merkmalskatalog/spec.md`),
+  'openspec/specs/merkmalskatalog/spec.md',
+].filter((path) => existsSync(path));
 
 const HEADINGS: Record<SpeciesId, string> = {
   elephant: 'Merkmale des Elefanten',
@@ -16,10 +21,14 @@ const ROWS: Record<string, SlotId[]> = {
   'Schnauze/Mund': ['mouth'],
   Augen: ['eyes'],
   Ohren: ['earLeft', 'earRight'],
+  Brust: ['chest'],
+  Bauch: ['belly'],
+  Po: ['rump'],
+  Kopf: ['head'],
 };
 
 function specTable(heading: string): string[][] {
-  const section = readFileSync(SPEC, 'utf8').split('### Requirement: ').find((s) => s.startsWith(heading));
+  const section = SPECS.flatMap((path) => readFileSync(path, 'utf8').split('### Requirement: ')).find((s) => s.startsWith(`${heading}\n`));
   if (!section) throw new Error(`Spec section not found: ${heading}`);
   return section
     .split('\n')
@@ -28,8 +37,8 @@ function specTable(heading: string): string[][] {
     .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
 }
 
-test('every species provides all ten slots', () => {
-  expect(SLOT_IDS).toHaveLength(10);
+test('every species provides all slots', () => {
+  expect(SLOT_IDS).toHaveLength(14);
   expect(findMissingParts(catalog)).toEqual([]);
 });
 

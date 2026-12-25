@@ -20,8 +20,8 @@ function compare(species: SpeciesId, phase: number, offset: number): { position:
   const data = runMeshJob({ id: 1, selection, mode: 'highQuality', level: 1 });
   if ('error' in data) throw new Error(data.error);
   const { mesh, tissue, skeleton } = data;
-  const poser = new Poser(skeleton, selection);
-  const soft = new SoftBody(skeleton, selection);
+  const poser = new Poser(skeleton);
+  const soft = new SoftBody(skeleton);
   // Two frames, so that the springs are in motion as well.
   for (const time of [0, 0.03]) {
     const state = { time, phase: phase + time * 0.55, walk: 1, ground: 0 };

@@ -8,7 +8,7 @@ const SCALE = 60;
 describe.each(SAMPLES)('%s', (_name, selection) => {
   const result = runMeshJob({ id: 1, selection, mode: 'performance', level: 3 });
   if ('error' in result) throw new Error(result.error);
-  const profile = drawProfile(result, selection, SCALE);
+  const profile = drawProfile(result, SCALE);
   const { width, height, pixels, front, top } = profile;
 
   test('shows a whole animal in profile', () => {
@@ -56,5 +56,5 @@ test('the picture is the same every time', () => {
   const [, selection] = SAMPLES[0];
   const result = runMeshJob({ id: 1, selection, mode: 'performance', level: 1 });
   if ('error' in result) throw new Error(result.error);
-  expect(drawProfile(result, selection, 30).pixels).toEqual(drawProfile(result, selection, 30).pixels);
+  expect(drawProfile(result, 30).pixels).toEqual(drawProfile(result, 30).pixels);
 });

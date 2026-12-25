@@ -15,6 +15,10 @@ const AZIMUTH: Record<SlotId, number> = {
   eyes: 32,
   earLeft: 65,
   earRight: -65,
+  chest: 42,
+  belly: 90,
+  rump: 135,
+  head: 48,
 };
 
 function boundingSphere(shapes: readonly PlacedShape[], details: readonly PlacedDetail[]): { center: Vector3; radius: number } {
@@ -64,7 +68,7 @@ export function sideView(skeleton: Skeleton, aspect: number): View {
 
 export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View {
   const { center, radius } = boundingSphere(
-    skeleton.shapes.filter((s) => s.slot === slot),
+    skeleton.shapes.filter((s) => s.part === slot),
     skeleton.details.filter((d) => d.slot === slot),
   );
   return {

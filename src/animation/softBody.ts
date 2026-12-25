@@ -1,4 +1,3 @@
-import type { Selection } from '../catalog';
 import { legMuscles, MAX_MUSCLES, type PlacedMuscle } from '../mesh/tissue';
 import { LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { angleBetween, legJoints, type Joint } from '../skeleton/joints';
@@ -113,10 +112,10 @@ export class SoftBody {
   /** Loose skin swings further than firm skin. */
   private readonly looseness: number;
 
-  constructor(skeleton: Skeleton, selection: Selection) {
-    this.joints = legJoints(skeleton, selection);
-    this.muscles = legMuscles(selection);
-    this.looseness = 0.6 + this.joints.reduce((sum, { softness }) => sum + softness, 0) / this.joints.length;
+  constructor(skeleton: Skeleton) {
+    this.joints = legJoints(skeleton);
+    this.muscles = legMuscles(skeleton);
+    this.looseness = 0.6 + this.joints.reduce((sum, { softness }) => sum + softness, 0) / Math.max(1, this.joints.length);
     this.chest = skeleton.bones.findIndex((b) => b.name === 'chest');
   }
 
@@ -139,7 +138,8 @@ export class SoftBody {
   }
 
   private updateJoints(poser: Poser): void {
-    this.joints.forEach((joint, j) => {
+    this.joints.forEach((joint) => {
+      const j = joint.index;
       const direction = ([y, z]: readonly [number, number], bone: number): [number, number] => {
         const q = poser.worldRotation[bone];
         // Second and third component of the vector (0, y, z) turned by q.

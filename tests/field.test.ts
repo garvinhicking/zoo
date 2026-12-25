@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import { uniformSelection } from '../src/catalog';
-import { CreatureField, shapeDistance, smoothMin } from '../src/mesh/field';
+import { CreatureField, smoothMin } from '../src/mesh/field';
+import { shapeDistance } from '../src/mesh/shapeDistance';
 import { buildSkeleton, type PlacedShape } from '../src/skeleton/build';
 
-const base = { bone: 0, surface: 'dogFur', slot: null } as const;
+const base = { bone: 0, surface: 'dogFur', slot: null, part: 'head' } as const;
 
 test('capsule distance', () => {
   const capsule: PlacedShape = { ...base, kind: 'capsule', from: [0, 0, 0], to: [0, 2, 0], radii: [0.5, 0.5] };

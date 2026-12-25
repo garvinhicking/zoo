@@ -12,7 +12,7 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
   const skeleton = buildSkeleton(selection);
 
   test('feet stay in place while standing', () => {
-    const poser = new Poser(skeleton, selection);
+    const poser = new Poser(skeleton);
     let state = initialMotion();
     let worst = 0;
     for (let i = 0; i < 600; i++) {
@@ -26,7 +26,7 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
   });
 
   test('carrying feet move with the ground while walking', () => {
-    const poser = new Poser(skeleton, selection);
+    const poser = new Poser(skeleton);
     const phaseOf = (slot: (typeof LEG_SLOTS)[number], phase: number) => footStep(slot, phase).lift === 0;
     let state = { ...initialMotion(), walk: 1 };
     let slip = 0;
@@ -51,7 +51,7 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
   });
 
   test('no joint jumps when the motion changes', () => {
-    const poser = new Poser(skeleton, selection);
+    const poser = new Poser(skeleton);
     let state = initialMotion();
     let last = poser.local.map((q) => q.clone());
     let worst = { angle: 0, bone: '' };
@@ -83,7 +83,7 @@ test('elephant legs stay straight while carrying, dog legs bend', () => {
   const flexion = (species: 'elephant' | 'dog', walk: number) => {
     const selection = uniformSelection(species);
     const skeleton = buildSkeleton(selection);
-    const poser = new Poser(skeleton, selection);
+    const poser = new Poser(skeleton);
     const result = { carrying: 0, swinging: 0 };
     let state = { ...initialMotion(), walk };
     for (let i = 0; i < 240; i++) {
@@ -110,7 +110,7 @@ test('parts move at the pace of their species', () => {
   const swings = (dogTail: boolean) => {
     const selection = dogTail ? elephantWith(['tail']) : uniformSelection('elephant');
     const skeleton = buildSkeleton(selection);
-    const poser = new Poser(skeleton, selection);
+    const poser = new Poser(skeleton);
     const bone = skeleton.bones.findIndex((b) => b.name === 'tail.seg1');
     let count = 0;
     let last = 0;

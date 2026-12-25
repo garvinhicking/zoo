@@ -27,17 +27,6 @@ const tuft: DetailDef[] = [[0, 0], [0.05, 0.02], [-0.05, 0.02], [0.03, -0.05], [
   radii: [0.03, 0.035, 0.026, 0.004],
 }));
 
-const eye = (name: string, side: number): DetailDef => ({
-  kind: 'eye',
-  bone: name,
-  lidBone: `${name}Lid`,
-  color: 0x5a3517,
-  lidColor: LID,
-  from: [0.25 * side, 0, 0],
-  yaw: 72 * side,
-  radius: 0.07,
-});
-
 const SKIN = 'Graue, faltige Haut';
 
 const frontLeg: PartDef = {
@@ -97,6 +86,7 @@ const ear: PartDef = {
     { name: 'tip', parent: 'base', at: [0.33, -0.4, -0.26] },
   ],
   shapes: [
+    { kind: 'capsule', bone: 'base', from: [-0.06, 0, 0.02], to: [0.24, -0.1, -0.17], radii: [0.08, 0.05] },
     { kind: 'disc', bone: 'base', center: [0.355, -0.18, -0.277], radii: [0.045, 0.58, 0.5], yaw: -52 },
     { kind: 'disc', bone: 'tip', center: [0.284, -0.55, -0.222], radii: [0.04, 0.4, 0.33], yaw: -52 },
   ],
@@ -168,17 +158,48 @@ export const elephant: SpeciesDef = {
       traits: { form: 'Klein, seitlich', surface: 'Braun, runde Pupille', motion: 'Blinzeln selten' },
       surface: 'elephantSkin',
       motion: { frequency: 0.12, amplitude: 90 },
-      bones: [
-        { name: 'left', at: [0.34, 0, 0] },
-        { name: 'right', at: [-0.34, 0, 0] },
-        { name: 'leftLid', parent: 'left', at: [0.34, 0, 0] },
-        { name: 'rightLid', parent: 'right', at: [-0.34, 0, 0] },
-      ],
+      bones: [],
+      shapes: [],
+      eye: { placement: 'side', yaw: 72, radius: 0.07, color: 0x5a3517, lidColor: LID, bulge: [0.08, 0.08, 0.1] },
+    },
+    chest: {
+      traits: { form: 'Breit und tief', surface: SKIN, motion: 'Hebt und senkt sich ruhig' },
+      surface: 'elephantSkin',
+      motion: { frequency: 0.24, amplitude: 1 },
+      bones: [],
+      shapes: [{ kind: 'ellipsoid', bone: 'chest', center: [0, 0, -0.05], radii: [0.68, 0.82, 0.75] }],
+      chest: { legX: 0.42, neck: [0, 0.25, 0.3] },
+    },
+    belly: {
+      traits: { form: 'Rund und schwer', surface: SKIN, motion: 'Schwingt weit nach' },
+      surface: 'elephantSkin',
+      motion: { frequency: 0.24, amplitude: 1 },
+      bones: [],
+      shapes: [{ kind: 'ellipsoid', bone: 'spine', center: [0, 0, 0], radii: [0.78, 0.86, 1.1] }],
+    },
+    rump: {
+      traits: { form: 'Breit und rund', surface: SKIN, motion: 'Wiegt sich beim Gehen' },
+      surface: 'elephantSkin',
+      motion: { frequency: 0.24, amplitude: 1 },
+      bones: [],
+      shapes: [{ kind: 'ellipsoid', bone: 'pelvis', center: [0, 0, 0.1], radii: [0.68, 0.78, 0.8] }],
+      rump: { legX: 0.4, tail: [0, 0.3, -0.6] },
+    },
+    head: {
+      traits: { form: 'Hoch, zwei Stirnbeulen, kurzer Hals', surface: SKIN, motion: 'Nickt ruhig' },
+      surface: 'elephantSkin',
+      motion: { frequency: 0.24, amplitude: 1 },
+      bones: [],
       shapes: [
-        { kind: 'ellipsoid', bone: 'left', center: [0.33, 0, 0], radii: [0.08, 0.08, 0.1] },
-        { kind: 'ellipsoid', bone: 'right', center: [-0.33, 0, 0], radii: [0.08, 0.08, 0.1] },
+        { kind: 'ellipsoid', bone: 'head', center: [0, 0.15, 0.2], radii: [0.42, 0.5, 0.48] },
+        { kind: 'ellipsoid', bone: 'head', center: [0, -0.15, 0.3], radii: [0.34, 0.38, 0.38] },
+        { kind: 'ellipsoid', bone: 'head', center: [0.15, 0.45, 0.18], radii: [0.22, 0.22, 0.26] },
+        { kind: 'ellipsoid', bone: 'head', center: [-0.15, 0.45, 0.18], radii: [0.22, 0.22, 0.26] },
       ],
-      details: [eye('left', 1), eye('right', -1)],
+      head: {
+        at: [0, 0.3, 0.6], neckRadii: [0.52, 0.47, 0.42],
+        eyesSide: [0.2, 0.08, 0.4], eyesFront: [0.24, 0.2, 0.42], ear: [0.2, 0.25, 0.02], mouth: [0, -0.3, 0.45], nose: [0, -0.05, 0.55],
+      },
     },
   },
 };

@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
 import { uniformSelection } from '../src/catalog';
-import { sockets } from '../src/skeleton/body';
+import { LEG_LENGTH } from '../src/skeleton/body';
 import { LEG_SLOTS, buildSkeleton } from '../src/skeleton/build';
-import { allSelections, elephantWith } from './helpers';
+import { manySelections, elephantWith } from './helpers';
 
-test('all 1,024 combinations give a valid hierarchy with feet on the ground', () => {
+test('1,024 combinations give a valid hierarchy with feet on the ground', () => {
   let count = 0;
-  for (const selection of allSelections()) {
+  for (const selection of manySelections()) {
     count++;
     const { bones, shapes, legs } = buildSkeleton(selection);
     const problems: string[] = [];
@@ -26,7 +26,7 @@ test('all 1,024 combinations give a valid hierarchy with feet on the ground', ()
           s.slot === slot && s.kind === 'capsule' ? [s.from[1] - s.radii[0], s.to[1] - s.radii[1]] : [],
         ),
       );
-      if (lowest > 0.01 * sockets[slot].scale) problems.push(`${slot} hovers by ${lowest}`);
+      if (lowest > 0.01 * LEG_LENGTH) problems.push(`${slot} hovers by ${lowest}`);
     }
     expect(problems, JSON.stringify(selection)).toEqual([]);
   }
@@ -42,7 +42,7 @@ test('left and right parts mirror each other', () => {
 
 test('swapping one part leaves all other parts untouched', () => {
   const shapesOf = (s: ReturnType<typeof buildSkeleton>) =>
-    s.shapes.filter((p) => p.slot !== 'legFrontLeft').map((p) => ({ ...p, bone: s.bones[p.bone].name }));
+    s.shapes.filter((p) => p.part !== 'legFrontLeft').map((p) => ({ ...p, bone: s.bones[p.bone].name }));
   const before = buildSkeleton(uniformSelection('elephant'));
   const after = buildSkeleton(elephantWith(['legFrontLeft']));
   expect(shapesOf(after)).toEqual(shapesOf(before));
@@ -50,8 +50,8 @@ test('swapping one part leaves all other parts untouched', () => {
 });
 
 test('the nose sits on the chosen mouth', () => {
-  const { bones, anchors } = buildSkeleton(elephantWith(['mouth']));
+  const { bones, frames } = buildSkeleton(elephantWith(['mouth']));
   const trunk = bones.find((b) => b.name === 'nose.seg0')!;
   expect(bones[trunk.parent].name).toBe('mouth.snout');
-  expect(anchors.nose[2]).toBeGreaterThan(buildSkeleton(uniformSelection('elephant')).anchors.nose[2]);
+  expect(frames.nose!.origin[2]).toBeGreaterThan(buildSkeleton(uniformSelection('elephant')).frames.nose!.origin[2]);
 });

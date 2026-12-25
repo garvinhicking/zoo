@@ -11,6 +11,10 @@ export const SLOT_IDS = [
   'eyes',
   'earLeft',
   'earRight',
+  'chest',
+  'belly',
+  'rump',
+  'head',
 ] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 
@@ -126,6 +130,41 @@ export interface JawDef {
  * Parts are authored for the left side (+X), with +Y up and +Z forward.
  * Legs use a socket height of 1, so their soles are at y = -1.
  */
+export interface EyeDef {
+  /** Eyes look to the side or forwards; the head decides where that is. */
+  placement: 'side' | 'front';
+  /** Viewing direction in degrees, 0 is straight ahead. */
+  yaw: number;
+  radius: number;
+  color: number;
+  lidColor: number;
+  /** Radii of the bulge around the eyeball. */
+  bulge: Vec3;
+}
+
+/** Points inside of torso and head from which other parts start, in part coordinates. */
+export interface ChestDef {
+  /** Distance of the front legs from the middle. */
+  legX: number;
+  /** Where the neck begins. */
+  neck: Vec3;
+}
+export interface RumpDef {
+  legX: number;
+  tail: Vec3;
+}
+export interface HeadDef {
+  /** From the start of the neck to the head. */
+  at: Vec3;
+  neckRadii: readonly [number, number, number];
+  eyesSide: Vec3;
+  eyesFront: Vec3;
+  ear: Vec3;
+  mouth: Vec3;
+  /** Where a nose sits when there is no mouth. */
+  nose: Vec3;
+}
+
 export interface PartDef {
   /** German wording of the `merkmalskatalog` spec, which is authoritative. */
   traits: { form: string; surface: string; motion: string };
@@ -140,6 +179,10 @@ export interface PartDef {
   tone?: number;
   /** How much squeezed skin bulges, from 0 (taut) to 1 (loose). */
   softness?: number;
+  eye?: EyeDef;
+  chest?: ChestDef;
+  rump?: RumpDef;
+  head?: HeadDef;
   /** Only for mouths. */
   jaw?: JawDef;
   /** Mouths carry the nose: its position and the bone it hangs on. */
@@ -153,3 +196,22 @@ export interface SpeciesDef {
 
 export type Catalog = Record<SpeciesId, SpeciesDef>;
 export type Selection = Record<SlotId, SpeciesId>;
+
+/** Torso and head carry everything else and cannot be removed. */
+export const BODY_SLOTS = ['chest', 'belly', 'rump', 'head'] as const;
+export type BodySlot = (typeof BODY_SLOTS)[number];
+export const isBodySlot = (slot: SlotId): slot is BodySlot => (BODY_SLOTS as readonly SlotId[]).includes(slot);
+
+export interface Size {
+  length: number;
+  width: number;
+}
+export const MIN_SIZE = 0.5;
+export const MAX_SIZE = 1.7;
+
+/** What the player has changed about the natural shape of the parts. */
+export interface Shaping {
+  removed: readonly SlotId[];
+  sizes: Partial<Record<SlotId, Size>>;
+}
+export const NATURAL: Shaping = { removed: [], sizes: {} };

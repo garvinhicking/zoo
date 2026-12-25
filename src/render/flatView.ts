@@ -1,4 +1,3 @@
-import type { Selection } from '../catalog';
 import { FIELD_OF_VIEW, type View } from '../view/camera';
 import type { MeshSuccess } from '../worker/meshJob';
 import { drawProfile, type Profile } from './profile';
@@ -18,7 +17,7 @@ export class FlatView {
   constructor(private readonly canvas: HTMLCanvasElement) {}
 
   /** Uses the scale of the given side view, so that nothing jumps when the pictures change. */
-  draw(data: MeshSuccess, selection: Selection, view: View, width: number, height: number, inset: number): void {
+  draw(data: MeshSuccess, view: View, width: number, height: number, inset: number): void {
     const context = this.canvas.getContext('2d');
     if (!context) return;
     const free = height - inset;
@@ -60,7 +59,7 @@ export class FlatView {
 
     // Up to twice the needed resolution gives smooth edges after scaling down.
     const scale = Math.min(metre * density * 2, Math.sqrt(MAX_PIXELS / (5.4 * 3.5)));
-    const { profile, layer } = this.render(data, selection, scale);
+    const { profile, layer } = this.render(data, scale);
     context.imageSmoothingQuality = 'high';
     context.drawImage(layer, across(profile.front), down(profile.top), (profile.width * metre) / scale, (profile.height * metre) / scale);
   }
@@ -72,9 +71,9 @@ export class FlatView {
   }
 
   /** Drawing takes a moment on tablets, so a similar picture is used again. */
-  private render(data: MeshSuccess, selection: Selection, scale: number) {
+  private render(data: MeshSuccess, scale: number) {
     if (this.picture?.data === data && this.picture.scale === scale) return this.picture;
-    const profile = drawProfile(data, selection, scale);
+    const profile = drawProfile(data, scale);
     const layer = document.createElement('canvas');
     layer.width = profile.width;
     layer.height = profile.height;

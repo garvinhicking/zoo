@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { SLOT_IDS, uniformSelection } from '../src/catalog';
 import { CreatureField } from '../src/mesh/field';
-import { buildSkeleton } from '../src/skeleton/build';
+import { buildSkeleton, placeOnPart } from '../src/skeleton/build';
 import { CameraRig, FIELD_OF_VIEW, FOCUS_SECONDS, viewPosition } from '../src/view/camera';
 import { focusOn, overview } from '../src/view/focus';
 import { isBehindBody } from '../src/view/occlusion';
@@ -76,13 +76,13 @@ describe('camera', () => {
     expect(rig.view.distance).toBeLessThan(start.distance * 0.8);
 
     // Tusks and tail hair belong to the part as well.
-    const points = skeleton.details.filter((d) => d.slot === slot).flatMap(({ detail, origin, scale, side }) =>
-      detail.kind === 'tube' ? detail.points.map((p) => new Vector3(origin[0] + p[0] * scale * side, origin[1] + p[1] * scale, origin[2] + p[2] * scale)) : [],
+    const points = skeleton.details.filter((d) => d.slot === slot).flatMap((placed) =>
+      placed.detail.kind === 'tube' ? placed.detail.points.map((p) => new Vector3(...placeOnPart(placed, p))) : [],
     );
     // All shapes of the part lie within the vertical field of view.
     const eye = viewPosition(rig.view);
     const forward = goal.target.clone().sub(eye).normalize();
-    for (const s of skeleton.shapes.filter((shape) => shape.slot === slot)) {
+    for (const s of skeleton.shapes.filter((shape) => shape.part === slot)) {
       for (const p of s.kind === 'capsule' ? [s.from, s.to] : [s.center]) {
         points.push(new Vector3(...p));
       }

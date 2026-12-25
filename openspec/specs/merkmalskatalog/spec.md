@@ -11,7 +11,7 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 
 #### Scenario: Körperstellen des Prototyps
 - **WHEN** die Körperstellen abgefragt werden
-- **THEN** enthält der Katalog genau diese zehn Einträge:
+- **THEN** enthält der Katalog mindestens diese vierzehn Einträge:
 
 | Kennung | Körperstelle |
 |---|---|
@@ -25,6 +25,10 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 | `eyes` | Augen (Paar) |
 | `earLeft` | Linkes Ohr |
 | `earRight` | Rechtes Ohr |
+| `chest` | Brust |
+| `belly` | Bauch |
+| `rump` | Po |
+| `head` | Kopf mit Hals |
 
 ### Requirement: Merkmale des Elefanten
 Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und Bewegungseigenschaft beschreiben.
@@ -42,6 +46,10 @@ Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und
 | Schnauze/Mund | Kurzer Unterkiefer, zwei Stoßzähne | Haut, Elfenbein | Kaum bewegt |
 | Augen | Klein, seitlich | Braun, runde Pupille | Blinzeln selten |
 | Ohren | Groß, flach, fächerförmig | Dünne graue Haut | Fächern langsam |
+| Brust | Breit und tief | Graue, faltige Haut | Hebt und senkt sich ruhig |
+| Bauch | Rund und schwer | Graue, faltige Haut | Schwingt weit nach |
+| Po | Breit und rund | Graue, faltige Haut | Wiegt sich beim Gehen |
+| Kopf | Hoch, zwei Stirnbeulen, kurzer Hals | Graue, faltige Haut | Nickt ruhig |
 
 ### Requirement: Merkmale des Hundes
 Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewegungseigenschaft beschreiben.
@@ -59,6 +67,10 @@ Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewe
 | Schnauze/Mund | Längliche Schnauze mit Lefzen | Braunes Kurzfell, dunkle Lefzen | Hechelt leicht |
 | Augen | Mittelgroß, nach vorn gerichtet | Dunkelbraun, runde Pupille | Blinzeln häufiger |
 | Ohren | Dreieckig, hängend | Braunes Kurzfell | Zucken, schwingen nach |
+| Brust | Schmal und tief | Braunes Kurzfell | Hebt und senkt sich ruhig |
+| Bauch | Schlank, nach hinten hochgezogen | Braunes Kurzfell | Schwingt kaum nach |
+| Po | Schmal und fest | Braunes Kurzfell | Wiegt sich beim Gehen |
+| Kopf | Rund mit flacher Stirn, aufrechter Hals | Braunes Kurzfell | Nickt ruhig |
 
 ### Requirement: Übereinstimmung von Katalog und Auswahl
 Die im Spiel wählbaren Körperteile MUST vollständig mit dem Katalog übereinstimmen.

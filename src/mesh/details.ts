@@ -1,5 +1,6 @@
 import type { TeethDef, Vec3 } from '../catalog';
 import { placeOnPart, type Skeleton } from '../skeleton/build';
+import { toRadius } from '../skeleton/frame';
 import { linearRgb } from './colors';
 import { faceFactor, type CreatureMesh } from './surfaceNets';
 
@@ -29,13 +30,15 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
   const inset = 0.004 + Math.max(0, cell * faceFactor(skeleton, cell) - 0.03) * 0.7;
   const out = new Writer();
   for (const placed of skeleton.details) {
-    const { detail, slot, scale, side } = placed;
+    const { detail, slot, frame } = placed;
+    const { side } = frame;
+    const thick = (radius: number) => toRadius(frame, radius);
     const bone = skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.bone}`);
     const inside = detail.kind === 'teeth' || (detail.kind === 'tube' && detail.gum);
     const place = (p: Vec3): Vec3 =>
       placeOnPart(placed, inside ? [p[0] - Math.sign(p[0]) * Math.min(Math.abs(p[0]) * 0.4, inset), p[1], p[2] - inset] : p);
     if (detail.kind === 'tube') {
-      out.tube(detail.points.map(place), detail.radii.map((r) => r * scale), segments, linearRgb(detail.color), bone);
+      out.tube(detail.points.map(place), detail.radii.map(thick), segments, linearRgb(detail.color), bone);
       continue;
     }
     if (detail.kind === 'teeth') {
@@ -48,18 +51,18 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
       const chain = detail.bones.map((name) => skeleton.bones.findIndex((b) => b.name === `${slot}.${name}`));
       const rings = detail.points.map(place);
       const ringBones = rings.map(([, , z]) => chain.reduce((best, b) => (skeleton.bones[b].rest[2] <= z + 1e-6 ? b : best), chain[0]));
-      out.tongue(rings, detail.widths.map((w) => w * scale), detail.thickness * scale, segments, linearRgb(detail.color), ringBones);
+      out.tongue(rings, detail.widths.map(thick), thick(detail.thickness), segments, linearRgb(detail.color), ringBones);
       continue;
     }
     const yaw = ((detail.yaw * Math.PI) / 180) * side;
     const skin = pushToSkin(mesh, place(detail.from), yaw);
     if (detail.kind === 'stud') {
-      const radii = detail.radii.map((r) => r * scale) as unknown as Vec3;
+      const radii = detail.radii.map(thick) as unknown as Vec3;
       // Nails and claws are tiny, so few triangles are enough.
       out.ellipsoid(skin, radii, yaw, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
       continue;
     }
-    const radius = detail.radius * scale;
+    const radius = thick(detail.radius);
     const center: Vec3 = [skin[0] - Math.sin(yaw) * radius * EYE_DEPTH, skin[1], skin[2] - Math.cos(yaw) * radius * EYE_DEPTH];
     const iris = linearRgb(detail.color);
     const pupil = linearRgb(PUPIL);

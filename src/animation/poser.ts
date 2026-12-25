@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
-import { catalog, type MotionDef, type Selection, type SlotId } from '../catalog';
-import { LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
+import { catalog, type MotionDef, type SlotId } from '../catalog';
+import { type LegSlot, type Skeleton } from '../skeleton/build';
 import { footStep } from './gait';
 import { smooth, type MotionState } from './motion';
 
@@ -87,7 +87,6 @@ export class Poser {
 
   constructor(
     private readonly skeleton: Skeleton,
-    private readonly selection: Selection,
   ) {
     const { bones, legs } = skeleton;
     const rest = bones.map((b) => new Vector3(...b.rest));
@@ -100,7 +99,7 @@ export class Poser {
     this.offsets = bones.map((b, i) => (b.parent < 0 ? rest[i].clone() : rest[i].clone().sub(rest[b.parent])));
     this.drivers = bones.map((b) => this.driverFor(b.name));
 
-    for (const slot of LEG_SLOTS) {
+    for (const slot of skeleton.legSlots) {
       const { upper, lower, foot, contact } = legs[slot];
       const upperDir = rest[lower].clone().sub(rest[upper]);
       const lowerDir = rest[foot].clone().sub(rest[lower]);
@@ -212,7 +211,7 @@ export class Poser {
   }
 
   private motionOf(slot: SlotId): MotionDef {
-    return catalog[this.selection[slot]].parts[slot].motion;
+    return catalog[this.skeleton.selection[slot]].parts[slot].motion;
   }
 
   private driverFor(name: string): Driver | undefined {
@@ -221,7 +220,8 @@ export class Poser {
       case 'spine':
         return (s, walk, q) => q.setFromAxisAngle(Z, 1.1 * walk * RAD * Math.sin(s.phase * Math.PI * 2));
       case 'neck':
-        return (s, walk, q) => q.setFromAxisAngle(X, (0.8 * wave(s, 0.24) + 1.6 * walk * Math.sin(s.phase * Math.PI * 4)) * RAD);
+      case 'nape':
+        return (s, walk, q) => q.setFromAxisAngle(X, (0.4 * wave(s, 0.24) + 0.8 * walk * Math.sin(s.phase * Math.PI * 4)) * RAD);
       case 'head':
         return (s, walk, q) => q.setFromAxisAngle(Y, 2.5 * (1 - 0.6 * walk) * wave(s, 0.09) * RAD);
     }
@@ -283,7 +283,7 @@ export class Poser {
     }
     if (bone.endsWith('Lid')) {
       const eye = this.skeleton.details.find(({ detail }) => detail.kind === 'eye' && `${slot}.${detail.lidBone}` === name);
-      const yaw = eye?.detail.kind === 'eye' ? eye.detail.yaw * RAD : 0;
+      const yaw = eye?.detail.kind === 'eye' ? eye.detail.yaw * eye.frame.side * RAD : 0;
       const axis = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       return (s, _walk, q) => q.setFromAxisAngle(axis, -LID_OPEN * (1 - blinkAt(s.time, frequency)));
     }

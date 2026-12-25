@@ -1,7 +1,7 @@
-import { catalog, type MuscleDef, type Selection, type Vec3 } from '../catalog';
-import { LEG_SLOTS, placeOnSocket, type LegSlot, type Skeleton } from '../skeleton/build';
+import { catalog, type MuscleDef, type Vec3 } from '../catalog';
+import { LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { legJoints, type Joint } from '../skeleton/joints';
-import { sockets } from '../skeleton/body';
+import { toRadius, toWorld } from '../skeleton/frame';
 import type { CreatureMesh } from './surfaceNets';
 
 /** Per-vertex data for folds, muscles and swinging parts. */
@@ -39,17 +39,18 @@ export const MAX_MUSCLES = 32;
 const SHARE_LIMIT = 0.996;
 
 /** Muscles of all legs; the position in this list is their index everywhere. */
-export function legMuscles(selection: Selection): PlacedMuscle[] {
-  return LEG_SLOTS.flatMap((slot) => {
-    const { scale } = sockets[slot];
-    return (catalog[selection[slot]].parts[slot].muscles ?? []).map((m) => ({
+export function legMuscles({ selection, frames, legSlots }: Skeleton): PlacedMuscle[] {
+  return legSlots.flatMap((slot) => {
+    const frame = frames[slot]!;
+    const part = catalog[selection[slot]].parts[slot];
+    return (part.muscles ?? []).map((m) => ({
       slot,
       role: m.role,
-      from: placeOnSocket(slot, m.from),
-      to: placeOnSocket(slot, m.to),
-      height: m.height * scale,
-      reach: m.reach * scale,
-      tone: catalog[selection[slot]].parts[slot].tone ?? 0,
+      from: toWorld(frame, m.from),
+      to: toWorld(frame, m.to),
+      height: toRadius(frame, m.height),
+      reach: toRadius(frame, m.reach),
+      tone: part.tone ?? 0,
     }));
   });
 }
@@ -59,11 +60,14 @@ export function legMuscles(selection: Selection): PlacedMuscle[] {
  * legs: skin is spread by its angle around the hinge instead of its distance.
  * As long as this spread stays in order, the skin cannot pass through itself.
  */
-export function buildTissue(skeleton: Skeleton, selection: Selection, mesh: CreatureMesh, cell: number): Tissue {
+export function buildTissue(skeleton: Skeleton, mesh: CreatureMesh, cell: number): Tissue {
   const { positions, normals, boneIndices, boneWeights } = mesh;
   const count = positions.length / 3;
-  const joints = legJoints(skeleton, selection);
-  const muscles = legMuscles(selection);
+  const joints: Joint[] = [];
+  for (const joint of legJoints(skeleton)) joints[joint.index] = joint;
+  const [bellyY, bellyZ] = skeleton.belly;
+  const [chestY, chestZ] = skeleton.chest;
+  const muscles = legMuscles(skeleton);
   const tissue: Tissue = {
     fold: new Float32Array(count * 4),
     foldSlope: new Float32Array(count * 3),
@@ -74,10 +78,10 @@ export function buildTissue(skeleton: Skeleton, selection: Selection, mesh: Crea
   };
   /** Leg index per bone, -1 for everything else. */
   const legOf = new Int8Array(skeleton.bones.length).fill(-1);
-  LEG_SLOTS.forEach((slot, leg) => {
+  for (const slot of skeleton.legSlots) {
     const { upper, lower, foot } = skeleton.legs[slot];
-    legOf[upper] = legOf[lower] = legOf[foot] = leg;
-  });
+    legOf[upper] = legOf[lower] = legOf[foot] = LEG_SLOTS.indexOf(slot);
+  }
 
   for (let v = 0; v < count; v++) {
     calmMiddle(skeleton, mesh, v, legOf);
@@ -94,8 +98,8 @@ export function buildTissue(skeleton: Skeleton, selection: Selection, mesh: Crea
     const down = normals[v * 3 + 1];
     // Belly and the skin between the front legs hang freely.
     const free = 1 - share;
-    tissue.sway[v * 2] = free * band(p[2], -1.0, -0.45, 0.35, 0.75) * step(1.75, 1.2, p[1]) * step(0.35, -0.3, down);
-    tissue.sway[v * 2 + 1] = free * band(p[2], 0.75, 1.0, 1.45, 1.9) * step(2.25, 1.7, p[1]) * step(0.45, -0.2, down);
+    tissue.sway[v * 2] = free * band(p[2] - bellyZ, -0.9, -0.35, 0.45, 0.85) * step(-0.17, -0.72, p[1] - bellyY) * step(0.35, -0.3, down);
+    tissue.sway[v * 2 + 1] = free * band(p[2] - chestZ, 0.05, 0.3, 0.75, 1.2) * step(0.2, -0.35, p[1] - chestY) * step(0.45, -0.2, down);
     if (leg < 0) continue;
 
     const knee = foldAt(joints[leg * 2], p, cell);

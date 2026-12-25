@@ -23,17 +23,6 @@ const claws = (z: number): DetailDef[] =>
     radii: [0.009, 0.011, 0.024],
   }));
 
-const eye = (name: string, side: number): DetailDef => ({
-  kind: 'eye',
-  bone: name,
-  lidBone: `${name}Lid`,
-  color: 0x3b1f0e,
-  lidColor: 0x6e4526,
-  from: [0.24 * side, 0.12, 0.02],
-  yaw: 28 * side,
-  radius: 0.08,
-});
-
 const nostril = (side: number): DetailDef => ({
   kind: 'stud',
   bone: 'tip',
@@ -184,17 +173,51 @@ export const dog: SpeciesDef = {
       },
       surface: 'dogFur',
       motion: { frequency: 0.3, amplitude: 90 },
-      bones: [
-        { name: 'left', at: [0.27, 0.12, 0.13] },
-        { name: 'right', at: [-0.27, 0.12, 0.13] },
-        { name: 'leftLid', parent: 'left', at: [0.27, 0.12, 0.13] },
-        { name: 'rightLid', parent: 'right', at: [-0.27, 0.12, 0.13] },
-      ],
+      bones: [],
+      shapes: [],
+      eye: { placement: 'front', yaw: 28, radius: 0.08, color: 0x3b1f0e, lidColor: 0x6e4526, bulge: [0.1, 0.1, 0.09] },
+    },
+    chest: {
+      traits: { form: 'Schmal und tief', surface: FUR, motion: 'Hebt und senkt sich ruhig' },
+      surface: 'dogFur',
+      motion: { frequency: 0.4, amplitude: 1 },
+      bones: [],
       shapes: [
-        { kind: 'ellipsoid', bone: 'left', center: [0.26, 0.12, 0.11], radii: [0.1, 0.1, 0.09] },
-        { kind: 'ellipsoid', bone: 'right', center: [-0.26, 0.12, 0.11], radii: [0.1, 0.1, 0.09] },
+        { kind: 'ellipsoid', bone: 'chest', center: [0, -0.04, -0.02], radii: [0.42, 0.62, 0.68] },
+        { kind: 'ellipsoid', bone: 'chest', center: [0, -0.02, 0.34], radii: [0.3, 0.42, 0.34] },
       ],
-      details: [eye('left', 1), eye('right', -1)],
+      chest: { legX: 0.28, neck: [0, 0.22, 0.26] },
+    },
+    belly: {
+      traits: { form: 'Schlank, nach hinten hochgezogen', surface: FUR, motion: 'Schwingt kaum nach' },
+      surface: 'dogFur',
+      motion: { frequency: 0.4, amplitude: 1 },
+      bones: [],
+      shapes: [
+        { kind: 'capsule', bone: 'spine', from: [0, 0.1, 0.6], to: [0, 0.22, -0.65], radii: [0.44, 0.35] },
+      ],
+    },
+    rump: {
+      traits: { form: 'Schmal und fest', surface: FUR, motion: 'Wiegt sich beim Gehen' },
+      surface: 'dogFur',
+      motion: { frequency: 0.4, amplitude: 1 },
+      bones: [],
+      shapes: [{ kind: 'ellipsoid', bone: 'pelvis', center: [0, 0.04, 0.08], radii: [0.39, 0.46, 0.56] }],
+      rump: { legX: 0.25, tail: [0, 0.22, -0.4] },
+    },
+    head: {
+      traits: { form: 'Rund mit flacher Stirn, aufrechter Hals', surface: FUR, motion: 'Nickt ruhig' },
+      surface: 'dogFur',
+      motion: { frequency: 0.24, amplitude: 1 },
+      bones: [],
+      shapes: [
+        { kind: 'ellipsoid', bone: 'head', center: [0, 0.1, 0.1], radii: [0.34, 0.33, 0.4] },
+        { kind: 'ellipsoid', bone: 'head', center: [0, -0.06, 0.2], radii: [0.29, 0.26, 0.32] },
+      ],
+      head: {
+        at: [0, 0.6, 0.6], neckRadii: [0.38, 0.32, 0.27],
+        eyesSide: [0.15, 0.1, 0.2], eyesFront: [0.14, 0.13, 0.3], ear: [0.15, 0.2, 0.02], mouth: [0, -0.08, 0.34], nose: [0, 0.05, 0.42],
+      },
     },
   },
 };

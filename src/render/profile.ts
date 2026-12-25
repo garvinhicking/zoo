@@ -2,7 +2,7 @@ import type { MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SoftBody } from '../animation/softBody';
 import { boneTransforms } from '../animation/transforms';
-import { SURFACE_IDS, type Selection, type SurfaceId } from '../catalog';
+import { SURFACE_IDS, type SurfaceId } from '../catalog';
 import { deformVertex, type Point } from '../mesh/deform';
 import type { MeshSuccess } from '../worker/meshJob';
 
@@ -40,11 +40,11 @@ const POSE: MotionState = {
 };
 
 /** Draws the animal once without any help from the graphics card. */
-export function drawProfile(data: MeshSuccess, selection: Selection, pixelsPerMetre: number): Profile {
+export function drawProfile(data: MeshSuccess, pixelsPerMetre: number): Profile {
   const { skeleton, mesh, details } = data;
-  const poser = new Poser(skeleton, selection);
+  const poser = new Poser(skeleton);
   poser.update(POSE);
-  const soft = new SoftBody(skeleton, selection);
+  const soft = new SoftBody(skeleton);
   soft.update(poser, POSE);
   const bodyCount = mesh.positions.length / 3;
   const count = bodyCount + details.bones.length;

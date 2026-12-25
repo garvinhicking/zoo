@@ -1,6 +1,6 @@
 import { SURFACE_IDS } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
-import { CreatureField, FACE, type ActiveShapes } from './field';
+import { CreatureField, type ActiveShapes } from './field';
 
 export interface CreatureMesh {
   positions: Float32Array;
@@ -171,7 +171,7 @@ function gridAxes(skeleton: Skeleton, cell: number, factor: number): Float64Arra
     while (positions[positions.length - 1] < max[a] + margin) {
       const at = positions[positions.length - 1];
       // Steps shrink and grow gradually, which keeps the triangles well shaped.
-      const outside = Math.max(FACE.min[a] - at, at - FACE.max[a], 0);
+      const outside = Math.max(skeleton.face.min[a] - at, at - skeleton.face.max[a], 0);
       positions.push(at + Math.min(cell, fine + outside * 0.7));
     }
     return Float64Array.from(positions);

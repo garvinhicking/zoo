@@ -45,6 +45,24 @@ try {
   const resumed = await debug();
   assert.ok(resumed.frames > frames && !resumed.resting, '3D continues');
   assert.ok(Math.abs(resumed.view.azimuth - moving.view.azimuth) < 0.01, 'camera returns');
+  // Shape: longer leg, removed tail, then back to a natural animal.
+  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Linkes Hinterbein' }).click();
+  await page.locator('#size-length input').fill('150');
+  await until((s) => s.ready && s.shaping.sizes.legHindLeft?.length === 1.5 && s.level === 3, 'longer leg');
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click();
+  await until((s) => s.ready && !s.shaping.sizes.legHindLeft, 'reset');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Schwanz' }).click();
+  await page.getByRole('button', { name: 'Entfernen' }).click();
+  await until((s) => s.ready && s.shaping.removed.includes('tail'), 'removed tail');
+  await page.getByRole('button', { name: 'Einsetzen' }).click();
+  await until((s) => s.ready && s.shaping.removed.length === 0, 'tail is back');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await page.waitForTimeout(900);
+
   // Pausing in the middle of a camera move must not keep the close-up.
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: 'Augen' }).click();

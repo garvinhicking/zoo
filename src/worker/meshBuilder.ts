@@ -22,7 +22,7 @@ export class MeshBuilder {
     private readonly onError: (message: string) => void,
   ) {
     worker.onmessage = ({ data }) => {
-      if (data.id === this.lastId) {
+      if (data.id === this.lastId || ('preview' in data && data.preview)) {
         if ('error' in data) onError(data.error);
         else onReady(data);
       }

@@ -1,7 +1,9 @@
 import { Vector3 } from 'three';
 import { advanceMotion, initialMotion, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
-import { SLOT_IDS, SPECIES_IDS, catalog, uniformSelection, type Selection, type SlotId } from '../catalog';
+import {
+  NATURAL, SLOT_IDS, SPECIES_IDS, catalog, isBodySlot, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
+} from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { FlatView } from '../render/flatView';
@@ -16,7 +18,7 @@ import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder, type MeshWorker } from '../worker/meshBuilder';
 import { browserName, loadMode, loadShowMarkers, saveMode, saveShowMarkers, suggestMode } from './device';
 import { bindFullscreen } from './fullscreen';
-import { MARKER_BONES, SLOT_LABELS } from './labels';
+import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
 import { reportRows, reportText } from './report';
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -34,13 +36,9 @@ interface Marker {
   bones: number[];
 }
 
-interface Build {
-  data: MeshSuccess;
-  selection: Selection;
-}
-
 export class App {
   private selection: Selection = uniformSelection('elephant');
+  private shaping: Shaping = NATURAL;
   private mode: RenderMode;
   private level: DetailLevel = DEFAULT_DETAIL;
   private motionChoice: Motion = 'stand';
@@ -56,10 +54,8 @@ export class App {
 
   private stage: Stage;
   private rig: CameraRig | null = null;
-  private build: Build | null = null;
+  private build: { data: MeshSuccess } | null = null;
   private readonly builder: MeshBuilder;
-  /** Selections belonging to the requests, newest last. */
-  private requested: Selection = this.selection;
   private buildWaiter: { resolve(): void; reject(error: Error): void } | null = null;
 
   private readonly gestures = new GestureTracker();
@@ -88,6 +84,7 @@ export class App {
     this.builder = new MeshBuilder(worker, (data) => this.showBuild(data), (message) => this.failBuild(message));
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.bindControls();
+    this.bindShapeControls();
     this.bindGestures(element('stage'));
     this.createPartList();
     element('build').textContent = __BUILD__;
@@ -114,7 +111,8 @@ export class App {
       ready: this.build !== null && element('busy').hidden,
       triangles: this.stage.animalTriangles,
       memory: this.stage.memory,
-      selection: this.build?.selection,
+      selection: this.build?.data.skeleton.selection,
+      shaping: this.build?.data.skeleton.shaping,
       active: this.active,
       motion: this.motionChoice,
       resting: this.resting,
@@ -128,24 +126,28 @@ export class App {
 
   // --- building -----------------------------------------------------------
 
-  private requestBuild(changing: SlotId | null = null): void {
+  private requestBuild(changing: SlotId | null = null, dust = true): void {
     // Several quick changes in different places cover the whole animal.
     this.changing = this.dust.covering && this.changing !== changing ? null : changing;
-    this.requested = { ...this.selection };
     element('busy').hidden = false;
     // The dust shows the progress as soon as there is an animal to cover.
     element('busy').classList.toggle('spoken', this.build !== null && !this.resting);
-    if (this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null);
-    this.builder.request({ selection: this.requested, mode: this.mode, level: this.level });
+    if (dust && this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null);
+    this.builder.request({ selection: this.selection, shaping: this.shaping, mode: this.mode, level: this.level });
+  }
+
+  /** Coarse but quick picture while a slider moves. */
+  private requestPreview(): void {
+    this.builder.request({ selection: this.selection, shaping: this.shaping, mode: 'performance', level: 1, preview: true });
   }
 
   private showBuild(data: MeshSuccess): void {
-    this.build = { data, selection: this.requested };
-    element('busy').hidden = true;
+    this.build = { data };
+    if (!data.preview) element('busy').hidden = true;
     this.dust.reveal();
-    this.stage.setAnimal(data, this.build.selection);
+    this.stage.setAnimal(data);
     for (const marker of this.markers) {
-      const find = (name: string) => data.skeleton.bones.findIndex((b) => b.name === `${marker.slot}.${name}`);
+      const find = (name: string) => data.skeleton.bones.findIndex((b) => b.name === `${marker.slot}.${name}` || (isBodySlot(marker.slot) && b.name === name));
       const found = MARKER_BONES[marker.slot].map(find).filter((i) => i >= 0);
       marker.bones = marker.slot === 'eyes' ? found : found.slice(0, 1);
     }
@@ -158,7 +160,7 @@ export class App {
     } else {
       this.rig.setClearance(clearance);
       // The exchanged part may be larger or sit elsewhere.
-      if (this.active) this.rig.glideTo({ ...focusOn(data.skeleton, this.active, this.aspect()), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
+      if (this.active && !data.preview) this.rig.glideTo({ ...(data.skeleton.frames[this.active] ? focusOn(data.skeleton, this.active, this.aspect()) : overview(data.skeleton, this.aspect())), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
     }
     if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
@@ -172,7 +174,10 @@ export class App {
     else if (!this.build) showFailure(`Beim Berechnen des Tieres ist ein Fehler aufgetreten: ${message}`);
     this.buildWaiter = null;
     // Go back to what is still visible.
-    if (this.build) this.selection = { ...this.build.selection };
+    if (this.build) {
+      this.selection = this.build.data.skeleton.selection;
+      this.shaping = this.build.data.skeleton.shaping;
+    }
     this.syncControls();
   }
 
@@ -184,7 +189,7 @@ export class App {
     this.stage.dispose();
     this.stage = new Stage(element('stage'), mode);
     // Keep the current animal visible until the new one is ready.
-    if (this.build) this.stage.setAnimal(this.build.data, this.build.selection);
+    if (this.build) this.stage.setAnimal(this.build.data);
     this.layout();
     this.statsSince = 0;
   }
@@ -198,7 +203,7 @@ export class App {
     this.layout();
     if (!this.rig || !this.build) return;
     const { skeleton } = this.build.data;
-    this.rig.glideTo(slot ? focusOn(skeleton, slot, this.aspect()) : overview(skeleton, this.aspect()));
+    this.rig.glideTo(slot && skeleton.frames[slot] ? focusOn(skeleton, slot, this.aspect()) : overview(skeleton, this.aspect()));
   }
 
   // --- controls -----------------------------------------------------------
@@ -276,9 +281,23 @@ export class App {
     }
   }
 
-  /** Second way to every part, also for those hidden behind the body. */
+  /** Second way to every part, also for those hidden behind the body or removed. */
   private createPartList(): void {
+    const whole = document.createElement('div');
+    whole.className = 'whole';
+    const title = document.createElement('span');
+    title.textContent = 'Ganzes Tier:';
+    whole.append(
+      title,
+      ...SPECIES_IDS.map((species) => {
+        const button = document.createElement('button');
+        button.textContent = catalog[species].label;
+        button.addEventListener('click', () => this.chooseAnimal(species));
+        return button;
+      }),
+    );
     element('parts').replaceChildren(
+      whole,
       ...SLOT_IDS.map((slot) => {
         const button = document.createElement('button');
         button.dataset.slot = slot;
@@ -292,10 +311,80 @@ export class App {
     );
   }
 
+  private chooseAnimal(species: SpeciesId): void {
+    this.selection = uniformSelection(species);
+    this.shaping = NATURAL;
+    this.select(null);
+    this.resume();
+    this.togglePanel(null);
+    this.syncControls();
+    this.requestBuild();
+  }
+
   private syncPartList(): void {
-    for (const button of element('parts').querySelectorAll('button')) {
-      button.querySelector('small')!.textContent = catalog[this.selection[button.dataset.slot as SlotId]].label;
+    for (const button of element('parts').querySelectorAll<HTMLButtonElement>('button[data-slot]')) {
+      const slot = button.dataset.slot as SlotId;
+      button.querySelector('small')!.textContent = this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
     }
+  }
+
+  // --- shape of a single part ----------------------------------------------
+
+  private sizeOf(slot: SlotId): Size {
+    return this.shaping.sizes[slot] ?? { length: 1, width: 1 };
+  }
+
+  private bindShapeControls(): void {
+    for (const key of ['length', 'width'] as const) {
+      const input = element(`size-${key}`).querySelector('input')!;
+      const change = () => {
+        if (!this.active) return;
+        const size = { ...this.sizeOf(this.active), [key]: Number(input.value) / 100 };
+        this.shaping = { ...this.shaping, sizes: { ...this.shaping.sizes, [this.active]: size } };
+        this.syncShape(this.active);
+      };
+      input.addEventListener('input', () => {
+        change();
+        this.requestPreview();
+      });
+      input.addEventListener('change', () => {
+        change();
+        this.requestBuild(this.active, false);
+      });
+    }
+    element('part-reset').addEventListener('click', () => {
+      if (!this.active) return;
+      const { [this.active]: _old, ...sizes } = this.shaping.sizes;
+      this.shaping = { ...this.shaping, sizes };
+      this.syncShape(this.active);
+      this.requestBuild(this.active);
+    });
+    element('part-remove').addEventListener('click', () => {
+      if (this.active) this.setRemoved(this.active, !this.shaping.removed.includes(this.active));
+    });
+  }
+
+  private setRemoved(slot: SlotId, removed: boolean): void {
+    const others = this.shaping.removed.filter((other) => other !== slot);
+    this.shaping = { ...this.shaping, removed: removed ? [...others, slot] : others };
+    this.syncControls();
+    this.requestBuild(slot);
+  }
+
+  private syncShape(slot: SlotId): void {
+    const labels = sizeLabels(slot);
+    const size = this.sizeOf(slot);
+    const removed = this.shaping.removed.includes(slot);
+    for (const key of ['length', 'width'] as const) {
+      const row = element(`size-${key}`);
+      row.hidden = labels[key] === null || removed;
+      row.querySelector('span')!.textContent = labels[key];
+      row.querySelector('output')!.textContent = `${Math.round(size[key] * 100)} %`;
+      row.querySelector('input')!.value = String(Math.round(size[key] * 100));
+    }
+    element('part-reset').hidden = removed || (size.length === 1 && size.width === 1);
+    element('part-remove').hidden = isBodySlot(slot);
+    element('part-remove').textContent = removed ? 'Einsetzen' : 'Entfernen';
   }
 
   private syncControls(): void {
@@ -311,6 +400,8 @@ export class App {
     element('motion').hidden = slot !== null;
     if (!slot) return;
     element('part-name').textContent = SLOT_LABELS[slot];
+    this.syncShape(slot);
+    const removed = this.shaping.removed.includes(slot);
     element('part-options').replaceChildren(
       ...SPECIES_IDS.map((species) => {
         const button = document.createElement('button');
@@ -319,13 +410,12 @@ export class App {
         name.textContent = catalog[species].label;
         form.textContent = catalog[species].parts[slot].traits.form;
         button.append(name, form);
-        button.setAttribute('aria-pressed', String(this.selection[slot] === species));
+        button.setAttribute('aria-pressed', String(this.selection[slot] === species && !removed));
         button.addEventListener('click', () => {
-          if (this.selection[slot] === species) return;
+          if (this.selection[slot] === species && !this.shaping.removed.includes(slot)) return;
           this.selection = { ...this.selection, [slot]: species };
-          for (const other of element('part-options').children) other.setAttribute('aria-pressed', String(other === button));
-          this.syncPartList();
-          this.requestBuild(slot);
+          // Choosing a species also brings a removed part back.
+          this.setRemoved(slot, false);
         });
         return button;
       }),
@@ -428,8 +518,8 @@ export class App {
 
   private drawFlat(): void {
     if (!this.build) return;
-    const { data, selection } = this.build;
-    this.flat.draw(data, selection, sideView(data.skeleton, this.aspect()), window.innerWidth, window.innerHeight, this.bottomInset);
+    const { data } = this.build;
+    this.flat.draw(data, sideView(data.skeleton, this.aspect()), window.innerWidth, window.innerHeight, this.bottomInset);
   }
 
   private frame(time: number): void {
@@ -491,8 +581,9 @@ export class App {
 
   private dustPoint(): ReturnType<Stage['projectPoint']> {
     const { shapes } = this.build!.data.skeleton;
-    const chosen = this.changing ? shapes.filter((shape) => shape.slot === this.changing) : shapes;
-    return this.stage.projectPoint(samplePoint(chosen, Math.random));
+    const chosen = this.changing ? shapes.filter((shape) => shape.part === this.changing) : shapes;
+    // A part that is just coming back has no shape yet.
+    return this.stage.projectPoint(samplePoint(chosen.length > 0 ? chosen : shapes, Math.random));
   }
 
   private updateStats(time: number): void {

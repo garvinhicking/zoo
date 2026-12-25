@@ -47,9 +47,9 @@ function volume(p: Float32Array, indices: Uint32Array): number {
 }
 
 /** Poses over one walk cycle with settled muscles. */
-function cycle(data: MeshSuccess, selection: Selection, steps: number) {
-  const poser = new Poser(data.skeleton, selection);
-  const soft = new SoftBody(data.skeleton, selection);
+function cycle(data: MeshSuccess, _selection: Selection, steps: number) {
+  const poser = new Poser(data.skeleton);
+  const soft = new SoftBody(data.skeleton);
   return Array.from({ length: steps }, (_, i) => {
     const state: MotionState = { time: i * 100, phase: i / steps, walk: 1, ground: 0 };
     return {
@@ -69,7 +69,7 @@ describe.each(SAMPLES)('%s', (name, selection) => {
   const count = mesh.positions.length / 3;
 
   test('every leg has a knee and an ankle on the right bones', () => {
-    const { joints } = new SoftBody(skeleton, selection);
+    const { joints } = new SoftBody(skeleton);
     expect(joints.map((j) => `${j.slot}.${j.kind}`)).toEqual(LEG_SLOTS.flatMap((s) => [`${s}.knee`, `${s}.ankle`]));
     for (const joint of joints) {
       expect(skeleton.bones[joint.lower].parent).toBe(joint.upper);
@@ -134,9 +134,9 @@ describe.each(SAMPLES)('%s', (name, selection) => {
   });
 
   test('bending keeps the volume of a leg', () => {
-    const soft = new SoftBody(skeleton, selection);
+    const soft = new SoftBody(skeleton);
     const before = volume(mesh.positions, mesh.indices);
-    const poser = new Poser(skeleton, selection);
+    const poser = new Poser(skeleton);
     for (const slot of LEG_SLOTS) {
       const { upper, lower, foot } = skeleton.legs[slot];
       const joints = soft.joints.filter((j) => j.slot === slot);
@@ -295,7 +295,7 @@ test.each(['elephant', 'dog'] as const)('muscles of the %s fade out softly', (sp
 
 test('squeezed skin rises beside the crease and stretched skin does not', () => {
   for (const species of ['elephant', 'dog'] as const) {
-    const { joints } = new SoftBody(build(species === 'dog' ? 'dog parts' : 'elephant', uniformSelection(species)).skeleton, uniformSelection(species));
+    const { joints } = new SoftBody(build(species === 'dog' ? 'dog parts' : 'elephant', uniformSelection(species)).skeleton);
     const knee = joints[0];
     const riseAt = (u: number) => {
       const angle = u * knee.angle * knee.turn;
@@ -341,8 +341,8 @@ test('flexors and extensors work against each other, carriers with the load', ()
 test('muscles tense without sudden jumps', () => {
   const selection = uniformSelection('dog');
   const { skeleton } = build('dog parts', selection);
-  const poser = new Poser(skeleton, selection);
-  const soft = new SoftBody(skeleton, selection);
+  const poser = new Poser(skeleton);
+  const soft = new SoftBody(skeleton);
   let state = initialMotion();
   let before: number[] | null = null;
   let largest = 0;
@@ -366,8 +366,8 @@ describe('what the viewer sees', () => {
   const moves = (name: string, species: 'elephant' | 'dog', phase: number, change: (values: Float32Array) => void) => {
     const selection = uniformSelection(species);
     const data = build(name, selection);
-    const poser = new Poser(data.skeleton, selection);
-    const soft = new SoftBody(data.skeleton, selection);
+    const poser = new Poser(data.skeleton);
+    const soft = new SoftBody(data.skeleton);
     const state = { time: 0, phase, walk: 1, ground: 0 };
     poser.update(state);
     soft.update(poser, state);
@@ -446,8 +446,8 @@ describe('swinging parts', () => {
   const { skeleton } = build('elephant', selection);
   /** Largest belly offset per half second: three seconds of walking, then standing. */
   const swing = (fps: number) => {
-    const poser = new Poser(skeleton, selection);
-    const soft = new SoftBody(skeleton, selection);
+    const poser = new Poser(skeleton);
+    const soft = new SoftBody(skeleton);
     let state = initialMotion();
     const peaks: number[] = [];
     for (let i = 0; i < 8 * fps; i++) {
@@ -481,8 +481,8 @@ describe('swinging parts', () => {
   });
 
   test('a long gap between frames does not kick the springs', () => {
-    const poser = new Poser(skeleton, selection);
-    const soft = new SoftBody(skeleton, selection);
+    const poser = new Poser(skeleton);
+    const soft = new SoftBody(skeleton);
     for (const time of [0, 0.016, 9, 9.016, 9.032]) {
       const state = { ...initialMotion(), time, walk: 1, phase: time };
       poser.update(state);

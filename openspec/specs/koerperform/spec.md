@@ -1,0 +1,47 @@
+# koerperform Specification
+
+## Purpose
+
+Erlaubt es, einzelne Körperteile zu entfernen, zu verlängern und zu verbreitern, um eigene Tiere jenseits der natürlichen Vorbilder zu formen.
+
+## Requirements
+
+### Requirement: Teile entfernen
+Das System MUST jedes Körperteil außer Brust, Bauch, Po und Kopf entfernen und wieder einsetzen können.
+
+#### Scenario: Dreibeiniges Tier
+- **WHEN** ein Bein entfernt wird
+- **THEN** steht das Tier auf den übrigen drei Beinen, der Körper ist an der Stelle geschlossen und das Tier kann weiter gehen
+
+#### Scenario: Ohne Vorderbeine
+- **WHEN** beide Vorderbeine entfernt sind
+- **THEN** liegt die Brust auf dem Boden und die Hinterbeine tragen den hinteren Teil
+
+#### Scenario: Wieder einsetzen
+- **WHEN** ein entferntes Teil über die Teileliste gewählt und eingesetzt wird
+- **THEN** hat es seine vorherige Art, Länge und Breite
+
+### Requirement: Länge und Breite ändern
+Das System MUST für jedes Körperteil einzeln Länge und Breite über Slider zwischen 50 % und 170 % anbieten, soweit beides für das Teil sinnvoll ist.
+
+#### Scenario: Ein Bein verlängern
+- **WHEN** nur ein Vorderbein verlängert wird
+- **THEN** ändert sich nur dieses Bein, und alle Füße stehen weiterhin auf dem Boden
+
+#### Scenario: Langer Hals
+- **WHEN** beim Kopf die Länge erhöht wird
+- **THEN** wird der Hals länger, der Kopf behält seine Größe und trägt weiterhin alle seine Teile
+
+### Requirement: Vorschau beim Ziehen
+Das System MUST die Form schon während des Ziehens an einem Slider in grober Auflösung zeigen und danach fein nachrechnen.
+
+#### Scenario: Slider ziehen
+- **WHEN** ein Slider bewegt wird
+- **THEN** folgt das Tier ohne Feenstaub und mit weniger Dreiecken, und nach dem Loslassen erscheint die volle Auflösung
+
+### Requirement: Form zurücksetzen
+Das System MUST Länge und Breite eines Teils mit einem Tipp auf 100 % zurücksetzen.
+
+#### Scenario: Zurücksetzen
+- **WHEN** „Zurücksetzen“ gewählt wird
+- **THEN** hat das Teil wieder seine ursprüngliche Form

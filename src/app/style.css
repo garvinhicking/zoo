@@ -82,12 +82,19 @@ legend { padding: 0 0 6px; }
   display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: stretch;
 }
 #part h2 { grid-column: 1 / -1; }
-#part-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#part-options button { min-height: 64px; padding: 8px 12px; text-align: left; border: 2px solid var(--line); border-radius: 10px; background: none; }
+#part-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 8px; overflow-x: auto; min-width: 0; }
+#part-options button { min-height: 60px; padding: 8px 12px; text-align: left; border: 2px solid var(--line); border-radius: 10px; background: none; }
 #part-options button[aria-pressed='true'] { border-color: var(--ink); background: #ecebdf; }
+#part-shape { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 4px 14px; align-items: center; }
+.size { display: grid; grid-template-columns: 1fr auto; font-size: 0.9rem; }
+.size input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: var(--ink); }
+#part-shape button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; }
+#parts .whole { grid-column: 1 / -1; display: flex; gap: 8px; overflow-x: auto; align-items: center; }
+#parts .whole span { flex: none; }
+#parts .whole button { flex: none; min-height: 44px; }
 #part-options strong, #part-options small { display: block; }
 #part-options small { line-height: 1.25; }
-#part-ok { min-width: 84px; border: 0; border-radius: 10px; background: var(--ok); color: #fff; font-size: 1.2rem; font-weight: 700; }
+#part-ok { grid-column: 2; grid-row: 2; min-width: 84px; border: 0; border-radius: 10px; background: var(--ok); color: #fff; font-size: 1.2rem; font-weight: 700; }
 
 #stats { position: fixed; top: calc(var(--edge) + env(safe-area-inset-top)); left: var(--edge); padding: 8px 10px; border-radius: 8px; background: rgb(20 30 28 / 80%); color: #fff; white-space: pre; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
 #busy { position: fixed; top: calc(22px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 8px; background: rgb(20 30 28 / 80%); color: #fff; white-space: nowrap; animation: appear 0.1s 0.25s both; }
@@ -117,8 +124,10 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
 #failure p { max-width: 60ch; overflow-wrap: anywhere; }
 
 @media (max-width: 480px) {
-  #part { grid-template-columns: 1fr; }
-  #part-ok { min-height: 52px; }
+  #part { padding: 10px; gap: 6px 8px; }
+  #part-options button { min-height: 52px; }
+  #part-ok { min-width: 64px; }
+  #part-shape { grid-template-columns: 1fr 1fr; }
 }
 @media (max-height: 520px) {
   #settings, #parts { max-height: calc(100% - 2 * var(--edge)); }

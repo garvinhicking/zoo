@@ -1,6 +1,7 @@
 import { SLOT_IDS, SURFACE_IDS, type SlotId, type SurfaceId } from '../catalog';
 import { BODY_BLEND, sockets } from '../skeleton/body';
 import type { JawJoint, PlacedShape, Skeleton } from '../skeleton/build';
+import { shapeDistance } from './shapeDistance';
 
 /** Width in metres over which bone and surface weights fade between shapes. */
 const BONE_FADE = 0.25;
@@ -30,65 +31,10 @@ export function smoothMin(a: number, b: number, k: number): number {
   return Math.min(a, b) - h * h * k * 0.25;
 }
 
-/** Signed distance to one shape; radii never fall below minRadius. */
-export function shapeDistance(s: PlacedShape, x: number, y: number, z: number, minRadius = 0): number {
-  if (s.kind === 'capsule') {
-    const bx = s.to[0] - s.from[0];
-    const by = s.to[1] - s.from[1];
-    const bz = s.to[2] - s.from[2];
-    const px = x - s.from[0];
-    const py = y - s.from[1];
-    const pz = z - s.from[2];
-    const len2 = bx * bx + by * by + bz * bz;
-    const t = len2 > 0 ? Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / len2)) : 0;
-    const dx = px - bx * t;
-    const dy = py - by * t;
-    const dz = pz - bz * t;
-    const r = s.radii[0] + (s.radii[1] - s.radii[0]) * t;
-    return Math.sqrt(dx * dx + dy * dy + dz * dz) - Math.max(r, minRadius);
-  }
-  let px = x - s.center[0];
-  const py = y - s.center[1];
-  let pz = z - s.center[2];
-  if (s.yaw !== 0) {
-    const c = Math.cos(s.yaw);
-    const n = Math.sin(s.yaw);
-    const qx = px * c - pz * n;
-    pz = px * n + pz * c;
-    px = qx;
-  }
-  if (s.kind === 'disc') {
-    const thickness = Math.max(s.radii[0], minRadius);
-    const flat = ellipseDistance(py, pz, Math.max(s.radii[1] - thickness, 0.01), Math.max(s.radii[2] - thickness, 0.01));
-    return Math.hypot(px, Math.max(flat, 0)) - thickness;
-  }
-  const rx = Math.max(s.radii[0], minRadius);
-  const ry = Math.max(s.radii[1], minRadius);
-  const rz = Math.max(s.radii[2], minRadius);
-  const ax = px / rx;
-  const ay = py / ry;
-  const az = pz / rz;
-  const k0 = Math.sqrt(ax * ax + ay * ay + az * az);
-  if (k0 < 1e-6) return -Math.min(rx, ry, rz);
-  const bx = ax / rx;
-  const by = ay / ry;
-  const bz = az / rz;
-  return (k0 * (k0 - 1)) / Math.sqrt(bx * bx + by * by + bz * bz);
-}
-
-function ellipseDistance(x: number, y: number, rx: number, ry: number): number {
-  const k0 = Math.hypot(x / rx, y / ry);
-  if (k0 < 1e-6) return -Math.min(rx, ry);
-  return (k0 * (k0 - 1)) / Math.hypot(x / (rx * rx), y / (ry * ry));
-}
-
-/** Region around the muzzle that is meshed more finely, in world units. */
-export const FACE = { min: [-0.2, 2.0, 2.15], max: [0.2, 2.42, 2.8] } as const;
-
-function isOnFace(shape: PlacedShape): boolean {
+function isOnFace(shape: PlacedShape, { min, max }: Skeleton['face']): boolean {
   if (shape.slot !== 'mouth' && shape.slot !== 'nose' && shape.slot !== 'eyes') return false;
   const points = shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center];
-  return points.every((p) => p.every((v, a) => v >= FACE.min[a] - 0.25 && v <= FACE.max[a] + 0.25));
+  return points.every((p) => p.every((v, a) => v >= min[a] - 0.25 && v <= max[a] + 0.25));
 }
 
 /** Removes the opening of the mouth from a distance. */
@@ -144,7 +90,7 @@ export class CreatureField {
     minRadius: number,
     faceRadius = minRadius,
   ) {
-    this.radii = Float32Array.from(skeleton.shapes, (s) => (isOnFace(s) ? faceRadius : minRadius));
+    this.radii = Float32Array.from(skeleton.shapes, (s) => (isOnFace(s, skeleton.face) ? faceRadius : minRadius));
     this.rim = 0.006 + 0.1 * faceRadius;
     this.shapes = skeleton.shapes;
     const jaw = (this.jaw = skeleton.jaw);

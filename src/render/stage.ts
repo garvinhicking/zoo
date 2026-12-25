@@ -13,7 +13,6 @@ import {
 import type { MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SoftBody } from '../animation/softBody';
-import type { Selection } from '../catalog';
 import type { RenderMode } from '../mesh/quality';
 import { FIELD_OF_VIEW, viewPosition, type View } from '../view/camera';
 import type { MeshSuccess } from '../worker/meshJob';
@@ -42,7 +41,6 @@ export class Stage {
   private readonly sun: DirectionalLight;
   private readonly blobTemplate: ReturnType<typeof createBlobShadow> | null;
   private geometry: CreatureGeometry | null = null;
-  private selection: Selection | null = null;
   private animals: Animal[] = [];
   private count = 1;
   private width = 1;
@@ -102,11 +100,10 @@ export class Stage {
     return { geometries, textures };
   }
 
-  setAnimal(data: MeshSuccess, selection: Selection): void {
+  setAnimal(data: MeshSuccess): void {
     this.clearAnimals();
     this.geometry?.dispose();
     this.geometry = new CreatureGeometry(data, this.mode === 'highQuality');
-    this.selection = selection;
     this.fillAnimals();
   }
 
@@ -179,12 +176,12 @@ export class Stage {
   }
 
   private fillAnimals(): void {
-    const { geometry, selection } = this;
-    if (!geometry || !selection) return;
+    const { geometry } = this;
+    if (!geometry) return;
     const columns = Math.ceil(Math.sqrt(this.count));
     const rows = Math.ceil(this.count / columns);
     for (let i = 0; i < this.count; i++) {
-      const soft = new SoftBody(geometry.data.skeleton, selection);
+      const soft = new SoftBody(geometry.data.skeleton);
       const instance = new CreatureInstance(geometry, this.materials, soft, this.mode === 'highQuality');
       const x = ((i % columns) - (columns - 1) / 2) * 2.8;
       const z = (Math.floor(i / columns) - (rows - 1) / 2) * 5.8;
@@ -197,7 +194,7 @@ export class Stage {
         blob.position.z += z;
         this.scene.add(blob);
       }
-      this.animals.push({ instance, poser: new Poser(geometry.data.skeleton, selection), soft, blob, timeShift: i * 0.37 });
+      this.animals.push({ instance, poser: new Poser(geometry.data.skeleton), soft, blob, timeShift: i * 0.37 });
     }
   }
 
