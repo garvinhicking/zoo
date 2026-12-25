@@ -28,9 +28,9 @@ Jeder Hautpunkt am Bein erhält seinen Anteil am unteren Knochen aus dem Winkel,
 Das gewichtete Mittel zweier gedrehter Punkte schneidet die Kurve ab. Der Faktor dafür ist aus Anteil und Beugewinkel exakt bekannt und wird herausgerechnet, der Abstand zur Gelenkachse bleibt damit erhalten.
 
 ### 3. Muskeln als Verschiebung der Haut
-Ein Muskel ist eine Spindel zwischen zwei Knochen mit Ansatz, Ursprung, Dicke und Rolle (Beuger, Strecker, tragend). Im Worker erhält jeder Hautpunkt seine zwei stärksten Muskeln mit Gewicht. Je Bild liefert die CPU eine Anspannung zwischen −1 (gedehnt, flach) und 1 (angespannt, dick). Der Shader verschiebt die Haut entlang der Normalen. Die Breite des Muskels nimmt zu, wenn seine Länge abnimmt.
+Ein Muskel ist eine Spindel auf der Außenseite des Beins mit Anfang, Ende, Höhe und Rolle (Beuger, Strecker, tragend). Seine Lage wird nur von der Seite bestimmt, damit er auch dort direkt unter der Haut sitzt, wo der Oberschenkel im breiten Rumpf steckt. Jeder Hautpunkt erhält im Worker seine zwei stärksten Muskeln. Je Bild liefert die CPU eine Spannung zwischen -1 (gedehnt, flach) und 1 (angespannt, dick), und der Shader verschiebt die Haut entlang der Normalen.
 
-In Ruhe ist die Verschiebung null, die bisherige Form bleibt also unverändert. Die Normalen werden aus der Muskelform mitgekippt, sonst bliebe die Wölbung im Licht unsichtbar.
+Muskeln haben eine Grundspannung je Art. Ein Hund zeigt seine Konturen deshalb schon im Stand, ein Elefant kaum. Die Normalen werden mitgekippt und die Flanken abgedunkelt, sonst bliebe die Wölbung im Licht fast unsichtbar.
 
 ### 4. Anspannung aus der Bewegung
 Die Anspannung folgt aus Gelenkwinkel, Winkelgeschwindigkeit und Standphase des Beins und wird gedämpft, damit sie nicht springt. *Alternative:* feste Kurven je Bewegungsart; sie müssten für jede künftige Animation neu gepflegt werden.
@@ -47,7 +47,7 @@ Gelenke, Muskelspannung und Federwege stehen in den ersten Matrizen der Knochent
 |---|---|---|
 | Falten und Volumen an Gelenken | Ja | Ja |
 | Muskeln je Hautpunkt | 1 | 2 |
-| Nachschwingen | Bauch | Bauch, Ohren, lose Haut |
+| Nachschwingen | Bauch, Brusthaut | Bauch, Brusthaut, Ohren |
 | Gekippte Normalen | Nur an Muskeln | Muskeln und Falten |
 
 Die Verformung gilt auch für den Schattenwurf, sonst passt der Schatten nicht zum Körper.
@@ -61,3 +61,9 @@ Formeln und Konstanten stehen einmal als TypeScript-Funktion; die Shader-Fassung
 - [Zu wenige Gitterpunkte für saubere Falten bei niedrigem Detailgrad] → Faltenbreite richtet sich nach der Rasterweite
 - [Wülste wirken übertrieben] → Stärke je Körperteil im Katalog, Review auf Realismus nach Falten und nach Muskeln
 - [Sprunggelenk des Hundes ist nach hinten überstreckt] → Dort entsteht kaum eine Falte, die Weichheit ist verringert
+
+## Review-Ergebnisse
+
+Runde 1 (Sonnet, 26.12.2026) ergab acht Befunde zu Realismus, Tests und Federn, alle sind bearbeitet: weich auslaufende Falten statt harter Schlitze, sichtbare Muskeln auf der Außenseite, kein dunkler Punkt mehr am Hundeknie, Federn unabhängig von der Bildrate, stärkeres Schwingen bei weicher Haut und Tests, die die tatsächliche Bewegung der Haut prüfen.
+
+Bekannte Einschränkung: In der Achsel des Hundes kann der angehobene Ellenbogen je nach Detailgrad 1 bis 2 cm in die Bauchhaut eintauchen (bei etwa 3 m Tierhöhe). Das ist Bein gegen Rumpf und damit laut Vorschlag nicht Teil dieses Changes. Ein Test begrenzt den Wert, damit er nicht wächst.

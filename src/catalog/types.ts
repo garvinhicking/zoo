@@ -97,7 +97,7 @@ export interface TongueDef extends DetailBase {
   thickness: number;
 }
 
-/** Spindle-shaped muscle under the skin; coordinates like those of the part. */
+/** Spindle-shaped muscle on the outer side of a leg; only height and depth of its ends matter. */
 export interface MuscleDef {
   /** Flexors fold the knee, extensors stretch it, carriers hold the weight. */
   role: 'flexor' | 'extensor' | 'carrier';
@@ -136,6 +136,8 @@ export interface PartDef {
   details?: readonly DetailDef[];
   /** Only for legs. */
   muscles?: readonly MuscleDef[];
+  /** Tension that muscles keep at rest, which shows their shape while standing. */
+  tone?: number;
   /** How much squeezed skin bulges, from 0 (taut) to 1 (loose). */
   softness?: number;
   /** Only for mouths. */

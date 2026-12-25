@@ -2,6 +2,10 @@ import { Bone, Skeleton, type WebGLProgramParametersWithUniforms } from 'three';
 import { DATA_MATRICES, JOINT_TEXELS, SWAY_TEXEL, type SoftBody } from '../animation/softBody';
 import { FLATTENING, MAX_SQUEEZE, SIDEWAYS } from '../mesh/deform';
 
+/** How much darker the flanks of muscles and the bottom of folds are. */
+const FLANK_SHADE = 0.75;
+const CREASE_SHADE = 0.7;
+
 const float = (value: number) => value.toFixed(6);
 
 const DECLARATIONS = /* glsl */ `
@@ -57,7 +61,13 @@ const POSITION = /* glsl */ `
   }
   if (sway.x > 0.0) skinned.xyz += animalData(${SWAY_TEXEL}).xyz * sway.x;
   if (sway.y > 0.0) skinned.xyz += animalData(${SWAY_TEXEL + 1}).xyz * sway.y;
-  transformed = (bindMatrixInverse * skinned).xyz;`;
+  transformed = (bindMatrixInverse * skinned).xyz;
+  #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+    // Little light reaches the flanks of a tense muscle and the bottom of a fold.
+    float flank = min(1.0, length(muscleSlopeA) * abs(tensionA));
+    float crease = fold.z > 0.0 ? clamp(squeezeGain * (1.0 - fold.w), 0.0, 1.0) : 0.0;
+    vColor.rgb *= (1.0 - ${float(FLANK_SHADE)} * flank) * (1.0 - ${float(CREASE_SHADE)} * crease) * (1.0 + 2.2 * tensionA * muscles.y);
+  #endif`;
 
 /** Replaces the plain skinning of a built-in material by the soft one. */
 export function applySoftSkin(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader'>, fine: boolean): void {

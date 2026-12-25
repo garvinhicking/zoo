@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three';
+import { Quaternion, Ray, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { STRIDE, footStep } from '../src/animation/gait';
 import { advanceMotion, initialMotion, type Motion, type MotionState } from '../src/animation/motion';
@@ -194,7 +194,7 @@ describe.each(SAMPLES)('%s', (name, selection) => {
     expect(worst).toBeLessThan(0.02);
   });
 
-  test('muscle weights are in range and fade out softly', () => {
+  test('muscle weights are in range', () => {
     let largest = 0;
     for (let v = 0; v < count; v++) {
       for (const k of [0, 2]) {
@@ -204,17 +204,93 @@ describe.each(SAMPLES)('%s', (name, selection) => {
       }
     }
     expect(largest).toBeGreaterThan(0.012);
-    expect(largest).toBeLessThan(0.08);
-    // The same muscle never jumps between neighbours.
-    const heightOf = (v: number, muscle: number) =>
-      [0, 2].reduce((sum, k) => sum + (tissue.muscles[v * 4 + k] === muscle ? tissue.muscles[v * 4 + k + 1] : 0), 0);
-    for (let i = 0; i < mesh.indices.length; i += 3) {
-      const [a, b] = [mesh.indices[i], mesh.indices[i + 1]];
-      if (tissue.muscles[a * 4 + 1] === 0) continue;
-      const step = Math.abs(tissue.muscles[a * 4 + 1] - heightOf(b, tissue.muscles[a * 4]));
-      expect(step).toBeLessThan(0.85 * largest);
-    }
+    expect(largest).toBeLessThan(0.11);
   });
+});
+
+/** Depth of the deepest crossing between triangles that do not touch each other at rest. */
+function deepestCrossing(p: Float32Array, indices: Uint32Array, triangles: number[]): number {
+  const cell = 0.07;
+  const corners = triangles.map((t) => [0, 1, 2].map((k) => new Vector3().fromArray(p, indices[t * 3 + k] * 3)));
+  const grid = new Map<string, number[]>();
+  corners.forEach((c, i) => {
+    const range = [0, 1, 2].map((k) => [Math.min(...c.map((v) => v.getComponent(k))), Math.max(...c.map((v) => v.getComponent(k)))].map((v) => Math.floor(v / cell)));
+    for (let x = range[0][0]; x <= range[0][1]; x++)
+      for (let y = range[1][0]; y <= range[1][1]; y++)
+        for (let z = range[2][0]; z <= range[2][1]; z++) {
+          const key = `${x},${y},${z}`;
+          const list = grid.get(key);
+          if (list) list.push(i);
+          else grid.set(key, [i]);
+        }
+  });
+  const ray = new Ray();
+  const hit = new Vector3();
+  const crosses = (a: Vector3, b: Vector3, t: Vector3[]) => {
+    const direction = b.clone().sub(a);
+    const length = direction.length();
+    if (length < 1e-7) return false;
+    ray.set(a, direction.divideScalar(length));
+    const found = ray.intersectTriangle(t[0], t[1], t[2], false, hit);
+    return found !== null && hit.distanceTo(a) > 1e-6 && hit.distanceTo(a) < length - 1e-6;
+  };
+  let deepest = 0;
+  for (const list of grid.values()) {
+    for (const i of list) {
+      for (const j of list) {
+        if (i === j) continue;
+        const shared = [0, 1, 2].some((a) => [0, 1, 2].some((b) => indices[triangles[i] * 3 + a] === indices[triangles[j] * 3 + b]));
+        if (shared || ![0, 1, 2].some((e) => crosses(corners[i][e], corners[i][(e + 1) % 3], corners[j]))) continue;
+        const normal = corners[j][1].clone().sub(corners[j][0]).cross(corners[j][2].clone().sub(corners[j][0])).normalize();
+        const sides = corners[i].map((v) => v.clone().sub(corners[j][0]).dot(normal));
+        deepest = Math.max(deepest, Math.min(Math.max(...sides), -Math.min(...sides)));
+      }
+    }
+  }
+  return deepest;
+}
+
+test.each(['elephant', 'dog'] as const)('no skin of the %s passes through other skin at a joint', (species) => {
+  const selection = uniformSelection(species);
+  const job = runMeshJob({ id: 1, selection, mode: 'highQuality', level: 1 });
+  if ('error' in job) throw new Error(job.error);
+  const { mesh, skeleton, tissue } = job;
+  const legs = new Set(LEG_SLOTS.flatMap((slot) => [skeleton.legs[slot].upper, skeleton.legs[slot].lower, skeleton.legs[slot].foot]));
+  const all = Array.from({ length: mesh.indices.length / 3 }, (_, t) => t).filter((t) => legs.has(mesh.boneIndices[mesh.indices[t * 3] * 4]));
+  // Skin that hangs on the leg alone; the rest is armpit and groin.
+  const free = all.filter((t) => [0, 1, 2].every((k) => {
+    const v = mesh.indices[t * 3 + k];
+    return [0, 1, 2, 3].reduce((sum, i) => sum + (legs.has(mesh.boneIndices[v * 4 + i]) ? mesh.boneWeights[v * 4 + i] : 0), 0) > 0.9;
+  }));
+  expect(free.length).toBeGreaterThan(500);
+  expect(tissue.fold.some((value) => value > 0)).toBe(true);
+  for (const { state, apply } of cycle(job, selection, 8)) {
+    const { poser, soft } = apply();
+    const moved = deformAll(job, poser, soft.data);
+    const width = 2 * Math.min(...soft.joints.filter((j) => j.kind === 'knee').map((j) => j.radius));
+    expect(deepestCrossing(moved, mesh.indices, free) / width, `joints in phase ${state.phase}`).toBeLessThan(0.02);
+    // Leg against torso is outside of the spec, but must not get worse.
+    expect(deepestCrossing(moved, mesh.indices, all) / width, `armpits in phase ${state.phase}`).toBeLessThan(0.08);
+  }
+});
+
+test.each(['elephant', 'dog'] as const)('muscles of the %s fade out softly', (species) => {
+  const job = runMeshJob({ id: 1, selection: uniformSelection(species), mode: 'highQuality', level: 1 });
+  if ('error' in job) throw new Error(job.error);
+  const { mesh, tissue } = job;
+  const heightOf = (v: number, muscle: number) =>
+    [0, 2].reduce((sum, k) => sum + (tissue.muscles[v * 4 + k] === muscle ? tissue.muscles[v * 4 + k + 1] : 0), 0);
+  let largest = 0;
+  let step = 0;
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const [a, b] = [mesh.indices[i], mesh.indices[i + 1]];
+    const height = tissue.muscles[a * 4 + 1];
+    if (height === 0) continue;
+    largest = Math.max(largest, height);
+    step = Math.max(step, Math.abs(height - heightOf(b, tissue.muscles[a * 4])));
+  }
+  // One edge is about 6 cm long, a third of the way across a muscle.
+  expect(step).toBeLessThan(0.65 * largest);
 });
 
 test('squeezed skin rises beside the crease and stretched skin does not', () => {
@@ -226,9 +302,9 @@ test('squeezed skin rises beside the crease and stretched skin does not', () => 
       const [y, z] = [knee.up[0] * Math.cos(angle) - knee.up[1] * Math.sin(angle), knee.up[0] * Math.sin(angle) + knee.up[1] * Math.cos(angle)];
       return foldAt(knee, [knee.pivot[0], knee.pivot[1] + y * knee.radius, knee.pivot[2] + z * knee.radius], 0.02);
     };
-    expect(riseAt(0.5).rise).toBeLessThan(0);
-    expect(riseAt(0.32).rise).toBeGreaterThan(0.3);
-    expect(riseAt(0.68).rise).toBeGreaterThan(0.3);
+    expect(riseAt(0.5).rise).toBeLessThan(0.35 * riseAt(0.25).rise);
+    expect(riseAt(0.27).rise).toBeGreaterThan(0.3);
+    expect(riseAt(0.73).rise).toBeGreaterThan(0.3);
     expect(riseAt(0.36).squeeze).toBeGreaterThan(0);
   }
   // Elephant skin is loose, a dog is firm and muscular.
@@ -285,6 +361,86 @@ test('muscles tense without sudden jumps', () => {
   expect(largest).toBeGreaterThan(0.6);
 });
 
+describe('what the viewer sees', () => {
+  /** Moves the skin with and without one of the effects in a given walk phase. */
+  const moves = (name: string, species: 'elephant' | 'dog', phase: number, change: (values: Float32Array) => void) => {
+    const selection = uniformSelection(species);
+    const data = build(name, selection);
+    const poser = new Poser(data.skeleton, selection);
+    const soft = new SoftBody(data.skeleton, selection);
+    const state = { time: 0, phase, walk: 1, ground: 0 };
+    poser.update(state);
+    soft.update(poser, state);
+    const changed = soft.data.slice();
+    change(changed);
+    const [a, b] = [deformAll(data, poser, soft.data), deformAll(data, poser, changed)];
+    return { data, poser, soft, on: a, off: b, by: Array.from({ length: a.length / 3 }, (_, v) => Math.hypot(a[v * 3] - b[v * 3], a[v * 3 + 1] - b[v * 3 + 1], a[v * 3 + 2] - b[v * 3 + 2])) };
+  };
+
+  test('muscles lift the skin of a dog clearly and that of an elephant slightly', () => {
+    const highest = (name: string, species: 'elephant' | 'dog') =>
+      Math.max(...[0, 0.25, 0.5, 0.75].map((phase) => Math.max(...moves(name, species, phase, (d) => d.fill(0, JOINT_TEXELS * 4, SWAY_TEXEL * 4)).by)));
+    const dog = highest('dog parts', 'dog');
+    const elephant = highest('elephant', 'elephant');
+    expect(dog).toBeGreaterThan(0.035);
+    expect(elephant).toBeGreaterThan(0.008);
+    expect(dog).toBeGreaterThan(1.8 * elephant);
+  });
+
+  test('a bent leg tenses its flexor and relaxes its extensor', () => {
+    for (const species of ['elephant', 'dog'] as const) {
+      const { soft } = moves(species === 'dog' ? 'dog parts' : 'elephant', species, 0.84, () => {});
+      const of = (role: string) => soft.tensionOf(soft.muscles.findIndex((m) => m.slot === 'legHindLeft' && m.role === role));
+      expect(soft.flexion(LEG_SLOTS.indexOf('legHindLeft') * 2)).toBeGreaterThan(0.4);
+      expect(of('flexor')).toBeGreaterThan(0.5);
+      expect(of('extensor')).toBeLessThan(-0.4);
+    }
+  });
+
+  test('skin beside a bent knee bulges outwards', () => {
+    const { data, soft, poser, on } = moves('elephant', 'elephant', 0.84, () => {});
+    const joint = LEG_SLOTS.indexOf('legHindLeft') * 2;
+    const pivot = poser.worldPosition[soft.joints[joint].lower];
+    const rest = soft.joints[joint].pivot;
+    let bulge = 0;
+    for (let v = 0; v < on.length / 3; v++) {
+      if (Math.floor(data.tissue.fold[v * 4]) !== joint || data.tissue.fold[v * 4 + 2] <= 0 || data.tissue.fold[v * 4] % 1 < 0.9) continue;
+      const now = Math.hypot(on[v * 3 + 1] - pivot.y, on[v * 3 + 2] - pivot.z);
+      const before = Math.hypot(data.mesh.positions[v * 3 + 1] - rest[1], data.mesh.positions[v * 3 + 2] - rest[2]);
+      bulge = Math.max(bulge, now - before);
+    }
+    expect(bulge).toBeGreaterThan(0.02);
+    expect(bulge).toBeLessThan(0.12);
+  });
+
+  test('a bent leg does not get thinner on its outer side', () => {
+    const { data, soft, poser, on } = moves('dog parts', 'dog', 0.6, () => {});
+    const joint = LEG_SLOTS.indexOf('legFrontLeft') * 2;
+    const pivot = poser.worldPosition[soft.joints[joint].lower];
+    const rest = soft.joints[joint].pivot;
+    expect(soft.flexion(joint)).toBeGreaterThan(0.4);
+    for (let v = 0; v < on.length / 3; v++) {
+      const [code, lower, squeeze] = data.tissue.fold.subarray(v * 4, v * 4 + 3);
+      if (Math.floor(code) !== joint || squeeze >= 0 || code % 1 < 0.95 || Math.abs(lower - 0.5) > 0.35) continue;
+      const now = Math.hypot(on[v * 3 + 1] - pivot.y, on[v * 3 + 2] - pivot.z);
+      const before = Math.hypot(data.mesh.positions[v * 3 + 1] - rest[1], data.mesh.positions[v * 3 + 2] - rest[2]);
+      expect(now / before).toBeGreaterThan(0.8);
+    }
+  });
+
+  test('the lowest point of the belly follows its spring', () => {
+    const { data, by } = moves('elephant', 'elephant', 0.2, (d) => (d[SWAY_TEXEL * 4 + 1] = 0.05));
+    let lowest = -1;
+    data.mesh.positions.forEach((_, i) => {
+      if (i % 3 !== 1) return;
+      const v = (i - 1) / 3;
+      const [x, y, z] = read(data.mesh.positions, v);
+      if (Math.abs(x) < 0.15 && Math.abs(z) < 0.2 && (lowest < 0 || y < data.mesh.positions[lowest * 3 + 1])) lowest = v;
+    });
+    expect(by[lowest]).toBeGreaterThan(0.04);
+  });
+});
+
 describe('swinging parts', () => {
   const selection = uniformSelection('elephant');
   const { skeleton } = build('elephant', selection);
@@ -316,9 +472,12 @@ describe('swinging parts', () => {
   test('swinging looks alike at 20 and 120 frames per second', () => {
     const slow = swing(20);
     const fast = swing(120);
-    for (const peaks of [slow, fast]) expect(Math.max(...peaks)).toBeLessThan(0.09);
-    expect(slow[6] / fast[6]).toBeGreaterThan(0.6);
-    expect(slow[6] / fast[6]).toBeLessThan(1.6);
+    for (const peaks of [slow, fast]) expect(Math.max(...peaks)).toBeLessThan(0.13);
+    // Slot 6 is walking, slots 8 to 10 follow after the command to stop.
+    for (const slot of [6, 8, 9, 10]) {
+      expect(slow[slot] / fast[slot], `slot ${slot}`).toBeGreaterThan(0.75);
+      expect(slow[slot] / fast[slot], `slot ${slot}`).toBeLessThan(1.33);
+    }
   });
 
   test('a long gap between frames does not kick the springs', () => {
@@ -330,6 +489,6 @@ describe('swinging parts', () => {
       soft.update(poser, state);
     }
     expect(soft.data.every(Number.isFinite)).toBe(true);
-    expect(Math.abs(soft.data[SWAY_TEXEL * 4 + 1])).toBeLessThan(0.06);
+    expect(Math.abs(soft.data[SWAY_TEXEL * 4 + 1])).toBeLessThan(0.09);
   });
 });

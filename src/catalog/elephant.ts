@@ -56,10 +56,11 @@ const frontLeg: PartDef = {
   ],
   details: nails([-64, -32, 0, 32, 64], 0.03),
   softness: 0.9,
+  tone: 0.1,
   muscles: [
-    { role: 'flexor', from: [0, -0.04, -0.17], to: [0, -0.5, -0.12], height: 0.012, reach: 0.17 },
-    { role: 'extensor', from: [0, -0.04, 0.18], to: [0, -0.5, 0.17], height: 0.012, reach: 0.17 },
-    { role: 'carrier', from: [0.17, -0.05, 0.02], to: [0.14, -0.62, 0.02], height: 0.011, reach: 0.17 },
+    { role: 'flexor', from: [0, 0.05, -0.14], to: [0, -0.5, -0.09], height: 0.018, reach: 0.13 },
+    { role: 'extensor', from: [0, 0.05, 0.13], to: [0, -0.5, 0.12], height: 0.018, reach: 0.13 },
+    { role: 'carrier', from: [0, -0.45, 0.02], to: [0, -0.86, 0.01], height: 0.011, reach: 0.12 },
   ],
 };
 
@@ -79,10 +80,11 @@ const hindLeg: PartDef = {
   ],
   details: nails([-48, -16, 16, 48], 0.04),
   softness: 0.95,
+  tone: 0.1,
   muscles: [
-    { role: 'flexor', from: [0, -0.06, -0.2], to: [0, -0.52, -0.06], height: 0.013, reach: 0.18 },
-    { role: 'extensor', from: [0, -0.04, 0.22], to: [0, -0.46, 0.2], height: 0.014, reach: 0.18 },
-    { role: 'carrier', from: [0.2, -0.05, 0.03], to: [0.13, -0.6, 0.03], height: 0.012, reach: 0.18 },
+    { role: 'flexor', from: [0, 0.08, -0.16], to: [0, -0.5, -0.03], height: 0.019, reach: 0.14 },
+    { role: 'extensor', from: [0, 0.08, 0.15], to: [0, -0.46, 0.15], height: 0.02, reach: 0.14 },
+    { role: 'carrier', from: [0, -0.44, 0.05], to: [0, -0.84, -0.01], height: 0.012, reach: 0.12 },
   ],
 };
 

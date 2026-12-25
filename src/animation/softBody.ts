@@ -23,6 +23,7 @@ const SPRING_STEP = 1 / 120;
 
 /** Damped spring that follows a moving anchor. */
 export class Spring {
+  /** Distance to the anchor. */
   value = 0;
   private speed = 0;
 
@@ -31,15 +32,42 @@ export class Spring {
     private readonly damping: number,
   ) {}
 
-  /** Advances one fixed step; `push` is an acceleration. */
-  step(push: number): void {
+  /** Advances one fixed step; the anchor has gained `kick` in speed since the last one. */
+  step(kick: number): void {
     const omega = this.frequency * Math.PI * 2;
-    this.speed += (push - omega * omega * this.value - 2 * this.damping * omega * this.speed) * SPRING_STEP;
+    // Whatever hangs on the anchor lags behind when it speeds up.
+    this.speed -= kick;
+    this.speed -= (omega * omega * this.value + 2 * this.damping * omega * this.speed) * SPRING_STEP;
     this.value += this.speed * SPRING_STEP;
   }
 
   reset(): void {
     this.value = this.speed = 0;
+  }
+}
+
+/** Splits a movement that is known once per frame into fixed steps. */
+class Anchor {
+  private last = NaN;
+  private slope = 0;
+  private speed = 0;
+
+  /** Starts a frame that ends at `value` after `dt` seconds. */
+  moveTo(value: number, dt: number): void {
+    this.slope = Number.isNaN(this.last) || !(dt > 0) ? 0 : (value - this.last) / dt;
+    this.last = value;
+  }
+
+  /** Gain in speed during the next fixed step, spread softly over a few steps. */
+  kick(): number {
+    const gain = (this.slope - this.speed) * 0.25;
+    this.speed += gain;
+    return gain;
+  }
+
+  reset(value: number): void {
+    this.last = value;
+    this.slope = this.speed = 0;
   }
 }
 
@@ -79,13 +107,16 @@ export class SoftBody {
   };
   private time = NaN;
   private left = 0;
-  private last: { y: number; x: number } = { y: 0, x: 0 };
-  private speed: { y: number; x: number } = { y: 0, x: 0 };
+  private readonly height = new Anchor();
+  private readonly side = new Anchor();
   private readonly chest: number;
+  /** Loose skin swings further than firm skin. */
+  private readonly looseness: number;
 
   constructor(skeleton: Skeleton, selection: Selection) {
     this.joints = legJoints(skeleton, selection);
     this.muscles = legMuscles(selection);
+    this.looseness = 0.6 + this.joints.reduce((sum, { softness }) => sum + softness, 0) / this.joints.length;
     this.chest = skeleton.bones.findIndex((b) => b.name === 'chest');
   }
 
@@ -130,42 +161,47 @@ export class SoftBody {
     const walk = state.still ? 0 : smooth(state.walk);
     this.muscles.forEach((muscle, m) => {
       const flexion = this.flexion(LEG_SLOTS.indexOf(muscle.slot) * 2);
-      const target = tension(muscle.role, flexion, legLoad(muscle.slot, state.phase), walk);
+      const work = tension(muscle.role, flexion, legLoad(muscle.slot, state.phase), walk);
+      // A muscle that is stretched loses its tone, one that works can only reach its maximum.
+      const target = work > 0 ? muscle.tone + (1 - muscle.tone) * work : muscle.tone * (1 + work) + work;
       const at = JOINT_TEXELS * 4 + m;
       this.data[at] += (target - this.data[at]) * blend;
     });
   }
 
   private updateSprings(poser: Poser, dt: number): void {
-    const { springs, last, speed } = this;
+    const { springs, height, side, looseness } = this;
     const q = poser.worldRotation[this.chest];
     // The rolling chest pushes everything below it to the side.
-    const now = { y: poser.rootOffset, x: 2 * (q.x * q.y + q.w * q.z) };
+    const roll = 2 * (q.x * q.y + q.w * q.z);
     if (Number.isNaN(dt)) {
       for (const spring of Object.values(springs)) spring.reset();
-      speed.y = speed.x = this.left = 0;
-    } else if (dt > 0) {
-      const next = { y: (now.y - last.y) / dt, x: (now.x - last.x) / dt };
-      const push = { y: (next.y - speed.y) / dt, x: (next.x - speed.x) / dt };
-      this.speed = next;
+      height.reset(poser.rootOffset);
+      side.reset(roll);
+      this.left = 0;
+    } else {
+      height.moveTo(poser.rootOffset, dt);
+      side.moveTo(roll, dt);
       this.left += dt;
-      while (this.left >= SPRING_STEP) {
+      // The tolerance keeps rounding errors from dropping a step.
+      while (this.left >= SPRING_STEP - 1e-6) {
         this.left -= SPRING_STEP;
-        springs.bellyY.step(-9 * push.y);
-        springs.bellyX.step(9 * push.x);
-        springs.looseY.step(-11 * push.y);
-        springs.looseX.step(12 * push.x);
-        springs.earLeft.step(-30 * push.y + 10 * push.x);
-        springs.earRight.step(-30 * push.y - 10 * push.x);
+        const up = height.kick() * looseness;
+        const aside = side.kick() * looseness;
+        springs.bellyY.step(11 * up);
+        springs.bellyX.step(-11 * aside);
+        springs.looseY.step(13 * up);
+        springs.looseX.step(-14 * aside);
+        springs.earLeft.step(34 * up - 12 * aside);
+        springs.earRight.step(34 * up + 12 * aside);
       }
     }
-    this.last = now;
     const cap = (value: number, limit: number) => limit * Math.tanh(value / limit);
     const at = SWAY_TEXEL * 4;
-    this.data[at] = cap(springs.bellyX.value, 0.06);
-    this.data[at + 1] = cap(springs.bellyY.value, 0.06);
+    this.data[at] = cap(springs.bellyX.value, 0.09);
+    this.data[at + 1] = cap(springs.bellyY.value, 0.09);
     this.data[at + 4] = cap(springs.looseX.value, 0.07);
-    this.data[at + 5] = cap(springs.looseY.value, 0.05);
+    this.data[at + 5] = cap(springs.looseY.value, 0.07);
     this.ears[0] = cap(springs.earLeft.value, 0.22);
     this.ears[1] = cap(springs.earRight.value, 0.22);
   }

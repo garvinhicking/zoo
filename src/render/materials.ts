@@ -86,17 +86,14 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         attribute vec4 surfaceMix;
         varying vec4 vSurfaceMix;
         varying vec3 vRestPosition;
-        varying vec3 vRestNormal;
-        varying float vCrease;`,
+        varying vec3 vRestNormal;`,
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vSurfaceMix = surfaceMix;
         vRestPosition = position;
-        vRestNormal = normal;
-        // Light hardly reaches into a tight crease.
-        vCrease = fold.z > 0.0 ? clamp(squeezeGain * (0.5 - fold.w), 0.0, 0.6) : 0.0;`,
+        vRestNormal = normal;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -106,7 +103,6 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         varying vec4 vSurfaceMix;
         varying vec3 vRestPosition;
         varying vec3 vRestNormal;
-        varying float vCrease;
         vec4 projected(float scale, vec3 axis) {
           vec3 p = vRestPosition * scale;
           return texture2D(skinMap, p.zy) * axis.x + texture2D(skinMap, p.xz) * axis.y + texture2D(skinMap, p.xy) * axis.z;
@@ -136,7 +132,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
           + vSurfaceMix.y * (0.4 + 0.75 * fine.g + 0.45 * coarse.g)
           + vSurfaceMix.w;
         tone *= mix(1.0, 0.72 + 0.32 * fold, vSurfaceMix.z);
-        diffuseColor.rgb *= (1.0 - vCrease) * tone * (0.88 + 0.24 * coarse.b);`,
+        diffuseColor.rgb *= tone * (0.88 + 0.24 * coarse.b);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',

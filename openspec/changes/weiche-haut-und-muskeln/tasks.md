@@ -22,6 +22,6 @@
 
 ## 4. Abnahme
 
-- [ ] 4.1 Vitest-Suite, Typprüfung und Smoke-Test durch Haiku ausführen; alles besteht, die Suite bleibt unter 10 Sekunden
-- [ ] 4.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
+- [x] 4.1 Vitest-Suite, Typprüfung und Smoke-Test durch Haiku ausführen; alles besteht, die Suite bleibt unter 10 Sekunden
+- [x] 4.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
 - [ ] 4.3 (Nutzer) Wirkung und Geschwindigkeit auf Fire-Tablet, iPhone und Mac bestätigen; Ergebnisse stehen in design.md

@@ -31,6 +31,8 @@ export interface PlacedMuscle {
   /** Height of the bulge and reach across the limb, in metres. */
   height: number;
   reach: number;
+  /** Tension at rest. */
+  tone: number;
 }
 
 export const MAX_MUSCLES = 32;
@@ -47,6 +49,7 @@ export function legMuscles(selection: Selection): PlacedMuscle[] {
       to: placeOnSocket(slot, m.to),
       height: m.height * scale,
       reach: m.reach * scale,
+      tone: catalog[selection[slot]].parts[slot].tone ?? 0,
     }));
   });
 }
@@ -110,6 +113,9 @@ export function buildTissue(skeleton: Skeleton, selection: Selection, mesh: Crea
       tissue.foldSlope.set(slope(p, normals, v, (q) => foldAt(joints[leg * 2 + (isAnkle ? 1 : 0)], q, cell).rise * joints[leg * 2].radius), v * 3);
     }
 
+    // Muscles end before a crease, or they would push its sides into each other.
+    const outward = normals[v * 3] * Math.sign(skeleton.legs[LEG_SLOTS[leg]].contact[0]);
+    const room = step(0, 0.3, share) * step(-0.15, 0.4, outward) * (1 - Math.min(0.85, Math.max(0, chosen.squeeze) * 1.3));
     // The two strongest muscles under this point.
     let first = -1;
     let second = -1;
@@ -117,7 +123,7 @@ export function buildTissue(skeleton: Skeleton, selection: Selection, mesh: Crea
     let next = 0;
     for (let m = 0; m < muscles.length; m++) {
       if (LEG_SLOTS.indexOf(muscles[m].slot) !== leg) continue;
-      const height = muscleHeight(muscles[m], p) * share;
+      const height = muscleHeight(muscles[m], p) * room;
       if (height > most) {
         [second, next] = [first, most];
         [first, most] = [m, height];
@@ -125,11 +131,11 @@ export function buildTissue(skeleton: Skeleton, selection: Selection, mesh: Crea
     }
     if (most > 1e-4) {
       tissue.muscles.set([first, most], v * 4);
-      tissue.muscleSlopeA.set(slope(p, normals, v, (q) => muscleHeight(muscles[first], q) * share), v * 3);
+      tissue.muscleSlopeA.set(slope(p, normals, v, (q) => muscleHeight(muscles[first], q) * room), v * 3);
     }
     if (next > 1e-4) {
       tissue.muscles.set([second, next], v * 4 + 2);
-      tissue.muscleSlopeB.set(slope(p, normals, v, (q) => muscleHeight(muscles[second], q) * share), v * 3);
+      tissue.muscleSlopeB.set(slope(p, normals, v, (q) => muscleHeight(muscles[second], q) * room), v * 3);
     }
   }
   return tissue;
@@ -194,19 +200,23 @@ export function foldAt(joint: Joint, p: Vec3, cell: number): { lower: number; sq
   squeeze *= Math.min(1, t * 12, (1 - t) * 12);
 
   // Skin of the torso close to a bent knee must not follow the lower leg.
-  const along = y * joint.down[0] + z * joint.down[1];
-  if (along < joint.radius * 0.5) {
-    const away = Math.hypot(distance, p[0] - joint.pivot[0]) / joint.radius;
-    const keep = 1 - step(1.9, 2.8, away);
+  const above = y * joint.up[0] + z * joint.up[1];
+  if (above > 0) {
+    const thickness = joint.radius + (joint.radiusAbove - joint.radius) * Math.min(1, above / joint.length);
+    const beside = Math.hypot(y - joint.up[0] * above, z - joint.up[1] * above, p[0] - joint.pivot[0]);
+    const keep = 1 - step(1.4, 3, beside / thickness);
     lower *= keep;
     squeeze *= keep;
   }
-  if (!inner) return { lower, squeeze: -squeeze, rise: squeeze > 0 ? 0.35 * joint.softness : 0 };
+  // All directions meet where the hinge passes through the skin, so folds fade out before.
+  const spread = step(0.1, 0.75, distance / joint.radius);
+  squeeze *= spread;
+  if (!inner) return { lower, squeeze: -squeeze, rise: 0.35 * joint.softness * spread };
   // The crease itself stays in place while the skin beside it rises.
-  const crease = Math.max(0.1, (0.75 * cell) / (Math.max(distance, joint.radius * 0.5) * span));
+  const crease = Math.max(0.2, (1.1 * cell) / (Math.max(distance, joint.radius * 0.5) * span));
   const middle = (joint.from + joint.to) / 2;
   const groove = Math.exp(-(((u - middle) / crease) ** 2));
-  return { lower, squeeze, rise: joint.softness * (1 - 1.1 * groove) };
+  return { lower, squeeze, rise: joint.softness * spread * (1.25 - 1.15 * groove) };
 }
 
 function angleOf(joint: Joint, y: number, z: number): number {
@@ -214,15 +224,19 @@ function angleOf(joint: Joint, y: number, z: number): number {
   return angle < 0 ? angle + Math.PI * 2 : angle;
 }
 
-/** Spindle: highest in the middle, fading towards both ends and to the sides. */
+/**
+ * Spindle: highest in the middle, fading towards both ends and to the sides.
+ * Seen from the side only, so that a muscle always lies right under the skin,
+ * no matter how wide the torso around the thigh is.
+ */
 export function muscleHeight({ from, to, height, reach }: PlacedMuscle, p: Vec3): number {
-  const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-  const [px, py, pz] = [p[0] - from[0], p[1] - from[1], p[2] - from[2]];
-  const t = (px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz);
+  const [dy, dz] = [to[1] - from[1], to[2] - from[2]];
+  const [py, pz] = [p[1] - from[1], p[2] - from[2]];
+  const t = (py * dy + pz * dz) / (dy * dy + dz * dz);
   if (t <= 0 || t >= 1) return 0;
-  const away = Math.hypot(px - dx * t, py - dy * t, pz - dz * t) / reach;
+  const away = Math.hypot(py - dy * t, pz - dz * t) / reach;
   if (away >= 1) return 0;
-  return height * Math.sin(Math.PI * t) ** 2 * (1 - away * away) ** 2;
+  return height * Math.sin(Math.PI * t) ** 1.5 * (1 - away * away) ** 2;
 }
 
 /** Gradient of a height along the skin; its part along the normal is irrelevant for lighting. */

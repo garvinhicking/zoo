@@ -22,6 +22,9 @@ export interface Joint {
   to: number;
   /** Radius of the limb at the hinge. */
   radius: number;
+  /** Length and largest radius of the limb above the hinge. */
+  length: number;
+  radiusAbove: number;
   /** How much squeezed skin moves aside, 0 to 1. */
   softness: number;
 }
@@ -42,16 +45,16 @@ export function legJoints(skeleton: Skeleton, selection: Selection): Joint[] {
     const line = at(upper)[2] + ((at(foot)[2] - at(upper)[2]) * (at(lower)[1] - at(upper)[1])) / (at(foot)[1] - at(upper)[1]);
     const knee = at(lower)[2] >= line ? -1 : 1;
     return [
-      joint(slot, 'knee', upper, lower, at(upper), at(lower), at(foot), knee, thickness(upper, 1), softness),
+      joint(slot, 'knee', upper, lower, at(upper), at(lower), at(foot), knee, [thickness(upper, 1), thickness(upper, 0)], softness),
       // Feet fold towards the back, opposite to the toes.
-      joint(slot, 'ankle', lower, foot, at(lower), at(foot), [contact[0], contact[1], contact[2] + 0.04], -1, thickness(lower, 1), softness * 0.6),
+      joint(slot, 'ankle', lower, foot, at(lower), at(foot), [contact[0], contact[1], contact[2] + 0.04], -1, [thickness(lower, 1), thickness(lower, 0)], softness * 0.6),
     ];
   });
 }
 
 function joint(
   slot: LegSlot, kind: Joint['kind'], upper: number, lower: number,
-  above: Vec3, pivot: Vec3, below: Vec3, inner: 1 | -1, radius: number, softness: number,
+  above: Vec3, pivot: Vec3, below: Vec3, inner: 1 | -1, [radius, radiusAbove]: readonly [number, number], softness: number,
 ): Joint {
   const up = unit(above[1] - pivot[1], above[2] - pivot[2]);
   const down = unit(below[1] - pivot[1], below[2] - pivot[2]);
@@ -60,7 +63,7 @@ function joint(
   const angle = angleBetween(up, down, turn);
   // A hock that points backwards only straightens there; it hardly forms a crease.
   const loose = angle > Math.PI * 1.05 ? softness * 0.3 : softness;
-  return { slot, kind, upper, lower, pivot, up, down, turn, angle, from: RANGE[kind][0], to: RANGE[kind][1], radius, softness: loose };
+  return { slot, kind, upper, lower, pivot, up, down, turn, angle, from: RANGE[kind][0], to: RANGE[kind][1], radius, radiusAbove, length: Math.hypot(above[1] - pivot[1], above[2] - pivot[2]), softness: loose };
 }
 
 function unit(y: number, z: number): [number, number] {
