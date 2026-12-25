@@ -37,6 +37,7 @@ try {
   await page.waitForTimeout(500);
   assert.equal((await debug()).frames, frames, 'no 3D frames during the pause');
   assert.ok(await page.locator('#flat').isVisible());
+  assert.deepEqual(await page.evaluate(() => [document.getElementById('flat').width, document.getElementById('flat').height]), [1000, 700], 'picture is redrawn');
   assert.ok(!(await page.locator('#stage').isVisible()));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('radio', { name: 'Gehend' }).check();
@@ -44,8 +45,23 @@ try {
   const resumed = await debug();
   assert.ok(resumed.frames > frames && !resumed.resting, '3D continues');
   assert.ok(Math.abs(resumed.view.azimuth - moving.view.azimuth) < 0.01, 'camera returns');
+  // Pausing in the middle of a camera move must not keep the close-up.
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Augen' }).click();
+  await page.waitForTimeout(900);
+  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('radio', { name: 'Pause' }).check();
+  await until((s) => s.resting, 'pause during a move', 4000);
+  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await page.waitForTimeout(1100);
+  assert.ok(Math.abs((await debug()).view.distance - moving.view.distance) < 0.05, 'overview returns');
   await page.getByRole('radio', { name: 'Pause' }).check();
   await until((s) => s.resting, 'second pause', 4000);
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByRole('radio', { name: 'High Quality' }).check();
+  await until((s) => s.ready && s.mode === 'highQuality' && s.resting, 'mode change during the pause');
+  await page.getByRole('radio', { name: 'Performance' }).check();
+  await until((s) => s.ready && s.mode === 'performance' && s.resting, 'mode change back');
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: 'Augen' }).click();
   await until((s) => !s.resting && s.active === 'eyes', 'part ends the pause');

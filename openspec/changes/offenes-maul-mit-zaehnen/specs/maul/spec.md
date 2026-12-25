@@ -18,11 +18,15 @@ Das System MUST Ober- und Unterkiefer als getrennte Flächen darstellen, die nur
 - **THEN** liegen die Lippen ohne Lücke aneinander und durchdringen sich nicht
 
 ### Requirement: Gebiss
-Das System MUST das zur Art gehörende Gebiss im Ober- und Unterkiefer zeigen.
+Das System MUST je Art wenige markante Zähne einzeln und die übrigen als grobe Zahnreihe im Ober- und Unterkiefer zeigen.
 
 #### Scenario: Gebiss des Hundes
 - **WHEN** das Maul eines Hundes geöffnet ist
-- **THEN** sind Schneidezähne, vier deutlich längere Eckzähne und Backenzähne in rosa Zahnfleisch zu sehen
+- **THEN** sind vier deutlich längere Eckzähne und in jedem Kiefer eine Zahnreihe in rosa Zahnfleisch zu sehen
+
+#### Scenario: Gebiss des Elefanten
+- **WHEN** das Maul eines Elefanten geöffnet und nicht vom Rüssel verdeckt ist
+- **THEN** sind neben den beiden Stoßzähnen eine grobe Zahnreihe und die Zunge zu erkennen
 
 #### Scenario: Zähne bei geschlossenem Maul
 - **WHEN** das Maul geschlossen ist
@@ -33,7 +37,7 @@ Das System MUST eine bewegliche Zunge zeigen, die im Maul liegt und zur Art pass
 
 #### Scenario: Hecheln
 - **WHEN** ein Hundemaul an einem stehenden Tier hechelt
-- **THEN** bewegt sich die Zunge im Takt des Kiefers und ragt leicht über die Schneidezähne hinaus
+- **THEN** bewegt sich die Zunge im Takt des Kiefers und ragt leicht über die vordere Zahnreihe hinaus
 
 ### Requirement: Kieferbewegung je Art
 Das System MUST Öffnungswinkel und Rhythmus des Kiefers der Art im Merkmalskatalog entnehmen.

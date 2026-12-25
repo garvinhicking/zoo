@@ -1,62 +1,52 @@
-import type { DetailDef, TeethDef, Vec3 } from './types';
+import type { DetailDef, Vec3 } from './types';
 
 const TOOTH = 0xefe6d0;
 const GUM = 0xc0666c;
 
 const mirror = ([x, y, z]: Vec3): Vec3 => [-x, y, z];
 
-interface Row {
+interface JawTeeth {
   bone: string;
-  /** Height at which the teeth leave the gum. */
+  /** Height of the gum line. */
   y: number;
   /** -1 for teeth of the skull, 1 for teeth of the jaw. */
   up: 1 | -1;
-  incisors?: { count: number; radius: number; z: number; length: number; width: number };
+  /** One side of the row as [x, z], from back to front. */
+  back: readonly [number, number];
+  corner: readonly [number, number];
+  /** Rounded front that joins both sides; without it the row has a gap there. */
+  front?: { radius: number; z: number };
+  length: number;
+  /** Number of notches that hint at single teeth. */
+  notches: number;
   canine?: { x: number; z: number; length: number; width: number };
-  /** Cheek teeth of one side, from front to back. */
-  molars: { count: number; from: readonly [number, number]; to: readonly [number, number]; length: number; width: number };
 }
 
-/** Builds the teeth of one jaw together with the gum they stand in. */
-export function dentition({ bone, y, up, incisors, canine, molars }: Row): DetailDef[] {
-  const base = { bone, color: TOOTH, kind: 'teeth' } as const;
+/**
+ * Teeth of one jaw: a coarse row for the many small ones, single pieces only
+ * for the few that characterise the species, and the gum below.
+ */
+export function dentition({ bone, y, up, back, corner, front, length, notches, canine }: JawTeeth): DetailDef[] {
   // Roots reach into the gum, so that coarse meshes show no gap.
   const root = y - up * 0.012;
-  const result: DetailDef[] = [];
-  const front: Vec3[] = [];
-  if (incisors) {
+  const side: Vec3[] = [[back[0], root, back[1]], [corner[0], root, corner[1]]];
+  const arc: Vec3[] = [];
+  if (front) {
     for (let i = 0; i <= 6; i++) {
-      const angle = ((i / 6) * 2 - 1) * 0.95;
-      front.push([Math.sin(angle) * incisors.radius, root, incisors.z + Math.cos(angle) * incisors.radius]);
+      const angle = (1 - i / 3) * 0.95;
+      arc.push([Math.sin(angle) * front.radius, root, front.z + Math.cos(angle) * front.radius]);
     }
-    result.push({ ...base, shape: 'incisor', along: front, count: incisors.count, length: up * (incisors.length + 0.012), radii: [incisors.width, 0.008] });
   }
+  const curves = front ? [[...side, ...arc, ...side.map(mirror).reverse()]] : [side, side.map(mirror)];
+  const base = { kind: 'teeth', bone, color: TOOTH } as const;
+  const result: DetailDef[] = curves.flatMap((points): DetailDef[] => [
+    { ...base, shape: 'row', points, notches, length: up * (length + 0.012), width: 0.012 },
+    { kind: 'tube', bone, color: GUM, points: points.map(([x, , z]): Vec3 => [x, y, z]), radii: points.map(() => 0.015), gum: true },
+  ]);
   if (canine) {
-    for (const side of [1, -1]) {
-      const at: Vec3 = [canine.x * side, root, canine.z];
-      result.push({ ...base, shape: 'canine', along: [at, at], count: 1, length: up * (canine.length + 0.012), radii: [canine.width, canine.width] });
+    for (const x of [canine.x, -canine.x]) {
+      result.push({ ...base, shape: 'canine', points: [[x, root, canine.z]], notches: 0, length: up * (canine.length + 0.012), width: canine.width });
     }
-  }
-  const cheek: Vec3[] = [
-    [molars.from[0], root, molars.from[1]],
-    [molars.to[0], root, molars.to[1]],
-  ];
-  for (const along of [cheek, cheek.map(mirror)]) {
-    result.push({ ...base, shape: 'molar', along, count: molars.count, length: up * (molars.length + 0.012), radii: [molars.width, 0.016] });
-  }
-
-  const arch = [...cheek].reverse();
-  if (canine) arch.push([canine.x, root, canine.z]);
-  const curve = [...arch, ...[...front].reverse(), ...arch.map(mirror).reverse()];
-  const pieces = front.length > 0 ? [curve] : [arch, arch.map(mirror)];
-  for (const points of pieces) {
-    result.push({ kind: 'tube', bone, color: GUM, points, radii: points.map(() => 0.02), gum: true });
   }
   return result;
-}
-
-export function countTeeth(details: readonly DetailDef[]): Record<TeethDef['shape'], number> {
-  const counts = { incisor: 0, canine: 0, molar: 0 };
-  for (const detail of details) if (detail.kind === 'teeth') counts[detail.shape] += detail.count;
-  return counts;
 }

@@ -9,7 +9,7 @@
 
 ## 2. Zähne und Zunge
 
-- [x] 2.1 Zahnreihen aus Katalogdaten erzeugen, für Hund und Elefant; Tests prüfen Anzahl, Eckzahnlänge und Dreiecksbudget
+- [x] 2.1 Zahnreihen aus Katalogdaten erzeugen, für Hund und Elefant; Tests prüfen markante Zähne, Eckzahnlänge und Dreiecksbudget
 - [x] 2.2 Zahnfleisch und Zunge ergänzen; Test prüft, dass die Zunge zwischen den Zahnreihen liegt
 - [x] 2.3 Geschlossenes Maul prüfen; Test bestätigt, dass kein Zahn durch die Haut ragt
 
@@ -20,5 +20,5 @@
 ## 4. Abnahme
 
 - [x] 4.1 Typprüfung, Vitest-Suite und Smoke-Test durch Haiku ausführen; alles besteht
-- [ ] 4.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
+- [x] 4.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Befunde sind behoben oder begründet zurückgestellt
 - [ ] 4.3 (Nutzer) Aussehen und Geschwindigkeit auf dem Fire-Tablet bestätigen

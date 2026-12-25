@@ -7,8 +7,8 @@ Die Hundeschnauze wirkt wie zugenäht: Ober- und Unterkiefer sind verschmolzen, 
 ## What Changes
 
 - Ober- und Unterkiefer sind getrennt, dazwischen liegt ein echter Mundraum
-- Hund mit vollständigem Gebiss (Schneide-, Eck- und Backenzähne), Zahnfleisch und Zunge
-- Elefant mit kleinem, meist geschlossenem Maul, Zunge und Backenzähnen
+- Je Art wenige markante Zähne, beim Hund die vier Eckzähne und beim Elefanten die Stoßzähne; alle übrigen sind eine grobe Zahnreihe
+- Zahnfleisch und Zunge bei beiden Arten; das Maul des Elefanten ist klein und fast geschlossen
 - Der Kiefer bewegt sich je nach Art, der Hund hechelt mit offenem Maul und beweglicher Zunge
 - Zähne, Zunge und Öffnungswinkel werden im Merkmalskatalog geführt
 

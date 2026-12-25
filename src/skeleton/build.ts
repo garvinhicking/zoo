@@ -59,6 +59,7 @@ export interface JawTurn {
 /** Opening between the lips in the rest pose. */
 export interface JawJoint extends JawTurn {
   bone: number;
+  fine: boolean;
 }
 
 export function turnPoint([x, y, z]: Vec3, turn: JawTurn | null): Vec3 {
@@ -156,7 +157,7 @@ export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCa
     for (const detail of part.details ?? []) {
       details.push({ detail, slot, origin, scale: socket.scale, side, turn: turnOf(detail.bone) });
     }
-    if (part.jaw && turn) jaw = { ...turn, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
+    if (part.jaw && turn) jaw = { ...turn, fine: part.jaw.fine === true, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
     if (isLeg(slot)) {
       const foot = boneIndex(`${slot}.foot`);
       const rest = bones[foot].rest;

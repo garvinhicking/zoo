@@ -121,11 +121,21 @@ export function drawProfile(data: MeshSuccess, selection: Selection, pixelsPerMe
       if (t < bodyTriangles) {
         let best = 0;
         let most = -1;
+        let second = 0;
+        let next = 0;
         for (let s = 0; s < stride; s++) {
           const share = mesh.surfaceWeights[a * stride + s] * wa + mesh.surfaceWeights[b * stride + s] * wb + mesh.surfaceWeights[c * stride + s] * wc;
-          if (share > most) [best, most] = [s, share];
+          if (share > most) {
+            [second, next] = [best, most];
+            [best, most] = [s, share];
+          } else if (share > next) {
+            [second, next] = [s, share];
+          }
         }
-        color = FLAT[SURFACE_IDS[best]];
+        const main = FLAT[SURFACE_IDS[best]];
+        // One band of mixed colour softens the step from skin to fur.
+        const other = next > 0.4 ? FLAT[SURFACE_IDS[second]] : main;
+        color = [(main[0] + other[0]) / 2, (main[1] + other[1]) / 2, (main[2] + other[2]) / 2];
         bone = mesh.boneIndices[a * 4];
         const up = normals[a * 3 + 1] * wa + normals[b * 3 + 1] * wb + normals[c * 3 + 1] * wc;
         tone = up > 0.62 ? 1.1 : up < -0.3 ? 0.84 : 1;

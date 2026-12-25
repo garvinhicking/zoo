@@ -13,6 +13,8 @@ const CROUCH_WALK = 0.03;
 const BLINK_SECONDS = 0.2;
 /** Mouths that open wider than this many degrees pant with their tongue. */
 const PANTING = 10;
+/** Closed lips press together by this many degrees, which hides the teeth behind them. */
+const LIP_PRESSURE = 3.5;
 const LID_OPEN = 122 * RAD;
 
 type Driver = (state: MotionState, walk: number, out: Quaternion) => void;
@@ -50,7 +52,7 @@ export function mouthOpening(time: number, { frequency, amplitude, open = 0 }: M
   const awake = smooth(Math.min(1, Math.max(0, 1.6 + 2.2 * Math.sin(time * 0.62 + 0.9))));
   const beat = Math.sin(time * frequency * Math.PI * 2);
   const pant = open >= PANTING ? awake * (0.88 + 0.12 * beat) : 0;
-  return { angle: awake * Math.max(0, open + amplitude * beat), pant };
+  return { angle: awake * Math.max(0, open + amplitude * beat) - LIP_PRESSURE * (1 - awake), pant };
 }
 
 /** Computes joint rotations procedurally. Each part moves the way its species does. */
@@ -141,9 +143,14 @@ export class Poser {
       }
       let offset = this.offsets[i];
       if (i === this.tongue) {
-        this.push[i] = 0.12 * mouthOpening(state.time, this.motionOf('mouth')).pant;
+        // The rest pose shows the jaw opened, so "forward" follows its slope.
+        const reach = 0.12 * mouthOpening(state.time, this.motionOf('mouth')).pant;
+        const slope = this.skeleton.jaw?.angle ?? 0;
+        this.push[i] = reach * Math.cos(slope);
+        this.slide[i] = -reach * Math.sin(slope);
         offset = this.tongueOffset.copy(offset);
         offset.z += this.push[i];
+        offset.y += this.slide[i];
       }
       this.worldPosition[i].copy(offset).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
       const leg = this.legAt.get(i);
@@ -251,9 +258,9 @@ export class Poser {
       return (s, _walk, q) => q.setFromAxisAngle(X, mouthOpening(s.time, motion).angle * RAD - rest);
     }
     if (bone.startsWith('tongue')) {
-      // Raised over the front teeth at the root, hanging down at the tip.
+      // Rests on the jaw and hangs down over the front teeth.
       const motion = this.motionOf('mouth');
-      const bend = [-7, 4, 26][Number(bone.slice(6))] * RAD;
+      const bend = [-6, 3, 30][Number(bone.slice(6))] * RAD;
       return (s, _walk, q) => q.setFromAxisAngle(X, bend * mouthOpening(s.time, motion).pant);
     }
     if (ears) {

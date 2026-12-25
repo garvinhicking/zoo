@@ -11,7 +11,7 @@ const AZIMUTH: Record<SlotId, number> = {
   legHindRight: -110,
   tail: 145,
   nose: 50,
-  mouth: 55,
+  mouth: 68,
   eyes: 32,
   earLeft: 65,
   earRight: -65,
@@ -69,8 +69,10 @@ export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View 
   );
   return {
     target: center,
-    distance: fitDistance(Math.max(radius, 0.35) * 1.15, aspect),
+    // The sphere around a long, narrow muzzle leaves much unused space.
+    distance: fitDistance(Math.max(radius, 0.35) * (slot === 'mouth' ? 0.92 : 1.15), aspect),
     azimuth: (AZIMUTH[slot] * Math.PI) / 180,
-    polar: 1.38,
+    // Mouths are best seen slightly from below.
+    polar: slot === 'mouth' ? 1.6 : 1.38,
   };
 }

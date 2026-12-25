@@ -83,12 +83,12 @@ function ellipseDistance(x: number, y: number, rx: number, ry: number): number {
 }
 
 /** Region around the muzzle that is meshed more finely, in world units. */
-export const FACE = { min: [-0.32, 1.75, 2.0], max: [0.32, 2.62, 2.95] } as const;
+export const FACE = { min: [-0.2, 2.0, 2.15], max: [0.2, 2.42, 2.8] } as const;
 
 function isOnFace(shape: PlacedShape): boolean {
   if (shape.slot !== 'mouth' && shape.slot !== 'nose' && shape.slot !== 'eyes') return false;
   const points = shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center];
-  return points.every((p) => p.every((v, a) => v >= FACE.min[a] - 0.15 && v <= FACE.max[a] + 0.15));
+  return points.every((p) => p.every((v, a) => v >= FACE.min[a] - 0.25 && v <= FACE.max[a] + 0.25));
 }
 
 /** Removes the opening of the mouth from a distance. */
@@ -239,7 +239,7 @@ export class CreatureField {
       // The influence ends softly where the head turns into the neck.
       let beyond = Infinity;
       for (const i of all) if (owner[i] < 0 && !this.parts[this.mouth].body.includes(i)) beyond = Math.min(beyond, d[i]);
-      const onHead = Math.min(1, Math.max(0, (beyond - d[nearest]) / 0.15));
+      const onHead = Math.min(1, Math.max(0, (beyond - d[nearest]) / 0.07));
       const below = Math.min(1, Math.max(0, 0.5 - (dy * Math.cos(angle / 2) + dz * Math.sin(angle / 2)) / 0.03));
       lower = onHead * (1 - separate * (1 - below));
       upper = 1 - onHead * separate * below * Math.min(1, grip * 3);

@@ -127,7 +127,7 @@ export const elephant: SpeciesDef = {
     mouth: {
       traits: { form: 'Kurzer Unterkiefer, zwei Stoßzähne', surface: 'Haut, Elfenbein', motion: 'Kaum bewegt' },
       surface: 'elephantSkin',
-      motion: { frequency: 0.2, amplitude: 2, open: 3 },
+      motion: { frequency: 0.2, amplitude: 2.5, open: 7 },
       jaw: { bone: 'jaw', hinge: [0, -0.06, -0.12], restAngle: 34 },
       bones: [
         { name: 'jaw', at: [0, -0.06, -0.12] },
@@ -139,11 +139,11 @@ export const elephant: SpeciesDef = {
       details: [
         tusk(1),
         tusk(-1),
-        ...dentition({ bone: 'skull', y: -0.06, up: -1, molars: { count: 2, from: [0.075, 0.06], to: [0.1, -0.03], length: 0.02, width: 0.04 } }),
-        ...dentition({ bone: 'jaw', y: -0.06, up: 1, molars: { count: 2, from: [0.075, 0.05], to: [0.1, -0.03], length: 0.018, width: 0.04 } }),
+        ...dentition({ bone: 'skull', y: -0.06, up: -1, length: 0.02, notches: 3, back: [0.09, 0], corner: [0.075, 0.08] }),
+        ...dentition({ bone: 'jaw', y: -0.06, up: 1, length: 0.018, notches: 3, back: [0.09, 0], corner: [0.075, 0.08] }),
         {
-          kind: 'tongue', bone: 'tongue0', bones: ['tongue0', 'tongue1', 'tongue2'], color: 0xc9606a, thickness: 0.016,
-          points: [[0, -0.07, -0.06], [0, -0.05, 0], [0, -0.048, 0.05], [0, -0.05, 0.1], [0, -0.055, 0.13]],
+          kind: 'tongue', bone: 'tongue0', bones: ['tongue0', 'tongue1', 'tongue2'], color: 0xc9606a, thickness: 0.026,
+          points: [[0, -0.075, -0.06], [0, -0.06, 0], [0, -0.056, 0.05], [0, -0.056, 0.1], [0, -0.062, 0.14]],
           widths: [0.045, 0.055, 0.05, 0.036, 0.01],
         },
       ],

@@ -84,6 +84,11 @@ export class CameraRig {
     this.progress = 1;
   }
 
+  /** View at which the camera will come to rest. */
+  get goal(): View {
+    return this.to;
+  }
+
   get gliding(): boolean {
     return this.progress < 1;
   }

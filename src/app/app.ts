@@ -24,6 +24,7 @@ const element = <T extends HTMLElement = HTMLElement>(id: string) => document.ge
 const NO_OFFSET = new Vector3();
 /** Keeps the marker from hiding the eye itself. */
 const ABOVE_EYE = new Vector3(0, 0.24, 0);
+const PAUSED_STATS = 'Pause\nkeine 3D-Bilder';
 /** Milliseconds between two checks which parts are hidden behind the body. */
 const OCCLUSION_INTERVAL = 200;
 
@@ -46,6 +47,7 @@ export class App {
   private motion = initialMotion();
   /** View to return to after the pause; null while everything moves. */
   private pausedFrom: View | null = null;
+  private redraw = 0;
   /** The loop rests while the flat picture is shown. */
   private resting = false;
   private frames = 0;
@@ -92,7 +94,10 @@ export class App {
     bindFullscreen(element('fullscreen'), element('hint'));
     window.addEventListener('resize', () => {
       this.layout();
-      if (this.resting) this.drawFlat();
+      if (!this.resting) return;
+      // Rotating a device fires several events; the picture stretches until the last one.
+      clearTimeout(this.redraw);
+      this.redraw = window.setTimeout(() => this.resting && this.drawFlat(), 150);
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.benchmark?.abort();
@@ -129,7 +134,7 @@ export class App {
     this.requested = { ...this.selection };
     element('busy').hidden = false;
     // The dust shows the progress as soon as there is an animal to cover.
-    element('busy').classList.toggle('spoken', this.build !== null);
+    element('busy').classList.toggle('spoken', this.build !== null && !this.resting);
     if (this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null);
     this.builder.request({ selection: this.requested, mode: this.mode, level: this.level });
   }
@@ -241,6 +246,7 @@ export class App {
     });
     element<HTMLInputElement>('stats-toggle').addEventListener('change', (event) => {
       element('stats').hidden = !(event.target as HTMLInputElement).checked;
+      if (this.resting) element('stats').textContent = PAUSED_STATS;
       this.statsSince = 0;
     });
     element('part-ok').addEventListener('click', () => this.select(null));
@@ -382,20 +388,27 @@ export class App {
       this.syncControls();
       return;
     }
-    this.pausedFrom = this.rig.view;
+    // While the camera still moves, its destination counts, scaled to the screen format.
+    const { goal } = this.rig;
+    this.pausedFrom = { ...goal, distance: goal.distance / overview(this.build.data.skeleton, this.aspect()).distance };
     this.togglePanel(null);
     this.rig.glideTo(sideView(this.build.data.skeleton, this.aspect()));
   }
 
   private resume(): void {
-    if (!this.pausedFrom || !this.rig) return;
-    this.rig.glideTo(this.pausedFrom);
+    if (!this.pausedFrom || !this.rig || !this.build) return;
+    const { skeleton } = this.build.data;
+    // The screen may have been rotated: start where the flat picture is.
+    if (this.resting) this.rig.jumpTo(sideView(skeleton, this.aspect()));
+    this.rig.glideTo({ ...this.pausedFrom, distance: this.pausedFrom.distance * overview(skeleton, this.aspect()).distance });
     this.pausedFrom = null;
     element('flat').hidden = true;
     element('stage').hidden = false;
     this.syncControls();
     if (!this.resting) return;
     this.resting = false;
+    clearTimeout(this.redraw);
+    this.flat.release();
     this.lastFrame = performance.now();
     this.statsSince = 0;
     requestAnimationFrame((time) => this.frame(time));
@@ -408,7 +421,7 @@ export class App {
     element('markers').hidden = true;
     this.spots = [];
     this.dust.clear();
-    if (!element('stats').hidden) element('stats').textContent = 'Pause\nkeine 3D-Bilder';
+    element('stats').textContent = PAUSED_STATS;
     // The 3D picture stays below until the flat one has faded in.
     setTimeout(() => (element('stage').hidden = this.resting), 500);
   }

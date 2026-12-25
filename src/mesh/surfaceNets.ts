@@ -18,8 +18,9 @@ export const MIN_RADIUS_IN_CELLS = 0.95;
 
 /** Turns the distance field into a closed mesh with vertices spaced about `cell` metres. */
 export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
-  const field = new CreatureField(skeleton, cell * MIN_RADIUS_IN_CELLS, cell * faceFactor(cell) * MIN_RADIUS_IN_CELLS);
-  const [xs, ys, zs] = gridAxes(skeleton, cell);
+  const factor = faceFactor(skeleton, cell);
+  const field = new CreatureField(skeleton, cell * MIN_RADIUS_IN_CELLS, cell * factor * MIN_RADIUS_IN_CELLS);
+  const [xs, ys, zs] = gridAxes(skeleton, cell, factor);
   const [nx, ny, nz] = [xs.length, ys.length, zs.length];
   const stepY = nx;
   const stepZ = nx * ny;
@@ -126,7 +127,7 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
     boneWeights: new Float32Array(count * 4),
     surfaceWeights: new Float32Array(count * SURFACE_IDS.length),
   };
-  const e = cell * 0.5 * faceFactor(cell);
+  const e = cell * 0.5 * factor;
   for (let i = 0; i < count; i++) {
     const { active } = blocks[cellBlocks[i]];
     const x = positions[i * 3];
@@ -149,7 +150,7 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
 }
 
 /** Grid positions along each axis. */
-function gridAxes(skeleton: Skeleton, cell: number): Float64Array[] {
+function gridAxes(skeleton: Skeleton, cell: number, factor: number): Float64Array[] {
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
   for (const s of skeleton.shapes) {
@@ -164,22 +165,23 @@ function gridAxes(skeleton: Skeleton, cell: number): Float64Array[] {
   }
   min[1] = 0;
   const margin = 2.5 * cell;
-  const fine = cell * faceFactor(cell);
+  const fine = cell * factor;
   return min.map((lo, a) => {
     const positions = [lo - margin];
     while (positions[positions.length - 1] < max[a] + margin) {
       const at = positions[positions.length - 1];
       // Steps shrink and grow gradually, which keeps the triangles well shaped.
       const outside = Math.max(FACE.min[a] - at, at - FACE.max[a], 0);
-      positions.push(at + Math.min(cell, fine + outside * 0.5));
+      positions.push(at + Math.min(cell, fine + outside * 0.7));
     }
     return Float64Array.from(positions);
   });
 }
 
 /** Coarse grids need finer cells around the muzzle, or lips and teeth would not match. */
-export function faceFactor(cell: number): number {
-  return cell > 0.07 ? 0.55 : 0.8;
+export function faceFactor({ jaw }: Skeleton, cell: number): number {
+  if (cell <= 0.07) return 0.8;
+  return jaw?.fine ? 0.55 : 0.85;
 }
 
 function middle(axis: Float64Array, start: number, block: number): number {

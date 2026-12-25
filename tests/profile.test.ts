@@ -1,21 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { drawProfile, type Profile } from '../src/render/profile';
+import { drawProfile } from '../src/render/profile';
 import { runMeshJob } from '../src/worker/meshJob';
 import { SAMPLES } from './helpers';
 
 const SCALE = 60;
-
-/** Connected runs of the animal along one pixel row. */
-function runs({ width, pixels }: Profile, y: number): number {
-  let count = 0;
-  let inside = false;
-  for (let x = 0; x < width; x++) {
-    const filled = pixels[(y * width + x) * 4 + 3] > 0;
-    if (filled && !inside) count++;
-    inside = filled;
-  }
-  return count;
-}
 
 describe.each(SAMPLES)('%s', (_name, selection) => {
   const result = runMeshJob({ id: 1, selection, mode: 'performance', level: 3 });
@@ -45,16 +33,22 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
       const key = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
       colors.set(key, (colors.get(key) ?? 0) + 1);
     }
-    expect(colors.size).toBeLessThan(45);
+    expect(colors.size).toBeLessThan(60);
     const ranked = [...colors.values()].sort((a, b) => b - a);
-    expect(ranked.slice(0, 8).reduce((a, b) => a + b, 0) / filled).toBeGreaterThan(0.93);
+    expect(ranked.slice(0, 10).reduce((a, b) => a + b, 0) / filled).toBeGreaterThan(0.93);
     expect(colors.get((58 << 16) | (48 << 8) | 44)! / filled).toBeGreaterThan(0.03);
   });
 
   test('all four legs are visible side by side', () => {
-    const row = Math.round((top - 0.45) * SCALE);
-    // A trunk may hang down in front of the legs.
-    expect(runs(profile, row)).toBeGreaterThanOrEqual(4);
+    // Each foot stands alone at its own place, with a gap to its neighbours.
+    const row = Math.round((top - 0.12) * SCALE);
+    const filled = (z: number) => pixels[(row * width + Math.round((front - z) * SCALE)) * 4 + 3] > 0;
+    const feet = [0.72 + 0.3, 0.72 - 0.38, -0.95 + 0.38, -0.95 - 0.3];
+    for (const z of feet) expect(filled(z), `foot at ${z}`).toBe(true);
+    for (let i = 1; i < feet.length; i++) {
+      const between = Array.from({ length: 40 }, (_, k) => feet[i] + ((feet[i - 1] - feet[i]) * k) / 40);
+      expect(between.some((z) => !filled(z)), `gap behind foot ${i}`).toBe(true);
+    }
   });
 });
 

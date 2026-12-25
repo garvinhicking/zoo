@@ -1,14 +1,14 @@
 import { Matrix4, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { catalog, uniformSelection, type Selection, type SpeciesId } from '../src/catalog';
-import { countTeeth } from '../src/catalog/teeth';
 import { initialMotion } from '../src/animation/motion';
 import { Poser, mouthOpening } from '../src/animation/poser';
-import { cellSize, type DetailLevel, type RenderMode } from '../src/mesh/quality';
+import type { DetailLevel, RenderMode } from '../src/mesh/quality';
 import { runMeshJob, type MeshSuccess } from '../src/worker/meshJob';
 import { SAMPLES, elephantWith } from './helpers';
 
-const GRIDS: [RenderMode, DetailLevel][] = [['performance', 1], ['performance', 3], ['highQuality', 1]];
+const GRIDS: [RenderMode, DetailLevel][] = [['performance', 1], ['performance', 2], ['performance', 3], ['performance', 5], ['highQuality', 1]];
+const isClosed = ({ angle }: ReturnType<typeof mouthOpening>) => angle < -3.4;
 const motionOf = (species: SpeciesId) => catalog[species].parts.mouth.motion;
 
 function build(selection: Selection, mode: RenderMode, level: DetailLevel): MeshSuccess {
@@ -68,13 +68,52 @@ function crossings(p: Float32Array, indices: Uint32Array, x: number, z: number):
   return hits.sort((m, n) => m.y - n.y);
 }
 
+/** Share of teeth, gums and tongue that a viewer in front, beside or below can see. */
+function visibleShare(data: MeshSuccess, selection: Selection, time: number, pieces = /^mouth\.(jaw|snout|skull|tongue)/): number {
+  const skin = posedSkin(data, selection, time);
+  const { indices } = data.mesh;
+  const move = pose(data, selection, time);
+  const { skeleton, details } = data;
+  const inside = skeleton.bones.map(({ name }) => pieces.test(name));
+  const directions = [[0, 0, 1], [1, 0, 0], [0.7, 0, 0.7], [0.7, -0.35, 0.6], [0.95, -0.3, 0.1]].map((d) => new Vector3(...d).normalize());
+  // Only skin around the mouth can hide something in it.
+  const near: number[] = [];
+  for (let i = 0; i < indices.length; i += 3) if (skin[indices[i] * 3 + 2] > 1.7 && skin[indices[i] * 3 + 1] > 1.5) near.push(i);
+  let seen = 0;
+  let total = 0;
+  details.bones.forEach((bone, v) => {
+    // Tusks are always visible, they lie further outside.
+    if (!inside[bone] || v % 2 !== 0 || Math.abs(details.positions[v * 3]) > 0.16) return;
+    total++;
+    const from = move(details.positions, v, [bone], [1]);
+    if (directions.some((d) => !near.some((i) => hitsTriangle(skin, indices, i, from, d)))) seen++;
+  });
+  return seen / total;
+}
+
+function hitsTriangle(p: Float32Array, indices: Uint32Array, i: number, from: Vector3, d: Vector3): boolean {
+  const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+  const [e1x, e1y, e1z] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];
+  const [e2x, e2y, e2z] = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+  const [hx, hy, hz] = [d.y * e2z - d.z * e2y, d.z * e2x - d.x * e2z, d.x * e2y - d.y * e2x];
+  const det = e1x * hx + e1y * hy + e1z * hz;
+  if (det === 0) return false;
+  const [sx, sy, sz] = [from.x - p[a], from.y - p[a + 1], from.z - p[a + 2]];
+  const u = (sx * hx + sy * hy + sz * hz) / det;
+  if (u < 0 || u > 1) return false;
+  const [qx, qy, qz] = [sy * e1z - sz * e1y, sz * e1x - sx * e1z, sx * e1y - sy * e1x];
+  const v = (d.x * qx + d.y * qy + d.z * qz) / det;
+  if (v < 0 || u + v > 1) return false;
+  return (e2x * qx + e2y * qy + e2z * qz) / det > 1e-4;
+}
+
 describe.each(GRIDS)('dog mouth in %s, level %i', (mode, level) => {
   const selection = uniformSelection('dog');
   const data = build(selection, mode, level);
   const { skeleton, mesh } = data;
   const hinge = skeleton.jaw!;
   const panting = moment('dog', ({ pant }) => pant > 0.98);
-  const closed = moment('dog', ({ angle }) => angle === 0);
+  const closed = moment('dog', isClosed);
 
   test('air separates the jaws while the mouth is open', () => {
     const skin = posedSkin(data, selection, panting);
@@ -85,34 +124,51 @@ describe.each(GRIDS)('dog mouth in %s, level %i', (mode, level) => {
     }
   });
 
-  test('closed lips meet without a gap and without passing through each other', () => {
+  test('closed lips touch over their whole width and barely press into each other', () => {
     const skin = posedSkin(data, selection, closed);
-    for (const forward of [0.2, 0.35, 0.45]) {
-      const hits = crossings(skin, mesh.indices, 0.011, hinge.z + forward).filter((h) => h.y > 1.6);
-      const top = hits.filter((h) => h.sign === 1)[0].y;
-      const bottom = hits.filter((h) => h.sign === -1).slice(-1)[0].y;
-      expect(Math.abs(bottom - top)).toBeLessThan(0.02 + 0.25 * cellSize(mode, level));
+    for (const x of [0.011, 0.06, 0.09]) {
+      for (const forward of [0.2, 0.35, 0.45]) {
+        const hits = crossings(skin, mesh.indices, x, hinge.z + forward).filter((h) => h.y > 1.6);
+        const top = hits.filter((h) => h.sign === 1)[0].y;
+        const bottom = hits.filter((h) => h.sign === -1).slice(-1)[0].y;
+        expect(bottom - top, `gap at ${x}/${forward}`).toBeLessThan(0.012);
+        expect(top - bottom, `overlap at ${x}/${forward}`).toBeLessThan(0.05);
+      }
     }
   });
 
-  test('no tooth sticks out of the closed mouth', () => {
-    const skin = posedSkin(data, selection, closed);
-    const move = pose(data, selection, closed);
-    const { positions, bones, colors } = data.details;
-    const jawBones = ['mouth.snout', 'mouth.jaw'].map((name) => skeleton.bones.findIndex((b) => b.name === name));
-    let teeth = 0;
-    let outside = 0;
+  test('no tooth, gum or tongue can be seen while the mouth is closed', () => {
+    expect(visibleShare(data, selection, closed)).toBeLessThan(0.01);
+    expect(visibleShare(data, selection, panting)).toBeGreaterThan(0.15);
+  });
+
+  test('the tongue is clearly visible and rests on the lower jaw', () => {
+    expect(visibleShare(data, selection, panting, /tongue[12]/)).toBeGreaterThan(0.35);
+    const skin = posedSkin(data, selection, panting);
+    const move = pose(data, selection, panting);
+    const { positions, bones } = data.details;
+    const root = skeleton.bones.findIndex((b) => b.name === 'mouth.tongue1');
+    let lowest = new Vector3(0, Infinity, 0);
     bones.forEach((bone, v) => {
-      // Enamel is the only bright colour in the mouth.
-      if (!jawBones.includes(bone) || colors[v * 3 + 1] < 0.6) return;
-      teeth++;
+      if (bone !== root) return;
       const at = move(positions, v, [bone], [1]);
-      const winding = crossings(skin, mesh.indices, at.x, at.z).reduce((sum, h) => sum + (h.y > at.y ? h.sign : 0), 0);
-      // A few points may touch the line where the lips meet.
-      if (winding <= 0 && Math.abs(at.y - hinge.y) > 0.02 + 0.12 * cellSize(mode, level)) outside++;
+      if (at.y < lowest.y) lowest = at;
     });
-    expect(teeth).toBeGreaterThan(100);
-    expect(outside / teeth).toBeLessThan(0.01);
+    const floor = crossings(skin, mesh.indices, 0.011, lowest.z).filter((h) => h.sign === 1 && h.y > 1.6)[0].y;
+    expect(lowest.y - floor).toBeLessThan(0.04);
+    expect(lowest.y - floor).toBeGreaterThan(-0.05);
+  });
+});
+
+describe('elephant mouth', () => {
+  // A trunk hangs in front of the mouth, so look at it with a short nose.
+  const selection = elephantWith(['nose']);
+  const data = build(selection, 'highQuality', 1);
+
+  test('opens far enough to show the inside from the side and closes completely', () => {
+    const open = moment('elephant', ({ angle }) => angle > 9);
+    expect(visibleShare(data, selection, open)).toBeGreaterThan(0.03);
+    expect(visibleShare(data, selection, moment('elephant', isClosed))).toBeLessThan(0.01);
   });
 });
 
@@ -133,20 +189,26 @@ test('the jaw moves neither the upper jaw nor any nose', () => {
   }
 });
 
-test('the dog has a complete set of 42 teeth with long canines', () => {
-  const details = catalog.dog.parts.mouth.details!;
-  expect(countTeeth(details)).toEqual({ incisor: 12, canine: 4, molar: 26 });
-  const lengths = (shape: string) => details.flatMap((d) => (d.kind === 'teeth' && d.shape === shape ? [Math.abs(d.length)] : []));
-  expect(Math.min(...lengths('canine'))).toBeGreaterThan(1.8 * Math.max(...lengths('incisor'), ...lengths('molar')));
-  expect(countTeeth(catalog.elephant.parts.mouth.details!)).toEqual({ incisor: 0, canine: 0, molar: 8 });
+test('a few striking teeth stand out from a coarse row', () => {
+  const dog = catalog.dog.parts.mouth.details!;
+  const teeth = dog.flatMap((d) => (d.kind === 'teeth' ? [d] : []));
+  const canines = teeth.filter((d) => d.shape === 'canine');
+  const rows = teeth.filter((d) => d.shape === 'row');
+  expect(canines.map((d) => d.bone).sort()).toEqual(['jaw', 'jaw', 'snout', 'snout']);
+  expect(rows.map((d) => d.bone).sort()).toEqual(['jaw', 'snout']);
+  expect(Math.min(...canines.map((d) => Math.abs(d.length)))).toBeGreaterThan(1.8 * Math.max(...rows.map((d) => Math.abs(d.length))));
+
+  const elephant = catalog.elephant.parts.mouth.details!;
+  expect(elephant.filter((d) => d.kind === 'tube' && !d.gum)).toHaveLength(2);
+  expect(elephant.filter((d) => d.kind === 'teeth' && d.shape === 'row')).toHaveLength(4);
 });
 
 test.each(['dog', 'elephant'] as const)('the tongue of the %s lies between the lower teeth', (species) => {
   const details = catalog[species].parts.mouth.details!;
   const tongue = details.find((d) => d.kind === 'tongue')!;
-  const row = details.find((d) => d.kind === 'teeth' && d.shape === 'molar' && d.bone === 'jaw')!;
+  const row = details.find((d) => d.kind === 'teeth' && d.shape === 'row' && d.bone === 'jaw')!;
   if (tongue.kind !== 'tongue' || row.kind !== 'teeth') throw new Error('unexpected detail');
-  const [front, back] = row.along;
+  const [back, front] = row.points;
   tongue.points.forEach(([, , z], i) => {
     if (z > front[2] || z < back[2]) return;
     const x = front[0] + ((back[0] - front[0]) * (z - front[2])) / (back[2] - front[2]);
@@ -170,7 +232,7 @@ test('a panting tongue reaches over the lower front teeth and rests inside other
     return tongue - teeth;
   };
   expect(reach(moment('dog', ({ pant }) => pant > 0.98))).toBeGreaterThan(0.02);
-  expect(reach(moment('dog', ({ angle }) => angle === 0))).toBeLessThan(0);
+  expect(reach(moment('dog', isClosed))).toBeLessThan(0);
 });
 
 test('species open their mouths differently, without sudden movements', () => {
@@ -179,8 +241,8 @@ test('species open their mouths differently, without sudden movements', () => {
   const dog = angles('dog');
   const elephant = angles('elephant');
   expect(Math.max(...dog)).toBeGreaterThan(18);
-  expect(Math.max(...elephant)).toBeLessThan(6);
-  expect(mean(dog)).toBeGreaterThan(4 * mean(elephant));
+  expect(Math.max(...elephant)).toBeLessThan(10);
+  expect(mean(dog)).toBeGreaterThan(2 * mean(elephant));
   for (const values of [dog, elephant]) {
     for (let i = 1; i < values.length; i++) expect(Math.abs(values[i] - values[i - 1])).toBeLessThan(1.2);
   }

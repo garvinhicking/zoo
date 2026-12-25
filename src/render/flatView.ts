@@ -1,7 +1,7 @@
 import type { Selection } from '../catalog';
 import { FIELD_OF_VIEW, type View } from '../view/camera';
 import type { MeshSuccess } from '../worker/meshJob';
-import { drawProfile } from './profile';
+import { drawProfile, type Profile } from './profile';
 
 const SKY = '#d4e8f1';
 const FAR_HILL = '#bcd3a0';
@@ -9,10 +9,12 @@ const GRASS = '#a9c176';
 const BLADE = '#86a559';
 const SHADOW = '#8ca65d';
 /** Limits the effort on large screens. */
-const MAX_PIXELS = 2_400_000;
+const MAX_PIXELS = 1_300_000;
 
 /** Two-dimensional picture that replaces the 3D view during a pause. */
 export class FlatView {
+  private picture: { data: MeshSuccess; scale: number; profile: Profile; layer: HTMLCanvasElement } | null = null;
+
   constructor(private readonly canvas: HTMLCanvasElement) {}
 
   /** Uses the scale of the given side view, so that nothing jumps when the pictures change. */
@@ -56,15 +58,28 @@ export class FlatView {
       context.fill();
     }
 
-    // Twice the needed resolution gives smooth edges after scaling down.
-    const wanted = metre * density * 2;
-    const picture = drawProfile(data, selection, Math.min(wanted, Math.sqrt(MAX_PIXELS / (5.4 * 3.5))));
-    const layer = document.createElement('canvas');
-    layer.width = picture.width;
-    layer.height = picture.height;
-    layer.getContext('2d')!.putImageData(new ImageData(picture.pixels, picture.width, picture.height), 0, 0);
-    const scale = metre / Math.min(wanted, Math.sqrt(MAX_PIXELS / (5.4 * 3.5)));
+    // Up to twice the needed resolution gives smooth edges after scaling down.
+    const scale = Math.min(metre * density * 2, Math.sqrt(MAX_PIXELS / (5.4 * 3.5)));
+    const { profile, layer } = this.render(data, selection, scale);
     context.imageSmoothingQuality = 'high';
-    context.drawImage(layer, across(picture.front), down(picture.top), picture.width * scale, picture.height * scale);
+    context.drawImage(layer, across(profile.front), down(profile.top), (profile.width * metre) / scale, (profile.height * metre) / scale);
+  }
+
+  /** Frees the memory of both pictures. */
+  release(): void {
+    this.picture = null;
+    this.canvas.width = this.canvas.height = 0;
+  }
+
+  /** Drawing takes a moment on tablets, so a similar picture is used again. */
+  private render(data: MeshSuccess, selection: Selection, scale: number) {
+    if (this.picture?.data === data && this.picture.scale === scale) return this.picture;
+    const profile = drawProfile(data, selection, scale);
+    const layer = document.createElement('canvas');
+    layer.width = profile.width;
+    layer.height = profile.height;
+    layer.getContext('2d')!.putImageData(new ImageData(profile.pixels, profile.width, profile.height), 0, 0);
+    this.picture = { data, scale, profile, layer };
+    return this.picture;
   }
 }

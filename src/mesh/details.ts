@@ -26,7 +26,7 @@ const SCLERA = 0xd9cfc0;
  */
 export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: number, cell = 0): DetailMesh {
   // A coarse muzzle is slightly slimmer than its shapes, so the teeth move inwards.
-  const inset = Math.max(0, cell * faceFactor(cell) - 0.03) * 0.55;
+  const inset = 0.004 + Math.max(0, cell * faceFactor(skeleton, cell) - 0.03) * 0.7;
   const out = new Writer();
   for (const placed of skeleton.details) {
     const { detail, slot, scale, side } = placed;
@@ -40,9 +40,8 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     }
     if (detail.kind === 'teeth') {
       const color = linearRgb(detail.color);
-      // Few triangles: rows of small teeth become one notched ridge.
-      if (segments < 12 && detail.shape !== 'canine') out.ridge(detail, place, scale, color, bone);
-      else for (const tooth of toothPositions(detail)) out.tooth(detail, tooth, place, scale, color, bone, segments);
+      if (detail.shape === 'canine') out.canine(detail, place, color, bone, segments);
+      else out.toothRow(detail, place, color, bone);
       continue;
     }
     if (detail.kind === 'tongue') {
@@ -56,7 +55,8 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     const skin = pushToSkin(mesh, place(detail.from), yaw);
     if (detail.kind === 'stud') {
       const radii = detail.radii.map((r) => r * scale) as unknown as Vec3;
-      out.ellipsoid(skin, radii, yaw, segments, () => linearRgb(detail.color), bone, GLOSS.stud);
+      // Nails and claws are tiny, so few triangles are enough.
+      out.ellipsoid(skin, radii, yaw, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
       continue;
     }
     const radius = detail.radius * scale;
@@ -74,33 +74,25 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
   return out.finish();
 }
 
-export interface ToothPosition {
-  root: Vec3;
-  /** Direction of the tooth row at this place, in the horizontal plane. */
-  along: readonly [number, number];
-}
-
-/** Spreads the teeth evenly along their curve, in part coordinates. */
-export function toothPositions({ along, count }: TeethDef): ToothPosition[] {
-  const lengths = along.slice(1).map((p, i) => Math.hypot(p[0] - along[i][0], p[2] - along[i][2]));
+/** Points at equal distances along a curve and the direction of the curve there. */
+export function resample(points: readonly Vec3[], count: number): { at: Vec3; along: readonly [number, number] }[] {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[2] - points[i][2]));
   const total = lengths.reduce((a, b) => a + b, 0);
   return Array.from({ length: count }, (_, k) => {
-    let left = (total * (k + 0.5)) / count;
+    let left = (total * k) / (count - 1);
     let i = 0;
     while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
-    const [a, b] = [along[i], along[i + 1]];
-    const t = lengths[i] > 0 ? left / lengths[i] : 0;
-    const direction: [number, number] = lengths[i] > 0 ? [(b[0] - a[0]) / lengths[i], (b[2] - a[2]) / lengths[i]] : [1, 0];
-    return { root: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], along: direction };
+    const [a, b] = [points[i], points[i + 1]];
+    const t = lengths[i] > 0 ? Math.min(1, left / lengths[i]) : 0;
+    return {
+      at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
+      along: [(b[0] - a[0]) / (lengths[i] || 1), (b[2] - a[2]) / (lengths[i] || 1)],
+    };
   });
 }
 
-/** Cross-section of a tooth from root to tip: height and width factors. */
-const TOOTH_PROFILE: Record<TeethDef['shape'], readonly (readonly [number, number])[]> = {
-  incisor: [[0, 0.85], [0.55, 1], [0.92, 0.8], [1, 0.25]],
-  canine: [[0, 1], [0.35, 0.9], [0.7, 0.55], [1, 0.06]],
-  molar: [[0, 0.95], [0.5, 1], [0.8, 0.6], [1, 0.12]],
-};
+/** Height and width of a canine from root to tip. */
+const CANINE_PROFILE = [[0, 1], [0.35, 0.92], [0.7, 0.58], [1, 0.06]] as const;
 
 /** Follows a horizontal ray from inside the body to where it leaves the mesh. */
 function pushToSkin({ positions: p, indices }: CreatureMesh, from: Vec3, yaw: number): Vec3 {
@@ -184,48 +176,36 @@ class Writer {
     this.grid(start, points.length - 1, around, true);
   }
 
-  tooth(
-    { length, radii, shape }: TeethDef, { root, along: [ax, az] }: ToothPosition, place: (p: Vec3) => Vec3,
-    scale: number, color: readonly number[], bone: number, segments: number,
-  ): void {
-    const around = shape === 'canine' ? Math.max(5, Math.round(segments / 3)) : 6;
-    const profile = TOOTH_PROFILE[shape];
+  /** Hooked single tooth. */
+  canine({ points: [root], length, width }: TeethDef, place: (p: Vec3) => Vec3, color: readonly number[], bone: number, segments: number): void {
+    const around = Math.max(5, Math.round(segments / 3));
     const start = this.bones.length;
-    for (const [height, width] of profile) {
-      // Canines curve backwards like a hook.
-      const back = shape === 'canine' ? -0.22 * Math.abs(length) * height * height : 0;
+    for (const [height, factor] of CANINE_PROFILE) {
+      const back = -0.22 * Math.abs(length) * height * height;
+      const center = place([root[0], root[1] + length * height * 0.8, root[2] + back]);
       for (let j = 0; j <= around; j++) {
         const angle = (j / around) * Math.PI * 2;
-        const u = Math.cos(angle) * radii[0] * width;
-        const v = Math.sin(angle) * radii[1] * width;
-        const p = place([root[0] + u * ax - v * az, root[1] + length * height, root[2] + u * az + v * ax + back]);
-        const center = place([root[0], root[1] + length * height * 0.8, root[2] + back]);
-        this.vertex(p, unit([p[0] - center[0], p[1] - center[1], p[2] - center[2]]), color, bone, GLOSS.tooth);
+        const p = place([root[0] + Math.cos(angle) * width * factor, root[1] + length * height, root[2] + Math.sin(angle) * width * factor + back]);
+        this.vertex(p, toothNormal(p, center, length), color, bone, GLOSS.tooth);
       }
     }
-    this.grid(start, profile.length - 1, around, length < 0 === scale > 0);
+    this.grid(start, CANINE_PROFILE.length - 1, around, length < 0);
   }
 
-  /** Strip with one notch per tooth, visible from both sides. */
-  ridge(teeth: TeethDef, place: (p: Vec3) => Vec3, scale: number, color: readonly number[], bone: number): void {
-    const depth = teeth.radii[1];
-    for (const { root, along: [ax, az] } of toothPositions(teeth)) {
-      const half = teeth.radii[0];
-      const start = this.bones.length;
-      // A flat pyramid with four sides per tooth.
-      const corners: [number, number, number][] = [[-half, 0, -depth], [half, 0, -depth], [half, 0, depth], [-half, 0, depth], [0, teeth.length, 0]];
-      const center = place([root[0], root[1] + teeth.length * 0.3, root[2]]);
-      for (const [u, h, v] of corners) {
-        const p = place([root[0] + u * ax - v * az, root[1] + h, root[2] + u * az + v * ax]);
-        this.vertex(p, unit([p[0] - center[0], p[1] - center[1], p[2] - center[2]]), color, bone, GLOSS.tooth);
+  /** One continuous band whose edge dips between the teeth. */
+  toothRow({ points, notches, length, width }: TeethDef, place: (p: Vec3) => Vec3, color: readonly number[], bone: number): void {
+    const stations = resample(points, notches * 2 + 1);
+    const start = this.bones.length;
+    stations.forEach(({ at, along: [ax, az] }, i) => {
+      const height = length * (i % 2 ? 1 : 0.7);
+      const center = place([at[0], at[1] + length * 0.4, at[2]]);
+      // Across the band: outer root, outer edge, inner edge, inner root.
+      for (const [side, up] of [[-1, 0], [-0.55, 1], [0.55, 1], [1, 0]]) {
+        const p = place([at[0] - side * width * az, at[1] + height * up, at[2] + side * width * ax]);
+        this.vertex(p, toothNormal(p, center, length), color, bone, GLOSS.tooth);
       }
-      const flip = teeth.length < 0 === scale > 0;
-      for (let k = 0; k < 4; k++) {
-        const [a, b] = [start + k, start + ((k + 1) % 4)];
-        if (flip) this.indices.push(a, b, start + 4);
-        else this.indices.push(b, a, start + 4);
-      }
-    }
+    });
+    this.grid(start, stations.length - 1, 3, length > 0);
   }
 
   tongue(rings: Vec3[], widths: number[], thickness: number, segments: number, color: readonly number[], bones: number[]): void {
@@ -279,6 +259,12 @@ class Writer {
       }
     }
   }
+}
+
+/** Teeth of the upper jaw face the ground; tilting them up keeps them bright. */
+function toothNormal(p: Vec3, center: Vec3, length: number): number[] {
+  const n = unit([p[0] - center[0], p[1] - center[1], p[2] - center[2]]);
+  return length < 0 ? unit([n[0], n[1] + 0.9, n[2]]) : n;
 }
 
 function unit(v: number[]): number[] {

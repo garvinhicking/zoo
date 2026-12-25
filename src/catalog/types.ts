@@ -74,16 +74,17 @@ export type DetailDef =
   | TeethDef
   | TongueDef;
 
-/** Teeth along a curve; they point down on the skull and up on the jaw. */
+/** A coarse row of teeth along a curve or a single canine. */
 export interface TeethDef extends DetailBase {
   kind: 'teeth';
-  shape: 'incisor' | 'canine' | 'molar';
-  along: readonly Vec3[];
-  count: number;
+  shape: 'row' | 'canine';
+  points: readonly Vec3[];
+  /** How often the row dips to hint at single teeth. */
+  notches: number;
   /** Signed: negative values point down. */
   length: number;
-  /** Half width of one tooth along the curve and across it. */
-  radii: readonly [number, number];
+  /** Half width. */
+  width: number;
 }
 
 /** Flat tongue whose rings are spread over a chain of bones. */
@@ -105,6 +106,8 @@ export interface JawDef {
   bone: string;
   hinge: Vec3;
   restAngle: number;
+  /** Long muzzles with many teeth need a finer mesh than small mouths. */
+  fine?: boolean;
 }
 
 /**

@@ -31,3 +31,7 @@ Kameraschwenk in 3D, dann einmaliges Zeichnen bei stehendem Bild, dann Überblen
 
 - [Zeichnen dauert auf dem Fire-Tablet spürbar] → Es geschieht bei stehendem Bild, die Pixelzahl ist begrenzt
 - [Der erhaltene WebGL-Kontext belegt Speicher] → Rechenlast entsteht dadurch nicht; bei Speichermangel kann er später freigegeben werden
+
+## Review-Ergebnisse
+
+Runde 1 (Sonnet, 25.12.2026) ergab acht Befunde, alle sind umgesetzt: Rückkehr zur richtigen Ansicht auch nach einer Pause mitten im Kameraschwenk, weniger Pixel und Wiederverwendung des Bildes, gebündeltes Neuzeichnen beim Drehen, sichtbarer Hinweis beim Umbau in der Pause, passender Maßstab nach dem Drehen, strengere Tests, Text in der Leistungsanzeige und eine Mischfarbe an Übergängen.
