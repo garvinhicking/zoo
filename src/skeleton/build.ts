@@ -2,6 +2,7 @@ import {
   SLOT_IDS,
   catalog as defaultCatalog,
   type Catalog,
+  type DetailDef,
   type Selection,
   type ShapeDef,
   type SlotId,
@@ -38,9 +39,19 @@ export interface Leg {
 export type LegSlot = 'legFrontLeft' | 'legFrontRight' | 'legHindLeft' | 'legHindRight';
 export const LEG_SLOTS: readonly LegSlot[] = ['legFrontLeft', 'legFrontRight', 'legHindLeft', 'legHindRight'];
 
+/** Detail of a part together with the transform of its socket. */
+export interface PlacedDetail {
+  detail: DetailDef;
+  slot: SlotId;
+  origin: Vec3;
+  scale: number;
+  side: number;
+}
+
 export interface Skeleton {
   bones: Bone[];
   shapes: PlacedShape[];
+  details: PlacedDetail[];
   legs: Record<LegSlot, Leg>;
   /** World position at which each part is attached. */
   anchors: Record<SlotId, Vec3>;
@@ -49,6 +60,7 @@ export interface Skeleton {
 export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCatalog): Skeleton {
   const bones: Bone[] = [];
   const shapes: PlacedShape[] = [];
+  const details: PlacedDetail[] = [];
   const index = new Map<string, number>();
   const legs = {} as Record<LegSlot, Leg>;
   const anchors = {} as Record<SlotId, Vec3>;
@@ -103,6 +115,7 @@ export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCa
       const bone = boneIndex(`${slot}.${shape.bone}`);
       shapes.push(placeShape(shape, bone, shape.surface ?? part.surface, slot, place, socket.scale, side));
     }
+    for (const detail of part.details ?? []) details.push({ detail, slot, origin, scale: socket.scale, side });
     if (isLeg(slot)) {
       const foot = boneIndex(`${slot}.foot`);
       const rest = bones[foot].rest;
@@ -114,7 +127,7 @@ export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCa
       };
     }
   }
-  return { bones, shapes, legs, anchors };
+  return { bones, shapes, details, legs, anchors };
 }
 
 function isLeg(slot: SlotId): slot is LegSlot {

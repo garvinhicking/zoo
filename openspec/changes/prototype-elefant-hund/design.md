@@ -4,8 +4,19 @@
 
 Motivation und Umfang stehen in proposal.md. Prägend für den Ansatz sind:
 
-- **Zielgerät:** Fire HD 6/7 (2014) haben 1 GB RAM und eine PowerVR G6200. Die GPU beherrscht OpenGL ES 3.0. Welche Chromium-Version der Silk-Browser dort hat und ob er WebGL 2 anbietet, ist ungeklärt.
-- **Three.js** benötigt seit r163 WebGL 2.
+- **Geräte:** Der Gerätetest vom 25.12.2026 ergab:
+
+  | | Fire-Tablet (KFTRWI) | iPhone | Mac |
+  |---|---|---|---|
+  | GPU | Mali-G72 MP3 | Apple GPU | Apple M4 Max |
+  | Browser | Silk 138 | Safari | Chrome 156 |
+  | WebGL 2 | ja | ja | ja |
+  | Max. Texturgröße | 4096 | 16384 | 16384 |
+  | Bildschirm (CSS-Pixel, Faktor) | 1280 × 800, 1,5 | 440 × 956, 3 | 1496 × 967, 2 |
+  | Umbau „Performance“, Stufe 3 | 625 ms | 65 ms | 53 ms |
+
+  Das Tablet ist nicht die ursprünglich angenommene 4. Generation von 2014, sondern der Kennung nach ein Fire HD 10 von 2021. Es ist jetzt das Zielgerät.
+- **Three.js** benötigt seit r163 WebGL 2. Alle drei Geräte bieten es, daher bleibt es bei r188.
 - **Sandbox:** npm ist erreichbar, Texturseiten sind derzeit nicht freigegeben.
 
 ## Goals / Non-Goals
@@ -22,7 +33,7 @@ Motivation und Umfang stehen in proposal.md. Prägend für den Ansatz sind:
 ## Decisions
 
 ### 1. TypeScript, Three.js, Vite, Vitest
-Three.js ist vorgegeben. Die UI besteht aus schlichtem HTML/CSS, weil ein UI-Framework für wenige Bedienelemente nur Speicher kostet. *Alternative:* Babylon.js oder Godot-Webexport; beide sind für das Zielgerät schwerer.
+Three.js ist vorgegeben. Die UI besteht aus schlichtem HTML/CSS, weil ein UI-Framework für wenige Bedienelemente nur Speicher kostet. *Alternative:* Babylon.js oder Godot-Webexport; beide sind für das Tablet schwerer.
 
 ### 2. Körper aus Distanzfeldern statt fertiger Modelle
 Jedes Körperteil besteht aus einfachen Formen (Kapseln, Ellipsoide, Kegel) an Knochen. Ein weiches Minimum verschmilzt sie mit dem Rumpf, danach erzeugt Surface Nets ein geschlossenes Mesh.
@@ -72,7 +83,6 @@ Schnelle Vitest-Tests in Node ohne DOM; Ziel für die gesamte Suite: unter 10 Se
 
 ## Risks / Trade-offs
 
-- [Silk bietet kein WebGL 2] → Eine Testseite klärt das ganz am Anfang auf dem echten Gerät. Falls nötig, wird Three.js r162 (letzte Version mit WebGL 1) festgeschrieben und dieses Design angepasst.
 - [Umbau dauert auf dem Fire-Tablet zu lang] → Grobes Raster, Berechnung nur nahe der Oberfläche, Umbaudauer im Geschwindigkeitstest sichtbar; WASM erst bei belegtem Bedarf
 - [Formen wirken zu künstlich] → Review auf Realismus nach dem ersten sichtbaren Elefanten, bevor weitere Teile folgen
 - [Messwerte aus der Sandbox sagen nichts über echte Geräte] → Zielwerte werden nur auf echten Geräten bestätigt

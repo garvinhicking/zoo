@@ -6,7 +6,7 @@
 - [x] 1.2 Niedriges Build-Ziel und klassischen Worker einrichten; ein Test prüft, dass das gebaute Worker-Skript keine Modul-Syntax enthält
 - [x] 1.3 Testseite `probe.html` ohne Three.js bauen, die Browserversion, WebGL-1/2-Unterstützung, GPU-Name und Texturgrenze anzeigt; Seite lädt im gebauten Stand
 - [x] 1.4 README um Start, Tests und Portfreigabe für Geräte im Heimnetz ergänzen; dokumentierte Befehle laufen wie beschrieben
-- [ ] 1.5 (Nutzer) `probe.html` auf dem Fire-Tablet öffnen; Ergebnis in design.md festhalten und die Three.js-Version bestätigen oder anpassen
+- [x] 1.5 (Nutzer) `probe.html` auf dem Fire-Tablet öffnen; Ergebnis in design.md festhalten und die Three.js-Version bestätigen oder anpassen
 
 ## 2. Merkmalskatalog und Skelett
 
@@ -24,35 +24,35 @@
 
 ## 4. Darstellung und Render-Modi
 
-- [ ] 4.1 Szene mit Boden, Licht und Elefant im Modus „Performance“ anzeigen; Elefant ist im Browser sichtbar
-- [ ] 4.2 Modus „High Quality“ mit prozeduralen Oberflächen und weichen Schatten umsetzen; Haut und Fell gehen an Nähten sichtbar ineinander über
-- [ ] 4.3 Augen, Stoßzähne, Nägel, Nasenspiegel und Schwanzquaste ergänzen; alle Teile folgen ihren Knochen
-- [ ] 4.4 Moduswechsel mit Freigabe des alten Renderers umsetzen; Test prüft erhaltenen Zustand, zehnfacher Wechsel lässt Geometrie- und Texturzahl nicht wachsen
-- [ ] 4.5 Startmodus, gespeicherte Wahl und Meldung bei fehlender Unterstützung umsetzen; Unit-Tests decken starke, schwache und unbekannte Geräte ab
+- [x] 4.1 Szene mit Boden, Licht und Elefant im Modus „Performance“ anzeigen; Elefant ist im Browser sichtbar
+- [x] 4.2 Modus „High Quality“ mit prozeduralen Oberflächen und weichen Schatten umsetzen; Haut und Fell gehen an Nähten sichtbar ineinander über
+- [x] 4.3 Augen, Stoßzähne, Nägel, Nasenspiegel und Schwanzquaste ergänzen; alle Teile folgen ihren Knochen
+- [x] 4.4 Moduswechsel mit Freigabe des alten Renderers umsetzen; Test prüft erhaltenen Zustand, zehnfacher Wechsel lässt Geometrie- und Texturzahl nicht wachsen
+- [x] 4.5 Startmodus, gespeicherte Wahl und Meldung bei fehlender Unterstützung umsetzen; Unit-Tests decken starke, schwache und unbekannte Geräte ab
 - [ ] 4.6 Zwischenreview auf Realismus durch ein Sonnet-Modell anhand von Screenshots beider Modi; Befunde sind behoben oder begründet zurückgestellt
 
 ## 5. Auswahl, Kamera und Bedienung
 
-- [ ] 5.1 Auswahlpunkte mit Glühen und Trefferlogik umsetzen; Unit-Tests prüfen Trefferfläche, nächsten Punkt und Unterscheidung von Tippen und Ziehen
-- [ ] 5.2 Kamera mit Drehen, Zoomen, Fokusfahrt und Grenzen umsetzen; Unit-Tests prüfen Ziel, Dauer und Bodengrenze
-- [ ] 5.3 Teileauswahl und grünen OK-Button umsetzen; Tausch und Rückkehr zur Gesamtansicht funktionieren mit Maus und Touch
-- [ ] 5.4 Bedienelemente für Bewegungsart, Modus und Detailgrad ergänzen; bei 1024 × 600 und 390 × 844 CSS-Pixeln ist alles erreichbar
+- [x] 5.1 Auswahlpunkte mit Glühen und Trefferlogik umsetzen; Unit-Tests prüfen Trefferfläche, nächsten Punkt und Unterscheidung von Tippen und Ziehen
+- [x] 5.2 Kamera mit Drehen, Zoomen, Fokusfahrt und Grenzen umsetzen; Unit-Tests prüfen Ziel, Dauer und Bodengrenze
+- [x] 5.3 Teileauswahl und grünen OK-Button umsetzen; Tausch und Rückkehr zur Gesamtansicht funktionieren mit Maus und Touch
+- [x] 5.4 Bedienelemente für Bewegungsart, Modus und Detailgrad ergänzen; bei 1024 × 600 und 390 × 844 CSS-Pixeln ist alles erreichbar
 
 ## 6. Animation
 
-- [ ] 6.1 „Stehend“ mit Atmen, Blinzeln, Nase, Ohren und Schwanz umsetzen; Tests prüfen ruhende Füße und artspezifische Frequenzen
-- [ ] 6.2 „Gehend“ mit Zwei-Knochen-IK und bewegtem Boden umsetzen; Tests prüfen Bodenkontakt ohne Rutschen für reine und gemischte Beine
-- [ ] 6.3 Überblendung zwischen den Bewegungsarten umsetzen; Test prüft, dass sich keine Pose sprunghaft ändert
+- [x] 6.1 „Stehend“ mit Atmen, Blinzeln, Nase, Ohren und Schwanz umsetzen; Tests prüfen ruhende Füße und artspezifische Frequenzen
+- [x] 6.2 „Gehend“ mit Zwei-Knochen-IK und bewegtem Boden umsetzen; Tests prüfen Bodenkontakt ohne Rutschen für reine und gemischte Beine
+- [x] 6.3 Überblendung zwischen den Bewegungsarten umsetzen; Test prüft, dass sich keine Pose sprunghaft ändert
 
 ## 7. Geschwindigkeitstest
 
-- [ ] 7.1 Auswertung für Bildrate, Perzentil und Belastungsgrenze umsetzen; Unit-Tests mit festen Bildzeiten decken 60-Hz- und 120-Hz-Displays ab
-- [ ] 7.2 Testablauf mit beiden Modi, Kamerafahrt, steigender Tierzahl und Abbruch umsetzen; Test prüft Ablauf und Wiederherstellung des Zustands
-- [ ] 7.3 Kopierbare Ergebnisansicht und laufende Leistungsanzeige umsetzen; alle in der Spec genannten Werte erscheinen
+- [x] 7.1 Auswertung für Bildrate, Perzentil und Belastungsgrenze umsetzen; Unit-Tests mit festen Bildzeiten decken 60-Hz- und 120-Hz-Displays ab
+- [x] 7.2 Testablauf mit beiden Modi, Kamerafahrt, steigender Tierzahl und Abbruch umsetzen; Test prüft Ablauf und Wiederherstellung des Zustands
+- [x] 7.3 Kopierbare Ergebnisansicht und laufende Leistungsanzeige umsetzen; alle in der Spec genannten Werte erscheinen
 
 ## 8. Integration und Abnahme
 
-- [ ] 8.1 Einen Browser-Smoke-Test für Start, Teiletausch und Moduswechsel ergänzen; er läuft fehlerfrei und die Vitest-Suite bleibt unter 10 Sekunden
+- [x] 8.1 Einen Browser-Smoke-Test für Start, Teiletausch und Moduswechsel ergänzen; er läuft fehlerfrei und die Vitest-Suite bleibt unter 10 Sekunden
 - [ ] 8.2 Ein bis drei Reviews durch ein Sonnet-Modell zu Bedienbarkeit, Realismus und Performance; Opus behebt die Befunde oder begründet, warum sie offen bleiben
 - [ ] 8.3 (Nutzer) Geschwindigkeitstest auf Fire-Tablet, iPhone und Mac ausführen; Ergebnisse stehen in design.md und sind mit den Zielwerten verglichen
 

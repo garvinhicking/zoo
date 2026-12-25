@@ -2,7 +2,7 @@
 
 ## Why
 
-Zoo soll ein 3D-Spiel werden, in dem man Tiere wie in einem Klappbuch aus Körperteilen verschiedener Arten zusammensetzt. Bevor viele Arten und Funktionen dazukommen, muss ein kleiner Prototyp zeigen, dass der nahtlose Teiletausch funktioniert und auf einem Fire-Tablet der 4. Generation (2014, 1 GB RAM bei HD 6/7) flüssig genug läuft.
+Zoo soll ein 3D-Spiel werden, in dem man Tiere wie in einem Klappbuch aus Körperteilen verschiedener Arten zusammensetzt. Bevor viele Arten und Funktionen dazukommen, muss ein kleiner Prototyp zeigen, dass der nahtlose Teiletausch funktioniert und auf dem vorhandenen Fire-Tablet (Fire HD 10 von 2021) flüssig genug läuft.
 
 ## What Changes
 

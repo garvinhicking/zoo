@@ -2,7 +2,7 @@
 
 A pet project.
 
-3D-Browserspiel, in dem man Tiere aus Körperteilen verschiedener Arten zusammensetzt. Der aktuelle Stand berechnet den Elefanten, zeigt ihn aber noch nicht in 3D an. Geplant und entwickelt wird mit [OpenSpec](https://github.com/Fission-AI/OpenSpec), siehe `openspec/`.
+3D-Browserspiel, in dem man Tiere aus Körperteilen verschiedener Arten zusammensetzt. Der Prototyp zeigt einen Elefanten, dessen Körperteile sich einzeln gegen die eines Hundes tauschen lassen. Geplant und entwickelt wird mit [OpenSpec](https://github.com/Fission-AI/OpenSpec), siehe `openspec/`.
 
 ## Starten
 
@@ -20,6 +20,7 @@ npm run preview    # Gebauten Stand ausliefern, Port 4173
 ```bash
 npm test           # Schnelle Tests ohne Browser
 npm run typecheck
+npm run smoke      # Browser-Test, benötigt Chromium (Pfad über CHROMIUM_PATH)
 ```
 
 ## Auf Tablet oder Smartphone öffnen

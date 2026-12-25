@@ -15,7 +15,7 @@ export interface CreatureMesh {
 
 const BLOCK = 8;
 /** Thinner features could slip between the grid points and tear the mesh. */
-const MIN_RADIUS_IN_CELLS = 0.95;
+export const MIN_RADIUS_IN_CELLS = 0.95;
 
 /** Turns the distance field into a closed mesh with vertices spaced about `cell` metres. */
 export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {

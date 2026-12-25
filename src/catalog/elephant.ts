@@ -1,5 +1,41 @@
 import { chain } from './chain';
-import type { PartDef, SpeciesDef } from './types';
+import type { DetailDef, PartDef, SpeciesDef, Vec3 } from './types';
+
+const NAIL = 0xc9bda6;
+const IVORY = 0xe9dfc4;
+const LID = 0x77716b;
+
+const nails = (yaws: number[], z: number): DetailDef[] =>
+  yaws.map((yaw) => ({ kind: 'stud', bone: 'foot', color: NAIL, from: [0, -0.955, z], yaw, radii: [0.034, 0.03, 0.012] }));
+
+const tusk = (side: number): DetailDef => ({
+  kind: 'tube',
+  bone: 'skull',
+  color: IVORY,
+  points: ([[0.2, 0.1, 0], [0.25, -0.1, 0.28], [0.27, -0.2, 0.55], [0.26, -0.18, 0.8], [0.24, -0.08, 0.98]] as const).map(
+    ([x, y, z]): Vec3 => [x * side, y, z],
+  ),
+  radii: [0.07, 0.066, 0.055, 0.038, 0.012],
+});
+
+const tuft: DetailDef[] = [[0, 0], [0.05, 0.02], [-0.05, 0.02], [0.03, -0.05], [-0.03, -0.05], [0, 0.06]].map(([x, z]) => ({
+  kind: 'tube',
+  bone: 'seg3',
+  color: 0x2a2523,
+  points: [[0, -1.18, -0.18], [x * 0.8, -1.32, -0.18 + z * 0.8], [x * 1.3, -1.48, -0.18 + z * 1.3], [x, -1.62, -0.18 + z]],
+  radii: [0.03, 0.035, 0.026, 0.004],
+}));
+
+const eye = (name: string, side: number): DetailDef => ({
+  kind: 'eye',
+  bone: name,
+  lidBone: `${name}Lid`,
+  color: 0x5a3517,
+  lidColor: LID,
+  from: [0.25 * side, 0, 0],
+  yaw: 72 * side,
+  radius: 0.07,
+});
 
 const SKIN = 'Graue, faltige Haut';
 
@@ -17,6 +53,7 @@ const frontLeg: PartDef = {
     { kind: 'capsule', bone: 'lower', from: [0, -0.5, 0.03], to: [0, -0.88, 0], radii: [0.14, 0.12] },
     { kind: 'capsule', bone: 'foot', from: [0, -0.88, 0], to: [0, -0.94, 0.03], radii: [0.13, 0.145] },
   ],
+  details: nails([-64, -32, 0, 32, 64], 0.03),
 };
 
 const hindLeg: PartDef = {
@@ -33,19 +70,20 @@ const hindLeg: PartDef = {
     { kind: 'capsule', bone: 'lower', from: [0, -0.48, 0.07], to: [0, -0.88, -0.03], radii: [0.135, 0.11] },
     { kind: 'capsule', bone: 'foot', from: [0, -0.88, -0.03], to: [0, -0.94, 0.04], radii: [0.12, 0.125] },
   ],
+  details: nails([-48, -16, 16, 48], 0.04),
 };
 
 const ear: PartDef = {
   traits: { form: 'Groß, flach, fächerförmig', surface: 'Dünne graue Haut', motion: 'Fächern langsam' },
   surface: 'elephantSkin',
-  motion: { frequency: 0.3, amplitude: 18 },
+  motion: { frequency: 0.3, amplitude: 18, ears: 'fan' },
   bones: [
     { name: 'base', at: [0, 0, 0] },
-    { name: 'tip', parent: 'base', at: [0.3, -0.35, -0.3] },
+    { name: 'tip', parent: 'base', at: [0.33, -0.4, -0.26] },
   ],
   shapes: [
-    { kind: 'disc', bone: 'base', center: [0.29, -0.1, -0.345], radii: [0.045, 0.6, 0.5], yaw: -40 },
-    { kind: 'disc', bone: 'tip', center: [0.235, -0.5, -0.28], radii: [0.04, 0.42, 0.33], yaw: -40 },
+    { kind: 'disc', bone: 'base', center: [0.355, -0.18, -0.277], radii: [0.045, 0.58, 0.5], yaw: -52 },
+    { kind: 'disc', bone: 'tip', center: [0.284, -0.55, -0.222], radii: [0.04, 0.4, 0.33], yaw: -52 },
   ],
 };
 
@@ -73,6 +111,7 @@ export const elephant: SpeciesDef = {
       surface: 'elephantSkin',
       motion: { frequency: 0.35, amplitude: 14 },
       ...tail,
+      details: tuft,
     },
     nose: {
       traits: {
@@ -80,7 +119,7 @@ export const elephant: SpeciesDef = {
         surface: 'Haut mit Querfalten',
         motion: 'Schlackert, mehrgliedrig',
       },
-      surface: 'elephantSkin',
+      surface: 'elephantTrunk',
       motion: { frequency: 0.4, amplitude: 12 },
       ...trunk,
     },
@@ -88,7 +127,11 @@ export const elephant: SpeciesDef = {
       traits: { form: 'Kurzer Unterkiefer, zwei Stoßzähne', surface: 'Haut, Elfenbein', motion: 'Kaum bewegt' },
       surface: 'elephantSkin',
       motion: { frequency: 0.2, amplitude: 2 },
-      bones: [{ name: 'jaw', at: [0, 0, -0.1] }],
+      bones: [
+        { name: 'jaw', at: [0, 0, -0.1] },
+        { name: 'skull', at: [0, 0.1, 0] },
+      ],
+      details: [tusk(1), tusk(-1)],
       shapes: [{ kind: 'capsule', bone: 'jaw', from: [0, -0.05, -0.05], to: [0, -0.2, 0.16], radii: [0.2, 0.1] }],
       noseAnchor: { at: [0, 0.25, 0.1] },
     },
@@ -99,11 +142,14 @@ export const elephant: SpeciesDef = {
       bones: [
         { name: 'left', at: [0.34, 0, 0] },
         { name: 'right', at: [-0.34, 0, 0] },
+        { name: 'leftLid', parent: 'left', at: [0.34, 0, 0] },
+        { name: 'rightLid', parent: 'right', at: [-0.34, 0, 0] },
       ],
       shapes: [
         { kind: 'ellipsoid', bone: 'left', center: [0.33, 0, 0], radii: [0.08, 0.08, 0.1] },
         { kind: 'ellipsoid', bone: 'right', center: [-0.33, 0, 0], radii: [0.08, 0.08, 0.1] },
       ],
+      details: [eye('left', 1), eye('right', -1)],
     },
   },
 };

@@ -2,12 +2,77 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Zoo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#cfe3ee" />
+    <title>Zoo – Tiere basteln</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐘%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/app/style.css" />
   </head>
   <body>
-    <div id="app"></div>
-    <p><a href="./probe.html">Gerätetest öffnen</a></p>
+    <main id="stage" aria-label="3D-Ansicht des Tieres"></main>
+    <div id="markers"></div>
+
+    <output id="stats" hidden></output>
+    <p id="busy" role="status" hidden>Tier wird umgebaut …</p>
+
+    <button id="settings-toggle" class="round" aria-label="Einstellungen" aria-expanded="false" aria-controls="settings">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" />
+      </svg>
+    </button>
+    <section id="settings" class="panel" aria-label="Einstellungen" hidden>
+      <fieldset>
+        <legend>Darstellung</legend>
+        <div class="segments">
+          <label><input type="radio" name="mode" value="performance" /><span>Performance</span></label>
+          <label><input type="radio" name="mode" value="highQuality" /><span>High Quality</span></label>
+        </div>
+      </fieldset>
+      <label class="slider">Detailgrad <output id="level-value"></output>
+        <input id="level" type="range" min="1" max="5" step="1" />
+      </label>
+      <label class="check"><input id="stats-toggle" type="checkbox" /> Bildrate anzeigen</label>
+      <button id="benchmark-start" class="wide">Geschwindigkeit testen</button>
+      <a href="./probe.html">Gerätetest</a>
+    </section>
+
+    <fieldset id="motion" aria-label="Bewegung">
+      <div class="segments">
+        <label><input type="radio" name="motion" value="stand" /><span>Stehend</span></label>
+        <label><input type="radio" name="motion" value="walk" /><span>Gehend</span></label>
+      </div>
+    </fieldset>
+
+    <section id="part" class="panel" aria-labelledby="part-name" hidden>
+      <h2 id="part-name"></h2>
+      <div id="part-options"></div>
+      <button id="part-ok">OK</button>
+    </section>
+
+    <section id="benchmark" role="dialog" aria-labelledby="benchmark-title" hidden>
+      <div class="card">
+        <h2 id="benchmark-title">Geschwindigkeitstest</h2>
+        <p id="benchmark-status" role="status"></p>
+        <div id="benchmark-result" hidden>
+          <table>
+            <thead><tr><th></th><th>Performance</th><th>High Quality</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <textarea id="benchmark-text" readonly rows="6" aria-label="Ergebnis als Text"></textarea>
+        </div>
+        <div class="actions">
+          <button id="benchmark-copy" hidden>Kopieren</button>
+          <button id="benchmark-close">Abbrechen</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="failure" hidden>
+      <h1>Das Tier kann hier nicht angezeigt werden</h1>
+      <p id="failure-text"></p>
+      <p><a href="./probe.html">Gerätetest öffnen</a></p>
+    </section>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

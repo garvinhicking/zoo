@@ -1,17 +1,19 @@
-import { uniformSelection } from './catalog';
-import { DEFAULT_DETAIL } from './mesh/quality';
-import { MeshBuilder } from './worker/meshBuilder';
+import { App, showFailure } from './app/app';
 import MeshWorker from './worker/mesh.worker?worker';
 
-// Rendering follows once the device test has settled the Three.js version.
-const app = document.getElementById('app')!;
-const builder = new MeshBuilder(
-  new MeshWorker(),
-  ({ mesh, duration }) => {
-    app.textContent = `Elefant berechnet: ${mesh.indices.length / 3} Dreiecke in ${Math.round(duration)} ms`;
-  },
-  (message) => {
-    app.textContent = `Fehler beim Berechnen: ${message}`;
-  },
-);
-builder.request({ selection: uniformSelection('elephant'), mode: 'performance', level: DEFAULT_DETAIL });
+declare global {
+  interface Window {
+    zoo?: App;
+  }
+}
+
+try {
+  window.zoo = new App(new MeshWorker());
+} catch (error) {
+  const webgl = document.createElement('canvas').getContext('webgl2');
+  showFailure(
+    webgl
+      ? `Beim Start ist ein Fehler aufgetreten: ${error instanceof Error ? error.message : error}`
+      : 'Dieser Browser oder das Gerät unterstützt kein WebGL 2, das für die 3D-Darstellung nötig ist.',
+  );
+}

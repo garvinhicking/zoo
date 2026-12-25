@@ -1,0 +1,72 @@
+import { expect, test } from 'vitest';
+import { uniformSelection } from '../src/catalog';
+import { reportRows, reportText } from '../src/app/report';
+import { buildDetails } from '../src/mesh/details';
+import { CreatureField } from '../src/mesh/field';
+import { PERFORMANCE_TRIANGLE_LIMIT } from '../src/mesh/quality';
+import { skinTexturePixels } from '../src/render/skinTexture';
+import { buildSkeleton } from '../src/skeleton/build';
+import { runMeshJob } from '../src/worker/meshJob';
+import { SAMPLES } from './helpers';
+
+test.each(SAMPLES)('details of %s belong to valid bones and stay visible', (_name, selection) => {
+  const skeleton = buildSkeleton(selection);
+  const cell = 0.12;
+  const details = buildDetails(skeleton, cell, 8);
+  const vertices = details.positions.length / 3;
+  expect(details.bones).toHaveLength(vertices);
+  expect(details.bones.every((b) => b < skeleton.bones.length)).toBe(true);
+  expect(details.indices.every((i) => i < vertices)).toBe(true);
+  expect(details.positions.every(Number.isFinite) && details.normals.every(Number.isFinite)).toBe(true);
+
+  // Every bone with details needs some of them outside of the body.
+  const field = new CreatureField(skeleton, cell * 0.95);
+  const outside = new Map<number, number>();
+  for (let i = 0; i < vertices; i++) {
+    const [x, y, z] = details.positions.subarray(i * 3, i * 3 + 3);
+    const bone = details.bones[i];
+    outside.set(bone, Math.max(outside.get(bone) ?? -1, field.distance(x, y, z)));
+  }
+  for (const [bone, distance] of outside) expect(distance, skeleton.bones[bone].name).toBeGreaterThan(0.005);
+});
+
+test('a whole animal stays within the performance budget at every sample', () => {
+  for (const [name, selection] of SAMPLES) {
+    const result = runMeshJob({ id: 1, selection, mode: 'performance', level: 5 });
+    if ('error' in result) throw new Error(result.error);
+    const triangles = (result.mesh.indices.length + result.details.indices.length) / 3;
+    expect(triangles, name).toBeLessThanOrEqual(PERFORMANCE_TRIANGLE_LIMIT);
+  }
+});
+
+test('eyelids turn around the centre of the eyeball', () => {
+  const skeleton = buildSkeleton(uniformSelection('dog'));
+  const { positions, bones } = buildDetails(skeleton, 0.1, 8);
+  const lid = skeleton.bones.findIndex((b) => b.name === 'eyes.leftLid');
+  const [cx, cy, cz] = skeleton.bones[lid].rest;
+  const radii: number[] = [];
+  bones.forEach((b, i) => {
+    if (b === lid) radii.push(Math.hypot(positions[i * 3] - cx, positions[i * 3 + 1] - cy, positions[i * 3 + 2] - cz));
+  });
+  expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(1e-4);
+});
+
+test('the skin texture repeats without a seam', () => {
+  const size = 64;
+  const pixels = skinTexturePixels(size);
+  const difference = (a: number, b: number) => {
+    let sum = 0;
+    for (let y = 0; y < size; y++) sum += Math.abs(pixels[(y * size + a) * 4 + 2] - pixels[(y * size + b) * 4 + 2]);
+    return sum / size;
+  };
+  expect(difference(size - 1, 0)).toBeLessThan(3 * difference(20, 21) + 4);
+});
+
+test('the report contains every measured value', () => {
+  const result = { single: { averageFps: 59.94, p95: 17.2 }, triangles: 7000, buildMs: 625.4, maxAnimals: 16 };
+  const results = [{ mode: 'performance' as const, ...result }, { mode: 'highQuality' as const, ...result, maxAnimals: 2 }];
+  expect(reportRows(results).map((r) => r.slice(1))).toEqual([
+    ['59,9', '59,9'], ['17,2', '17,2'], ['7000', '7000'], ['625', '625'], ['16 oder mehr', '2'],
+  ]);
+  expect(reportText(results, 'Silk 138')).toContain('Umbaudauer (ms): Performance 625 | High Quality 625');
+});

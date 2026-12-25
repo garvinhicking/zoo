@@ -1,5 +1,5 @@
 import { chain } from './chain';
-import type { CapsuleDef, PartDef, SpeciesDef } from './types';
+import type { CapsuleDef, DetailDef, PartDef, SpeciesDef } from './types';
 
 const FUR = 'Braunes Kurzfell';
 
@@ -11,6 +11,36 @@ const toes = (z: number): CapsuleDef[] =>
     to: [x, -0.968, z + (Math.abs(x) < 0.03 ? 0.08 : 0.06)],
     radii: [0.034, 0.032],
   }));
+
+const claws = (z: number): DetailDef[] =>
+  toes(z).map(({ to }) => ({
+    kind: 'stud',
+    bone: 'foot',
+    color: 0x2b2421,
+    from: [to[0], -0.978, to[2]],
+    yaw: 0,
+    radii: [0.009, 0.011, 0.024],
+  }));
+
+const eye = (name: string, side: number): DetailDef => ({
+  kind: 'eye',
+  bone: name,
+  lidBone: `${name}Lid`,
+  color: 0x3b1f0e,
+  lidColor: 0x6e4526,
+  from: [0.24 * side, 0.12, 0.02],
+  yaw: 28 * side,
+  radius: 0.09,
+});
+
+const nostril = (side: number): DetailDef => ({
+  kind: 'stud',
+  bone: 'tip',
+  color: 0x050505,
+  from: [0.05 * side, 0.01, 0.05],
+  yaw: 22 * side,
+  radii: [0.026, 0.02, 0.012],
+});
 
 const frontLeg: PartDef = {
   traits: { form: 'Schlank, Pfote mit vier Zehen', surface: FUR, motion: 'Federnd, deutliche Beugung' },
@@ -27,6 +57,7 @@ const frontLeg: PartDef = {
     { kind: 'capsule', bone: 'foot', from: [0, -0.86, 0], to: [0, -0.95, 0.05], radii: [0.054, 0.06] },
     ...toes(0.07),
   ],
+  details: claws(0.07),
 };
 
 const hindLeg: PartDef = {
@@ -44,12 +75,13 @@ const hindLeg: PartDef = {
     { kind: 'capsule', bone: 'foot', from: [0, -0.7, -0.13], to: [0, -0.95, -0.03], radii: [0.048, 0.055] },
     ...toes(-0.01),
   ],
+  details: claws(-0.01),
 };
 
 const ear: PartDef = {
   traits: { form: 'Dreieckig, hängend', surface: FUR, motion: 'Zucken, schwingen nach' },
   surface: 'dogFur',
-  motion: { frequency: 0.8, amplitude: 10 },
+  motion: { frequency: 0.8, amplitude: 10, ears: 'twitch' },
   bones: [
     { name: 'base', at: [0, 0, 0] },
     { name: 'tip', parent: 'base', at: [0.14, -0.2, 0] },
@@ -86,6 +118,7 @@ export const dog: SpeciesDef = {
       motion: { frequency: 1.5, amplitude: 4 },
       bones: [{ name: 'tip', at: [0, 0, 0] }],
       shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0, 0.02], radii: [0.14, 0.11, 0.13] }],
+      details: [nostril(1), nostril(-1)],
     },
     mouth: {
       traits: {
@@ -118,11 +151,14 @@ export const dog: SpeciesDef = {
       bones: [
         { name: 'left', at: [0.27, 0.12, 0.13] },
         { name: 'right', at: [-0.27, 0.12, 0.13] },
+        { name: 'leftLid', parent: 'left', at: [0.27, 0.12, 0.13] },
+        { name: 'rightLid', parent: 'right', at: [-0.27, 0.12, 0.13] },
       ],
       shapes: [
         { kind: 'ellipsoid', bone: 'left', center: [0.26, 0.12, 0.11], radii: [0.1, 0.1, 0.09] },
         { kind: 'ellipsoid', bone: 'right', center: [-0.26, 0.12, 0.11], radii: [0.1, 0.1, 0.09] },
       ],
+      details: [eye('left', 1), eye('right', -1)],
     },
   },
 };

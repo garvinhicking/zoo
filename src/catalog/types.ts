@@ -18,7 +18,7 @@ export const SPECIES_IDS = ['elephant', 'dog'] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
 
 /** Order defines the layout of the per-vertex surface weights. */
-export const SURFACE_IDS = ['elephantSkin', 'dogFur', 'dogLip', 'dogNose'] as const;
+export const SURFACE_IDS = ['elephantSkin', 'elephantTrunk', 'dogFur', 'dogLip', 'dogNose'] as const;
 export type SurfaceId = (typeof SURFACE_IDS)[number];
 
 export interface BoneDef {
@@ -55,7 +55,20 @@ export interface MotionDef {
   frequency: number;
   /** Peak swing in degrees; for legs the peak flexion. */
   amplitude: number;
+  /** How ears move: fanning around the vertical axis or twitching sideways. */
+  ears?: 'fan' | 'twitch';
 }
+
+interface DetailBase {
+  bone: string;
+  /** sRGB colour. */
+  color: number;
+}
+/** Small rigid extras. Eyes and studs are pushed along `yaw` until they sit on the skin. */
+export type DetailDef =
+  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number })
+  | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
+  | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[] });
 
 /**
  * Parts are authored for the left side (+X), with +Y up and +Z forward.
@@ -68,6 +81,7 @@ export interface PartDef {
   motion: MotionDef;
   bones: readonly BoneDef[];
   shapes: readonly ShapeDef[];
+  details?: readonly DetailDef[];
   /** Mouths carry the nose: its position and the bone it hangs on. */
   noseAnchor?: { bone?: string; at: Vec3 };
 }

@@ -1,0 +1,113 @@
+import { Vector3 } from 'three';
+import { smooth } from '../animation/motion';
+
+export interface View {
+  target: Vector3;
+  distance: number;
+  /** Angle around the vertical axis; 0 looks at the face, positive values at the left side. */
+  azimuth: number;
+  /** Angle from straight above. */
+  polar: number;
+}
+
+/** Distance from a point to the surface of the animal, negative inside. */
+export type Clearance = (x: number, y: number, z: number) => number;
+
+export const FIELD_OF_VIEW = 35;
+export const FOCUS_SECONDS = 0.8;
+const MIN_HEIGHT = 0.25;
+const MIN_CLEARANCE = 0.45;
+const MIN_DISTANCE = 0.8;
+const MAX_DISTANCE = 22;
+const MIN_POLAR = 0.25;
+
+export function viewPosition({ target, distance, azimuth, polar }: View): Vector3 {
+  return new Vector3(
+    Math.sin(polar) * Math.sin(azimuth),
+    Math.cos(polar),
+    Math.sin(polar) * Math.cos(azimuth),
+  ).multiplyScalar(distance).add(target);
+}
+
+/** Distance at which a sphere fits into the narrower side of the free screen area. */
+export function fitDistance(radius: number, aspect: number): number {
+  const half = (FIELD_OF_VIEW * Math.PI) / 360;
+  const narrow = Math.min(half, Math.atan(Math.tan(half) * aspect));
+  return radius / Math.sin(narrow);
+}
+
+/** Camera that orbits a target and glides between views. */
+export class CameraRig {
+  private from: View;
+  private to: View;
+  private progress = 1;
+  private clearance: Clearance = () => Infinity;
+
+  constructor(view: View) {
+    this.from = this.to = this.constrain(view);
+  }
+
+  get view(): View {
+    if (this.progress >= 1) return this.to;
+    const t = smooth(this.progress);
+    const mix = (a: number, b: number) => a + (b - a) * t;
+    return this.constrain({
+      target: this.from.target.clone().lerp(this.to.target, t),
+      distance: mix(this.from.distance, this.to.distance),
+      azimuth: mix(this.from.azimuth, this.to.azimuth),
+      polar: mix(this.from.polar, this.to.polar),
+    });
+  }
+
+  setClearance(clearance: Clearance): void {
+    this.clearance = clearance;
+    this.to = this.constrain(this.to);
+  }
+
+  glideTo(view: View): void {
+    const from = this.view;
+    const to = this.constrain(view);
+    // Take the short way around.
+    const turn = Math.PI * 2;
+    const azimuth = from.azimuth - Math.round((from.azimuth - to.azimuth) / turn) * turn;
+    this.from = { ...from, azimuth };
+    this.to = to;
+    this.progress = 0;
+  }
+
+  jumpTo(view: View): void {
+    this.from = this.to = this.constrain(view);
+    this.progress = 1;
+  }
+
+  update(dt: number): void {
+    this.progress = Math.min(1, this.progress + dt / FOCUS_SECONDS);
+  }
+
+  orbit(azimuth: number, polar: number): void {
+    const view = this.view;
+    this.jumpTo({ ...view, azimuth: view.azimuth + azimuth, polar: view.polar + polar });
+  }
+
+  zoom(factor: number): void {
+    const view = this.view;
+    this.jumpTo({ ...view, distance: view.distance * factor });
+  }
+
+  /** Keeps the camera above the ground and outside of the animal. */
+  private constrain(view: View): View {
+    let distance = Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, view.distance));
+    const polarFor = (d: number) => {
+      const lowest = Math.acos(Math.max(-1, Math.min(1, (MIN_HEIGHT - view.target.y) / d)));
+      return Math.max(MIN_POLAR, Math.min(lowest, view.polar));
+    };
+    let polar = polarFor(distance);
+    for (let i = 0; i < 120 && distance < MAX_DISTANCE; i++) {
+      const p = viewPosition({ ...view, distance, polar });
+      if (this.clearance(p.x, p.y, p.z) >= MIN_CLEARANCE) break;
+      distance += 0.1;
+      polar = polarFor(distance);
+    }
+    return { target: view.target, azimuth: view.azimuth, distance, polar };
+  }
+}

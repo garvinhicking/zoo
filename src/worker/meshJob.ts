@@ -1,4 +1,6 @@
 import type { Selection } from '../catalog';
+import { bodyColors } from '../mesh/colors';
+import { buildDetails, type DetailMesh } from '../mesh/details';
 import { cellSize, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { meshCreature, type CreatureMesh } from '../mesh/surfaceNets';
 import { buildSkeleton, type Skeleton } from '../skeleton/build';
@@ -14,6 +16,9 @@ export interface MeshSuccess {
   id: number;
   skeleton: Skeleton;
   mesh: CreatureMesh;
+  /** Linear RGB per vertex of the body mesh. */
+  colors: Float32Array;
+  details: DetailMesh;
   /** Time spent on building the animal in milliseconds. */
   duration: number;
 }
@@ -24,8 +29,11 @@ export function runMeshJob(request: MeshRequest): MeshResponse {
   const start = performance.now();
   try {
     const skeleton = buildSkeleton(request.selection);
-    const mesh = meshCreature(skeleton, cellSize(request.mode, request.level));
-    return { id: request.id, skeleton, mesh, duration: performance.now() - start };
+    const cell = cellSize(request.mode, request.level);
+    const mesh = meshCreature(skeleton, cell);
+    const colors = bodyColors(mesh);
+    const details = buildDetails(skeleton, cell, request.mode === 'highQuality' ? 20 : 8);
+    return { id: request.id, skeleton, mesh, colors, details, duration: performance.now() - start };
   } catch (error) {
     return { id: request.id, error: error instanceof Error ? error.message : String(error) };
   }

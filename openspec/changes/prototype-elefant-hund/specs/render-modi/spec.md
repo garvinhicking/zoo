@@ -21,7 +21,7 @@ Der Modus „High Quality“ MUST auf aktuelle iPhones und Macs ausgelegt sein u
 - **THEN** erreicht die Darstellung eines Tieres im Mittel mindestens 55 Bilder pro Sekunde
 
 ### Requirement: Modus Performance
-Der Modus „Performance“ MUST auf ein Fire-Tablet der 4. Generation ausgelegt sein und aufwendige Effekte weglassen.
+Der Modus „Performance“ MUST auf ein Fire HD 10 von 2021 ausgelegt sein und aufwendige Effekte weglassen.
 
 #### Scenario: Zielwert
 - **WHEN** der Modus auf dem Fire-Tablet mit mittlerem Detailgrad läuft

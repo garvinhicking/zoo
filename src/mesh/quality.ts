@@ -8,7 +8,7 @@ export const PERFORMANCE_TRIANGLE_LIMIT = 15_000;
 
 /** Grid spacing in metres; the triangle count grows with its inverse square. */
 const CELL_SIZES: Record<RenderMode, readonly [number, number, number, number, number]> = {
-  performance: [0.17, 0.145, 0.12, 0.103, 0.09],
+  performance: [0.17, 0.145, 0.12, 0.107, 0.097],
   highQuality: [0.055, 0.045, 0.037, 0.031, 0.026],
 };
 
