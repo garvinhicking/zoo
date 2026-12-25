@@ -4,7 +4,11 @@ import { defineConfig } from 'vitest/config';
 // module workers, which only exist since Chrome 80.
 export default defineConfig({
   base: './',
-  build: { target: 'es2017', chunkSizeWarningLimit: 1200 },
+  build: {
+    target: 'es2017',
+    chunkSizeWarningLimit: 1200,
+    rolldownOptions: { input: ['index.html', 'probe.html'] },
+  },
   worker: { format: 'iife' },
   test: { include: ['tests/**/*.test.ts'], environment: 'node' },
 });

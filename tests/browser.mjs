@@ -3,7 +3,8 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
 export async function open(viewport, options = {}) {
-  const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'silent' });
+  // ZOO_DIST lets a script test another build than dist/.
+  const server = await preview({ build: { outDir: process.env.ZOO_DIST ?? 'dist' }, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'silent' });
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
     args: ['--no-sandbox', '--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', ...(options.args ?? [])],

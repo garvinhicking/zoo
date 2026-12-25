@@ -8,6 +8,7 @@ import { Stage } from '../render/stage';
 import { CameraRig, type View } from '../view/camera';
 import { focusOn, overview } from '../view/focus';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
+import { showQrCode } from '../share/qr';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder, type MeshWorker } from '../worker/meshBuilder';
 import { browserName, loadMode, saveMode, suggestMode } from './device';
@@ -412,7 +413,9 @@ export class App {
         }),
       );
       const device = `${browserName(navigator.userAgent)}, ${this.gpu}, ${window.innerWidth} x ${window.innerHeight}, Faktor ${window.devicePixelRatio}`;
-      element<HTMLTextAreaElement>('benchmark-text').value = reportText(results, device);
+      const text = reportText(results, device);
+      element<HTMLTextAreaElement>('benchmark-text').value = text;
+      await showQrCode(element('benchmark-qr'), text).catch(console.warn);
     } catch (error) {
       this.showBenchmarkMessage(
         error instanceof BenchmarkAborted

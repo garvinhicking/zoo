@@ -25,6 +25,10 @@
 - Jeder Change braucht schnelle Unit- oder Funktionstests, möglichst algorithmisch und mit Fixtures.
 - So wenige UI- und visuelle Tests wie möglich.
 
+## Ergebnisse von Geräten
+
+- Schickt der Nutzer einen Text, der mit `ZOO1` oder `ZOO0` beginnt, ist das ein gescanntes Testergebnis. Mit `npm run decode -- <Text>` entschlüsseln.
+
 ## Git
 
 - Committen ist in diesem Projekt jederzeit ohne Rückfrage erlaubt.

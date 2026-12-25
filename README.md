@@ -39,6 +39,12 @@ sbx port publish <sandbox-name> 0.0.0.0:4173:4173/tcp
 
 Danach auf dem Gerät `http://<IP-des-Rechners>:4173/` öffnen. Der Gerätetest liegt unter `http://<IP-des-Rechners>:4173/probe.html` und zeigt, welche 3D-Funktionen der Browser unterstützt.
 
+Gerätetest und Geschwindigkeitstest zeigen ihr Ergebnis auch als QR-Code. Der gescannte Text beginnt mit `ZOO1` und wird so wieder lesbar:
+
+```bash
+npm run decode -- ZOO1...
+```
+
 Freigabe wieder aufheben:
 
 ```bash

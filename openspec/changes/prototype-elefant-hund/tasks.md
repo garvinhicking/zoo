@@ -49,6 +49,7 @@
 - [x] 7.1 Auswertung für Bildrate, Perzentil und Belastungsgrenze umsetzen; Unit-Tests mit festen Bildzeiten decken 60-Hz- und 120-Hz-Displays ab
 - [x] 7.2 Testablauf mit beiden Modi, Kamerafahrt, steigender Tierzahl und Abbruch umsetzen; Test prüft Ablauf und Wiederherstellung des Zustands
 - [x] 7.3 Kopierbare Ergebnisansicht und laufende Leistungsanzeige umsetzen; alle in der Spec genannten Werte erscheinen
+- [x] 7.4 Ergebnisse von Geschwindigkeits- und Gerätetest als komprimierten QR-Code zeigen und Werkzeug zum Entschlüsseln ergänzen; Tests prüfen Hin- und Rückweg sowie beschädigte Codes, ein Scan aus dem Browser liefert den angezeigten Text
 
 ## 8. Integration und Abnahme
 

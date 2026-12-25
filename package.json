@@ -10,9 +10,11 @@
     "preview": "vite preview --host 0.0.0.0 --port 4173 --strictPort",
     "test": "vitest run",
     "smoke": "vite build && node tests/smoke.mjs",
+    "decode": "node tools/decode.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },
   "devDependencies": {

@@ -64,6 +64,21 @@ Das System MUST einen Test anbieten, der beide Modi nacheinander mit demselben T
 - **WHEN** der Test abgebrochen wird oder die Seite in den Hintergrund wechselt
 - **THEN** wird kein Ergebnis gewertet und der vorherige Zustand wiederhergestellt
 
+### Requirement: Ergebnisse per QR-Code weitergeben
+Das System MUST Testergebnisse zusätzlich als QR-Code zeigen, der einen kopierbaren, komprimierten Text ohne Internetverbindung überträgt.
+
+#### Scenario: Geschwindigkeitstest scannen
+- **WHEN** der QR-Code eines abgeschlossenen Geschwindigkeitstests gescannt und der Text entschlüsselt wird
+- **THEN** entspricht das Ergebnis genau dem auf dem Gerät angezeigten Text
+
+#### Scenario: Gerätetest scannen
+- **WHEN** der Gerätetest geöffnet wird und der Browser QR-Codes darstellen kann
+- **THEN** zeigt er seine Werte ebenfalls als QR-Code
+
+#### Scenario: Beschädigter Text
+- **WHEN** der kopierte Text unvollständig oder verändert ist
+- **THEN** wird er beim Entschlüsseln abgelehnt statt falsche Werte zu liefern
+
 ### Requirement: Laufende Leistungsanzeige
 Das System MUST eine ein- und ausblendbare Anzeige der aktuellen Bildrate und Dreieckszahl bieten.
 
