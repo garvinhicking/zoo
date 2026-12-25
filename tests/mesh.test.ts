@@ -129,8 +129,8 @@ test('detail levels add triangles and respect the performance budget', () => {
   const skeleton = buildSkeleton(uniformSelection('elephant'));
   const counts = DETAIL_LEVELS.map((level) => meshCreature(skeleton, cellSize('performance', level)).indices.length / 3);
   for (let i = 1; i < counts.length; i++) expect(counts[i]).toBeGreaterThan(counts[i - 1]);
-  // Keep room for eyes, tusks and nails.
-  expect(counts[4]).toBeLessThan(PERFORMANCE_TRIANGLE_LIMIT * 0.9);
+  // Keep room for eyes, tusks, nails and teeth.
+  expect(counts[4]).toBeLessThan(PERFORMANCE_TRIANGLE_LIMIT * 0.78);
   expect(cellSize('highQuality', 1)).toBeLessThan(cellSize('performance', 5));
 
   const high = [1, 2].map((level) => meshCreature(skeleton, cellSize('highQuality', level as 1 | 2)).indices.length / 3);

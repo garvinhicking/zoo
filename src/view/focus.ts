@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { SlotId } from '../catalog';
-import type { PlacedDetail, PlacedShape, Skeleton } from '../skeleton/build';
+import { placeOnPart, type PlacedDetail, type PlacedShape, type Skeleton } from '../skeleton/build';
 import { fitDistance, type View } from './camera';
 
 /** Side from which each part is best seen, in degrees. */
@@ -28,10 +28,10 @@ function boundingSphere(shapes: readonly PlacedShape[], details: readonly Placed
     }
   }
   // Tusks and tail hair reach beyond the body.
-  for (const { detail, origin, scale, side } of details) {
-    if (detail.kind !== 'tube') continue;
-    for (const [x, y, z] of detail.points) {
-      const p = new Vector3(origin[0] + x * scale * side, origin[1] + y * scale, origin[2] + z * scale);
+  for (const placed of details) {
+    if (placed.detail.kind !== 'tube') continue;
+    for (const point of placed.detail.points) {
+      const p = new Vector3(...placeOnPart(placed, point));
       min.min(p);
       max.max(p);
     }

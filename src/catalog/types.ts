@@ -18,7 +18,7 @@ export const SPECIES_IDS = ['elephant', 'dog'] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
 
 /** Order defines the layout of the per-vertex surface weights. */
-export const SURFACE_IDS = ['elephantSkin', 'elephantTrunk', 'dogFur', 'dogLip', 'dogNose'] as const;
+export const SURFACE_IDS = ['elephantSkin', 'elephantTrunk', 'dogFur', 'dogLip', 'dogNose', 'mouthInside'] as const;
 export type SurfaceId = (typeof SURFACE_IDS)[number];
 
 export interface BoneDef {
@@ -57,6 +57,8 @@ export interface MotionDef {
   amplitude: number;
   /** How ears move: fanning around the vertical axis or twitching sideways. */
   ears?: 'fan' | 'twitch';
+  /** Mean opening of a mouth in degrees; the amplitude comes on top. */
+  open?: number;
 }
 
 interface DetailBase {
@@ -68,7 +70,42 @@ interface DetailBase {
 export type DetailDef =
   | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number })
   | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
-  | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[] });
+  | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[]; gum?: boolean })
+  | TeethDef
+  | TongueDef;
+
+/** Teeth along a curve; they point down on the skull and up on the jaw. */
+export interface TeethDef extends DetailBase {
+  kind: 'teeth';
+  shape: 'incisor' | 'canine' | 'molar';
+  along: readonly Vec3[];
+  count: number;
+  /** Signed: negative values point down. */
+  length: number;
+  /** Half width of one tooth along the curve and across it. */
+  radii: readonly [number, number];
+}
+
+/** Flat tongue whose rings are spread over a chain of bones. */
+export interface TongueDef extends DetailBase {
+  kind: 'tongue';
+  bones: readonly string[];
+  points: readonly Vec3[];
+  /** Half width per point. */
+  widths: readonly number[];
+  thickness: number;
+}
+
+/**
+ * Hinge of the lower jaw. Everything on `bone` and its children is authored
+ * with a closed mouth, but meshed opened by `restAngle` degrees; otherwise the
+ * lips would grow together. The lips meet in the horizontal plane of the hinge.
+ */
+export interface JawDef {
+  bone: string;
+  hinge: Vec3;
+  restAngle: number;
+}
 
 /**
  * Parts are authored for the left side (+X), with +Y up and +Z forward.
@@ -82,6 +119,8 @@ export interface PartDef {
   bones: readonly BoneDef[];
   shapes: readonly ShapeDef[];
   details?: readonly DetailDef[];
+  /** Only for mouths. */
+  jaw?: JawDef;
   /** Mouths carry the nose: its position and the bone it hangs on. */
   noseAnchor?: { bone?: string; at: Vec3 };
 }

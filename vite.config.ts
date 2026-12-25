@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { readBuildInfo } from './tools/buildInfo';
+import { readBuildInfo } from './tools/buildInfo.ts';
 
 // Old Fire tablets run an outdated Chromium: compile syntax down and avoid
 // module workers, which only exist since Chrome 80.

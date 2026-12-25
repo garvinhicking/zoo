@@ -1,6 +1,6 @@
 import { SLOT_IDS, SURFACE_IDS, type SlotId, type SurfaceId } from '../catalog';
 import { BODY_BLEND, sockets } from '../skeleton/body';
-import type { PlacedShape, Skeleton } from '../skeleton/build';
+import type { JawJoint, PlacedShape, Skeleton } from '../skeleton/build';
 
 /** Width in metres over which bone and surface weights fade between shapes. */
 const BONE_FADE = 0.25;
@@ -10,7 +10,12 @@ const SURFACE_FADE: Record<SurfaceId, number> = {
   dogFur: 0.35,
   dogLip: 0.1,
   dogNose: 0.05,
+  mouthInside: 0.05,
 };
+/** Rounding of the lips in metres. */
+const LIP_ROUNDING = 0.035;
+/** Distance in front of the hinge over which the jaws separate completely. */
+const HINGE_FADE = 0.1;
 const SKIN_FADE = 0.35;
 const PART_BLEND = 0.08;
 
@@ -77,6 +82,22 @@ function ellipseDistance(x: number, y: number, rx: number, ry: number): number {
   return (k0 * (k0 - 1)) / Math.hypot(x / (rx * rx), y / (ry * ry));
 }
 
+/** Region around the muzzle that is meshed more finely, in world units. */
+export const FACE = { min: [-0.32, 1.75, 2.0], max: [0.32, 2.62, 2.95] } as const;
+
+function isOnFace(shape: PlacedShape): boolean {
+  if (shape.slot !== 'mouth' && shape.slot !== 'nose' && shape.slot !== 'eyes') return false;
+  const points = shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center];
+  return points.every((p) => p.every((v, a) => v >= FACE.min[a] - 0.15 && v <= FACE.max[a] + 0.15));
+}
+
+/** Removes the opening of the mouth from a distance. */
+function carve(distance: number, gap: number): number {
+  return gap > LIP_ROUNDING - distance ? distance : -smoothMin(-distance, gap, LIP_ROUNDING);
+}
+
+const INSIDE = SURFACE_IDS.indexOf('mouthInside');
+
 interface PartGroup {
   slot: SlotId;
   shapes: number[];
@@ -91,7 +112,7 @@ interface PartGroup {
 export interface ActiveShapes {
   all: number[];
   body: number[];
-  parts: { index: number; shapes: number[]; body: number[]; carrier: number; blend: number }[];
+  parts: { index: number; shapes: number[]; body: number[]; carrier: number; carrierShapes: number[]; blend: number }[];
 }
 
 /** Distance field of a whole animal. Only connected parts fuse with each other. */
@@ -109,12 +130,25 @@ export class CreatureField {
   private readonly all: ActiveShapes;
   /** Scratch space for the weights of one vertex. */
   private readonly boneScore: Float32Array;
+  private readonly jaw: JawJoint | null;
+  /** Shapes of the carrier that a part on top may fuse with; the lower jaw is not among them. */
+  private readonly fixed: Uint8Array;
+  private readonly radii: Float32Array;
+  /** Width of the lips that already belongs to the inside of the mouth. */
+  private readonly rim: number;
+  private readonly mouth = SLOT_IDS.indexOf('mouth');
 
   constructor(
     skeleton: Skeleton,
-    private readonly minRadius: number,
+    /** Smallest radius that the grid can still resolve, overall and around the face. */
+    minRadius: number,
+    faceRadius = minRadius,
   ) {
+    this.radii = Float32Array.from(skeleton.shapes, (s) => (isOnFace(s) ? faceRadius : minRadius));
+    this.rim = 0.006 + 0.1 * faceRadius;
     this.shapes = skeleton.shapes;
+    const jaw = (this.jaw = skeleton.jaw);
+    this.fixed = Uint8Array.from(this.shapes, (s) => (jaw && s.bone === jaw.bone ? 0 : 1));
     this.surface = Int32Array.from(this.shapes, (s) => SURFACE_IDS.indexOf(s.surface));
     this.fades = Float32Array.from(this.shapes, (s) => SURFACE_FADE[s.surface]);
     this.boneScore = new Float32Array(skeleton.bones.length);
@@ -146,15 +180,17 @@ export class CreatureField {
   distance(x: number, y: number, z: number, active: ActiveShapes = this.all): number {
     const { d, partDistance } = this;
     const { all, parts } = active;
-    for (let i = 0; i < all.length; i++) d[all[i]] = shapeDistance(this.shapes[all[i]], x, y, z, this.minRadius);
-    let result = this.fuse(active.body, BODY_BLEND);
+    for (let i = 0; i < all.length; i++) d[all[i]] = shapeDistance(this.shapes[all[i]], x, y, z, this.radii[all[i]]);
+    const gap = this.jawGap(y, z);
+    let result = carve(this.fuse(active.body, BODY_BLEND), gap);
     for (let p = 0; p < parts.length; p++) partDistance[parts[p].index] = this.fuse(parts[p].shapes, PART_BLEND);
     for (let p = 0; p < parts.length; p++) {
       const part = parts[p];
       const own = partDistance[part.index];
       let base = this.fuse(part.body, BODY_BLEND);
-      if (part.carrier >= 0) base = smoothMin(base, partDistance[part.carrier], this.parts[part.carrier].blend);
-      result = Math.min(result, smoothMin(base, own, part.blend));
+      if (part.carrier >= 0) base = smoothMin(base, this.fuse(part.carrierShapes, PART_BLEND), this.parts[part.carrier].blend);
+      const fused = smoothMin(carve(base, gap), own, part.blend);
+      result = Math.min(result, part.index === this.mouth ? carve(fused, gap) : fused);
     }
     // Cut everything at the ground so that soles are flat.
     return Math.max(result, -y);
@@ -189,6 +225,27 @@ export class CreatureField {
       if (owner[i] < 0 && (nearestBody < 0 || d[i] < d[nearestBody])) nearestBody = i;
     }
     const home = owner[nearest];
+    // In front of the hinge a point belongs either to the skull or to the jaw.
+    let lower = 1;
+    let upper = 1;
+    if (this.jaw && (home < 0 || home === this.mouth)) {
+      const { angle } = this.jaw;
+      const dy = y - this.jaw.y;
+      const dz = z - this.jaw.z;
+      const separate = Math.min(1, Math.max(0, dz / HINGE_FADE));
+      // Skin out of reach of the jaw, such as the throat, keeps its bones.
+      let grip = 0;
+      for (const i of all) if (!this.fixed[i]) grip = Math.max(grip, 1 - (d[i] - d[nearest]) / BONE_FADE);
+      // The influence ends softly where the head turns into the neck.
+      let beyond = Infinity;
+      for (const i of all) if (owner[i] < 0 && !this.parts[this.mouth].body.includes(i)) beyond = Math.min(beyond, d[i]);
+      const onHead = Math.min(1, Math.max(0, (beyond - d[nearest]) / 0.15));
+      const below = Math.min(1, Math.max(0, 0.5 - (dy * Math.cos(angle / 2) + dz * Math.sin(angle / 2)) / 0.03));
+      lower = onHead * (1 - separate * (1 - below));
+      upper = 1 - onHead * separate * below * Math.min(1, grip * 3);
+    } else if (this.jaw) {
+      lower = 0;
+    }
     const surfaceBase = vertex * SURFACE_IDS.length;
     let surfaceSum = 0;
     boneScore.fill(0);
@@ -198,7 +255,7 @@ export class CreatureField {
       if (gap >= SKIN_FADE || !this.connected(home, owner[i], i, nearestBody)) continue;
       if (gap < BONE_FADE) {
         const bone = this.shapes[i].bone;
-        boneScore[bone] = Math.max(boneScore[bone], (1 - gap / BONE_FADE) ** 2);
+        boneScore[bone] = Math.max(boneScore[bone], (1 - gap / BONE_FADE) ** 2 * (this.fixed[i] ? upper : lower));
       }
       // Small wet areas keep a crisp edge, fur and skin blend widely.
       const fade = Math.min(this.fades[i], this.fades[nearest]);
@@ -209,6 +266,12 @@ export class CreatureField {
       }
     }
     for (let s = 0; s < SURFACE_IDS.length; s++) surfaces[surfaceBase + s] /= surfaceSum;
+    if (home < 0 || home === this.mouth) {
+      const forward = this.jaw ? Math.min(1, Math.max(0, (z - this.jaw.z) / 0.06)) : 0;
+      const depth = forward * (1 - Math.min(1, Math.max(0, (this.jawGap(y, z) - this.rim) / 0.02)));
+      for (let s = 0; s < SURFACE_IDS.length; s++) surfaces[surfaceBase + s] *= 1 - depth;
+      surfaces[surfaceBase + INSIDE] += depth;
+    }
 
     let sum = 0;
     const base = vertex * 4;
@@ -224,11 +287,19 @@ export class CreatureField {
     for (let slot = 0; slot < 4; slot++) boneWeights[base + slot] /= sum;
   }
 
+  /** Distance to the wedge between the lips, negative inside of the open mouth. */
+  private jawGap(y: number, z: number): number {
+    if (!this.jaw) return Infinity;
+    const dy = y - this.jaw.y;
+    const dz = z - this.jaw.z;
+    return Math.max(dy, -(dy * Math.cos(this.jaw.angle) + dz * Math.sin(this.jaw.angle)));
+  }
+
   private group(indices: number[]): ActiveShapes {
     const active = new Set(indices);
     const keep = (list: readonly number[]) => list.filter((i) => active.has(i));
     const parts = this.parts
-      .map((part, index) => ({ index, shapes: keep(part.shapes), body: keep(part.body), carrier: part.carrier, blend: part.blend }))
+      .map((part, index) => ({ index, shapes: keep(part.shapes), body: keep(part.body), carrier: part.carrier, carrierShapes: part.carrier >= 0 ? keep(this.parts[part.carrier].shapes).filter((i) => this.fixed[i]) : [], blend: part.blend }))
       .filter((part) => part.shapes.length > 0);
     for (const part of parts) if (!parts.some((other) => other.index === part.carrier)) part.carrier = -1;
     return { all: indices, body: keep(this.body), parts };

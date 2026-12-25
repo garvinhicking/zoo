@@ -46,6 +46,32 @@ export interface PlacedDetail {
   origin: Vec3;
   scale: number;
   side: number;
+  /** Turn around the X axis for everything that hangs on the opened jaw. */
+  turn: JawTurn | null;
+}
+
+export interface JawTurn {
+  y: number;
+  z: number;
+  angle: number;
+}
+
+/** Opening between the lips in the rest pose. */
+export interface JawJoint extends JawTurn {
+  bone: number;
+}
+
+export function turnPoint([x, y, z]: Vec3, turn: JawTurn | null): Vec3 {
+  if (!turn) return [x, y, z];
+  const c = Math.cos(turn.angle);
+  const s = Math.sin(turn.angle);
+  const dy = y - turn.y;
+  const dz = z - turn.z;
+  return [x, turn.y + dy * c - dz * s, turn.z + dy * s + dz * c];
+}
+
+export function placeOnPart({ origin, scale, side, turn }: PlacedDetail, p: Vec3): Vec3 {
+  return turnPoint([origin[0] + p[0] * scale * side, origin[1] + p[1] * scale, origin[2] + p[2] * scale], turn);
 }
 
 export interface Skeleton {
@@ -53,6 +79,7 @@ export interface Skeleton {
   shapes: PlacedShape[];
   details: PlacedDetail[];
   legs: Record<LegSlot, Leg>;
+  jaw: JawJoint | null;
   /** World position at which each part is attached. */
   anchors: Record<SlotId, Vec3>;
 }
@@ -64,6 +91,7 @@ export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCa
   const index = new Map<string, number>();
   const legs = {} as Record<LegSlot, Leg>;
   const anchors = {} as Record<SlotId, Vec3>;
+  let jaw: JawJoint | null = null;
 
   const boneIndex = (name: string): number => {
     const found = index.get(name);
@@ -106,16 +134,29 @@ export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCa
       origin[2] + p[2] * socket.scale,
     ];
     anchors[slot] = origin;
+    let turn: JawTurn | null = null;
+    const onJaw = new Set<string>();
+    if (part.jaw) {
+      const hinge = place(part.jaw.hinge);
+      turn = { y: hinge[1], z: hinge[2], angle: (part.jaw.restAngle * Math.PI) / 180 };
+      onJaw.add(part.jaw.bone);
+      for (const bone of part.bones) if (bone.parent && onJaw.has(bone.parent)) onJaw.add(bone.name);
+    }
+    const turnOf = (bone: string) => (onJaw.has(bone) ? turn : null);
 
     for (const bone of part.bones) {
       const parent = bone.parent ? boneIndex(`${slot}.${bone.parent}`) : carrier;
-      addBone(`${slot}.${bone.name}`, parent, place(bone.at));
+      addBone(`${slot}.${bone.name}`, parent, turnPoint(place(bone.at), turnOf(bone.name)));
     }
     for (const shape of part.shapes) {
       const bone = boneIndex(`${slot}.${shape.bone}`);
-      shapes.push(placeShape(shape, bone, shape.surface ?? part.surface, slot, place, socket.scale, side));
+      const placeTurned = (p: Vec3) => turnPoint(place(p), turnOf(shape.bone));
+      shapes.push(placeShape(shape, bone, shape.surface ?? part.surface, slot, placeTurned, socket.scale, side));
     }
-    for (const detail of part.details ?? []) details.push({ detail, slot, origin, scale: socket.scale, side });
+    for (const detail of part.details ?? []) {
+      details.push({ detail, slot, origin, scale: socket.scale, side, turn: turnOf(detail.bone) });
+    }
+    if (part.jaw && turn) jaw = { ...turn, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
     if (isLeg(slot)) {
       const foot = boneIndex(`${slot}.foot`);
       const rest = bones[foot].rest;
@@ -127,7 +168,7 @@ export function buildSkeleton(selection: Selection, catalog: Catalog = defaultCa
       };
     }
   }
-  return { bones, shapes, details, legs, anchors };
+  return { bones, shapes, details, legs, jaw, anchors };
 }
 
 function isLeg(slot: SlotId): slot is LegSlot {

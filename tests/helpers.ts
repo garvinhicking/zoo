@@ -19,5 +19,7 @@ export const SAMPLES: [string, Selection][] = [
   ['elephant', uniformSelection('elephant')],
   ['dog parts', uniformSelection('dog')],
   ['trunk on dog snout', elephantWith(['mouth', 'tail', 'legFrontLeft', 'earLeft'])],
+  // Most triangles of all: tusks are gone, but trunk, big ears and teeth are present.
+  ['elephant with dog mouth', elephantWith(['mouth'])],
   ['dog nose on elephant mouth', elephantWith(['nose', 'eyes', 'legHindRight', 'earRight'])],
 ];

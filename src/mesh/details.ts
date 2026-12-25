@@ -1,7 +1,7 @@
-import type { Vec3 } from '../catalog';
-import type { Skeleton } from '../skeleton/build';
+import type { TeethDef, Vec3 } from '../catalog';
+import { placeOnPart, type Skeleton } from '../skeleton/build';
 import { linearRgb } from './colors';
-import type { CreatureMesh } from './surfaceNets';
+import { faceFactor, type CreatureMesh } from './surfaceNets';
 
 /** Eyes, tusks, nails and hair: rigid pieces, each vertex follows one bone. */
 export interface DetailMesh {
@@ -16,7 +16,7 @@ export interface DetailMesh {
 
 /** How deep the eyeball sits in the head, relative to its radius. */
 const EYE_DEPTH = 0.7;
-const GLOSS = { eye: 1, lid: 0.05, stud: 0.45, tube: 0.4 };
+const GLOSS = { eye: 1, lid: 0.05, stud: 0.45, tube: 0.4, tooth: 0.7, tongue: 0.5 };
 const PUPIL = 0x050404;
 const SCLERA = 0xd9cfc0;
 
@@ -24,13 +24,32 @@ const SCLERA = 0xd9cfc0;
  * Builds all details and moves the eyelid bones into the centre of their
  * eyeballs, because the position on the skin depends on the mesh resolution.
  */
-export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: number): DetailMesh {
+export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: number, cell = 0): DetailMesh {
+  // A coarse muzzle is slightly slimmer than its shapes, so the teeth move inwards.
+  const inset = Math.max(0, cell * faceFactor(cell) - 0.03) * 0.55;
   const out = new Writer();
-  for (const { detail, slot, origin, scale, side } of skeleton.details) {
+  for (const placed of skeleton.details) {
+    const { detail, slot, scale, side } = placed;
     const bone = skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.bone}`);
-    const place = (p: Vec3): Vec3 => [origin[0] + p[0] * scale * side, origin[1] + p[1] * scale, origin[2] + p[2] * scale];
+    const inside = detail.kind === 'teeth' || (detail.kind === 'tube' && detail.gum);
+    const place = (p: Vec3): Vec3 =>
+      placeOnPart(placed, inside ? [p[0] - Math.sign(p[0]) * Math.min(Math.abs(p[0]) * 0.4, inset), p[1], p[2] - inset] : p);
     if (detail.kind === 'tube') {
       out.tube(detail.points.map(place), detail.radii.map((r) => r * scale), segments, linearRgb(detail.color), bone);
+      continue;
+    }
+    if (detail.kind === 'teeth') {
+      const color = linearRgb(detail.color);
+      // Few triangles: rows of small teeth become one notched ridge.
+      if (segments < 12 && detail.shape !== 'canine') out.ridge(detail, place, scale, color, bone);
+      else for (const tooth of toothPositions(detail)) out.tooth(detail, tooth, place, scale, color, bone, segments);
+      continue;
+    }
+    if (detail.kind === 'tongue') {
+      const chain = detail.bones.map((name) => skeleton.bones.findIndex((b) => b.name === `${slot}.${name}`));
+      const rings = detail.points.map(place);
+      const ringBones = rings.map(([, , z]) => chain.reduce((best, b) => (skeleton.bones[b].rest[2] <= z + 1e-6 ? b : best), chain[0]));
+      out.tongue(rings, detail.widths.map((w) => w * scale), detail.thickness * scale, segments, linearRgb(detail.color), ringBones);
       continue;
     }
     const yaw = ((detail.yaw * Math.PI) / 180) * side;
@@ -54,6 +73,34 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
   }
   return out.finish();
 }
+
+export interface ToothPosition {
+  root: Vec3;
+  /** Direction of the tooth row at this place, in the horizontal plane. */
+  along: readonly [number, number];
+}
+
+/** Spreads the teeth evenly along their curve, in part coordinates. */
+export function toothPositions({ along, count }: TeethDef): ToothPosition[] {
+  const lengths = along.slice(1).map((p, i) => Math.hypot(p[0] - along[i][0], p[2] - along[i][2]));
+  const total = lengths.reduce((a, b) => a + b, 0);
+  return Array.from({ length: count }, (_, k) => {
+    let left = (total * (k + 0.5)) / count;
+    let i = 0;
+    while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
+    const [a, b] = [along[i], along[i + 1]];
+    const t = lengths[i] > 0 ? left / lengths[i] : 0;
+    const direction: [number, number] = lengths[i] > 0 ? [(b[0] - a[0]) / lengths[i], (b[2] - a[2]) / lengths[i]] : [1, 0];
+    return { root: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], along: direction };
+  });
+}
+
+/** Cross-section of a tooth from root to tip: height and width factors. */
+const TOOTH_PROFILE: Record<TeethDef['shape'], readonly (readonly [number, number])[]> = {
+  incisor: [[0, 0.85], [0.55, 1], [0.92, 0.8], [1, 0.25]],
+  canine: [[0, 1], [0.35, 0.9], [0.7, 0.55], [1, 0.06]],
+  molar: [[0, 0.95], [0.5, 1], [0.8, 0.6], [1, 0.12]],
+};
 
 /** Follows a horizontal ray from inside the body to where it leaves the mesh. */
 function pushToSkin({ positions: p, indices }: CreatureMesh, from: Vec3, yaw: number): Vec3 {
@@ -135,6 +182,72 @@ class Writer {
       }
     });
     this.grid(start, points.length - 1, around, true);
+  }
+
+  tooth(
+    { length, radii, shape }: TeethDef, { root, along: [ax, az] }: ToothPosition, place: (p: Vec3) => Vec3,
+    scale: number, color: readonly number[], bone: number, segments: number,
+  ): void {
+    const around = shape === 'canine' ? Math.max(5, Math.round(segments / 3)) : 6;
+    const profile = TOOTH_PROFILE[shape];
+    const start = this.bones.length;
+    for (const [height, width] of profile) {
+      // Canines curve backwards like a hook.
+      const back = shape === 'canine' ? -0.22 * Math.abs(length) * height * height : 0;
+      for (let j = 0; j <= around; j++) {
+        const angle = (j / around) * Math.PI * 2;
+        const u = Math.cos(angle) * radii[0] * width;
+        const v = Math.sin(angle) * radii[1] * width;
+        const p = place([root[0] + u * ax - v * az, root[1] + length * height, root[2] + u * az + v * ax + back]);
+        const center = place([root[0], root[1] + length * height * 0.8, root[2] + back]);
+        this.vertex(p, unit([p[0] - center[0], p[1] - center[1], p[2] - center[2]]), color, bone, GLOSS.tooth);
+      }
+    }
+    this.grid(start, profile.length - 1, around, length < 0 === scale > 0);
+  }
+
+  /** Strip with one notch per tooth, visible from both sides. */
+  ridge(teeth: TeethDef, place: (p: Vec3) => Vec3, scale: number, color: readonly number[], bone: number): void {
+    const depth = teeth.radii[1];
+    for (const { root, along: [ax, az] } of toothPositions(teeth)) {
+      const half = teeth.radii[0];
+      const start = this.bones.length;
+      // A flat pyramid with four sides per tooth.
+      const corners: [number, number, number][] = [[-half, 0, -depth], [half, 0, -depth], [half, 0, depth], [-half, 0, depth], [0, teeth.length, 0]];
+      const center = place([root[0], root[1] + teeth.length * 0.3, root[2]]);
+      for (const [u, h, v] of corners) {
+        const p = place([root[0] + u * ax - v * az, root[1] + h, root[2] + u * az + v * ax]);
+        this.vertex(p, unit([p[0] - center[0], p[1] - center[1], p[2] - center[2]]), color, bone, GLOSS.tooth);
+      }
+      const flip = teeth.length < 0 === scale > 0;
+      for (let k = 0; k < 4; k++) {
+        const [a, b] = [start + k, start + ((k + 1) % 4)];
+        if (flip) this.indices.push(a, b, start + 4);
+        else this.indices.push(b, a, start + 4);
+      }
+    }
+  }
+
+  tongue(rings: Vec3[], widths: number[], thickness: number, segments: number, color: readonly number[], bones: number[]): void {
+    const around = Math.max(8, Math.round(segments * 0.8));
+    const start = this.bones.length;
+    rings.forEach((p, i) => {
+      const a = rings[Math.max(0, i - 1)];
+      const b = rings[Math.min(rings.length - 1, i + 1)];
+      const t = unit([0, b[1] - a[1], b[2] - a[2]]);
+      const up = [0, t[2], -t[1]];
+      const thin = i === rings.length - 1 ? thickness * 0.3 : thickness;
+      for (let j = 0; j <= around; j++) {
+        const angle = (j / around) * Math.PI * 2;
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        // A groove runs along the middle of the upper side.
+        const lift = s > 0 ? s * thin * (1 - 0.45 * (1 - c * c) ** 4) : s * thin;
+        const n = unit([c / widths[i], (s / thin) * up[1], (s / thin) * up[2]]);
+        this.vertex([p[0] + c * widths[i], p[1] + lift * up[1], p[2] + lift * up[2]], n, color, bones[i], GLOSS.tongue);
+      }
+    });
+    this.grid(start, rings.length - 1, around);
   }
 
   finish(): DetailMesh {

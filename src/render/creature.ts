@@ -18,6 +18,7 @@ const MIX: Record<SurfaceId, readonly [number, number, number, number]> = {
   dogFur: [0, 1, 0, 0],
   dogLip: [0, 0, 0, 1],
   dogNose: [0, 0, 0, 1],
+  mouthInside: [0, 0, 0, 1],
 };
 
 /** Geometry of one animal, shared by all of its copies. */
@@ -106,6 +107,7 @@ export class CreatureInstance {
   private readonly boneSet: BoneSet;
   /** Resting height of each bone relative to its parent. */
   private readonly heights: number[];
+  private readonly depths: number[];
 
   constructor(geometry: CreatureGeometry, materials: CreatureMaterials, shadows: boolean) {
     const { bones } = geometry.data.skeleton;
@@ -117,6 +119,7 @@ export class CreatureInstance {
       return bone;
     });
     this.heights = this.bones.map((bone) => bone.position.y);
+    this.depths = this.bones.map((bone) => bone.position.z);
     bones.forEach(({ parent }, i) => {
       if (parent >= 0) this.bones[parent].add(this.bones[i]);
     });
@@ -141,6 +144,7 @@ export class CreatureInstance {
     for (let i = 0; i < this.bones.length; i++) {
       this.bones[i].quaternion.copy(poser.local[i]);
       this.bones[i].position.y = this.heights[i] + poser.slide[i];
+      this.bones[i].position.z = this.depths[i] + poser.push[i];
     }
     this.bones[0].position.y += poser.rootOffset;
   }

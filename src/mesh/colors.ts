@@ -7,6 +7,7 @@ const PALETTE: Record<SurfaceId, number> = {
   dogFur: 0xa56a38,
   dogLip: 0x3d2a22,
   dogNose: 0x1b191b,
+  mouthInside: 0x5e2329,
 };
 
 /** Converts an sRGB hex colour to linear RGB. */

@@ -1,6 +1,6 @@
 import { SURFACE_IDS } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
-import { CreatureField, type ActiveShapes } from './field';
+import { CreatureField, FACE, type ActiveShapes } from './field';
 
 export interface CreatureMesh {
   positions: Float32Array;
@@ -18,9 +18,9 @@ export const MIN_RADIUS_IN_CELLS = 0.95;
 
 /** Turns the distance field into a closed mesh with vertices spaced about `cell` metres. */
 export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
-  const field = new CreatureField(skeleton, cell * MIN_RADIUS_IN_CELLS);
-  const { min, size } = gridBounds(skeleton, cell);
-  const [nx, ny, nz] = size;
+  const field = new CreatureField(skeleton, cell * MIN_RADIUS_IN_CELLS, cell * faceFactor(cell) * MIN_RADIUS_IN_CELLS);
+  const [xs, ys, zs] = gridAxes(skeleton, cell);
+  const [nx, ny, nz] = [xs.length, ys.length, zs.length];
   const stepY = nx;
   const stepZ = nx * ny;
   const values = new Float32Array(nx * ny * nz);
@@ -34,9 +34,9 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
   for (let bz = 0; bz < nz; bz += BLOCK) {
     for (let by = 0; by < ny; by += BLOCK) {
       for (let bx = 0; bx < nx; bx += BLOCK) {
-        const cx = min[0] + (bx + half) * cell;
-        const cy = min[1] + (by + half) * cell;
-        const cz = min[2] + (bz + half) * cell;
+        const cx = middle(xs, bx, BLOCK);
+        const cy = middle(ys, by, BLOCK);
+        const cz = middle(zs, bz, BLOCK);
         const center = field.distance(cx, cy, cz);
         const near = Math.abs(center) <= reach * 1.5;
         const active = near ? field.activeShapes(cx, cy, cz, reach) : undefined;
@@ -45,7 +45,7 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
           for (let y = by; y < Math.min(by + BLOCK, ny); y++) {
             for (let x = bx; x < Math.min(bx + BLOCK, nx); x++) {
               values[x + y * stepY + z * stepZ] = active
-                ? field.distance(min[0] + x * cell, min[1] + y * cell, min[2] + z * cell, active)
+                ? field.distance(xs[x], ys[y], zs[z], active)
                 : center;
             }
           }
@@ -89,9 +89,9 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
           cells.push(at);
           cellBlocks.push(b);
           positions.push(
-            min[0] + (x + sx / count) * cell,
-            min[1] + (y + sy / count) * cell,
-            min[2] + (z + sz / count) * cell,
+            xs[x] + (sx / count) * (xs[x + 1] - xs[x]),
+            ys[y] + (sy / count) * (ys[y + 1] - ys[y]),
+            zs[z] + (sz / count) * (zs[z + 1] - zs[z]),
           );
         }
       }
@@ -126,7 +126,7 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
     boneWeights: new Float32Array(count * 4),
     surfaceWeights: new Float32Array(count * SURFACE_IDS.length),
   };
-  const e = cell * 0.5;
+  const e = cell * 0.5 * faceFactor(cell);
   for (let i = 0; i < count; i++) {
     const { active } = blocks[cellBlocks[i]];
     const x = positions[i * 3];
@@ -148,7 +148,8 @@ export function meshCreature(skeleton: Skeleton, cell: number): CreatureMesh {
   return mesh;
 }
 
-function gridBounds(skeleton: Skeleton, cell: number): { min: number[]; size: number[] } {
+/** Grid positions along each axis. */
+function gridAxes(skeleton: Skeleton, cell: number): Float64Array[] {
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
   for (const s of skeleton.shapes) {
@@ -163,9 +164,24 @@ function gridBounds(skeleton: Skeleton, cell: number): { min: number[]; size: nu
   }
   min[1] = 0;
   const margin = 2.5 * cell;
-  const size = min.map((lo, a) => {
-    min[a] = lo - margin;
-    return Math.ceil((max[a] + margin - min[a]) / cell) + 1;
+  const fine = cell * faceFactor(cell);
+  return min.map((lo, a) => {
+    const positions = [lo - margin];
+    while (positions[positions.length - 1] < max[a] + margin) {
+      const at = positions[positions.length - 1];
+      // Steps shrink and grow gradually, which keeps the triangles well shaped.
+      const outside = Math.max(FACE.min[a] - at, at - FACE.max[a], 0);
+      positions.push(at + Math.min(cell, fine + outside * 0.5));
+    }
+    return Float64Array.from(positions);
   });
-  return { min, size };
+}
+
+/** Coarse grids need finer cells around the muzzle, or lips and teeth would not match. */
+export function faceFactor(cell: number): number {
+  return cell > 0.07 ? 0.55 : 0.8;
+}
+
+function middle(axis: Float64Array, start: number, block: number): number {
+  return (axis[start] + axis[Math.min(start + block, axis.length - 1)]) / 2;
 }

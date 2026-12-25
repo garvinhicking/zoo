@@ -11,6 +11,8 @@ const RAD = Math.PI / 180;
 /** The body sinks a little while walking. */
 const CROUCH_WALK = 0.03;
 const BLINK_SECONDS = 0.2;
+/** Mouths that open wider than this many degrees pant with their tongue. */
+const PANTING = 10;
 const LID_OPEN = 122 * RAD;
 
 type Driver = (state: MotionState, walk: number, out: Quaternion) => void;
@@ -40,6 +42,17 @@ export function blinkAt(time: number, frequency: number): number {
   return sinceBlink < BLINK_SECONDS ? Math.sin((Math.PI * sinceBlink) / BLINK_SECONDS) : 0;
 }
 
+/**
+ * Opening of the mouth in degrees and how strongly the animal pants, 0 to 1.
+ * Animals with an open mouth close it for a moment every now and then.
+ */
+export function mouthOpening(time: number, { frequency, amplitude, open = 0 }: MotionDef): { angle: number; pant: number } {
+  const awake = smooth(Math.min(1, Math.max(0, 1.6 + 2.2 * Math.sin(time * 0.62 + 0.9))));
+  const beat = Math.sin(time * frequency * Math.PI * 2);
+  const pant = open >= PANTING ? awake * (0.88 + 0.12 * beat) : 0;
+  return { angle: awake * Math.max(0, open + amplitude * beat), pant };
+}
+
 /** Computes joint rotations procedurally. Each part moves the way its species does. */
 export class Poser {
   /** Local rotation per bone. */
@@ -51,6 +64,11 @@ export class Poser {
   rootOffset = 0;
   /** Extra vertical offset per bone: shoulders and hips slide along the body. */
   readonly slide: Float32Array;
+  /** Extra forward offset per bone: tongues stretch out of the mouth. */
+  readonly push: Float32Array;
+
+  private readonly tongue: number;
+  private readonly tongueOffset = new Vector3();
 
   private readonly footWorld = new Quaternion();
   private readonly upperWorld = new Quaternion();
@@ -73,6 +91,8 @@ export class Poser {
     const rest = bones.map((b) => new Vector3(...b.rest));
     this.local = bones.map(() => new Quaternion());
     this.slide = new Float32Array(bones.length);
+    this.push = new Float32Array(bones.length);
+    this.tongue = bones.findIndex((b) => b.name === 'mouth.tongue0');
     this.worldRotation = bones.map(() => new Quaternion());
     this.worldPosition = rest.map((p) => p.clone());
     this.offsets = bones.map((b, i) => (b.parent < 0 ? rest[i].clone() : rest[i].clone().sub(rest[b.parent])));
@@ -119,7 +139,13 @@ export class Poser {
         this.worldRotation[i].copy(this.local[i]);
         continue;
       }
-      this.worldPosition[i].copy(this.offsets[i]).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
+      let offset = this.offsets[i];
+      if (i === this.tongue) {
+        this.push[i] = 0.12 * mouthOpening(state.time, this.motionOf('mouth')).pant;
+        offset = this.tongueOffset.copy(offset);
+        offset.z += this.push[i];
+      }
+      this.worldPosition[i].copy(offset).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
       const leg = this.legAt.get(i);
       if (leg) this.solveLeg(leg, parent, state.phase, walk);
       this.worldRotation[i].multiplyQuaternions(this.worldRotation[parent], this.local[i]);
@@ -220,7 +246,15 @@ export class Poser {
       return (s, _walk, q) => q.setFromAxisAngle(X, swing * wave(s, frequency) * Math.max(0, wave(s, 0.15)));
     }
     if (bone === 'jaw') {
-      return (s, _walk, q) => q.setFromAxisAngle(X, swing * (0.5 + 0.5 * wave(s, frequency)));
+      const motion = this.motionOf('mouth');
+      const rest = this.skeleton.jaw?.angle ?? 0;
+      return (s, _walk, q) => q.setFromAxisAngle(X, mouthOpening(s.time, motion).angle * RAD - rest);
+    }
+    if (bone.startsWith('tongue')) {
+      // Raised over the front teeth at the root, hanging down at the tip.
+      const motion = this.motionOf('mouth');
+      const bend = [-7, 4, 26][Number(bone.slice(6))] * RAD;
+      return (s, _walk, q) => q.setFromAxisAngle(X, bend * mouthOpening(s.time, motion).pant);
     }
     if (ears) {
       const side = slot === 'earLeft' ? 1 : -1;

@@ -1,4 +1,5 @@
 import { chain } from './chain';
+import { dentition } from './teeth';
 import type { CapsuleDef, DetailDef, PartDef, SpeciesDef } from './types';
 
 const FUR = 'Braunes Kurzfell';
@@ -127,18 +128,41 @@ export const dog: SpeciesDef = {
         motion: 'Hechelt leicht',
       },
       surface: 'dogFur',
-      motion: { frequency: 1.8, amplitude: 6 },
+      motion: { frequency: 1.8, amplitude: 4, open: 19 },
+      jaw: { bone: 'jaw', hinge: [0, -0.06, 0.04], restAngle: 34 },
       bones: [
         { name: 'snout', at: [0, 0.1, 0] },
-        { name: 'jaw', at: [0, -0.1, -0.1] },
+        { name: 'jaw', at: [0, -0.06, 0.04] },
+        { name: 'tongue0', parent: 'jaw', at: [0, -0.06, 0.12] },
+        { name: 'tongue1', parent: 'tongue0', at: [0, -0.055, 0.3] },
+        { name: 'tongue2', parent: 'tongue1', at: [0, -0.05, 0.45] },
       ],
       shapes: [
-        { kind: 'capsule', bone: 'snout', from: [0, 0.12, 0], to: [0, 0.08, 0.6], radii: [0.28, 0.18] },
-        { kind: 'capsule', bone: 'snout', from: [0.1, -0.02, 0.15], to: [0.07, -0.03, 0.58], radii: [0.12, 0.09], surface: 'dogLip' },
-        { kind: 'capsule', bone: 'snout', from: [-0.1, -0.02, 0.15], to: [-0.07, -0.03, 0.58], radii: [0.12, 0.09], surface: 'dogLip' },
-        { kind: 'capsule', bone: 'jaw', from: [0, -0.14, 0], to: [0, -0.16, 0.5], radii: [0.18, 0.1] },
+        { kind: 'capsule', bone: 'snout', from: [0, 0.1, 0], to: [0, 0.06, 0.6], radii: [0.27, 0.17] },
+        { kind: 'capsule', bone: 'snout', from: [0.14, -0.03, 0.12], to: [0.09, -0.03, 0.57], radii: [0.1, 0.075], surface: 'dogLip' },
+        { kind: 'capsule', bone: 'snout', from: [-0.14, -0.03, 0.12], to: [-0.09, -0.03, 0.57], radii: [0.1, 0.075], surface: 'dogLip' },
+        { kind: 'capsule', bone: 'jaw', from: [0, -0.13, 0.02], to: [0, -0.12, 0.55], radii: [0.2, 0.13] },
       ],
-      noseAnchor: { bone: 'snout', at: [0, 0.18, 0.74] },
+      details: [
+        ...dentition({
+          bone: 'snout', y: -0.06, up: -1,
+          incisors: { count: 6, radius: 0.066, z: 0.575, length: 0.03, width: 0.0125 },
+          canine: { x: 0.068, z: 0.555, length: 0.078, width: 0.019 },
+          molars: { count: 6, from: [0.078, 0.5], to: [0.125, 0.17], length: 0.036, width: 0.03 },
+        }),
+        ...dentition({
+          bone: 'jaw', y: -0.06, up: 1,
+          incisors: { count: 6, radius: 0.045, z: 0.555, length: 0.026, width: 0.0085 },
+          canine: { x: 0.05, z: 0.55, length: 0.076, width: 0.016 },
+          molars: { count: 7, from: [0.058, 0.49], to: [0.1, 0.15], length: 0.03, width: 0.024 },
+        }),
+        {
+          kind: 'tongue', bone: 'tongue0', bones: ['tongue0', 'tongue1', 'tongue2'], color: 0xd8525f, thickness: 0.016,
+          points: [[0, -0.07, 0.1], [0, -0.05, 0.2], [0, -0.046, 0.3], [0, -0.044, 0.38], [0, -0.044, 0.46], [0, -0.046, 0.53], [0, -0.05, 0.575]],
+          widths: [0.05, 0.06, 0.055, 0.048, 0.044, 0.038, 0.012],
+        },
+      ],
+      noseAnchor: { bone: 'snout', at: [0, 0.16, 0.74] },
     },
     eyes: {
       traits: {

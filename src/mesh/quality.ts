@@ -6,10 +6,10 @@ export const DEFAULT_DETAIL: DetailLevel = 3;
 /** Triangle budget of a whole animal in performance mode, including eyes, tusks and nails. */
 export const PERFORMANCE_TRIANGLE_LIMIT = 15_000;
 
-/** Grid spacing in metres; the triangle count grows with its inverse square. */
+/** Grid spacing in metres, finer around the muzzle; the triangle count grows with its inverse square. */
 const CELL_SIZES: Record<RenderMode, readonly [number, number, number, number, number]> = {
-  performance: [0.17, 0.145, 0.12, 0.107, 0.097],
-  highQuality: [0.055, 0.045, 0.037, 0.031, 0.026],
+  performance: [0.17, 0.153, 0.139, 0.13, 0.1225],
+  highQuality: [0.058, 0.048, 0.04, 0.033, 0.0285],
 };
 
 export function cellSize(mode: RenderMode, level: DetailLevel): number {
