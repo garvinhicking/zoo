@@ -1,3 +1,7 @@
+## Purpose
+
+Der 2D-Modus lässt das Spiel im flachen Stil der Pause weiterlaufen: Das Tier bewegt sich im Profil, und Umbauen, Skelett und Zoom funktionieren wie in 3D.
+
 ## ADDED Requirements
 
 ### Requirement: 2D-Modus einschalten
