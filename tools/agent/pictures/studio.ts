@@ -305,20 +305,14 @@ const load = async (url: string) => {
   return image;
 };
 
-/** Puts cells into a sheet; `from` keeps the other cells of an older one. */
-async function compose(size: readonly [number, number], columns: number, cells: number, fresh: [number, string][], old: { url: string; moves: [number, number][] } | null, quality: number): Promise<string> {
-  const [w, h] = size;
-  const canvas = Object.assign(document.createElement('canvas'), { width: w * columns, height: h * Math.ceil(cells / columns) });
+/** Puts the pictures of all cells into one file. */
+async function compose([w, h]: readonly [number, number], columns: number, rows: number, urls: string[], quality: number): Promise<string> {
+  const canvas = Object.assign(document.createElement('canvas'), { width: w * columns, height: h * rows });
   // Without transparency the file only holds the picture itself.
   const context = canvas.getContext('2d', { alpha: false })!;
   context.fillStyle = `#${BACKDROP.toString(16)}`;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const at = (i: number): [number, number] => [(i % columns) * w, Math.floor(i / columns) * h];
-  if (old) {
-    const image = await load(old.url);
-    for (const [from, to] of old.moves) context.drawImage(image, ...at(from), w, h, ...at(to), w, h);
-  }
-  for (const [i, url] of fresh) context.drawImage(await load(url), ...at(i));
+  for (const [i, url] of urls.entries()) context.drawImage(await load(url), (i % columns) * w, Math.floor(i / columns) * h);
   return canvas.toDataURL('image/webp', quality);
 }
 

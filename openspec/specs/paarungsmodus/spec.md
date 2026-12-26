@@ -19,7 +19,7 @@ Das System MUST einen Spielmodus „Paaren“ bieten, in dem sich zwei Tiere geg
 
 #### Scenario: Austauschen
 - **WHEN** der Knopf mit den Pfeilen neben einem Namen gedrückt wird
-- **THEN** stehen „Meine Tiere“ und alle Arten zur Wahl, und ein ersetztes eigenes, nicht gespeichertes Tier findet sich unter „Zuletzt ersetzt oder gelöscht“
+- **THEN** stehen „Meine Tiere“ mit dem Symbol der Art ihres Kopfes und alle Arten nach Gruppen in derselben Bauform wie in der Tierliste zur Wahl, und ein ersetztes eigenes, nicht gespeichertes Tier findet sich unter „Zuletzt ersetzt oder gelöscht“
 
 #### Scenario: Beenden
 - **WHEN** „Beenden“, die Zurück-Taste oder unter „Modus“ „Basteln“ gewählt wird

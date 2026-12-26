@@ -98,7 +98,7 @@
         <ul id="kept-list" aria-labelledby="kept-title"></ul>
       </div>
     </section>
-    <section id="animals" class="panel" aria-label="Tiere" hidden></section>
+    <section id="animals" class="panel" aria-label="Tiere" hidden><button id="animals-all">Alle Modelle ansehen</button></section>
     <section id="parts" class="panel" aria-label="Körperteile" hidden></section>
     <section id="settings" class="panel" aria-label="Einstellungen" hidden>
       <fieldset>
@@ -192,6 +192,7 @@
         <h2 id="part-name"></h2>
         <div id="part-related" role="group" aria-label="Benachbarte Körperstellen"></div>
       </div>
+      <div id="part-groups" class="groups" role="group" aria-label="Tiergruppen"></div>
       <div id="part-options"></div>
       <div id="part-shape">
         <label class="size" id="size-length">
@@ -200,7 +201,7 @@
         <label class="size" id="size-width">
           <span></span><output></output><input type="range" min="50" max="170" step="5" />
         </label>
-        <button id="part-reset">Zurücksetzen</button>
+        <button id="part-reset">Zurück&shy;setzen</button>
         <button id="part-stance"></button>
         <button id="part-remove">Entfernen</button>
       </div>

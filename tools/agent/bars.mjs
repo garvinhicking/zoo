@@ -1,9 +1,9 @@
 // Measures the bars at the bottom of the built game (run `npx vite build` first) in all common screen formats:
 // how high they are, whether every control is at least 44 pixels large, and whether any text is cut off.
-// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|breeding|born] [<width>x<height>...]
+// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|animals|breeding|born|mates] [<width>x<height>...]
 // Prints one line per bar and format; exits with 1 if something is wrong.
 import { open } from '../../tests/browser.mjs';
-const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'breeding', 'born'];
+const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'animals', 'breeding', 'mates', 'born'];
 const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640', '320x600', '740x340'];
 const args = process.argv.slice(2);
 const bars = args.some((a) => BARS.includes(a)) ? args.filter((a) => BARS.includes(a)) : BARS;
@@ -15,7 +15,7 @@ await Promise.all(formats.map(async (format) => {
   try {
     await until((s) => s.ready, 'start');
     for (const bar of bars) {
-      if (bar === 'breeding' || bar === 'born') {
+      if (bar === 'breeding' || bar === 'born' || bar === 'mates') {
         // The longest names that people can give.
         await page.evaluate(() => { const { breeding } = window.zoo; if (!breeding.isOpen) window.zoo.chooseMode('breed'); });
         await until((s) => s.breeding.phase === 'born' || s.breeding.ready, 'couple');
@@ -38,7 +38,9 @@ await Promise.all(formats.map(async (format) => {
             const label = control.id || control.innerText.replace(/\s+/g, ' ');
             // Long names of animals end in three dots.
             if (control.matches('.name')) { if (height < 43.9) bad.add(`${name}: ${label} is too small`); continue; }
-            if (!control.closest('#part-options')) {
+            // Rows of groups and lists scroll, so some of their buttons are out of sight.
+            const scrolls = control.closest('#part-options, .groups, .tiles');
+            if (!scrolls) {
               // Cut off by a box around it, or covered by something else.
               const { left, right, top, bottom } = control.getBoundingClientRect();
               const middle = [(left + right) / 2, (top + bottom) / 2];
@@ -52,13 +54,24 @@ await Promise.all(formats.map(async (format) => {
               }
             }
             if (height < 43.9 || width < 43.9) bad.add(`${name}: ${label} ${Math.round(width)}x${Math.round(height)}`);
-            if (control.closest('#part-options')) continue;
+            if (scrolls) continue;
             // Unlike scrollWidth, a range also notices text that leaves its button to the left.
             const range = document.createRange();
             range.selectNodeContents(control);
             const text = range.getBoundingClientRect();
             const own = control.getBoundingClientRect();
             if (text.left < own.left - 1 || text.right > own.right + 1 || text.top < own.top - 1 || text.bottom > own.bottom + 1) bad.add(`${name}: text leaves ${label}`);
+          }
+          if (bar === 'part') for (const title of root.querySelectorAll('h2')) if (title.scrollWidth > title.clientWidth + 1) bad.add(`${name}: the title is too long`);
+          const groups = root.querySelector('.groups');
+          if (groups && root.offsetHeight > 0) {
+            const { width, height } = groups.getBoundingClientRect();
+            if (Math.max(width, height) < 180) bad.add(`${name}: only ${Math.floor(Math.max(width, height) / 48)} groups in sight`);
+            if (!groups.querySelector('[aria-current]')) bad.add(`${name}: no current group`);
+          }
+          if (bar === 'part') {
+            if (innerHeight === 390 && box.height > 200) bad.add(`${name}: higher than 200`);
+            if (box.top < innerHeight / 3) bad.add(`${name}: less than a third is left for the animal`);
           }
           for (const option of root.querySelectorAll('#part-options button')) {
             const [animal, box] = [option.firstChild, option.lastChild];
@@ -99,6 +112,11 @@ await Promise.all(formats.map(async (format) => {
           document.getElementById('skeleton-try').click();
           document.getElementById('skeleton-clear').click();
           document.getElementById('skeleton-ok').click();
+        } else if (bar === 'animals' || bar === 'mates') {
+          document.getElementById(bar === 'animals' ? 'animals-toggle' : 'mate-1-swap').click();
+          await frame();
+          check('open');
+          document.getElementById(bar === 'animals' ? 'animals-toggle' : 'mate-1-swap').click();
         } else {
           check('closed');
           if (bar === 'toolbar') {

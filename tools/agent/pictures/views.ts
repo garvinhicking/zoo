@@ -1,5 +1,5 @@
 import { LEG_SLOTS, SLOT_IDS, catalog, followersOf, uniformSelection, type Selection, type Shaping, type SlotId, type SpeciesId } from '../../../src/catalog';
-import { slotOf, type SheetId } from '../../../src/pictures/cells';
+import { isSymbols, slotOf, type PartSheet, type SheetId } from '../../../src/pictures/cells';
 
 /** How the picture of a place is taken. */
 export interface PictureView {
@@ -12,8 +12,6 @@ export interface PictureView {
   /** Height in metres that the picture shows at least, so that a tiny nose still has a face around it. */
   least: number;
 }
-
-type PartSheet = Exclude<SheetId, 'symbols'>;
 
 const VIEWS: Record<PartSheet, readonly [azimuth: number, polar: number, least: number]> = {
   legFront: [60, 82, 0.6],
@@ -58,7 +56,7 @@ export const speciesOf = (cell: string): SpeciesId => cell.split(':')[0] as Spec
 
 export function viewFor(sheet: SheetId, cell: string): PictureView {
   const species = speciesOf(cell);
-  if (sheet === 'symbols') return { parts: SLOT_IDS, frame: ['head', 'earLeft', 'earRight', 'hairHead', ...FACE], angles: [[50, 82]], least: 0.5 };
+  if (isSymbols(sheet)) return { parts: SLOT_IDS, frame: ['head', 'earLeft', 'earRight', 'hairHead', ...FACE], angles: [[50, 82]], least: 0.5 };
   const [azimuth, polar, least] = VIEWS[sheet];
   const slot = sheet === 'feet' ? footSlot(cell) : slotOf(sheet);
   // Hair and feet change together with the part below them.

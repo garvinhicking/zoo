@@ -1,12 +1,15 @@
-// Takes the pictures for the choice of parts: src/pictures/sheets/*.webp and, with their fingerprints, index.json.
-// node tools/agent/pictures.mjs                    only missing and outdated pictures
+// Takes the pictures for the choice of parts: src/pictures/sheets/<batch>/<place>.webp and, with their fingerprints, index.json in every batch.
+// A file is always taken as a whole, so no picture is ever compressed twice.
+// node tools/agent/pictures.mjs                    only files with missing or outdated pictures
 //   all                                            every picture
 //   lion,tiger  or  @mane,@ear  or  lion @hairHead species, sheets (names in src/pictures/cells.ts) or only both together
 //   check                                          lists missing and outdated pictures without taking any
 //   --out=<folder>                                 writes elsewhere to try something out
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+//   --crowd                                        with the made-up species of crowd.mjs, only together with --out
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { crowd } from './crowd.mjs';
 
 process.chdir(new URL('../..', import.meta.url).pathname);
 const BROWSERS = 8;
@@ -14,6 +17,8 @@ const QUALITY = 0.8;
 const SOURCE = 'src/pictures/sheets';
 const args = process.argv.slice(2);
 const out = args.find((a) => a.startsWith('--out='))?.slice(6) ?? SOURCE;
+const crowded = args.includes('--crowd');
+if (crowded && out === SOURCE) throw new Error('--crowd needs --out');
 const words = args.filter((a) => !a.startsWith('--')).flatMap((a) => a.split(','));
 const sheetsWanted = words.filter((w) => w.startsWith('@')).map((w) => w.slice(1));
 const speciesWanted = words.filter((w) => !w.startsWith('@') && w !== 'all' && w !== 'check');
@@ -28,32 +33,36 @@ function plainWebp(file) {
   return Buffer.concat([head, picture]);
 }
 
-const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error' });
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error', plugins: crowded ? [crowd(out)] : [] });
 try {
-  const { SHEETS, COLUMNS, cellsOf, cellSizeOf } = await server.ssrLoadModule('/src/pictures/cells.ts');
+  const { SHEETS, filesOf, pathOf, cellSizeOf } = await server.ssrLoadModule('/src/pictures/cells.ts');
   const { fingerprintOf } = await server.ssrLoadModule('/tools/agent/pictures/fingerprint.ts');
   const { animalFor, speciesOf } = await server.ssrLoadModule('/tools/agent/pictures/views.ts');
   const { SPECIES_IDS } = await server.ssrLoadModule('/src/catalog/index.ts');
   for (const name of sheetsWanted) if (!SHEETS.includes(name)) throw new Error(`Unknown sheet ${name}, there are ${SHEETS.join(' ')}`);
   for (const name of speciesWanted) if (!SPECIES_IDS.includes(name)) throw new Error(`Unknown species ${name}`);
-  const old = existsSync(`${SOURCE}/index.json`) ? JSON.parse(readFileSync(`${SOURCE}/index.json`, 'utf8')) : {};
-  const index = {};
-  const jobs = [];
-  for (const sheet of SHEETS) {
-    const there = existsSync(`${SOURCE}/${sheet}.webp`) ? old[sheet] ?? {} : {};
-    index[sheet] = Object.fromEntries(cellsOf(sheet).map((cell) => [cell, fingerprintOf(sheet, cell)]));
-    for (const [cell, print] of Object.entries(index[sheet])) {
-      const chosen = words.includes('all') || (sheetsWanted.length + speciesWanted.length > 0
-        && (sheetsWanted.length === 0 || sheetsWanted.includes(sheet)) && (speciesWanted.length === 0 || speciesWanted.includes(speciesOf(cell))));
-      if (chosen || there[cell] !== print) jobs.push([sheet, cell]);
-    }
-  }
-  const changed = SHEETS.filter((sheet) => jobs.some(([s]) => s === sheet) || JSON.stringify(Object.keys(old[sheet] ?? {})) !== JSON.stringify(Object.keys(index[sheet])));
+  const files = SHEETS.flatMap(filesOf);
+  const batches = [...new Set(files.map(({ batch }) => batch))];
+  const old = Object.fromEntries(batches.map((batch) => [batch, existsSync(`${SOURCE}/${batch}/index.json`) ? JSON.parse(readFileSync(`${SOURCE}/${batch}/index.json`, 'utf8')) : {}]));
+  const index = Object.fromEntries(batches.map((batch) => [batch, {}]));
+  const changed = files.filter((file) => {
+    const { sheet, batch, cells } = file;
+    const prints = (index[batch][sheet] = Object.fromEntries(cells.map((cell) => [cell, fingerprintOf(sheet, cell)])));
+    const chosen = words.includes('all') || (sheetsWanted.length + speciesWanted.length > 0
+      && (sheetsWanted.length === 0 || sheetsWanted.includes(sheet)) && (speciesWanted.length === 0 || cells.some((cell) => speciesWanted.includes(speciesOf(cell)))));
+    return chosen || !existsSync(`${SOURCE}/${pathOf(file)}`) || JSON.stringify(old[batch][sheet]) !== JSON.stringify(prints);
+  });
+  // What nobody shows any more.
+  const wanted = new Set([...files.map(pathOf), ...batches.map((batch) => `${batch}/index.json`)]);
+  const extra = existsSync(SOURCE) ? readdirSync(SOURCE, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map(({ parentPath, name }) => `${parentPath}/${name}`.slice(SOURCE.length + 1)).filter((path) => !wanted.has(path)) : [];
+  const jobs = changed.flatMap(({ sheet, cells }) => cells.map((cell) => [sheet, cell]));
   if (words.includes('check')) {
-    for (const sheet of changed) console.log(`${sheet}: ${jobs.filter(([s]) => s === sheet).map(([, cell]) => cell).join(' ') || 'order of cells'}`);
-    console.log(`${jobs.length} pictures to take`);
-    process.exit(jobs.length + changed.length > 0 ? 1 : 0);
+    for (const file of changed) console.log(`${pathOf(file)}: ${file.cells.filter((cell) => old[file.batch][file.sheet]?.[cell] !== index[file.batch][file.sheet][cell]).join(' ') || 'chosen, missing or in another order'}`);
+    if (extra.length) console.log(`no longer needed: ${extra.join(' ')}`);
+    console.log(`${changed.length} files with ${jobs.length} pictures to take`);
+    process.exit(changed.length + extra.length > 0 ? 1 : 0);
   }
+  if (out === SOURCE) for (const path of extra) rmSync(`${SOURCE}/${path}`);
   if (changed.length === 0) {
     console.log('All pictures are up to date');
     process.exit(0);
@@ -94,28 +103,27 @@ try {
   })));
   if (failures.length > 0) {
     console.error(failures.join('\n'));
-    // A trial shows whatever has worked.
     if (out === SOURCE) process.exit(1);
-    for (const [sheet, cells] of Object.entries(index)) for (const cell of Object.keys(cells)) if (!pictures.has(`${sheet}/${cell}`)) delete cells[cell];
   }
 
-  mkdirSync(out, { recursive: true });
+  // A trial shows whatever has worked.
+  const done = changed.filter(({ sheet, cells }) => cells.every((cell) => pictures.has(`${sheet}/${cell}`)));
+  for (const batch of batches) mkdirSync(`${out}/${batch}`, { recursive: true });
   let bytes = 0;
   await studio(async (page) => {
-    for (const sheet of changed) {
-      const cells = Object.keys(index[sheet]);
-      const before = Object.keys(old[sheet] ?? {});
-      const fresh = cells.flatMap((cell, i) => (pictures.has(`${sheet}/${cell}`) ? [[i, pictures.get(`${sheet}/${cell}`)]] : []));
-      const moves = cells.flatMap((cell, i) => (pictures.has(`${sheet}/${cell}`) ? [] : [[before.indexOf(cell), i]]));
-      const kept = moves.length > 0 ? { url: `data:image/webp;base64,${readFileSync(`${SOURCE}/${sheet}.webp`, 'base64')}`, moves } : null;
-      const result = await page.evaluate((a) => window.studio.compose(...a), [cellSizeOf(sheet), COLUMNS, cells.length, fresh, kept, QUALITY]);
-      const file = plainWebp(Buffer.from(result.split(',')[1], 'base64'));
-      bytes += file.length;
-      writeFileSync(`${out}/${sheet}.webp`, file);
+    for (const file of done) {
+      const { sheet, cells, columns, rows } = file;
+      const result = await page.evaluate((a) => window.studio.compose(...a), [cellSizeOf(sheet), columns, rows, cells.map((cell) => pictures.get(`${sheet}/${cell}`)), QUALITY]);
+      const content = plainWebp(Buffer.from(result.split(',')[1], 'base64'));
+      bytes += content.length;
+      writeFileSync(`${out}/${pathOf(file)}`, content);
     }
   });
-  writeFileSync(`${out}/index.json`, `${JSON.stringify(index, null, 1)}\n`);
-  console.log(`${pictures.size} pictures, ${changed.length} sheets with ${Math.round(bytes / 1024)} KB in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  for (const batch of batches) {
+    const text = `${JSON.stringify(index[batch], null, 1)}\n`;
+    if (!existsSync(`${out}/${batch}/index.json`) || readFileSync(`${out}/${batch}/index.json`, 'utf8') !== text) writeFileSync(`${out}/${batch}/index.json`, text);
+  }
+  console.log(`${pictures.size} pictures, ${done.length} files with ${Math.round(bytes / 1024)} KB in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 } finally {
   await server.close();
 }

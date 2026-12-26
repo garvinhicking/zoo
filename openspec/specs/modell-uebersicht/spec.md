@@ -26,11 +26,15 @@ Das System MUST eine Übersichtsseite bieten, die jede Art des Katalogs mit Bild
 - **THEN** stehen mindestens zwei Karten nebeneinander und alle Bedienelemente sind ohne seitliches Scrollen erreichbar
 
 ### Requirement: Echtes Rendering nacheinander
-Das System MUST jedes Bild im Browser mit dem 3D-Rendering der Hauptansicht aus genau einem Frame erzeugen, ein Modell nach dem anderen.
+Das System MUST jedes Bild im Browser mit dem 3D-Rendering der Hauptansicht aus genau einem Frame erzeugen, ein Modell nach dem anderen und nur für Karten, die zu sehen oder höchstens eine Bildschirmhöhe entfernt sind.
 
 #### Scenario: Platzhalter
 - **WHEN** ein Modell noch nicht gerendert ist
 - **THEN** steht an der Stelle seines Bildes sein Name
+
+#### Scenario: Nur Sichtbares
+- **WHEN** die Seite geöffnet, gescrollt oder umsortiert wird
+- **THEN** entstehen die Bilder der nahen Karten von oben nach unten, danach ruht die Arbeit, bis weitere Karten in die Nähe kommen
 
 #### Scenario: Darstellung
 - **WHEN** die Seite geöffnet wird
@@ -42,7 +46,7 @@ Das System MUST jedes Bild im Browser mit dem 3D-Rendering der Hauptansicht aus 
 
 #### Scenario: Sparsam
 - **WHEN** die Modelle gerendert werden
-- **THEN** dienen ein WebGL-Kontext und ein Worker für alle, der Speicher jedes Modells wird nach seinem Bild freigegeben, und nach dem letzten Modell auch Kontext und Worker
+- **THEN** dienen ein WebGL-Kontext und ein Worker für alle, der Speicher jedes Modells wird nach seinem Bild freigegeben, fertige Bilder werden komprimiert gehalten, und nach dem letzten Modell oder beim Verlassen der Seite werden auch Kontext und Worker frei
 
 #### Scenario: Hauptansicht ruht
 - **WHEN** die Übersicht offen ist
@@ -77,7 +81,7 @@ Das System MUST per Dropdown die Reihenfolgen „Alphabetisch“, „Nach Gattun
 
 #### Scenario: Umsortieren
 - **WHEN** die Reihenfolge geändert wird, auch mitten im Rendern
-- **THEN** wird kein fertiges Bild neu gerendert und die fehlenden Modelle folgen in der neuen Reihenfolge
+- **THEN** wird kein fertiges Bild neu gerendert und die fehlenden Modelle in der Nähe folgen in der neuen Reihenfolge
 
 ### Requirement: Modell übernehmen
 Das System MUST beim Antippen einer Karte die Übersicht schließen und diese Art als ganzes Tier in der Hauptansicht zeigen.

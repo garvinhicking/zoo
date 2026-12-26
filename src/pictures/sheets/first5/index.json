@@ -1,0 +1,169 @@
+{
+ "symbols": {
+  "dolphin": "6h5v97okse",
+  "trex": "bqk23033n4",
+  "triceratops": "mmipa77law",
+  "brachiosaurus": "1sth2kgffdu",
+  "stegosaurus": "1bk2prnciu8",
+  "dragon": "lshhgcaw5g",
+  "unicorn": "1s77lgfi092",
+  "pegasus": "s7cyviava1"
+ },
+ "legFront": {
+  "dolphin": "g32nsmwmsm",
+  "trex": "1gkz44z4o9t",
+  "triceratops": "f9grtwbkyk",
+  "brachiosaurus": "1tskhed02r6",
+  "stegosaurus": "c7e241ur8h",
+  "dragon": "1mowudxot5y",
+  "unicorn": "282e46tl89a",
+  "pegasus": "q3yg56nv5h"
+ },
+ "legHind": {
+  "trex": "1nuub2d5rst",
+  "triceratops": "1dxtugdi37k",
+  "brachiosaurus": "175pvu8w71q",
+  "stegosaurus": "19v4gpcxefw",
+  "dragon": "3y51w1kr99",
+  "unicorn": "rww19kok00",
+  "pegasus": "2g17am3tmcv"
+ },
+ "feet": {
+  "dolphin": "s89h6t5n55",
+  "trex": "1ocatjfw9j5",
+  "trex:hind": "1cw19vbz0ct",
+  "triceratops": "1fdh5lobyfn",
+  "brachiosaurus": "17hwmd22zje",
+  "stegosaurus": "1gpa7fwg1ci",
+  "dragon": "248t9sotren",
+  "unicorn": "1u9hqctox4h",
+  "pegasus": "1tntiaclrgt"
+ },
+ "tail": {
+  "dolphin": "1aq5mh8c273",
+  "trex": "pmbpnu9uxm",
+  "triceratops": "2eowgvfjeoj",
+  "brachiosaurus": "13w5xdn748b",
+  "stegosaurus": "154rak10933",
+  "dragon": "1xk79m4wp09",
+  "unicorn": "294p0p63wtg",
+  "pegasus": "1ipadqmee75"
+ },
+ "nose": {
+  "dolphin": "17b3sq35d4m",
+  "trex": "ixvm7572u6",
+  "triceratops": "13cdm6oxtxt",
+  "brachiosaurus": "23l0oz0gda4",
+  "stegosaurus": "1q5f3eqbl39",
+  "dragon": "1jryfkb2air",
+  "unicorn": "29tli234d0w",
+  "pegasus": "1guqdxstsgy"
+ },
+ "mouth": {
+  "dolphin": "xav3m74wes",
+  "trex": "1ycx4w2y3he",
+  "triceratops": "eyoq0fvtxq",
+  "brachiosaurus": "10s7j0j922r",
+  "stegosaurus": "136946ut7pg",
+  "dragon": "14kgm0ec2rq",
+  "unicorn": "5ffb5oicna",
+  "pegasus": "lwt03at7jk"
+ },
+ "eyes": {
+  "dolphin": "qmn2tdkex8",
+  "trex": "2gfl43kkj4y",
+  "triceratops": "vktp42ko3u",
+  "brachiosaurus": "15kd9x6mvgl",
+  "stegosaurus": "2elzgfemjkg",
+  "dragon": "10c4a17hek8",
+  "unicorn": "kbsjjr3tyk",
+  "pegasus": "rly4tgvp26"
+ },
+ "ear": {
+  "dolphin": "21vjvsdvc6a",
+  "trex": "10mkmgee1ta",
+  "triceratops": "19dxjfxmsz6",
+  "brachiosaurus": "25636n0sx19",
+  "stegosaurus": "pg855gldsm",
+  "dragon": "afevwwklxm",
+  "unicorn": "535twzz8ne",
+  "pegasus": "1b49gdc4t7d"
+ },
+ "chest": {
+  "dolphin": "2g325132ggd",
+  "trex": "191yqs8vhdk",
+  "triceratops": "12994m0hzfp",
+  "brachiosaurus": "156r4wc9htc",
+  "stegosaurus": "w5ilrvq3gt",
+  "dragon": "1xan2u8bpro",
+  "unicorn": "2flf5rzwx9e",
+  "pegasus": "pujzewajzv"
+ },
+ "belly": {
+  "dolphin": "53yygav013",
+  "trex": "1z4aa1c27yr",
+  "triceratops": "v81eqra92g",
+  "brachiosaurus": "2g9jy4o3uk3",
+  "stegosaurus": "m78zjxvqd1",
+  "dragon": "2cf4obzdyzg",
+  "unicorn": "ax6ryvk78u",
+  "pegasus": "65o5s0v2ub"
+ },
+ "rump": {
+  "dolphin": "8x3sbsqwzq",
+  "trex": "t1vj588bwc",
+  "triceratops": "1glafnx8fir",
+  "brachiosaurus": "8dypr4ae7s",
+  "stegosaurus": "1kca7ssqpap",
+  "dragon": "1izvnqx4lw1",
+  "unicorn": "2219aeqn05o",
+  "pegasus": "28lsifojywu"
+ },
+ "head": {
+  "dolphin": "1zi2itigtr6",
+  "trex": "1egkc49pfqq",
+  "triceratops": "hoe94jgssb",
+  "brachiosaurus": "ycibazazpn",
+  "stegosaurus": "34wdh16kz5",
+  "dragon": "1hcjie1zqyo",
+  "unicorn": "lolxq3pekw",
+  "pegasus": "1d9ifqlzg1a"
+ },
+ "horns": {
+  "triceratops": "1x68hi86uwh",
+  "dragon": "1y0qe2w29ed",
+  "unicorn": "2ewddne60mq"
+ },
+ "wings": {
+  "dragon": "wea7flxt10",
+  "pegasus": "cnyqcmlsnq"
+ },
+ "hairHead": {
+  "unicorn": "18fp88y80ar",
+  "pegasus": "270lpatjlzp"
+ },
+ "hairFace": {
+  "dragon": "frqy5exnr7",
+  "unicorn": "1lzk5wiszi9"
+ },
+ "hairArms": {
+  "unicorn": "h3oeeya39b"
+ },
+ "hairLegs": {
+  "unicorn": "1mxp7fceexm"
+ },
+ "hairTail": {
+  "unicorn": "15ulke6sp50",
+  "pegasus": "2ex51exykh5"
+ },
+ "tongue": {
+  "dolphin": "2794s03s1yc",
+  "trex": "184sdkyg3c7",
+  "triceratops": "gt9a9xvrnu",
+  "brachiosaurus": "1obht0zzchv",
+  "stegosaurus": "10lt4zo65zt",
+  "dragon": "v5qpbg3qb2",
+  "unicorn": "1lpzvue9imm",
+  "pegasus": "ne33fikouw"
+ }
+}
