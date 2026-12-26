@@ -26,7 +26,7 @@ export interface Recipe {
   head: PartDef;
   legs?: { front: Legs | PartDef; hind: Legs | PartDef };
   /** Without `hind` both ends have the same feet. Species without legs have some as well, for the legs of others. */
-  feet: { front: Foot; hind?: Foot };
+  feet: { front: Foot | PartDef; hind?: Foot | PartDef };
   tail: PartDef;
   /** Style, size, wording, surface if not that of the body, and colours of inner side and back. */
   ears: readonly [EarStyle, number, string, SurfaceId?, EarLining?];
@@ -46,7 +46,8 @@ export function species(id: SpeciesId, r: Recipe): SpeciesDef {
   };
   const [front, hind] = [build('front'), build('hind')];
   const wrist = (front.end ?? hind.end)?.radius ?? 0.06;
-  const [frontFoot, hindFoot] = [r.feet.front, r.feet.hind ?? r.feet.front].map((o, i) => foot({ surface: r.body, coat: r.coat, ...o }, [front, hind][i].end?.radius ?? wrist));
+  // A foot that no style of `build/feet.ts` describes comes as a finished part.
+  const [frontFoot, hindFoot] = [r.feet.front, r.feet.hind ?? r.feet.front].map((o, i) => ('traits' in o ? o : foot({ surface: r.body, coat: r.coat, ...o }, [front, hind][i].end?.radius ?? wrist)));
   const [style, size, form, inner = r.body, lining] = r.ears;
   const listener = ear(style, inner, size, form, r.coat, lining);
   return {

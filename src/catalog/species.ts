@@ -6,7 +6,7 @@ import { noLeg } from './build/legs';
 import type { newcomers } from './newcomers';
 import { beakDark, birdLegs, birdNose, black, coat, crest, ellipsoid, paws, pink, saw, species, yellow, type Legs, type Recipe } from './recipe';
 import { surface } from './surfaces';
-import type { DetailDef, PartDef, SpeciesDef, SpeciesGroup, SpeciesId, SurfaceId, Vec3 } from './types';
+import type { ArrivalId, DetailDef, PartDef, SpeciesDef, SpeciesGroup, SpeciesId, SurfaceId, Vec3 } from './types';
 
 const FIRST_BATCH = '2026-12-26';
 
@@ -731,4 +731,4 @@ const mythical = {
   }),
 };
 
-export const moreSpecies: Omit<Record<SpeciesId, SpeciesDef>, 'elephant' | 'dog' | 'mammoth' | keyof typeof newcomers> = { ...mammals, ...hoofed, ...primates, ...birds, ...reptiles, ...sea, ...dinosaurs, ...mythical };
+export const moreSpecies: Omit<Record<SpeciesId, SpeciesDef>, 'elephant' | 'dog' | 'mammoth' | keyof typeof newcomers | ArrivalId> = { ...mammals, ...hoofed, ...primates, ...birds, ...reptiles, ...sea, ...dinosaurs, ...mythical };

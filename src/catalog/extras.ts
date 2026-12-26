@@ -1,3 +1,4 @@
+import { ARRIVAL_EXTRAS } from './arrivalExtras';
 import { extras, growths as g, hair, tongue } from './build/hair';
 import type { HairSlot, PartDef, SpeciesId } from './types';
 
@@ -200,4 +201,5 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
   chameleon: { tongue: tongue('Schleuderzunge, länger als der Körper', { habit: 'shoot', reach: 1.15, every: 5, color: 0xe07a86 }, 'Schießt blitzartig heraus', 'Rosa, klebrig') },
   butterfly: { hairHead: hair('Weicher Flaum', 'Kurze, feine Haare', 0x7a5a42, 0xb08a64, [{ place: 'neck', along: [0.1, 1.3], rows: 4, around: [0, 130], columns: 5, length: 0.055, comb: [0.2, 0, -1], lift: 0.25, droop: 0.3, soft: 0.5, full: 2.2 }]) },
   lobster: {},
+  ...ARRIVAL_EXTRAS,
 } satisfies Record<SpeciesId, Extras>).map(([species, given]) => [species, extras(given)])) as Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>>;

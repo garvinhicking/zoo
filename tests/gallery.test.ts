@@ -34,7 +34,7 @@ test('umlauts follow the German alphabet', () => {
 test('groups keep the order of the animal list and are sorted inside', () => {
   const groups = labels('group');
   expect(groups.map(([title]) => title)).toEqual([...new Set(SPECIES_IDS.map((id) => catalog[id].group))]);
-  expect(groups[0][1]).toEqual(['Bär', 'Elefant', 'Fuchs', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Löwe', 'Mammut', 'Maus', 'Panda', 'Tiger']);
+  expect(groups[0][1]).toEqual(['Bär', 'Eisbär', 'Elefant', 'Erdmännchen', 'Fuchs', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Koala', 'Löwe', 'Mammut', 'Maus', 'Panda', 'Tiger', 'Wolf', 'Wombat']);
 });
 
 test('the newest species come first', () => {

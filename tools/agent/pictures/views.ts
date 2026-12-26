@@ -48,7 +48,7 @@ const FACE: readonly SlotId[] = ['mouth', 'nose', 'eyes', 'horns', 'hairFace', '
 /** Nothing of an ear can be seen here, so the picture shows the whole head without one. */
 const earless = (species: SpeciesId) => catalog[species].parts.earLeft.shapes.length === 0;
 /** Nostrils without a nose of their own are shown together with the beak or muzzle. */
-const NOSELESS: readonly SpeciesId[] = ['owl', 'flamingo', 'peacock', 'chameleon', 'chicken', 'eagle', 'penguin', 'ostrich', 'griffin', 'turtle', 'frog', 'triceratops', 'stegosaurus'];
+const NOSELESS: readonly SpeciesId[] = ['owl', 'flamingo', 'peacock', 'chameleon', 'chicken', 'eagle', 'penguin', 'ostrich', 'griffin', 'turtle', 'frog', 'triceratops', 'stegosaurus', 'duck', 'snake'];
 /** Pale whiskers only stand out from the fur behind them. */
 const WHISKERED: readonly SpeciesId[] = ['cat', 'mouse', 'rabbit'];
 const LOOSE: readonly SlotId[] = ['wings', 'hairHead', 'hairArms', 'hairLegs', 'hairTail'];
