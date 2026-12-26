@@ -2,7 +2,11 @@
 
 A pet project.
 
-3D-Browserspiel, in dem man Tiere aus Körperteilen verschiedener Arten zusammensetzt. Der Prototyp zeigt einen Elefanten, dessen Körperteile sich einzeln gegen die eines Hundes tauschen lassen. Geplant und entwickelt wird mit [OpenSpec](https://github.com/Fission-AI/OpenSpec), siehe `openspec/`.
+3D-Browserspiel, in dem man Tiere aus Körperteilen verschiedener Arten zusammensetzt. Zur Wahl stehen 50 Arten, von Elefant und Mensch über Dinosaurier bis zu Drache und Hummer. Körperteile lassen sich einzeln tauschen, entfernen und in der Größe ändern, Gelenke verschieben. Die Tiere bewegen sich in verschiedenen Umgebungen, lassen sich im Browser speichern und per Link oder QR-Code teilen.
+
+Spielen: <https://garvinhicking.github.io/zoo/>
+
+Geplant und entwickelt wird mit [OpenSpec](https://github.com/Fission-AI/OpenSpec), siehe `openspec/`.
 
 ## Starten
 
