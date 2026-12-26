@@ -17,4 +17,4 @@ Tiere können bisher nur stehen und gehen. Gewünscht sind viele Bewegungs-Prese
 
 ## Impact
 
-`src/animation/`, Bedienoberfläche. Reihenfolge im Backlog: 3.
+`src/animation/`, Bedienoberfläche. Reihenfolge: `docs/backlog.md`.

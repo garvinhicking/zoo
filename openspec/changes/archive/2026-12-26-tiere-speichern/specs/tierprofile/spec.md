@@ -1,0 +1,77 @@
+# Spec Delta
+
+## Purpose
+
+Bewahrt gebaute Tiere im Browser auf, damit sie benannt, wieder geladen und verwaltet werden können.
+
+## ADDED Requirements
+
+### Requirement: Tier speichern
+Das System MUST das gezeigte Tier mit Arten, entfernten Teilen, Größen und Haltung unter einem Namen im Browser speichern.
+
+#### Scenario: Ohne Tippen speichern
+- **WHEN** „Meine Tiere“ geöffnet und „Speichern“ gedrückt wird
+- **THEN** steht das Tier unter einem vorgeschlagenen, noch freien Namen in der Liste
+
+#### Scenario: Name schon vergeben
+- **WHEN** der eingegebene Name schon in der Liste steht
+- **THEN** heißt der Knopf „Überschreiben“, und nach dem Drücken lässt sich das vorherige Tier mit „Rückgängig“ zurückholen
+
+### Requirement: Tier laden
+Das System MUST jedes lesbare gespeicherte Tier vollständig wiederherstellen.
+
+#### Scenario: Laden
+- **WHEN** ein Tier in der Liste angetippt wird
+- **THEN** erscheint es mit denselben Arten, entfernten Teilen, Größen und derselben Haltung wie beim Speichern, und die Kamera zeigt es ganz
+
+### Requirement: Tiere verwalten
+Das System MUST das Umbenennen und Löschen gespeicherter Tiere erlauben.
+
+#### Scenario: Umbenennen
+- **WHEN** ein Tier einen neuen, freien Namen bekommt
+- **THEN** steht es an derselben Stelle unter dem neuen Namen
+
+#### Scenario: Umbenennen auf vergebenen Namen
+- **WHEN** der neue Name schon einem anderen Tier gehört
+- **THEN** bleibt alles unverändert und ein Hinweis nennt den Grund
+
+#### Scenario: Löschen
+- **WHEN** ein Tier gelöscht wird
+- **THEN** verschwindet es aus der Liste und lässt sich mit „Rückgängig“ an dieselbe Stelle zurückholen
+
+#### Scenario: Touch
+- **WHEN** die Liste per Touch bedient wird
+- **THEN** ist jede Schaltfläche mindestens 44 × 44 CSS-Pixel groß
+
+### Requirement: Letztes Tier wiederherstellen
+Das System MUST beim Start das zuletzt fertig gebaute Tier zeigen, auch wenn es nicht unter einem Namen gespeichert wurde.
+
+#### Scenario: Neu laden
+- **WHEN** ein Teil getauscht wurde, das neue Tier zu sehen ist und die Anwendung neu geladen wird
+- **THEN** erscheint wieder dieses Tier
+
+### Requirement: Fremde und beschädigte Daten
+Das System MUST gespeicherte Daten unabhängig von Alter und Zustand ohne Absturz lesen und darf nicht Lesbares nicht stillschweigend vernichten.
+
+#### Scenario: Unbekannte Art
+- **WHEN** ein gespeichertes Tier eine Art nennt, die es nicht gibt
+- **THEN** wird sie durch die häufigste bekannte Art dieses Tieres ersetzt und ein Hinweis erscheint
+
+#### Scenario: Fehlende Felder
+- **WHEN** Körperstellen, Größen, Haltung oder Version fehlen
+- **THEN** wird das Tier mit natürlichen Werten geladen
+
+#### Scenario: Neuere Version
+- **WHEN** ein Tier mit einer neueren Formatversion gespeichert wurde
+- **THEN** ist es als nicht lesbar gekennzeichnet und bleibt beim Ändern anderer Tiere erhalten
+
+#### Scenario: Beschädigte Liste
+- **WHEN** die gespeicherte Liste kein gültiges Format hat
+- **THEN** startet die Anwendung normal, ein Hinweis erscheint, und vor dem nächsten Speichern wird der alte Inhalt gesichert
+
+### Requirement: Voller oder gesperrter Speicher
+Das System MUST melden, wenn ein Tier nicht gespeichert werden kann, und dabei bedienbar bleiben.
+
+#### Scenario: Speichern schlägt fehl
+- **WHEN** der Speicher des Browsers voll oder gesperrt ist
+- **THEN** nennt ein Hinweis den Grund und die bisherige Liste bleibt unverändert

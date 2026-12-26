@@ -18,4 +18,4 @@ Haare, Augenbrauen und Zunge fehlen noch als tauschbare Teile.
 
 ## Impact
 
-`src/catalog/`, `src/skeleton/`, `src/mesh/details.ts`, `src/animation/`. Reihenfolge im Backlog: 5.
+`src/catalog/`, `src/skeleton/`, `src/mesh/details.ts`, `src/animation/`. Reihenfolge: `docs/backlog.md`.

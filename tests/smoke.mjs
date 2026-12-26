@@ -65,7 +65,7 @@ try {
 
   // Whole animals by group, and an elephant on two feet.
   const chooseAnimal = async (name) => {
-    await page.getByRole('button', { name: 'Tiere' }).click();
+    await page.getByRole('button', { name: 'Tiere', exact: true }).click();
     await page.locator('#animals').getByRole('button', { name, exact: true }).click();
   };
   await chooseAnimal('Giraffe');
@@ -119,10 +119,22 @@ try {
   }
   for (const [mode, values] of Object.entries(memory)) assert.equal(new Set(values).size, 1, `${mode} leaks: ${values}`);
 
+  // Saved under a suggested name, the animal can be loaded after another one took its place.
+  await page.getByRole('button', { name: 'Meine Tiere' }).click();
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await chooseAnimal('Giraffe');
+  await until((s) => s.ready && s.selection.head === 'giraffe', 'giraffe again');
+  await page.getByRole('button', { name: 'Meine Tiere' }).click();
+  await page.getByRole('button', { name: /^Elefant-Hund/ }).click();
+  await until((s) => s.ready && s.selection.head === 'elephant' && s.selection.legFrontLeft === 'dog', 'loaded animal');
+
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('checkbox', { name: 'Punkte anzeigen' }).uncheck();
   await until((s) => s.spots.length === 0, 'hidden points');
   await page.reload();
   assert.equal((await until((s) => s.ready, 'reload')).mode, 'performance', 'chosen mode is kept');
+  const restored = await debug();
+  assert.deepEqual([restored.selection.head, restored.selection.legFrontLeft, restored.shaping.stance], ['elephant', 'dog', 4], 'last animal is back');
   await page.waitForTimeout(300);
   assert.equal((await debug()).spots.length, 0, 'points stay hidden');
   await page.getByRole('button', { name: 'Körperteile' }).click();

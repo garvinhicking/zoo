@@ -19,3 +19,9 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 00:55 | 24 | Merkmalskatalog | Die Tabellen in der Spec sind aus dem Katalog im Code erzeugt, ein Test vergleicht beide. |
 | 26.12.2026, 00:55 | 24 | Review | Statt Sonnet nach jedem Change prüfe ich selbst anhand von Bildern. Ein gebündeltes Sonnet-Review folgt nach größeren Abschnitten. |
 | 26.12.2026, 00:55 | 24 | Frischer Kontext | Meinen eigenen Kontext kann ich nicht leeren. Deshalb übernimmt jeden Change ein neuer Agent, der nur die Specs kennt. Wissen und offene Aufgaben stehen in der Spec projektwissen und in vorbereiteten Changes. |
+| 26.12.2026, 01:02 | 25 | Meine Tiere | Eigener runder Knopf mit Herz statt eines Abschnitts in der Tierliste, damit eigene Tiere mit einem Tipp erreichbar sind. Ein Name wird vorgeschlagen, Speichern geht ohne Tippen. |
+| 26.12.2026, 01:02 | 25 | Rückgängig statt Nachfrage | Löschen und Überschreiben wirken sofort und lassen sich mit „Rückgängig“ zurücknehmen, bis die nächste Aktion folgt oder die Fläche geschlossen wird. |
+| 26.12.2026, 01:02 | 25 | Namen | Jeder Name kommt nur einmal vor, Groß- und Kleinschreibung zählt nicht. Speichern unter vorhandenem Namen überschreibt, der Knopf heißt dann „Überschreiben“. |
+| 26.12.2026, 01:02 | 25 | Unbekannte Arten | Kennt das Spiel eine gespeicherte Art nicht, tritt die häufigste andere Art des Tieres an ihre Stelle, mit Hinweis. Tiere aus neueren Versionen bleiben unangetastet in der Liste. |
+| 26.12.2026, 01:02 | 25 | Weitergabe | Tiere als Text oder QR-Code weiterzugeben ist hier nicht enthalten, dafür gibt es den Change `tiere-teilen`. Lesen und Prüfen fremder Tiere (`src/save/animal.ts`) ist dafür schon vom Browser-Speicher getrennt. |
+| 26.12.2026, 01:02 | 25 | Kamera | Beim Laden und beim Wählen eines ganzen Tieres fährt die Kamera so, dass es ganz zu sehen ist. Vorher ragten große Tiere aus dem Bild. |

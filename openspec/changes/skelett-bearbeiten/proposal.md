@@ -18,4 +18,4 @@ Der Nutzer möchte Gelenke selbst verschieben und festlegen, wie schwer Körpert
 
 ## Impact
 
-`src/skeleton/`, `src/animation/`, `src/view/gestures.ts`, Speicherformat. Reihenfolge im Backlog: 6.
+`src/skeleton/`, `src/animation/`, `src/view/gestures.ts`, Speicherformat. Reihenfolge: `docs/backlog.md`.

@@ -14,12 +14,18 @@ import { focusOn, overview, samplePoint, sideView } from '../view/focus';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
 import { showQrCode } from '../share/qr';
+import type { Animal } from '../save/animal';
+import { loadCurrent, saveCurrent, type AnimalStorage } from '../save/library';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder, type MeshWorker } from '../worker/meshBuilder';
 import { browserName, loadMode, loadShowMarkers, saveMode, saveShowMarkers, suggestMode } from './device';
 import { bindFullscreen } from './fullscreen';
 import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
 import { reportRows, reportText } from './report';
+import { SavedPanel } from './savedPanel';
+
+/** Panels at the top right, of which at most one is open. */
+const PANELS = ['settings', 'parts', 'animals', 'saved'] as const;
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -39,6 +45,15 @@ interface Marker {
 export class App {
   private selection: Selection = uniformSelection('elephant');
   private shaping: Shaping = NATURAL;
+  /** Name under which this animal was saved or loaded. */
+  private savedName: string | null = null;
+  /** What the storage knows about the current animal, to write only changes. */
+  private remembered = '';
+  /** Until the first animal is visible, a restored one may still turn out to be broken. */
+  private restored = false;
+  private readonly saved: SavedPanel;
+  /** A whole new animal may have another size, so the camera shows all of it. */
+  private reframe = false;
   private mode: RenderMode;
   private level: DetailLevel = DEFAULT_DETAIL;
   private motionChoice: Motion = 'stand';
@@ -88,6 +103,16 @@ export class App {
     this.bindGestures(element('stage'));
     this.createPartList();
     this.createAnimalList();
+    this.saved = new SavedPanel(localStorageOrStub(), {
+      current: () => ({ animal: { selection: this.selection, shaping: this.shaping }, name: this.savedName }),
+      show: (animal, name) => this.showAnimal(animal, name),
+      setName: (name) => {
+        this.savedName = name;
+        this.remember();
+      },
+      close: () => this.togglePanel(null),
+    });
+    this.restoreAnimal();
     element('build').textContent = __BUILD__;
     bindFullscreen(element('fullscreen'), element('hint'));
     window.addEventListener('resize', () => {
@@ -144,7 +169,10 @@ export class App {
 
   private showBuild(data: MeshSuccess): void {
     this.build = { data };
-    if (!data.preview) element('busy').hidden = true;
+    if (!data.preview) {
+      element('busy').hidden = true;
+      this.remember();
+    }
     this.dust.reveal();
     this.stage.setAnimal(data);
     for (const marker of this.markers) {
@@ -163,12 +191,26 @@ export class App {
       // The exchanged part may be larger or sit elsewhere.
       if (this.active && !data.preview) this.rig.glideTo({ ...(data.skeleton.frames[this.active] ? focusOn(data.skeleton, this.active, this.aspect()) : overview(data.skeleton, this.aspect())), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
     }
+    if (this.reframe && !data.preview) {
+      this.reframe = false;
+      // While pausing, the camera stays at the side and the flat picture fits the animal itself.
+      if (!this.active && !this.pausedFrom) this.rig.glideTo({ ...overview(data.skeleton, this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
+    }
     if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
   }
 
   private failBuild(message: string): void {
+    if (!this.build && this.restored) {
+      this.restored = false;
+      this.savedName = null;
+      this.selection = uniformSelection('elephant');
+      this.shaping = NATURAL;
+      this.syncControls();
+      this.requestBuild();
+      return;
+    }
     element('busy').hidden = true;
     this.dust.reveal();
     if (this.buildWaiter) this.buildWaiter.reject(new Error(message));
@@ -178,8 +220,35 @@ export class App {
     if (this.build) {
       this.selection = this.build.data.skeleton.selection;
       this.shaping = this.build.data.skeleton.shaping;
+      // The name may belong to the animal that failed.
+      this.savedName = null;
     }
     this.syncControls();
+  }
+
+  /** Continues with the animal of the last visit. */
+  private restoreAnimal(): void {
+    const last = loadCurrent(localStorageOrStub());
+    if (last) {
+      ({ selection: this.selection, shaping: this.shaping } = last.animal);
+      this.savedName = last.name;
+      this.restored = true;
+    }
+    this.remembered = this.fingerprint({ selection: this.selection, shaping: this.shaping });
+  }
+
+  /** Only an animal that could be built is kept, so that a broken one cannot spoil every start. */
+  private remember(): void {
+    if (!this.build) return;
+    const { selection, shaping } = this.build.data.skeleton;
+    const fingerprint = this.fingerprint({ selection, shaping });
+    if (fingerprint === this.remembered) return;
+    this.remembered = fingerprint;
+    saveCurrent(localStorageOrStub(), { animal: { selection, shaping }, name: this.savedName });
+  }
+
+  private fingerprint(animal: Animal): string {
+    return JSON.stringify([animal, this.savedName]);
   }
 
   // --- state changes ------------------------------------------------------
@@ -243,7 +312,7 @@ export class App {
       this.level = Number(level.value) as DetailLevel;
       this.requestBuild();
     });
-    for (const id of ['settings', 'parts', 'animals'] as const) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
+    for (const id of PANELS) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
     const markersToggle = element<HTMLInputElement>('markers-toggle');
     markersToggle.checked = this.showMarkers;
     markersToggle.addEventListener('change', () => {
@@ -259,7 +328,7 @@ export class App {
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (this.benchmark) this.benchmark.abort();
-      else if (['settings', 'parts', 'animals'].some((id) => element(id).hidden === false)) this.togglePanel(null);
+      else if (PANELS.some((id) => element(id).hidden === false)) this.togglePanel(null);
       else this.select(null);
     });
     element('benchmark-start').addEventListener('click', () => void this.startBenchmark());
@@ -274,11 +343,12 @@ export class App {
     element('benchmark-copy').addEventListener('click', () => void this.copyReport());
   }
 
-  private togglePanel(name: 'settings' | 'parts' | 'animals' | null): void {
-    for (const id of ['settings', 'parts', 'animals']) {
+  private togglePanel(name: (typeof PANELS)[number] | null): void {
+    for (const id of PANELS) {
       const open = id === name && element(id).hidden === true;
       element(id).hidden = !open;
       element(`${id}-toggle`).setAttribute('aria-expanded', String(open));
+      if (open && id === 'saved') this.saved.open();
     }
   }
 
@@ -312,20 +382,25 @@ export class App {
         return [title, ...members.map((species) => {
           const button = document.createElement('button');
           button.textContent = catalog[species].label;
-          button.addEventListener('click', () => this.chooseAnimal(species));
+          button.addEventListener('click', () => {
+            this.showAnimal({ selection: uniformSelection(species), shaping: NATURAL }, null);
+            this.togglePanel(null);
+          });
           return button;
         })];
       }),
     );
   }
 
-  private chooseAnimal(species: SpeciesId): void {
-    this.selection = uniformSelection(species);
-    this.shaping = NATURAL;
+  /** Replaces the whole animal. */
+  private showAnimal({ selection, shaping }: Animal, name: string | null): void {
+    this.selection = selection;
+    this.shaping = shaping;
+    this.savedName = name;
     this.select(null);
     this.resume();
-    this.togglePanel(null);
     this.syncControls();
+    this.reframe = true;
     this.requestBuild();
   }
 
@@ -707,7 +782,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'settings-toggle', 'fullscreen']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'settings-toggle', 'fullscreen']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {
@@ -729,11 +804,14 @@ export class App {
   }
 }
 
-function localStorageOrStub(): Pick<Storage, 'getItem' | 'setItem'> {
+function localStorageOrStub(): AnimalStorage {
   try {
     return window.localStorage;
   } catch {
-    return { getItem: () => null, setItem: () => {} };
+    const refuse = () => {
+      throw new Error('Storage is blocked');
+    };
+    return { getItem: refuse, setItem: refuse };
   }
 }
 

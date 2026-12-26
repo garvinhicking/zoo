@@ -18,4 +18,4 @@ Füße und Hände sollen für jedes Bein einzeln tauschbar sein, unabhängig vom
 
 ## Impact
 
-`src/catalog/`, `src/skeleton/`, Speicherformat. Reihenfolge im Backlog: 4.
+`src/catalog/`, `src/skeleton/`, Speicherformat. Reihenfolge: `docs/backlog.md`.

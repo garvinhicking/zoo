@@ -1,0 +1,80 @@
+import {
+  MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, isBodySlot, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
+} from '../catalog';
+
+/**
+ * Raise only if older code would misunderstand the data. New optional fields
+ * and new slots do not need a new version: old code ignores them, new code
+ * fills them in when they are missing.
+ */
+export const ANIMAL_VERSION = 1;
+
+export interface Animal {
+  selection: Selection;
+  shaping: Shaping;
+}
+
+/** What is stored; everything may be missing or wrong when it is read again. */
+export interface StoredAnimal {
+  version: number;
+  parts: Record<string, string>;
+  removed: readonly string[];
+  sizes: Record<string, Size>;
+  stance?: number;
+}
+
+export interface ReadAnimal extends Animal {
+  /** Slots whose stored species is unknown here. */
+  replaced: SlotId[];
+}
+
+export function writeAnimal({ selection, shaping }: Animal): StoredAnimal {
+  const { removed, sizes, stance } = shaping;
+  return { version: ANIMAL_VERSION, parts: { ...selection }, removed: [...removed], sizes: { ...sizes }, ...(stance && { stance }) };
+}
+
+/** Null if the data comes from a newer version or names no known species at all. */
+export function readAnimal(data: unknown): ReadAnimal | null {
+  if (!isRecord(data) || isNewer(data, ANIMAL_VERSION) || !isRecord(data.parts)) return null;
+  const { parts, removed, sizes, stance } = data;
+  const known = SLOT_IDS.map((slot) => parts[slot]).filter(isSpecies);
+  if (known.length === 0) return null;
+  const [fallback] = byFrequency(known);
+  const selection = Object.fromEntries(SLOT_IDS.map((slot) => [slot, isSpecies(parts[slot]) ? parts[slot] : fallback])) as Selection;
+  const shaping: Shaping = {
+    removed: Array.isArray(removed) ? SLOT_IDS.filter((slot) => !isBodySlot(slot) && removed.includes(slot)) : [],
+    sizes: isRecord(sizes) ? Object.fromEntries(SLOT_IDS.flatMap((slot) => (isRecord(sizes[slot]) ? [[slot, readSize(sizes[slot])]] : []))) : {},
+    ...((stance === 2 || stance === 4) && { stance }),
+  };
+  return { selection, shaping, replaced: SLOT_IDS.filter((slot) => parts[slot] !== undefined && !isSpecies(parts[slot])) };
+}
+
+/** Species of an animal, the most frequent first. */
+export function speciesOf({ selection, shaping }: Animal): SpeciesId[] {
+  return byFrequency(SLOT_IDS.filter((slot) => !shaping.removed.includes(slot)).map((slot) => selection[slot]));
+}
+
+/** A free name such as "Elefant-Hund 2", so that saving needs no typing. */
+export function suggestName(animal: Animal, isTaken: (name: string) => boolean): string {
+  const base = speciesOf(animal).slice(0, 2).map((species) => catalog[species].label).join('-');
+  let name = base;
+  for (let i = 2; isTaken(name); i++) name = `${base} ${i}`;
+  return name;
+}
+
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isNewer = (data: Record<string, unknown>, version: number): boolean => typeof data.version === 'number' && data.version > version;
+
+const isSpecies = (value: unknown): value is SpeciesId => (SPECIES_IDS as readonly unknown[]).includes(value);
+
+function readSize(data: Record<string, unknown>): Size {
+  const read = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, value)) : 1);
+  return { length: read(data.length), width: read(data.width) };
+}
+
+function byFrequency(species: readonly SpeciesId[]): SpeciesId[] {
+  const counts = new Map<SpeciesId, number>();
+  for (const id of species) counts.set(id, (counts.get(id) ?? 0) + 1);
+  // Sorting is stable: equally frequent species keep the order of the slots.
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+}

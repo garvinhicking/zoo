@@ -19,4 +19,4 @@ Bisher steht jedes Tier auf derselben Wiese. Gewünscht sind wählbare Hintergr�
 
 ## Impact
 
-`src/render/stage.ts`, `ground.ts`, `flatView.ts`, `src/animation/poser.ts`, Bedienoberfläche. Reihenfolge im Backlog: 2.
+`src/render/stage.ts`, `ground.ts`, `flatView.ts`, `src/animation/poser.ts`, Bedienoberfläche. Reihenfolge: `docs/backlog.md`.

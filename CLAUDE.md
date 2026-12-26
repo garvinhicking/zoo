@@ -4,7 +4,7 @@
 
 ## Zuerst lesen
 
-- **Die Specs sind das dauerhafte Gedächtnis.** Mit frischem Kontext zuerst `openspec/specs/projektwissen/spec.md` lesen (Ablauf, Architektur, Regeln, Fallstricke), dann `docs/anforderungen.md` und `openspec list`.
+- **Die Specs sind das dauerhafte Gedächtnis.** Mit frischem Kontext zuerst `openspec/specs/projektwissen/spec.md` lesen (Ablauf, Architektur, Regeln, Fallstricke), dann `docs/anforderungen.md`, `docs/backlog.md` (Reihenfolge der offenen Changes) und `openspec list`.
 - Jeder Change beginnt mit frischem Kontext. Alles Wichtige steht deshalb vor dem Archivieren in den Specs.
 
 ## Arbeitsweise

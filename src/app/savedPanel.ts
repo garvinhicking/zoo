@@ -1,0 +1,236 @@
+import { catalog } from '../catalog';
+import { speciesOf, suggestName, type Animal, type ReadAnimal } from '../save/animal';
+import { AnimalLibrary, MAX_NAME, cleanName, sameName, type AnimalStorage, type Outcome, type ReadProblem, type SavedAnimal, type Undo, type WriteProblem } from '../save/library';
+
+const WRITE_PROBLEMS: Record<WriteProblem, string> = {
+  full: 'Der Speicher des Browsers ist voll. Lösche ein Tier und versuche es noch einmal.',
+  blocked: 'Der Browser erlaubt kein Speichern, zum Beispiel in einem privaten Fenster.',
+  newer: 'Diese Tiere stammen aus einer neueren Version. Bitte lade die Seite neu.',
+  taken: 'Diesen Namen hat schon ein anderes Tier.',
+  missing: 'Dieses Tier gibt es nicht mehr.',
+};
+const READ_PROBLEMS: Record<ReadProblem, string> = {
+  damaged: 'Einige gespeicherte Tiere sind beschädigt und fehlen hier.',
+  newer: WRITE_PROBLEMS.newer,
+  blocked: WRITE_PROBLEMS.blocked,
+};
+const ICONS = {
+  rename: 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5',
+  remove: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v5.5M13.5 10.5v5.5',
+};
+
+export interface SavedPanelHost {
+  /** The animal as it is being built, and the name it was saved or loaded with. */
+  current(): { animal: Animal; name: string | null };
+  show(animal: ReadAnimal, name: string): void;
+  setName(name: string | null): void;
+  close(): void;
+}
+
+const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** Panel "Meine Tiere": saves the current animal and manages the list. */
+export class SavedPanel {
+  private readonly library: AnimalLibrary;
+  private readonly input = element<HTMLInputElement>('saved-name');
+  private animals: SavedAnimal[] = [];
+  private renaming: string | null = null;
+  private undo: Undo | null = null;
+
+  constructor(storage: AnimalStorage, private readonly host: SavedPanelHost) {
+    this.library = new AnimalLibrary(storage);
+    this.input.maxLength = MAX_NAME;
+    this.input.addEventListener('input', () => this.syncSaveButton());
+    element('saved-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.save();
+    });
+    element('saved-undo').addEventListener('click', () => {
+      if (!this.undo) return;
+      const { name } = this.undo.entry;
+      this.report(this.library.restore(this.undo), `„${name}“ ist wieder da.`);
+    });
+  }
+
+  /** Called whenever the panel is opened. */
+  open(): void {
+    this.renaming = null;
+    const problem = this.refresh();
+    this.say(problem ? READ_PROBLEMS[problem] : '');
+    const { animal, name } = this.host.current();
+    this.input.value = name ?? suggestName(animal, (other) => this.isTaken(other));
+    this.syncSaveButton();
+  }
+
+  private isTaken(name: string): boolean {
+    return this.animals.some((saved) => sameName(saved.name, name));
+  }
+
+  private save(): void {
+    const { animal } = this.host.current();
+    const name = cleanName(this.input.value) || suggestName(animal, (other) => this.isTaken(other));
+    const outcome = this.library.save(name, animal, new Date());
+    if (outcome.ok) {
+      this.host.setName(name);
+      this.input.value = name;
+      // Hides the keyboard, which covers the list on a tablet.
+      this.input.blur();
+    }
+    this.report(outcome, outcome.ok && outcome.undo ? `„${name}“ ist überschrieben.` : `„${name}“ ist gespeichert.`);
+  }
+
+  private load({ name, animal }: SavedAnimal): void {
+    if (!animal) return;
+    this.host.show(animal, name);
+    this.input.value = name;
+    this.refresh();
+    if (animal.replaced.length > 0) this.say('Einige Teile dieses Tieres sind hier unbekannt und wurden ersetzt.');
+    else this.host.close();
+  }
+
+  private rename(from: string, to: string): void {
+    const name = cleanName(to);
+    if (!name) {
+      this.say('Bitte gib einen Namen ein.');
+      return;
+    }
+    const outcome = this.library.rename(from, name);
+    if (outcome.ok) {
+      this.renaming = null;
+      const current = this.host.current().name;
+      if (current !== null && sameName(current, from)) {
+        this.host.setName(name);
+        this.input.value = name;
+      }
+    }
+    this.report(outcome, `Der neue Name ist „${name}“.`);
+    if (outcome.ok) this.focusEntry(name);
+  }
+
+  private remove(name: string): void {
+    this.renaming = null;
+    this.report(this.library.remove(name), `„${name}“ ist gelöscht.`);
+    if (this.undo) element('saved-undo').focus();
+  }
+
+  /** Shows what a change has led to. While a rejected name is edited, the row stays as it is. */
+  private report(outcome: Outcome, success: string): void {
+    if (outcome.ok) {
+      this.refresh();
+      this.say(success, outcome.undo);
+    } else {
+      this.say(WRITE_PROBLEMS[outcome.problem]);
+    }
+  }
+
+  private say(text: string, undo: Undo | null = null): void {
+    this.undo = undo;
+    element('saved-message').hidden = text === '';
+    element('saved-text').textContent = text;
+    element('saved-undo').hidden = undo === null;
+    // The message sits above the list and may be scrolled out of sight.
+    if (text) element('saved').scrollTop = 0;
+  }
+
+  private syncSaveButton(): void {
+    element('saved-save').textContent = this.isTaken(cleanName(this.input.value)) ? 'Überschreiben' : 'Speichern';
+  }
+
+  private refresh(): ReadProblem | null {
+    const { animals, problem } = this.library.list();
+    this.animals = animals;
+    const { name } = this.host.current();
+    element('saved-empty').hidden = animals.length > 0;
+    element('saved-list').replaceChildren(...animals.map((saved) => (saved.name === this.renaming ? this.renameRow(saved.name) : this.row(saved, name !== null && sameName(name, saved.name)))));
+    this.syncSaveButton();
+    return problem;
+  }
+
+  private row(saved: SavedAnimal, current: boolean): HTMLElement {
+    const row = document.createElement('li');
+    row.dataset.name = saved.name;
+    const load = document.createElement('button');
+    const title = document.createElement('strong');
+    const about = document.createElement('small');
+    title.textContent = saved.name;
+    about.textContent = describe(saved);
+    load.className = 'load';
+    load.append(title, about);
+    load.disabled = saved.animal === null;
+    if (current) load.setAttribute('aria-current', 'true');
+    load.addEventListener('click', () => this.load(saved));
+    const rename = iconButton(ICONS.rename, `„${saved.name}“ umbenennen`);
+    rename.addEventListener('click', () => {
+      this.renaming = saved.name;
+      this.say('');
+      this.refresh();
+      const input = element('saved-list').querySelector('input')!;
+      input.focus();
+      input.select();
+    });
+    const remove = iconButton(ICONS.remove, `„${saved.name}“ löschen`);
+    remove.addEventListener('click', () => this.remove(saved.name));
+    row.append(load, rename, remove);
+    return row;
+  }
+
+  private renameRow(name: string): HTMLElement {
+    const row = document.createElement('li');
+    const form = document.createElement('form');
+    const input = document.createElement('input');
+    const submit = document.createElement('button');
+    const cancel = document.createElement('button');
+    input.value = name;
+    input.maxLength = MAX_NAME;
+    input.autocomplete = 'off';
+    input.enterKeyHint = 'done';
+    input.setAttribute('aria-label', 'Neuer Name');
+    submit.textContent = 'OK';
+    submit.className = 'ok';
+    cancel.type = 'button';
+    cancel.textContent = 'Abbrechen';
+    const stop = () => {
+      this.renaming = null;
+      this.say('');
+      this.refresh();
+      this.focusEntry(name);
+    };
+    cancel.addEventListener('click', stop);
+    form.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      // Otherwise the whole panel would close.
+      event.stopPropagation();
+      stop();
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.rename(name, input.value);
+      // Still there if the name was rejected.
+      if (this.renaming !== null) input.focus();
+    });
+    form.append(input, submit, cancel);
+    row.append(form);
+    return row;
+  }
+
+  private focusEntry(name: string): void {
+    const row = [...element('saved-list').children].find((child) => (child as HTMLElement).dataset.name === name);
+    row?.querySelector<HTMLElement>('button:enabled')?.focus();
+  }
+}
+
+function describe({ animal, savedAt }: SavedAnimal): string {
+  if (!animal) return 'Nicht lesbar in dieser Version';
+  const species = speciesOf(animal).map((id) => catalog[id].label);
+  const more = species.length > 3 ? ` und ${species.length - 3} mehr` : '';
+  const date = savedAt?.toLocaleDateString('de', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric' });
+  return `${species.slice(0, 3).join(', ')}${more}${date ? ` · ${date}` : ''}`;
+}
+
+function iconButton(path: string, label: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.className = 'icon';
+  button.setAttribute('aria-label', label);
+  button.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}" /></svg>`;
+  return button;
+}
