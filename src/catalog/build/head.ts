@@ -89,7 +89,8 @@ export function horseHead({ surface, skin, size: k = 1, at, neck, curve, tilt = 
     head: {
       at, neckRadii: neck, neckCurve: curve, tilt,
       eyesSide: p(0.1, 0.1, 0.19), eyesFront: p(0.1, 0.1, 0.22),
-      ear: p(0.08, 0.17, -0.03),
+      // At the sides of the poll and not on top of it: two ears that start side by side fuse into one block on the coarse grid.
+      ear: p(0.11, 0.125, -0.04),
       mouth: [0, -0.03 * k, long * k],
       nose: [0, 0.02 * k, (long + 0.2) * k],
       brow: p(0, 0.12, 0.2),
@@ -103,6 +104,8 @@ export interface SoftMouthOptions {
   size?: number;
   /** Colour of the bare skin around lips and nostrils. */
   lips?: SurfaceId;
+  /** See `JawDef.lip`. */
+  lip?: number;
   open?: number;
   amplitude?: number;
   frequency?: number;
@@ -112,13 +115,13 @@ export interface SoftMouthOptions {
 }
 
 /** Soft end of a long face: wide, a little thicker than the face behind it, with a short gap between the lips. */
-export function softMouth({ surface, lips = surface, size: k = 1, open = 0, amplitude = 1.5, frequency = 0.3, form, coat, motion }: SoftMouthOptions): PartDef {
+export function softMouth({ surface, lips = surface, lip, size: k = 1, open = 0, amplitude = 1.5, frequency = 0.3, form, coat, motion }: SoftMouthOptions): PartDef {
   const p = (x: number, y: number, z: number): Vec3 => [x * k, y * k, z * k];
   return {
     traits: { form, surface: coat, motion },
     surface,
     motion: { frequency, amplitude, open },
-    jaw: { bone: 'jaw', hinge: p(0, -0.035, 0.03), restAngle: 34 },
+    jaw: { bone: 'jaw', hinge: p(0, -0.035, 0.03), restAngle: 34, lip },
     bones: [
       { name: 'snout', at: p(0, 0.04, 0) },
       { name: 'jaw', at: p(0, -0.035, 0.03) },
@@ -140,15 +143,15 @@ export function softMouth({ surface, lips = surface, size: k = 1, open = 0, ampl
   };
 }
 
-export function eyes(placement: EyeDef['placement'], radius: number, color: number, lidColor: number, form: string, options: { yaw?: number; frequency?: number; look?: string; bulge?: number; stalk?: EyeDef['stalk']; plain?: true; sunk?: number } = {}): PartDef {
-  const { yaw = placement === 'front' ? 26 : 74, frequency = 0.25, look = 'Runde Pupille', bulge = 1.15, stalk, plain, sunk } = options;
+export function eyes(placement: EyeDef['placement'], radius: number, color: number, lidColor: number, form: string, options: { yaw?: number; frequency?: number; look?: string; bulge?: number; stalk?: EyeDef['stalk']; plain?: true; sunk?: number; glint?: true } = {}): PartDef {
+  const { yaw = placement === 'front' ? 26 : 74, frequency = 0.25, look = 'Runde Pupille', bulge = 1.15, stalk, plain, sunk, glint } = options;
   return {
     traits: { form, surface: look, motion: frequency > 0.2 ? 'Blinzeln häufiger' : 'Blinzeln selten' },
     surface: 'mouthInside',
     motion: { frequency, amplitude: 90 },
     bones: [],
     shapes: [],
-    eye: { placement, yaw, radius, color, lidColor, bulge: [radius * bulge, radius * bulge, radius * bulge], stalk, plain, sunk },
+    eye: { placement, yaw, radius, color, lidColor, bulge: [radius * bulge, radius * bulge, radius * bulge], stalk, plain, sunk, glint },
   };
 }
 
@@ -179,11 +182,13 @@ export interface MuzzleOptions {
   blend?: number;
   /** Height of the lower jaw compared to the usual one; less keeps a wide jaw from hanging like a pouch. */
   chin?: number;
+  /** Lower jaw as wide and as long as the snout above it, with a flat underside: the jaw of a hippo. A round one hangs below a wide snout like a pouch. */
+  heavy?: boolean;
 }
 
 /** Snout with a lower jaw, teeth and room for a tongue. */
 export function muzzle(o: MuzzleOptions): PartDef {
-  const { width: w, length: l, surface, lips = surface, canine = 0, flare = 1, lobes = 0, pads = false, tusks = canine * 0.92, chin = 1 } = o;
+  const { width: w, length: l, surface, lips = surface, canine = 0, flare = 1, lobes = 0, pads = false, tusks = canine * 0.92, chin = 1, heavy = false } = o;
   const p = (x: number, y: number, z: number): Vec3 => [x * w, y * w, z * l];
   const tip = 0.55 * l;
   const roomy = l >= 0.6;
@@ -211,8 +216,13 @@ export function muzzle(o: MuzzleOptions): PartDef {
     shapes: [
       { kind: 'capsule', bone: 'snout', from: p(0, 0.1, 0), to: p(0, 0.06, 0.6), radii: [0.27 * w, front] },
       ...cheeks,
-      { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.02), to: p(0, -0.12, pads ? 0.5 : 0.55), radii: [0.21 * w * (0.5 + 0.5 * chin), (pads ? 0.11 : 0.14) * Math.max(1, flare * 0.8) * w * chin] },
+      heavy
+        // One slab below the whole snout; its top lies in the cleft, so that the lips meet in a single line.
+        ? { kind: 'ellipsoid', bone: 'jaw', center: p(0, -0.1 - 0.06 * chin, 0.27), radii: [0.3 * w, 0.17 * w * chin, 0.36 * l] }
+        : { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.02), to: p(0, -0.12, pads ? 0.5 : 0.55), radii: [0.21 * w * (0.5 + 0.5 * chin), (pads ? 0.11 : 0.14) * Math.max(1, flare * 0.8) * w * chin] },
       ...box,
+      // The blunt end of a heavy snout: higher and thicker than its middle, with an upper lip that hangs over the jaw.
+      ...(heavy ? [{ kind: 'ellipsoid' as const, bone: 'snout', center: p(0, 0.1, 0.5), radii: [0.29 * w, 0.37 * w, 0.25 * l] as Vec3 }] : []),
     ],
     details: [
       ...dentition({
@@ -317,9 +327,11 @@ export interface BeakOptions {
   hinge?: number;
   /** Surface of the lower beak, if it should vanish in the face. */
   chin?: SurfaceId;
+  /** See `JawDef.lip`. */
+  lip?: number;
 }
 
-export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, coat = 'Glattes Horn', open = 5, hinge = 0 }: BeakOptions): PartDef {
+export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, coat = 'Glattes Horn', open = 5, hinge = 0, lip }: BeakOptions): PartDef {
   // The first part of the beak is hidden inside of the head.
   const [l, w] = [length * 1.3 + 0.06, width * 1.1];
   const hooked = hook >= 0.12;
@@ -328,8 +340,9 @@ export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, 
   const claw: DetailDef[] = hooked
     ? [{
         kind: 'limb', bone: 'snout', color: surfaceOf(surface).color, tipColor: tip, gloss: 0.45, flat: 0.8,
-        points: [[0, high * 0.5, l * 0.5], [0, high * 0.42, l * 0.82], [0, high * 0.12, l * 1.0], [0, -hook * 0.35, l * 1.0], [0, -hook * 0.75, l * 0.93]],
-        radii: [high * 0.6, high * 0.52, w * 0.54, w * 0.38, w * 0.1],
+        // The hook grows thick out of the beak and ends bluntly: a thin, long tip hangs there like a loose tooth.
+        points: [[0, high * 0.5, l * 0.5], [0, high * 0.42, l * 0.82], [0, high * 0.14, l * 1.0], [0, -hook * 0.28, l * 1.01], [0, -hook * 0.6, l * 0.95]],
+        radii: [high * 0.6, high * 0.56, w * 0.6, w * 0.48, w * 0.2],
       }]
     : [];
   return {
@@ -337,7 +350,7 @@ export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, 
     blend: 0.05,
     surface,
     motion: { frequency: 0.5, amplitude: open * 0.8, open },
-    jaw: { bone: 'jaw', hinge: [0, -0.02, hinge], restAngle: 34 },
+    jaw: { bone: 'jaw', hinge: [0, -0.02, hinge], restAngle: 34, lip },
     bones: [
       { name: 'snout', at: [0, 0.04, 0] },
       { name: 'jaw', at: [0, -0.02, hinge] },
@@ -407,14 +420,14 @@ export function bentBeak({ surface, tip, length: l, width: w, bend, form, coat }
 }
 
 /** Thin, pointed beak made of details, for birds whose beak is finer than the grid. `surface` is the skin around its root. */
-export function slimBeak({ surface, color, length: l, width: w, hook, form, coat = 'Glattes Horn', open = 5 }: Omit<BeakOptions, 'deep' | 'tip' | 'chin'> & { color: number }): PartDef {
+export function slimBeak({ surface, color, length: l, width: w, hook, form, coat = 'Glattes Horn', open = 5, lip }: Omit<BeakOptions, 'deep' | 'tip' | 'chin'> & { color: number }): PartDef {
   const limb = (bone: string, points: Vec3[], radii: number[]): DetailDef => ({ kind: 'limb', bone, color, gloss: 0.45, flat: 0.85, points, radii });
   return {
     traits: { form, surface: coat, motion: 'Klappert gelegentlich' },
     blend: 0.05,
     surface,
     motion: { frequency: 0.5, amplitude: open * 0.8, open },
-    jaw: { bone: 'jaw', hinge: [0, -0.02, 0], restAngle: 34 },
+    jaw: { bone: 'jaw', hinge: [0, -0.02, 0], restAngle: 34, lip },
     bones: [
       { name: 'snout', at: [0, 0.04, 0] },
       { name: 'jaw', at: [0, -0.02, 0] },
@@ -572,7 +585,11 @@ const LINED: Partial<Record<EarStyle, readonly [Vec3, Vec3]>> = {
   pointed: [[0.055, 0.2, 0.085], [0.06, 0.14, 0.03]],
 };
 
-export type EarStyle = 'round' | 'pointed' | 'cat' | 'triangle' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'flop' | 'spoon' | 'none';
+/** The disc of a mouse ear as stations up its middle: height, half width and thickness. It is turned 36° to the side. */
+const SAUCER: readonly (readonly [number, number, number])[] = [[-0.02, 0.07, 0.03], [0.04, 0.13, 0.028], [0.11, 0.18, 0.024], [0.19, 0.195, 0.022], [0.27, 0.17, 0.02], [0.33, 0.115, 0.018], [0.365, 0.04, 0.012]];
+const SAUCER_TURN: readonly [number, number] = [Math.cos(36 * Math.PI / 180), Math.sin(36 * Math.PI / 180)];
+
+export type EarStyle = 'round' | 'saucer' | 'pointed' | 'cat' | 'triangle' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'flop' | 'spoon' | 'none';
 
 /** Colour of the inner side and of a spot on the back of an ear; both are flat details on it. */
 export interface EarLining { front?: number; back?: number }
@@ -582,6 +599,9 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
   const root: ShapeDef = { kind: 'capsule', bone: 'base', from: [-0.05, 0, 0], to: v(0.06, 0.04, 0), radii: [0.07 * size, 0.06 * size] };
   const styles: Record<EarStyle, { tip: Vec3; shapes: ShapeDef[] }> = {
     round: { tip: v(0.08, 0.16, 0), shapes: [root, { kind: 'ellipsoid', bone: 'tip', center: v(0.08, 0.17, 0), radii: v(0.17, 0.19, 0.06) }] },
+    // The round ear of a mouse: a disc that is turned to the side, so that it is round from the side as well as from the front.
+    // Only its root is skin, the disc is a detail: as skin its rim broke into steps on the coarse grid.
+    saucer: { tip: v(0.08, 0.16, 0), shapes: [{ kind: 'capsule', bone: 'base', from: [-0.05, 0, 0], to: v(0.04, 0.04, -0.02), radii: [0.06 * size, 0.045 * size] }] },
     pointed: { tip: v(0.05, 0.16, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.02, 0.02, 0), to: v(0.05, 0.18, 0), radii: [0.13 * size, 0.1 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.05, 0.18, 0), to: v(0.09, 0.4, 0.02), radii: [0.1 * size, 0.02 * size] }] },
     // Short, wide triangle that opens to the front.
     cat: { tip: v(0.03, 0.14, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.02, 0.02, 0), to: v(0.03, 0.15, 0), radii: [0.17 * size, 0.13 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.03, 0.15, 0), to: v(0.05, 0.33, 0.01), radii: [0.13 * size, 0.022 * size] }] },
@@ -633,6 +653,12 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
             across: [[0.92, 0, -0.39], [0.39, 0, 0.92]] as [Vec3, Vec3],
           }] : []),
         ]
+      : style === 'saucer' ? [{
+          kind: 'limb', bone: 'tip', color: surfaceOf(surface).color, gloss: 0.05,
+          points: SAUCER.map(([y]) => v(0.04 + 0.2 * y, y, 0)),
+          radii: SAUCER.map(([, , r]) => r * size), widths: SAUCER.map(([, w]) => w * size),
+          across: [[SAUCER_TURN[0], 0, -SAUCER_TURN[1]], [SAUCER_TURN[1], 0, SAUCER_TURN[0]]],
+        }]
       : style === 'flop' ? [{
           kind: 'limb', bone: 'base', color: shade(surface, 1.1), gloss: 0.1,
 points: [v(0.0, 0.02, 0), v(0.05, 0.16, 0.03), v(0.09, 0.28, 0.1), v(0.12, 0.34, 0.2), v(0.13, 0.35, 0.3), v(0.13, 0.32, 0.37)],

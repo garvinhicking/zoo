@@ -31,6 +31,9 @@ const EYE_DEPTH = 0.7;
 const GLOSS = { eye: 1, lid: 0.05, stud: 0.45, tube: 0.4, tooth: 0.7, tongue: 0.5, sheet: 0.2, limb: 0, hoof: 0.35 };
 const PUPIL = 0x050404;
 const SCLERA = 0xd9cfc0;
+/** Where the white spot of an eye with `glint` sits: this far towards the front and this far up, in radians. */
+const GLINT_TURN = 0.45;
+const GLINT_RISE = 0.16;
 
 /**
  * Builds all details and moves the eyelid bones into the centre of their
@@ -106,6 +109,13 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     const pupil = linearRgb(PUPIL);
     const sclera = linearRgb(SCLERA);
     out.ellipsoid(center, [radius, radius, radius], yaw, Math.max(segments, 12), (a) => (detail.plain ? iris : a < 0.42 ? pupil : a < 0.95 ? iris : sclera), bone, GLOSS.eye);
+    if (detail.glint) {
+      // Up and to the front of where the eye looks, and just below the lid, which hides it while the eye is shut.
+      const turn = yaw - GLINT_TURN * side;
+      const at = [Math.sin(turn) * Math.cos(GLINT_RISE), Math.sin(GLINT_RISE), Math.cos(turn) * Math.cos(GLINT_RISE)];
+      const spot = radius * 0.2;
+      out.ellipsoid([center[0] + at[0] * radius * 0.86, center[1] + at[1] * radius * 0.86, center[2] + at[2] * radius * 0.86], [spot, spot, spot], yaw, 6, () => linearRgb(0xffffff), bone, GLOSS.eye);
+    }
     const lid = skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.lidBone}`);
     const lidColor = linearRgb(detail.lidColor);
     const r = radius * 1.07;

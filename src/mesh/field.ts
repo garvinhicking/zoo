@@ -87,9 +87,9 @@ export class CreatureField {
     faceRadius = minRadius,
   ) {
     this.radii = Float32Array.from(skeleton.shapes, (s) => (isOnFace(s, skeleton.face) ? faceRadius : minRadius));
-    this.rim = 0.002 + 0.05 * faceRadius;
     this.shapes = skeleton.shapes;
     const jaw = (this.jaw = skeleton.jaw);
+    this.rim = (0.002 + 0.05 * faceRadius) * (jaw?.lip ?? 1);
     this.tiltCos = Math.cos(jaw?.tilt ?? 0);
     this.tiltSin = Math.sin(jaw?.tilt ?? 0);
     this.fixed = Uint8Array.from(this.shapes, (s) => (jaw && s.bone === jaw.bone ? 0 : 1));

@@ -146,7 +146,7 @@ export function fishTail(style: FishTailStyle, o: FishTailOptions): PartDef {
       blade({ bone: 'seg2', color: o.color, tip: o.tip, root: end, out: [0, -1, -0.62], chord: [0, -0.3, 1], length: 0.62 * s, wide: 0.42 * s, narrow: 0.08 * s, sweep: 0.3, thick: 0.08 * s }),
     );
   } else if (style === 'fluke') {
-    for (const side of [1, -1]) details.push(blade({ bone: 'seg2', color: o.color, tip: o.tip, root: [0, 0, end[2] + 0.04 * s], out: [side, 0.3, -0.55], chord: [side * 0.3, 0, 1], length: 0.78 * s, wide: 0.54 * s, narrow: 0.07 * s, sweep: 0.34, thick: 0.085 * s, gloss: 0.35 }));
+    for (const side of [1, -1]) details.push(blade({ bone: 'seg2', color: o.color, tip: o.tip, root: [0, 0, end[2] + 0.04 * s], out: [side, -0.16, -0.5], chord: [side * 0.3, 0.12, 1], length: 0.8 * s, wide: 0.66 * s, narrow: 0.1 * s, sweep: 0.36, thick: 0.13 * s, gloss: 0.35 }));
   } else {
     // Two soft lobes, each a fan of rays; a goldfish carries them wide and wavy.
     for (const up of [1, -1]) {

@@ -103,6 +103,8 @@ export interface JawJoint extends JawTurn {
   /** Lean of the mouth around the X axis in radians; a head that points down has a negative one. */
   tilt: number;
   fine: boolean;
+  /** See `JawDef.lip`. */
+  lip: number;
 }
 
 export function turnPoint([x, y, z]: Vec3, turn: JawTurn | null): Vec3 {
@@ -323,7 +325,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       shapes.push(placeShape(shape, boneIndex(`${slot}.${shape.bone}`), shape.surface ?? part.surface, slot, slot, frame, turnOf(shape.bone)));
     }
     for (const detail of part.details ?? []) details.push({ detail, slot, frame, turn: turnOf(detail.bone) });
-    if (part.jaw && turn) jaw = { ...turn, tilt: frame.pitch ?? 0, fine: part.jaw.fine === true, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
+    if (part.jaw && turn) jaw = { ...turn, tilt: frame.pitch ?? 0, fine: part.jaw.fine === true, lip: part.jaw.lip ?? 1, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
   };
 
   /** The foot that a leg carries, or null for a stump. */
@@ -545,7 +547,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       shapes.push({ kind: 'ellipsoid', slot: 'eyes', part: 'eyes', surface: partOf('head').surface, bone: boneIndex(`eyes.${name}`), center, radii: toRadii(frame, eye.bulge), yaw: 0, pitch: 0 });
       if (stalk) shapes.push(capsule(boneIndex(`eyes.${name}`), stalk.surface ?? partOf('head').surface, 'eyes', 'eyes', [root[0] * side, root[1], root[2]], center, [toRadius(frame, stalk.radii[0]), toRadius(frame, stalk.radii[1])]));
       details.push({
-        detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor, plain: eye.plain, sunk: eye.sunk },
+        detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor, plain: eye.plain, sunk: eye.sunk, glint: eye.glint },
         slot: 'eyes', frame, turn: null,
       });
     }

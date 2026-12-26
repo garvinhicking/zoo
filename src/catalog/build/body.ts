@@ -60,7 +60,7 @@ export function torso(o: TorsoOptions): { chest: PartDef; belly: PartDef; rump: 
   };
 }
 
-export type TailStyle = 'whip' | 'cat' | 'slim' | 'stub' | 'bushy' | 'dock' | 'reptile' | 'curl' | 'fan' | 'fluke' | 'fish' | 'prop' | 'spiral' | 'abdomen' | 'none';
+export type TailStyle = 'whip' | 'cat' | 'slim' | 'stub' | 'bushy' | 'dock' | 'reptile' | 'curl' | 'thread' | 'fan' | 'fluke' | 'fish' | 'prop' | 'spiral' | 'abdomen' | 'none';
 
 export interface TailOptions {
   surface: SurfaceId;
@@ -93,6 +93,8 @@ const PATHS: Record<Exclude<TailStyle, 'none'>, { points: Vec3[]; radii: number[
   reptile: { points: [[0, -0.08, 0.2], [0, -0.16, -0.4], [0, -0.26, -0.95], [0, -0.3, -1.5], [0, -0.26, -2.1]], radii: [0.36, 0.28, 0.19, 0.11, 0.03], frequency: 0.35, amplitude: 16 },
   // Short root; the ringlet itself is a detail, too tight for the grid.
   curl: { points: [[0, 0, 0.05], [0, 0.07, -0.1], [0, 0.15, -0.17]], radii: [0.075, 0.06, 0.05], frequency: 1.4, amplitude: 10 },
+  // Short root; the long thin tail of a mouse is a detail, or the coarse grid would turn it into a sausage.
+  thread: { points: [[0, 0, 0.08], [0, -0.03, -0.12], [0, -0.08, -0.26]], radii: [0.085, 0.07, 0.055], frequency: 0.6, amplitude: 9 },
   fan: { points: [[0, 0, 0.1], [0, 0.03, -0.12], [0, 0.05, -0.25]], radii: [0.17, 0.12, 0.07], frequency: 0.5, amplitude: 8 },
   fluke: { points: [[0, -0.02, 0.25], [0, -0.08, -0.35], [0, -0.08, -0.9], [0, -0.02, -1.3]], radii: [0.36, 0.27, 0.15, 0.08], frequency: 0.5, amplitude: 14 },
   // Heavy third leg of a kangaroo: down to the ground and along it.
@@ -157,6 +159,12 @@ export function tail(style: TailStyle, o: TailOptions): PartDef {
       return [(0.16 * t - 0.04) * s, last[1] + 0.105 * s - Math.cos(angle) * r, last[2] - 0.03 * s - Math.sin(angle) * r - 0.05 * t * s];
     });
     details.push({ kind: 'limb', bone: end, color, gloss: 0.1, points: [[0, last[1] - 0.03 * s, last[2] + 0.06 * s], ...coil], radii: [0.05 * s * thick, ...coil.map((_, i) => (0.048 - 0.002 * i) * s * thick)] });
+  }
+  if (style === 'thread') {
+    // As long as the body: sinks in a smooth bow and lifts its end a little.
+    const { color } = surfaceOf(o.surface);
+    const way: [number, number][] = [[0.06, 0.02], [-0.1, -0.06], [-0.3, -0.2], [-0.52, -0.33], [-0.76, -0.41], [-1.0, -0.43], [-1.22, -0.39], [-1.4, -0.31], [-1.52, -0.22]];
+    details.push({ kind: 'limb', bone: end, color, gloss: 0.12, points: way.map(([z, y]): Vec3 => [0, last[1] + y * s, last[2] + z * s]), radii: way.map((_, i) => (0.05 - 0.0045 * i) * s * thick) });
   }
   if (style === 'abdomen') {
     // Pale rings between the segments.

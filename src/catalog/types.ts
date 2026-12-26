@@ -99,7 +99,7 @@ interface DetailBase {
 }
 /** Small rigid extras. Eyes and studs are pushed along `yaw` until they sit on the skin. */
 export type DetailDef =
-  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number; plain?: true; sunk?: number })
+  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number; plain?: true; sunk?: number; glint?: true })
   | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
   | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[]; gum?: boolean })
   /** Finger, palm or hoof: `flat` compares height to width, `level` keeps all rings horizontal and ends in a flat sole. */
@@ -252,6 +252,12 @@ export interface JawDef {
   restAngle: number;
   /** Long muzzles with many teeth need a finer mesh than small mouths. */
   fine?: boolean;
+  /**
+   * Width of the lips that shows the colour of the inside of the mouth, compared to the usual one. A closed mouth draws a thin
+   * line with it. On dark beaks and muzzles that line is a red rim, wide on a coarse grid: less than 1 narrows it, a negative
+   * value keeps the colour inside of the open mouth.
+   */
+  lip?: number;
 }
 
 /**
@@ -272,6 +278,8 @@ export interface EyeDef {
   stalk?: { to: Vec3; radii: readonly [number, number]; surface?: SurfaceId };
   /** One dark lens without pupil and white, like the eyes of insects. */
   plain?: true;
+  /** A small white spot on the eye, like a reflection of the sky. It makes a dark eye friendly and shows in both modes, unlike the shine of the light. */
+  glint?: true;
   /** Share of the radius by which the eyeball lies deeper in the head than usual, for eyes that should not stand out as balls. */
   sunk?: number;
 }

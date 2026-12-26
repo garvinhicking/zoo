@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import type { JointId, Pose, Vec3 } from '../catalog';
+import { LIFT_OFF, type JointId, type Pose, type Vec3 } from '../catalog';
 import { ARM_SPREAD, LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { LEG_LENGTH } from '../skeleton/body';
 import { legIndex } from './gait';
@@ -182,7 +182,11 @@ export class PostureRig {
       steps[index].set(step[0] * scale, step[1] * scale, step[2] * scale);
       // Feet never cross to the other side.
       steps[index].x = side * Math.max(OWN_SIDE, side * (contact[0] + steps[index].x)) - contact[0];
-      if (step[1] <= 0) continue;
+      // The same rule as in `tidyPose`; otherwise the body would shift once the pose is stored.
+      if (step[1] < LIFT_OFF) {
+        steps[index].y = Math.min(0, steps[index].y);
+        continue;
+      }
       raised[index] = 1;
       up++;
     }

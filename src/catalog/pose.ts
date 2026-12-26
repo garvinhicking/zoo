@@ -96,7 +96,8 @@ export function tidyPose(pose: Pose | undefined): Pose | undefined {
     const steps = poseSteps(joint);
     // Adding zero turns -0 into 0.
     const tidy = value.map((v, axis) => Math.round(clampJoint(joint, axis, v) * steps) / steps + 0) as [number, number, number];
-    if (joint.startsWith('step') && tidy[1] < LIFT_OFF) tidy[1] = 0;
+    // Decided before rounding, or a foot just below the limit would be lifted by it.
+    if (joint.startsWith('step') && value[1] < LIFT_OFF) tidy[1] = 0;
     return tidy.some((v) => v !== 0) ? [[joint, tidy] as const] : [];
   });
   return joints.length > 0 ? Object.fromEntries(joints) : undefined;
