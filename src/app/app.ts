@@ -18,6 +18,7 @@ import { inPose } from '../view/posed';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, pushApart, type Gesture, type HotSpot } from '../view/gestures';
 import { encodeAnimal, readLink } from '../share/animalLink';
+import { readPotatoLink } from '../share/potatoLink';
 import { decodeFamily } from '../share/familyCode';
 import { GROUPS } from '../pictures/groups';
 import { showQrCode } from '../share/qr';
@@ -31,6 +32,7 @@ import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
 import { AnimalList } from './animalList';
 import PotatoWorker from '../potato/potato.worker?worker';
+import type { OwnPotato } from '../potato/shelf';
 import type { SkinWorker } from '../potato/skinClient';
 import { Breeding } from './breeding';
 import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, saveMotion, suggestMode } from './device';
@@ -77,6 +79,7 @@ const givesWay = (slot: SlotId) => isFootSlot(slot) || isExtraSlot(slot);
 const EDIT_IDLE = 0.12;
 
 const LINK_PROBLEMS = {
+  large: 'Dieses Wesen hat zu viele Teile. Es lässt sich hier nicht öffnen.',
   damaged: 'Dieser Link ist unvollständig oder beschädigt. Lass ihn dir noch einmal schicken.',
   newer: 'Dieses Tier stammt aus einer neueren Version. Lade die Seite neu und öffne den Link noch einmal.',
 };
@@ -208,14 +211,25 @@ export class App {
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.breeding = this.createBreeding(createWorker);
     this.potato = this.createPotato();
-    this.snapshots = new Snapshots(createWorker, new PictureStore(__BUILD__));
+    this.snapshots = new Snapshots(createWorker, new PictureStore(__BUILD__), () => new PotatoWorker() as unknown as SkinWorker);
     this.modes = new ModePanel(element('modes'), (mode) => this.chooseMode(mode));
     this.bindControls();
     this.bindShapeControls();
     this.bindGestures(element('stage'));
     this.createPartList();
     element('animals-all').addEventListener('click', () => this.gallery.open());
+    const { potato } = this;
     this.saved = new SavedPanel(localStorageOrStub(), {
+      potato: {
+        get isOpen() { return potato.isOpen; },
+        get current() { return potato.current; },
+        get kept() { return potato.kept; },
+        setName: (name) => potato.setName(name),
+        keep: (own) => potato.keep(own),
+        show: (own) => potato.take(own, own.name ? `„${own.name}“ ist da.` : 'Dein Wesen ist wieder da.'),
+        share: ({ plan, name }) => this.share.openPotato(plan, name),
+        picture: (plan) => this.snapshots.ofPotato(plan),
+      },
       current: () => this.current,
       show: (animal, name, parents) => {
         this.keepOwn(animal);
@@ -237,7 +251,7 @@ export class App {
     this.share = new SharePanel((open) => this.blockBackground(open), (text) => {
       this.togglePanel(null);
       this.receive(text.animal, text.name, text.family, text.replaced);
-    });
+    }, (own, replaced) => this.receivePotato(own, replaced));
     this.tree = new FamilyTree({
       createWorker,
       toggled: (open) => this.coverBy(open, null),
@@ -249,7 +263,12 @@ export class App {
     });
     this.motions = new MotionPanel(element, {
       choose: (motion) => this.chooseMotion(motion),
-      pause: (paused) => (paused ? this.pause() : this.resume()),
+      pause: (paused) => {
+        if (!this.potato.isTrying) return paused ? this.pause() : this.resume();
+        // The creature holds still in the middle of its movement; the picture stays the same and can be turned.
+        this.potato.paused = paused;
+        this.syncMotion();
+      },
       toggled: () => {
         if (this.motions.open) this.togglePanel(null, true);
         this.trail.changed();
@@ -489,11 +508,18 @@ export class App {
         this.select(null);
         this.resume();
         this.dust.clear();
-        // The workshop stands on the plain meadow, in 3D.
         this.stage.clear();
-        this.stage.setScenery(null);
-        this.switchLook();
       },
+      outdoors: (on) => {
+        this.togglePanel(null);
+        this.stage.setScenery(on ? this.scenery : null);
+        if (!on) this.switchLook();
+        this.syncMotion();
+      },
+      seen: (view) => this.seen(view),
+      isSaved: (plan) => this.saved.holdsPotato(plan),
+      isReady: () => this.build !== null,
+      calm: () => this.motion.calm,
       restore: () => {
         this.stage.setScenery(this.scenery);
         const data = this.heldBack ?? this.build?.data;
@@ -661,6 +687,7 @@ export class App {
 
   /** Takes an animal out of the address, if there is one, and keeps the own one. */
   private openLink(): boolean {
+    const potato = readPotatoLink(location.hash);
     const link = readLink(location.hash);
     if (!link) return false;
     // Otherwise a reload would bring back the animal as it was sent.
@@ -668,14 +695,25 @@ export class App {
     this.benchmark?.abort();
     this.share.close();
     this.togglePanel(null);
+    if (potato?.ok) {
+      this.receivePotato(potato, potato.replaced);
+      return false;
+    }
     if (!link.ok) {
-      this.note = { kind: 'problem', text: LINK_PROBLEMS[link.problem] };
+      this.note = { kind: 'problem', text: LINK_PROBLEMS[potato?.problem ?? link.problem] };
       this.syncNotice();
       return false;
     }
     const { selection, shaping, replaced } = link.animal;
     this.receive({ selection, shaping }, link.name, decodeFamily(link.family), replaced.length > 0);
     return true;
+  }
+
+  /** Opens the workshop with a creature that somebody has sent. */
+  private receivePotato({ plan, name: sent }: OwnPotato, replaced: boolean): void {
+    const name = sent && this.saved.freePotatoName(sent, plan);
+    this.togglePanel(null);
+    this.potato.take({ plan, name }, `${name ? `„${name}“` : 'Das geteilte Wesen'} ist da.${replaced ? ' Einige Teile sind hier unbekannt und wurden ersetzt.' : ''}`);
   }
 
   /** Shows an animal that somebody has sent as a link or as text, and keeps the own one. */
@@ -724,7 +762,7 @@ export class App {
     this.stage.showTongue = this.active === 'tongue';
     this.stage.idle = this.editor.isOpen && !this.editor.isTrying ? EDIT_IDLE : 1;
     // Every measurement uses the same plain meadow.
-    if (!this.benchmark) this.stage.setScenery(this.potato.isOpen ? null : this.scenery);
+    if (!this.benchmark) this.stage.setScenery(this.potato.isOpen && !this.potato.isTrying ? null : this.scenery);
     this.stage.setFlat(this.wantsFlat && wasFlat);
     // Keep the current animal visible until the new one is ready.
     if (!this.potato.restage() && !this.breeding.restage() && this.build) this.stage.setAnimal(this.build.data);
@@ -735,7 +773,7 @@ export class App {
   private setScenery(scenery: Scenery): void {
     this.scenery = scenery;
     saveScenery(localStorageOrStub(), scenery);
-    this.stage.setScenery(scenery);
+    if (!this.potato.isOpen || this.potato.isTrying) this.stage.setScenery(scenery);
     this.syncMotion();
     // Some places offer fewer choices, so the panel changes its height.
     this.layout();
@@ -746,6 +784,10 @@ export class App {
   }
 
   private chooseMotion(motion: Motion): void {
+    if (this.potato.isTrying) {
+      this.potato.setMotion(motion);
+      return this.syncMotion();
+    }
     this.motionChoice = motion;
     this.trial = null;
     saveMotion(localStorageOrStub(), motion);
@@ -1139,7 +1181,8 @@ export class App {
   }
 
   private syncMotion(): void {
-    this.motions.sync(this.trial ?? this.motionChoice, this.pausedFrom !== null, this.stage.terrain.medium);
+    if (this.potato.isTrying) this.motions.sync(this.potato.motion, this.potato.paused, this.stage.terrain.medium);
+    else this.motions.sync(this.trial ?? this.motionChoice, this.pausedFrom !== null, this.stage.terrain.medium);
   }
 
   private syncControls(): void {
@@ -1153,7 +1196,7 @@ export class App {
     const slot = this.active;
     const opened = element('part').hidden === true;
     element('part').hidden = !slot;
-    element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null || this.potato.isOpen;
+    element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null || (this.potato.isOpen && !this.potato.isTrying);
     document.body.classList.toggle('editing', this.editor.isOpen);
     document.body.classList.toggle('choosing', slot !== null);
     if (!slot) return;
@@ -1264,7 +1307,7 @@ export class App {
 
   /** Measurements always show the 3D picture. */
   private get wantsFlat(): boolean {
-    return this.flatMode && !this.benchmark && !this.potato.isOpen;
+    return this.flatMode && !this.benchmark && (!this.potato.isOpen || this.potato.isTrying);
   }
 
   private setFlatMode(on: boolean): void {
@@ -1308,6 +1351,7 @@ export class App {
     if (fade) this.fadeOut();
     this.stage.setFlat(this.wantsFlat);
     this.rig?.setFree(this.wantsFlat);
+    this.potato.relook();
   }
 
   /** The last picture stays on top for a moment and disappears softly. */

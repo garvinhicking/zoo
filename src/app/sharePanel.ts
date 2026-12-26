@@ -1,9 +1,14 @@
 import type { Animal } from '../save/animal';
 import type { Family } from '../save/ancestry';
+import type { OwnPotato } from '../potato/shelf';
+import { MAX_PIECES, type PlanProblem } from '../potato/foreign';
+import { countPieces, type PotatoPlan } from '../potato/plan';
+import { readPotatoText, writePotatoText } from '../save/potatoText';
 import { readText, writeText, type ReadText, type TextProblem } from '../save/animalText';
 import { isLocalAddress } from '../share/animalLink';
 import { familyUrl } from '../share/familyCode';
-import { drawQrCode, qrPath } from '../share/qr';
+import { potatoUrl } from '../share/potatoLink';
+import { drawQrCode, isEasyToScan, qrPath } from '../share/qr';
 import { copyField } from './copy';
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -18,6 +23,23 @@ const TEXT_PROBLEMS: Record<TextProblem, string> = {
   family: 'Der Stammbaum in diesem Text ist beschädigt.',
 };
 
+const POTATO_PROBLEMS: Record<PlanProblem, string> = {
+  damaged: 'Der Bauplan in diesem Text ist beschädigt. Kopiere ihn noch einmal ganz.',
+  newer: TEXT_PROBLEMS.newer,
+  large: 'Dieses Wesen hat zu viele Teile. Es lässt sich hier nicht öffnen.',
+};
+
+/** What the dialog shows; everything else about it is the same for animals and creatures. */
+interface Shared {
+  url: [base: string, data: string];
+  text: string;
+  name: string | null;
+  /** What it is called in sentences. */
+  noun: 'Tier' | 'Wesen';
+  /** Why there is no code, if there is none. */
+  codeless: string | null;
+}
+
 /** Dialog with the QR code, the link and the text of one animal; the text of another one can be read here. */
 export class SharePanel {
   private readonly link = element<HTMLTextAreaElement>('share-link');
@@ -27,7 +49,7 @@ export class SharePanel {
   private opener: Element | null = null;
   private text = '';
 
-  constructor(private readonly toggled: (open: boolean) => void, private readonly receive: (animal: Extract<ReadText, { ok: true }>) => void) {
+  constructor(private readonly toggled: (open: boolean) => void, private readonly receive: (animal: Extract<ReadText, { ok: true }>) => void, private readonly receivePotato: (own: OwnPotato, replaced: boolean) => void) {
     this.link.addEventListener('focus', () => this.link.select());
     element('share-copy').addEventListener('click', () => void this.copy());
     element('share-send').addEventListener('click', () => void this.send());
@@ -47,25 +69,42 @@ export class SharePanel {
   }
 
   open(animal: Animal, name: string | null, family: Family | null): void {
-    const [base, data] = familyUrl(location.href, animal, name, family);
-    this.text = writeText(animal, name, family);
-    this.title = name ?? 'Ein Tier aus dem Zoo';
+    this.present({ url: familyUrl(location.href, animal, name, family), text: writeText(animal, name, family), name, noun: 'Tier', codeless: null });
+  }
+
+  /** The same for a creature of the potato mode, which may be too large for a code that a camera reads. */
+  openPotato(plan: PotatoPlan, name: string | null): void {
+    const pieces = countPieces(plan);
+    const url = potatoUrl(location.href, plan, name);
+    const codeless = pieces > MAX_PIECES ? `Dein Wesen hat ${pieces} Teile. Mehr als ${MAX_PIECES} kann niemand anderes öffnen. Leg ein paar weg, dann geht es.`
+      : isEasyToScan(...url) ? null : `Dein Wesen hat ${pieces} Teile. Das passt nicht mehr in einen QR-Code, den eine Kamera lesen kann. Gib den Link oder den Text weiter, darin ist alles.`;
+    this.present({ url, text: writePotatoText(plan, name), name, noun: 'Wesen', codeless });
+  }
+
+  private noun: Shared['noun'] = 'Tier';
+
+  private present({ url: [base, data], text, name, noun, codeless }: Shared): void {
+    this.text = text;
+    this.noun = noun;
+    this.title = name ?? `Ein ${noun} aus dem Zoo`;
     this.opener = document.activeElement;
-    element('share-title').textContent = name ? `„${name}“ teilen` : 'Tier teilen';
+    element('share-title').textContent = name ? `„${name}“ teilen` : `${noun} teilen`;
     this.link.value = base + data;
+    this.link.setAttribute('aria-label', `Link zu diesem ${noun}`);
+    element('share-json').setAttribute('aria-label', `Dieses ${noun} als Text`);
     element('share-send').hidden = typeof navigator.share !== 'function';
-    let drawn = true;
-    try {
+    let drawn = codeless === null;
+    if (drawn) try {
       const code = qrPath(data, base);
       this.modules = code.size;
-      drawQrCode(element('share-qr'), code, 'QR-Code mit dem Link zu diesem Tier');
+      drawQrCode(element('share-qr'), code, `QR-Code mit dem Link zu diesem ${noun}`);
     } catch {
       drawn = false;
     }
     element('share-qr').hidden = !drawn;
     this.say(
       !drawn
-        ? 'Diese Adresse ist zu lang für einen QR-Code. Gib stattdessen den Link weiter.'
+        ? codeless ?? 'Diese Adresse ist zu lang für einen QR-Code. Gib stattdessen den Link weiter.'
         : isLocalAddress(location.hostname)
           ? 'Achtung: Diese Adresse funktioniert nur auf diesem Gerät.'
           : 'Mit der Handykamera scannen oder den Link weitergeben.',
@@ -92,7 +131,7 @@ export class SharePanel {
     element('share-words').hidden = !text;
     if (!text) return;
     element<HTMLTextAreaElement>('share-json').value = this.text;
-    element('share-text-say').textContent = 'In diesem Text steckt dein Tier mit seinem ganzen Stammbaum. Hebe ihn auf oder verschicke ihn.';
+    element('share-text-say').textContent = `In diesem Text steckt dein ${this.noun === 'Tier' ? 'Tier mit seinem ganzen Stammbaum' : 'Wesen mit allen Teilen'}. Hebe ihn auf oder verschicke ihn.`;
     element('share-text-copy').focus();
   }
 
@@ -101,7 +140,14 @@ export class SharePanel {
   }
 
   private load(): void {
-    const read = readText(element<HTMLTextAreaElement>('share-import').value);
+    const text = element<HTMLTextAreaElement>('share-import').value;
+    const potato = readPotatoText(text);
+    if (potato) {
+      if (!potato.ok) return void (element('share-text-say').textContent = POTATO_PROBLEMS[potato.problem]);
+      this.close();
+      return this.receivePotato(potato, potato.replaced);
+    }
+    const read = readText(text);
     if (!read.ok) {
       element('share-text-say').textContent = TEXT_PROBLEMS[read.problem];
       return;

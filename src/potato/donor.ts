@@ -157,7 +157,7 @@ function cutOut(key: string, kind: PotatoKind, species: SpeciesId, flipped: bool
       if (found && found.upper >= 0 && found.lower >= 0 && found.foot >= 0) {
         // Arms hang in the air on their animal; the lowest point below the wrist is their sole.
         const ankle = donor.bones[found.foot].rest;
-        const low = Math.min(ankle[1], ...shapes.flatMap((shape) => pointsOf(shape).map((p) => p[1] - Math.min(...shape.radii))));
+        const low = Math.min(ankle[1], ...shapes.flatMap((shape) => pointsOf(shape).map((p) => p[1] - Math.min(...shape.radii))), ...details.filter((placed) => placed.slot === footSlot).flatMap(detailPoints).map((p) => p[1] - 0.02));
         leg = { upper: found.upper, lower: found.lower, foot: found.foot, contact: donor.legSlots.includes(slot) ? found.contact : [ankle[0], low, ankle[2]] };
         axis = [0, -1, 0];
       }

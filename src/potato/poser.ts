@@ -1,9 +1,12 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { LEAP, cycle, stepAt, type BlendedGait, type FootStep } from '../animation/gait';
-import { GAITS, blendGaits, motionIndex, smooth, type MotionState } from '../animation/motion';
+import { LEAP, cycle, holdsAt, stepAt, type Footholds, type FootStep } from '../animation/gait';
+import { GAITS, motionIndex, smooth, type MotionState } from '../animation/motion';
 import { blinkAt, mouthOpening } from '../animation/poser';
 import { catalog, type MotionDef } from '../catalog';
+import { LEVEL, restOn, soleOf, type Hull, type Rest, type Sole, type Terrain } from '../scenery/terrain';
 import { LEG_LENGTH } from '../skeleton/body';
+import { PotatoFigure, type Limb } from './figure';
+import { Footing, isLimp } from './footing';
 import type { Piece, PotatoSkeleton } from './skeleton';
 import { toWorld } from './skeleton';
 
@@ -25,15 +28,17 @@ const MAX_LEAN = 0.6;
 const MAX_TIP = 1.25;
 /** How far the weight may lie beside the feet, in radii of the belly. */
 const STEADY = 1.2;
-/** Parts that give way on the ground instead of holding a body up. */
-const SOFT_PARTS: readonly string[] = ['tail', 'nose', 'earLeft', 'earRight', 'tongue', 'horns'];
-/** Height of a flight above the standing height, in metres for a creature as large as an elephant. */
-const FLIGHT = 1.5;
-const AIRBORNE = (['fly', 'hover', 'swim', 'dive', 'fall'] as const).map(motionIndex);
-const FLY = motionIndex('fly');
-const HOVER = motionIndex('hover');
 const STAND = motionIndex('stand');
 const GALLOP = motionIndex('gallop');
+const RACE = motionIndex('race');
+const SWIM = motionIndex('swim');
+const DIVE = motionIndex('dive');
+/** Largest bend of a knee; beyond it a leg would grow into itself. */
+const MAX_FOLD = 1.9;
+/** A belly that lies on uneven ground. */
+const LYING: Sole = { front: 0.4, back: 0.4, side: 0.3, give: 1 };
+/** Steepest lean of a creature on a slope. */
+const STEEPEST = 0.5;
 
 type Driver = (state: MotionState, move: Move, q: Quaternion) => void;
 
@@ -53,6 +58,16 @@ interface Move {
   ease: number;
   /** Crawling of a body without legs: its back arches by this angle. */
   arch: number;
+  /** How wildly whatever is plugged in shakes along. */
+  shake: number;
+  /** Bends the body sideways like a fish; `wave` is the same for tails. */
+  wriggle: number;
+  wave: number;
+  /** Share by which tails and trunks curl in. */
+  tuck: number;
+  /** Turns heads down, in radians, and opens mouths. */
+  nod: number;
+  gape: number;
 }
 
 interface LegRig {
@@ -89,6 +104,26 @@ interface LegRig {
   tuck: number;
   step: FootStep;
   lift: number;
+  /** The sole and how it lies on the ground at the moment. */
+  sole: Sole;
+  rest: Rest;
+  /** Metres that the foot reaches ahead of and behind the point on which it stands. */
+  toe: number;
+  heel: number;
+  /** Metres by which its ankle can rise before the knee is folded as far as it goes. */
+  room: number;
+  /** Share by which it stands out to the side, 0 for a leg below its hip. */
+  splay: number;
+  /** Side of the knee in this picture and in the last one. */
+  pole: Vector3;
+  poleBefore: Vector3;
+  /** 1 on the left, -1 on the right, 0 in the middle; and whether it sits ahead of the middle. */
+  side: number;
+  fore: boolean;
+  /** Bend of the knee as built. */
+  flex: number;
+  /** Sideways offset of the current step. */
+  aside: number;
 }
 
 const basis = new Matrix4();
@@ -138,8 +173,32 @@ export class PotatoPoser {
   private readonly offsets: Vector3[];
   private readonly drivers: (Driver | undefined)[];
   private readonly legOf = new Map<number, LegRig>();
-  private readonly gait: BlendedGait = { share: 0, cadence: 0, duty: 0, stride: 0, reach: 0, rise: 0 };
-  private readonly move: Move = { phase: 0, effort: 0, air: 0, spread: 0, flap: 0, ease: 1, arch: 0 };
+  private readonly move: Move = { phase: 0, effort: 0, air: 0, spread: 0, flap: 0, ease: 1, arch: 0, shake: 1, wriggle: 0, wave: 0, tuck: 0, nod: 0, gape: 0 };
+  readonly figure: PotatoFigure;
+  /** Ground below the creature; changed from outside. */
+  terrain: Terrain = LEVEL;
+  /** Height of the water in which the creature stands up to its middle, and its outline there. */
+  readonly level: number;
+  readonly outline: Hull;
+  private readonly footing: Footing;
+  /** Bones that hold the body up when they touch the ground; those of legs; and hard ones that hang on a leg. */
+  private readonly firm: number[] = [];
+  private readonly legBones: number[] = [];
+  private readonly onLegs: { bone: number; leg: LegRig }[] = [];
+  /** How far a bone reaches into the ground where it stands: soles are cut from rounder forms. */
+  private readonly sunk: Float32Array;
+  /** Direction away from the middle for every bone that gives way on the ground. */
+  private readonly limp: (Vector3 | undefined)[];
+  /** Middle of the weight as seen from the root. */
+  private readonly middle = new Vector3();
+  /** Height and lean of the ground below the creature. */
+  private readonly slope = { y: 0, x: 0, z: 0 };
+  private readonly under: Rest = { y: 0, across: 0, along: 0 };
+  private readonly landing: Rest = { y: 0, across: 0, along: 0 };
+  private readonly holds: Footholds = { from: 0, to: 0, share: -1 };
+  private readonly limb: Limb = { back: 0, out: 0, swing: 0, bend: 0 };
+  /** Reach of the body on the ground: ahead, behind, left and right of its root. */
+  private readonly extent = { front: 0.5, back: -0.5, left: 0.3, right: -0.3 };
   private readonly rootAt = new Vector3();
   private readonly rootTurn = new Quaternion();
   private readonly a = new Vector3();
@@ -179,16 +238,140 @@ export class PotatoPoser {
     if (mass > 0) this.heart.divideScalar(mass);
     this.reach = reach;
 
+    this.middle.copy(this.heart).sub(root);
+
     this.legs = this.findLegs();
+    this.footing = new Footing(skeleton);
+    this.footing.standOn(LEVEL, 0);
+    this.sunk = new Float32Array(count);
+    this.limp = this.sortBones();
     this.stand = this.settle();
     this.sequence();
     const carrying = this.legs.filter((leg) => leg.carries);
     this.stride = carrying.length > 0 ? Math.min(1.35, Math.max(0.2, Math.min(...carrying.map((leg) => (leg.natural + leg.ankle.y) / LEG_LENGTH)))) : 0.3;
     this.winged = pieces.some((piece) => piece.def.wing && !piece.rigid);
     this.drivers = bones.map((_, i) => this.driverFor(i));
+    const size = Math.max(0.35, Math.min(1.3, this.stride));
+    const build = { winged: this.winged, walks: carrying.length > 0, size, clear: 0, nod: 1, long: Math.max(0.5, reach) };
+    this.figure = new PotatoFigure(build);
     // Short legs step faster, as those of small animals do.
     this.heft.tempo = Math.min(1.7, Math.max(0.85, this.stride ** -0.4));
-    this.update({ time: 0, phase: 0, beat: 0, ground: 0, turn: 0, mix: STANDING, from: STANDING, target: STAND, progress: 1, calm: false });
+    this.limp.forEach((away, i) => {
+      if (away) [this.bends[i], this.bendsBefore[i]] = [new Quaternion(), new Quaternion()];
+    });
+    const still: MotionState = { time: 0, phase: 0, beat: 0, ground: 0, turn: 0, mix: STANDING, from: STANDING, target: STAND, progress: 1, calm: false };
+    this.update(still);
+    for (const leg of this.legs) if (leg.carries) for (const bone of [leg.upper, leg.lower, leg.foot]) this.sunk[bone] = Math.min(0.2, Math.max(0, -this.footing.lowest(bone, this.worldRotation[bone], this.worldPosition[bone])));
+    for (const leg of this.legs) {
+      [leg.toe, leg.heel] = this.footing.span(leg.foot, leg.level, leg.ankle.z);
+      const [hip, ankle] = [this.worldPosition[leg.upper], this.worldPosition[leg.foot]];
+      leg.splay = smoothstep(25 * RAD, 70 * RAD, this.a.copy(ankle).sub(hip).angleTo(DOWN));
+      const nearest = Math.min((leg.l1 + leg.l2) * SHORTEST, leg.natural * 0.8);
+      leg.room = Math.max(0.02, hip.y - ankle.y - Math.sqrt(Math.max(0, nearest ** 2 - (hip.x - ankle.x) ** 2 - (hip.z - ankle.z) ** 2)));
+    }
+    const clear = this.lowest(0, 0);
+    build.clear = Number.isFinite(clear) ? Math.max(0, clear) : 0;
+    // On stilts of legs even a small nod moves the feet far.
+    build.nod = Math.min(1, ...carrying.map((leg) => (0.7 * (leg.l1 + leg.l2)) / Math.max(0.3, leg.hip.length())));
+    [this.level, this.outline] = this.waterline();
+    this.update(still);
+  }
+
+  /** Sorts all bones by what they do when they meet the ground. */
+  private sortBones(): (Vector3 | undefined)[] {
+    const { bones, pieces } = this.skeleton;
+    /** Leg on which a piece hangs, directly or not. */
+    const onLeg: (LegRig | undefined)[] = [];
+    for (const piece of pieces) onLeg.push(piece.parent < 0 ? undefined : this.legs.find((leg) => leg.piece.index === piece.parent) ?? onLeg[piece.parent]);
+    const owner = new Map<number, Piece>();
+    for (const piece of pieces) {
+      for (const bone of piece.bones) if (!owner.has(bone)) owner.set(bone, piece);
+      owner.set(piece.core, piece);
+    }
+    const middle = this.heart;
+    return bones.map(({ name }, i) => {
+      const piece = owner.get(i);
+      if (!piece) return undefined;
+      const limp = !piece.rigid && isLimp(piece, name.split(':')[1]);
+      const leg = onLeg[piece.index];
+      const own = this.legOf.get(i);
+      // A leg on which others stand is as hard as a body.
+      if (own?.holds) this.onLegs.push({ bone: i, leg: own });
+      else if (own) this.legBones.push(i);
+      else if (!limp && leg) this.onLegs.push({ bone: i, leg });
+      else if (!limp) this.firm.push(i);
+      if (!limp && !this.legOf.has(i)) return undefined;
+      // Trunks reach ahead, whatever they hang on; everything else points away from the middle.
+      const away = new Vector3(piece.origin[0] - middle.x, 0, piece.origin[2] - middle.z);
+      return away.lengthSq() > 0.0025 ? away.normalize() : away.set(0, 0, 1);
+    });
+  }
+
+  /**
+   * Lowest point above the ground in the pose of the last update. `air` is the share by which legs that carry count as well,
+   * `ball` that of all legs and of whatever else gives way otherwise.
+   */
+  private lowest(air: number, ball: number): number {
+    const { footing, worldRotation, worldPosition } = this;
+    let low = Infinity;
+    for (const bone of this.firm) low = Math.min(low, footing.lowest(bone, worldRotation[bone], worldPosition[bone]));
+    let more = low;
+    for (const { bone, leg } of this.onLegs) {
+      const here = footing.lowest(bone, worldRotation[bone], worldPosition[bone]);
+      if (leg.carries) more = Math.min(more, here);
+      else low = Math.min(low, here);
+    }
+    // The upper end of a leg is as hard as the body in which it sits.
+    for (const leg of this.legs) {
+      if (leg.holds || (leg.carries && air === 0)) continue;
+      const here = footing.lowest(leg.upper, worldRotation[leg.upper], worldPosition[leg.upper], leg.l1 * 0.3);
+      if (leg.carries) more = Math.min(more, here);
+      else low = Math.min(low, here);
+    }
+    if (air > 0 && more < low) low += (more - low) * air;
+    if (ball === 0) return low;
+    this.limp.forEach((away, bone) => {
+      if (away && !this.legOf.has(bone)) low = Math.min(low, footing.lowest(bone, worldRotation[bone], worldPosition[bone]) + 2 * (1 - ball));
+    });
+    for (const bone of this.legBones) low = Math.min(low, footing.lowest(bone, worldRotation[bone], worldPosition[bone]) + this.sunk[bone] * (1 - ball));
+    return low;
+  }
+
+  /** Where the water ends around the standing creature: half of its belly is wet, and it can breathe. */
+  private waterline(): [number, Hull] {
+    const { pieces } = this.skeleton;
+    const { extent } = this;
+    let [low, high, chin] = [Infinity, -Infinity, Infinity];
+    Object.assign(extent, { front: -Infinity, back: Infinity, left: -Infinity, right: Infinity });
+    const at = new Vector3();
+    for (const piece of pieces) {
+      const own = piece.index === 0;
+      for (const shape of piece.def.view.shapes) {
+        const breathes = shape.part === 'mouth' || shape.part === 'eyes' || shape.part === 'head';
+        if (!own && !breathes) continue;
+        const radius = (shape.kind === 'capsule' ? Math.max(...shape.radii) : Math.min(shape.radii[1], shape.radii[2])) * piece.scale;
+        for (const p of shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center]) {
+          at.set(...toWorld(piece, p)).sub(this.rest[0]).applyQuaternion(this.stand.turn).add(this.rest[0]).add(this.tipShift);
+          const y = at.y + this.stand.lift;
+          if (!own) {
+            chin = Math.min(chin, y - radius);
+            continue;
+          }
+          [low, high] = [Math.min(low, y - radius), Math.max(high, y + radius)];
+          extent.front = Math.max(extent.front, at.z + radius);
+          extent.back = Math.min(extent.back, at.z - radius);
+          extent.left = Math.max(extent.left, at.x + radius);
+          extent.right = Math.min(extent.right, at.x - radius);
+        }
+      }
+    }
+    if (!(high > low)) {
+      Object.assign(extent, { front: 0.5, back: -0.5, left: 0.3, right: -0.3 });
+      return [0.3, { z: 0, halfWidth: 0.4, halfLength: 0.5 }];
+    }
+    const tall = high - low;
+    const level = Math.max(low + 0.15 * tall, Math.min(low + 0.5 * tall, Math.max(chin, low + 0.3 * tall)));
+    return [level, { z: (extent.front + extent.back) / 2, halfWidth: Math.max(0.2, (extent.left - extent.right) / 2) * 0.95, halfLength: ((extent.front - extent.back) / 2) * 0.95 }];
   }
 
   private findLegs(): LegRig[] {
@@ -224,6 +407,8 @@ export class PotatoPoser {
         ankle: ankle.clone().sub(contact).applyQuaternion(level), natural: ankle.distanceTo(hip), hip: hip.clone().sub(this.rest[0]),
         carries: !hasLegBelow[piece.index] && angle < CARRYING_CONE && knee.distanceTo(hip) > 1e-3 && ankle.distanceTo(knee) > 1e-3,
         holds: hasLegBelow[piece.index], home: new Vector3(), lands: new Float32Array(GAITS.length), seed: piece.index * 2.399, tuck: 0, step: { z: 0, lift: 0 }, lift: 0,
+        sole: soleBelow(piece, leg.foot, leg.contact), rest: { y: 0, across: 0, along: 0 }, toe: 0, heel: 0, room: 1, splay: 0, pole: restKnee.clone(), poleBefore: restKnee.clone(), aside: 0, flex: restU.angleTo(restV),
+        side: Math.abs(hip.x - this.rest[0].x) < 0.08 ? 0 : hip.x > this.rest[0].x ? 1 : -1, fore: hip.z > this.heart.z,
       };
       legs.push(rig);
       for (const bone of [upper, lower, foot]) this.legOf.set(bone, rig);
@@ -241,12 +426,19 @@ export class PotatoPoser {
     const comfort = (leg: LegRig) => leg.natural * (1 - 0.14 * smoothstep(SPLAY, SPLAY + 0.3, leg.restLine.angleTo(DOWN)));
     const hipOf = (leg: LegRig, out: Vector3) => out.copy(leg.hip).applyQuaternion(turn);
     const at = new Vector3();
-    const balls = this.balls();
+    const place = new Vector3();
+    /** Lowest point of everything hard that does not hang on one of these legs. */
     const lowestOf = (q: Quaternion, root: Vector3, except: readonly LegRig[]) => {
       let low = Infinity;
-      for (const { centre, radius, piece } of balls) {
-        if (except.some((leg) => leg.piece === piece)) continue;
-        low = Math.min(low, at.copy(centre).sub(this.rest[0]).applyQuaternion(q).add(root).y - radius);
+      for (const bone of this.firm) low = Math.min(low, this.footing.lowest(bone, q, place.copy(this.rest[bone]).sub(this.rest[0]).applyQuaternion(q).add(root)));
+      for (const { bone, leg } of this.onLegs) {
+        if (except.includes(leg)) continue;
+        low = Math.min(low, this.footing.lowest(bone, q, place.copy(this.rest[bone]).sub(this.rest[0]).applyQuaternion(q).add(root)));
+      }
+      // The upper end of a leg that only hangs is as hard as the body.
+      for (const leg of legs) {
+        if (leg.holds || except.includes(leg)) continue;
+        low = Math.min(low, this.footing.lowest(leg.upper, q, place.copy(leg.hip).applyQuaternion(q).add(root), leg.l1 * 0.3));
       }
       return Number.isFinite(low) ? low : 0;
     };
@@ -302,6 +494,13 @@ export class PotatoPoser {
       const same = next.length === standing.length && next.every((leg, i) => leg === standing[i]);
       standing = next;
       if (same) break;
+    }
+    // What hangs on legs that do not carry after all may hold the body higher, and then further legs do not reach the ground.
+    for (let round = 0; round < 4 && standing.length > 0; round++) {
+      const floor = -lowestOf(turn, this.a.set(0, 0, 0), standing);
+      if (floor <= height + 0.01) break;
+      height = floor;
+      standing = standing.filter((leg) => hipOf(leg, at).y + height - leg.ankle.y <= (leg.l1 + leg.l2) * LONGEST);
     }
     for (const leg of legs) leg.carries = standing.includes(leg);
 
@@ -377,7 +576,7 @@ export class PotatoPoser {
       // Legs that no longer reach hang.
       for (const leg of standing) {
         const hip = hipOf(leg, at).add(moved);
-        if (hip.distanceTo(this.c.copy(leg.home).add(leg.ankle)) > (leg.l1 + leg.l2) * 1.25) leg.carries = false;
+        if (hip.distanceTo(this.c.copy(leg.home).add(leg.ankle)) > (leg.l1 + leg.l2) * LONGEST) leg.carries = false;
       }
     }
     this.tuckHanging(turn, height);
@@ -386,20 +585,6 @@ export class PotatoPoser {
 
   /** Feet keep their places relative to the root, which a body that tips over leaves. */
   private readonly tipShift = new Vector3();
-
-  /** Balls that roughly fill every piece, for the ground below a body that tips over. */
-  private balls(): { centre: Vector3; radius: number; piece: Piece }[] {
-    return this.skeleton.pieces.flatMap((piece) => {
-      const { shapes } = piece.def.view;
-      // Wings and feathers give way; they do not hold a body up.
-      const hard = piece.def.wing || piece.def.kind === 'tail' ? [] : piece.def.outline;
-      const firm = shapes.filter((shape) => !SOFT_PARTS.includes(shape.part));
-      return [
-        ...firm.flatMap((shape) => (shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center]).map((p) => ({ piece, centre: new Vector3(...toWorld(piece, p)), radius: Math.min(...shape.radii) * piece.scale }))),
-        ...hard.map((p) => ({ piece, centre: new Vector3(...toWorld(piece, p)), radius: 0.02 * piece.scale })),
-      ];
-    });
-  }
 
   /** Legs that only hang are lifted until their feet are above the ground. */
   private tuckHanging(turn: Quaternion, height: number): void {
@@ -468,21 +653,21 @@ export class PotatoPoser {
       const loose = piece.def.kind === 'head' || piece.def.kind === 'skull' || piece.def.kind === 'body' ? 0.05 : 0.03;
       const axis = new Vector3(...piece.def.axis).cross(Y).normalize();
       if (axis.length() < 0.5) axis.copy(X);
-      return placed((s, m, q) => q.setFromAxisAngle(axis, loose * Math.min(1.5, m.effort) * Math.sin(m.phase * Math.PI * 4 + seed) + 0.012 * m.ease * wave(s, 0.31)));
+      return placed((s, m, q) => q.setFromAxisAngle(axis, loose * m.shake * Math.min(1.5, m.effort) * Math.sin(m.phase * Math.PI * 4 + seed) + 0.012 * m.ease * wave(s, 0.31)));
     }
     switch (name) {
       case 'spine':
-        return placed((_s, m, q) => q.setFromAxisAngle(X, 0.5 * m.arch));
+        return placed((_s, m, q) => also(q.setFromAxisAngle(X, 0.5 * m.arch), Y, 0.3 * m.wriggle));
       case 'pelvis':
-        return placed((_s, m, q) => q.setFromAxisAngle(X, -m.arch));
+        return placed((_s, m, q) => also(q.setFromAxisAngle(X, -m.arch), Y, -0.9 * m.wriggle));
       case 'chest':
-        return placed((_s, m, q) => q.setFromAxisAngle(X, 0.6 * m.arch));
+        return placed((_s, m, q) => also(q.setFromAxisAngle(X, 0.6 * m.arch), Y, 0.7 * m.wriggle));
       case 'neck':
       case 'nape':
         // Heads look around, each one at its own pace.
-        return placed((s, m, q) => also(q.setFromAxisAngle(Y, 0.16 * m.ease * (1 - 0.6 * Math.min(1, m.effort)) * wave(s, 0.11)), X, 0.05 * m.ease * wave(s, 0.17, 1) - 0.1 * m.air));
+        return placed((s, m, q) => also(q.setFromAxisAngle(Y, 0.16 * m.ease * (1 - 0.6 * Math.min(1, m.effort)) * wave(s, 0.11)), X, 0.05 * m.ease * wave(s, 0.17, 1) + 0.35 * m.nod));
       case 'head':
-        return placed((s, m, q) => also(also(q.setFromAxisAngle(Y, 0.22 * m.ease * (1 - 0.6 * Math.min(1, m.effort)) * wave(s, 0.11, 0.5)), X, 0.07 * m.ease * wave(s, 0.23, 2)), Z, 0.06 * m.ease * wave(s, 0.07, 1)));
+        return placed((s, m, q) => also(also(q.setFromAxisAngle(Y, 0.22 * m.ease * (1 - 0.6 * Math.min(1, m.effort)) * wave(s, 0.11, 0.5)), X, 0.07 * m.ease * wave(s, 0.23, 2) + 0.45 * m.nod), Z, 0.06 * m.ease * wave(s, 0.07, 1)));
     }
     const [slot, bone] = name.split('.');
     if (!bone) return undefined;
@@ -538,9 +723,9 @@ export class PotatoPoser {
       const nose = slot === 'nose';
       return placed((s, m, q) => {
         const wide = swing * share * m.ease;
-        q.setFromAxisAngle(sideways, wide * wave(s, frequency, segment * 0.55));
-        if (nose) also(q, X, wide * (0.45 + 0.3 * Math.min(1, m.effort)) * wave(s, frequency * 0.7, segment * 0.7 + 1));
-        else also(q, X, (0.25 * Math.min(1.2, m.effort) * share * Math.sin(m.phase * Math.PI * 2 - 0.9 - segment * 0.7)) + (0.5 * m.air) / count);
+        q.setFromAxisAngle(sideways, wide * wave(s, frequency, segment * 0.55) + (m.wave === 0 ? 0 : (m.wave / count ** 0.5) * Math.sin(m.phase * Math.PI * 2 - 1 - segment * 0.7)));
+        if (nose) also(q, X, wide * (0.45 + 0.3 * Math.min(1, m.effort)) * wave(s, frequency * 0.7, segment * 0.7 + 1) - (1.1 * m.tuck) / count);
+        else also(q, X, (0.25 * Math.min(1.2, m.effort) * share * Math.sin(m.phase * Math.PI * 2 - 0.9 - segment * 0.7)) * (0.6 + 0.4 * m.shake) + (0.5 * m.air - 2.3 * m.tuck) / count);
       });
     }
     if (slot === 'horns') return amplitude === 0 ? undefined : placed((s, m, q) => q.setFromAxisAngle(X, swing * m.ease * (wave(s, frequency) + 0.6 * wave(s, frequency * 2.7, 1))));
@@ -548,7 +733,7 @@ export class PotatoPoser {
     if (slot === 'mouth' && !piece.def.jaw) return placed((s, m, q) => q.setFromAxisAngle(X, swing * m.ease * wave(s, frequency) * Math.max(0, wave(s, 0.21))));
     if (bone === 'jaw' && motion) {
       const rest = piece.def.jaw?.angle ?? 0;
-      return placed((s, m, q) => q.setFromAxisAngle(X, mouthOpening(s.time + seed * 3, motion).angle * RAD + 0.25 * m.air - rest));
+      return placed((s, m, q) => q.setFromAxisAngle(X, mouthOpening(s.time + seed * 3, motion).angle * RAD + m.gape - rest));
     }
     if (slot.startsWith('ear') && ears !== 'still') {
       const lag = bone === 'tip' ? 0.8 : 0;
@@ -584,7 +769,7 @@ export class PotatoPoser {
   update(state: MotionState): void {
     const { bones } = this.skeleton;
     if (bones.length === 0) return;
-    const { move, gait, stand, legs } = this;
+    const { move, figure, stand, legs, footing, slope } = this;
     if (this.frozen) {
       for (let i = 0; i < bones.length; i++) {
         this.local[i].identity();
@@ -595,16 +780,15 @@ export class PotatoPoser {
       return;
     }
     const { mix } = state;
-    blendGaits(mix, gait);
-    let air = 0;
-    for (const index of AIRBORNE) air += mix[index];
+    const { medium, flat } = this.terrain;
+    const wet = medium === 'surface';
+    figure.compose(state, medium, state.beat * this.wingPace * Math.PI * 2, this.ease);
+    const { gait, air } = figure;
     const walking = gait.share;
-    move.phase = state.phase;
-    move.air = air;
-    move.ease = this.ease;
-    move.effort = walking * (gait.cadence / 0.55) * (0.5 + gait.stride) + 0.6 * air;
-    move.spread = Math.min(1, 0.22 + 0.1 * Math.min(1, move.effort) + air + 0.5 * gait.rise * walking);
-    move.flap = 0.35 + 0.25 * Math.min(1, move.effort) + 1.9 * mix[FLY] + 1.2 * mix[HOVER] + 1.4 * (air - mix[FLY] - mix[HOVER]);
+    footing.standOn(this.terrain, state.ground);
+    // A head on which the creature leans does not look around.
+    Object.assign(move, { phase: state.phase, air, ease: this.ease * (stand.tipped > 0 ? 0.2 + 0.8 * air : 1), effort: figure.effort, spread: figure.spread, flap: figure.flap, shake: figure.shake, wriggle: figure.wriggle, tuck: figure.tuck, nod: figure.nod, gape: figure.gape });
+    move.wave = 0.42 * (mix[SWIM] + 0.6 * mix[DIVE]);
     const carrying = legs.some((leg) => leg.carries);
     // A body without legs crawls like a caterpillar and leaps when it is in a hurry.
     const crawl = carrying ? 0 : walking * (1 - air);
@@ -612,62 +796,100 @@ export class PotatoPoser {
 
     // --- steps ---
     const size = this.stride;
+    const scale = Math.max(0.35, Math.min(1.3, size));
     let lowest = 1;
     for (const leg of legs) {
       if (!leg.carries) continue;
       let lands = 0;
       for (let g = 0; g < mix.length; g++) if (GAITS[g] && mix[g] > 0) lands += mix[g] * leg.lands[g];
-      stepAt(cycle(state.phase - (walking > 0 ? lands / walking : 0)), gait, leg.step);
+      if (walking > 0) lands /= walking;
+      const p = cycle(state.phase - lands);
+      stepAt(p, gait, leg.step);
       leg.lift = leg.step.lift * Math.min(1, walking * 4);
+      leg.aside = scale * figure.aside(state, lands, leg.seed);
       lowest = Math.min(lowest, leg.lift);
+      if (!flat) this.findRest(leg, p, size, walking > 0);
+      else leg.rest.y = leg.rest.across = leg.rest.along = 0;
     }
     if (!carrying) lowest = 0;
+    this.findSlope(flat || wet);
 
     // --- body ---
-    const breath = Math.sin(state.time * 1.5);
-    const scale = Math.max(0.35, Math.min(1.3, size));
     // Running is no quick walk: the body leaps and rocks.
-    const rush = mix[GALLOP] * (1 - air);
+    const rush = (mix[GALLOP] + 0.6 * mix[RACE]) * (1 - air) * (state.calm ? 0.4 : 1);
     // Short legs take steps so small that running would look like walking: their leap is that of longer ones.
     const hop = lowest * (0.16 + 1.25 * gait.rise) * (scale + rush * Math.max(0, 0.8 - scale)) * (1 + 0.7 * rush);
     const leap = crawl * Math.abs(Math.sin(state.phase * Math.PI)) ** 2 * (0.05 + 1.1 * gait.rise + 0.25 * Math.max(0, gait.cadence - 0.8));
-    // Without wings nothing stays up: the creature jumps as high as it can, again and again.
-    const flight = this.winged
-      ? air * (FLIGHT * Math.max(0.6, scale) + 0.14 * Math.sin(state.beat * this.wingPace * Math.PI * 2 - 1.2) * (mix[FLY] + mix[HOVER]) + 0.1 * Math.sin(state.time * 1.1))
-      : air * 0.75 * Math.max(0.5, scale) * Math.abs(Math.sin(state.time * Math.PI * 1.25)) ** 1.5;
     const bob = walking * (1 - air) * 0.035 * scale * Math.sin(state.phase * Math.PI * 4);
-    const rise = stand.lift * (1 - air) + hop + leap + flight + bob + 0.008 * breath * this.ease;
+    // Water carries it where it stands; in the air it hangs as it was built.
+    const rise = stand.lift * (wet ? 1 : 1 - air) + hop + leap + bob + figure.lift + slope.y * (1 - air);
     this.hop = hop;
     const root = this.rootTurn.copy(stand.turn);
     // In the air nothing leans on legs.
-    if (air > 0) root.slerp(this.q.setFromAxisAngle(X, this.winged ? -0.12 * mix[FLY] : 0.12 * Math.sin(state.time * Math.PI * 2.5)), air);
+    if (air > 0) root.slerp(this.q.identity(), air);
+    if (slope.x !== 0 || slope.z !== 0) {
+      root.premultiply(this.q.setFromAxisAngle(Z, Math.atan(slope.x) * (1 - air))).premultiply(this.q.setFromAxisAngle(X, -Math.atan(slope.z) * (1 - air)));
+    }
+    if (figure.yaw !== 0) root.multiply(this.q.setFromAxisAngle(Y, figure.yaw));
+    root.multiply(this.q.setFromAxisAngle(X, figure.pitch));
     // A body that leans on something else wobbles along instead of gliding.
-    root.multiply(this.q.setFromAxisAngle(Z, walking * (1 - air) * (0.035 + 0.09 * Math.min(1, stand.tipped)) * Math.sin(state.phase * Math.PI * 2)));
-    root.multiply(this.q.setFromAxisAngle(X, walking * (1 - air) * (0.02 + 0.25 * gait.reach) * Math.sin(state.phase * Math.PI * 2 + 1) + 0.006 * breath * this.ease - 0.5 * leap));
+    root.multiply(this.q.setFromAxisAngle(Z, figure.roll + walking * (1 - air) * (0.035 + 0.09 * Math.min(1, stand.tipped)) * Math.sin(state.phase * Math.PI * 2)));
+    root.multiply(this.q.setFromAxisAngle(X, walking * (1 - air) * (0.02 + 0.25 * gait.reach) * Math.sin(state.phase * Math.PI * 2 + 1) + 0.006 * Math.sin(state.time * 1.5) * this.ease - 0.5 * leap));
     this.rootAt.copy(this.rest[0]).addScaledVector(this.tipShift, 1 - air);
+    // Without ground it turns around its own middle.
+    if (air > 0) this.rootAt.addScaledVector(this.middle, air).addScaledVector(this.a.copy(this.middle).applyQuaternion(root), -air);
+    this.rootAt.x += figure.shift;
     this.rootAt.y += rise;
 
-    // No foot may be further away than its leg is long.
+    // No foot may be further away than its leg is long, and none so near that its knee would have to break.
     if (air < 1) {
-      let drop = 0;
+      let [drop, push] = [0, 0];
       for (const leg of legs) {
         if (!leg.carries) continue;
         const hip = this.a.copy(leg.hip).applyQuaternion(root).add(this.rootAt);
-        this.footTarget(leg, size, scale, gait.rise, this.target).add(leg.ankle);
+        this.footTarget(leg, size, scale, this.target);
         const longest = (leg.l1 + leg.l2) * LONGEST;
-        const flat = Math.hypot(hip.x - this.target.x, hip.z - this.target.z);
+        const away = (hip.x - this.target.x) ** 2 + (hip.z - this.target.z) ** 2;
         const high = hip.y - this.target.y;
-        if (flat * flat + high * high <= longest * longest) continue;
-        const needed = flat < longest ? high - Math.sqrt(longest * longest - flat * flat) : high;
-        drop = Math.max(drop, needed * (1 - leg.lift));
+        if (away + high * high > longest * longest) drop = Math.max(drop, (away < longest * longest ? high - Math.sqrt(longest * longest - away) : high) * (1 - leg.lift));
+        const nearest = Math.min((leg.l1 + leg.l2) * SHORTEST, leg.natural * 0.8);
+        if (!flat && away + high * high < nearest * nearest) push = Math.max(push, (Math.sqrt(nearest * nearest - away) - high) * (1 - leg.lift));
       }
-      this.rootAt.y -= Math.min(drop, this.rootAt.y * 0.5) * (1 - air);
+      this.rootAt.y += (push - Math.min(drop, Math.max(0, this.rootAt.y) * 0.5)) * (1 - air);
     }
-    this.carry.set(0, this.rootAt.y - this.rest[0].y - stand.lift, 0);
 
     // --- bones ---
-    this.local[0].copy(root);
-    this.worldRotation[0].copy(root);
+    const passed = state.time - this.posedAt;
+    this.posedAt = state.time;
+    this.yielding = passed >= 0 && passed < 0.2 ? 1 - Math.exp(-passed * 30) : 1;
+    for (const leg of legs) leg.poleBefore.copy(leg.pole);
+    this.bends.forEach((bend, i) => bend && this.bendsBefore[i]!.copy(bend));
+    this.pose(state, size, scale);
+    // Whatever the motion wants, nothing sinks into the ground, and whoever lies or rolls touches it.
+    const lying = carrying ? 0 : 1 - air;
+    const held = wet ? 1 - air : 1;
+    const low = this.lowest(air, figure.ball);
+    if (Number.isFinite(low)) {
+      const touch = Math.min(1, figure.touch + lying);
+      const shift = held * (touch * (leap * lying - low) + (1 - touch) * Math.max(0, -low));
+      if (Math.abs(shift) > 1e-5) {
+        this.rootAt.y += shift;
+        // Legs that stand have to follow the body, and tails the ground.
+        this.pose(state, size, scale);
+      }
+    }
+    this.carry.copy(this.rootAt).add(this.a.copy(this.middle).applyQuaternion(this.worldRotation[0]));
+    this.carry.sub(this.rest[0]).sub(this.tipShift).sub(this.a.copy(this.middle).applyQuaternion(stand.turn));
+    this.carry.y -= stand.lift;
+    if (this.rising < 1) this.getUp(Math.max(0, this.rising));
+  }
+
+  /** Turns every bone for a body whose root has its place already. */
+  private pose(state: MotionState, size: number, scale: number): void {
+    const { bones } = this.skeleton;
+    const { move, figure } = this;
+    this.local[0].copy(this.rootTurn);
+    this.worldRotation[0].copy(this.rootTurn);
     this.worldPosition[0].copy(this.rootAt);
     for (let i = 1; i < bones.length; i++) {
       const parent = bones[i].parent;
@@ -679,14 +901,63 @@ export class PotatoPoser {
         if (driver) driver(state, move, this.local[i]);
         else this.local[i].identity();
         this.worldRotation[i].multiplyQuaternions(parentTurn, this.local[i]);
+        const away = this.limp[i];
+        if (away && this.terrain.medium !== 'surface') {
+          this.layBone(i, this.worldRotation[i], this.worldPosition[i], this.a.copy(away).applyQuaternion(this.rootTurn), 1 - figure.ball);
+          this.local[i].copy(this.inverse.copy(parentTurn).invert()).multiply(this.worldRotation[i]);
+        }
         continue;
       }
-      if (i === leg.upper) this.poseLeg(leg, state, parentTurn, size, scale, air);
+      if (i === leg.upper) this.poseLeg(leg, state, parentTurn, size, scale, figure.air);
       const world = i === leg.upper ? this.ikUpper : i === leg.lower ? this.ikLower : this.ikFoot;
       this.worldRotation[i].copy(world);
       this.local[i].copy(this.inverse.copy(parentTurn).invert()).multiply(world);
     }
-    if (this.rising < 1) this.getUp(Math.max(0, this.rising));
+  }
+
+  /** Lays the sole of a leg onto the ground below its step; in the air it changes smoothly from where it left to where it will land. */
+  private findRest(leg: LegRig, p: number, size: number, walks: boolean): void {
+    const { terrain, landing, holds, footing: { ground } } = this;
+    const { rest, sole } = leg;
+    const x = leg.home.x + this.rest[0].x + leg.aside;
+    const z = ground + leg.home.z + this.rest[0].z;
+    if (walks) holdsAt(p, this.figure.gait, holds);
+    if (walks && holds.share >= 0) {
+      const share = smooth(holds.share);
+      restOn(terrain, x, z + holds.from * size, sole, rest);
+      restOn(terrain, x, z + holds.to * size, sole, landing);
+      rest.y += (landing.y - rest.y) * share;
+      rest.across += (landing.across - rest.across) * share;
+      rest.along += (landing.along - rest.along) * share;
+    } else restOn(terrain, x, z + leg.step.z * size, sole, rest);
+    rest.y -= terrain.base(ground);
+  }
+
+  /** Height and lean of the ground on which the creature stands or lies, as a plane through its feet or below its belly. */
+  private findSlope(level: boolean): void {
+    const { slope, terrain, extent, under, footing: { ground } } = this;
+    slope.y = slope.x = slope.z = 0;
+    if (level) return;
+    let [n, sx, sz, sy, sxx, szz, sxz, sxy, szy] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const add = (x: number, z: number, y: number) => {
+      n++; sx += x; sz += z; sy += y; sxx += x * x; szz += z * z; sxz += x * z; sxy += x * y; szy += z * y;
+    };
+    const lies = (x: number, z: number) => add(x, z, restOn(terrain, x + this.rest[0].x, ground + z + this.rest[0].z, LYING, under).y - terrain.base(ground));
+    for (const leg of this.legs) if (leg.carries) add(leg.home.x, leg.home.z, leg.rest.y);
+    if (n === 0 || this.stand.tipped > 0) {
+      lies(0, extent.front - this.rest[0].z);
+      lies(0, extent.back - this.rest[0].z);
+      lies(extent.left - this.rest[0].x, 0);
+      lies(extent.right - this.rest[0].x, 0);
+    }
+    const [mx, mz, my] = [sx / n, sz / n, sy / n];
+    // Little evidence gives little lean.
+    const [vxx, vzz, vxz] = [sxx / n - mx * mx + 0.08, szz / n - mz * mz + 0.08, sxz / n - mx * mz];
+    const [cx, cz] = [sxy / n - mx * my, szy / n - mz * my];
+    const det = vxx * vzz - vxz * vxz;
+    slope.x = Math.min(STEEPEST, Math.max(-STEEPEST, (cx * vzz - cz * vxz) / det));
+    slope.z = Math.min(STEEPEST, Math.max(-STEEPEST, (cz * vxx - cx * vxz) / det));
+    slope.y = my - slope.x * mx - slope.z * mz;
   }
 
   /** Leads every bone from where it was built to where the pose wants it. */
@@ -705,67 +976,127 @@ export class PotatoPoser {
       this.worldRotation[i].multiplyQuaternions(this.worldRotation[parent], this.local[i]);
       this.worldPosition[i].copy(this.offsets[i]).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
     }
+    // On its way it does not pass through the ground: one that ends up on its side rolls over instead.
+    const low = this.lowest(1, 1);
+    if (low < 0) for (const place of this.worldPosition) place.y -= low * Math.min(1, share * 5);
   }
 
-  /** Where the foot of a carrying leg is at the moment, on the ground or above it. */
-  private footTarget(leg: LegRig, size: number, scale: number, rise: number, out: Vector3): Vector3 {
-    out.copy(leg.home).add(this.rest[0]).setY(0);
+  /** Where the ankle of a carrying leg is at the moment, on the ground or above it, and in `ikFoot` how the foot lies. */
+  private footTarget(leg: LegRig, size: number, scale: number, out: Vector3): Vector3 {
+    const { rest } = leg;
+    const { rise } = this.figure.gait;
+    const turn = this.ikFoot;
+    if (rest.across === 0 && rest.along === 0) turn.identity();
+    else turn.setFromUnitVectors(Y, out.set(-rest.across, 1, -rest.along).normalize());
+    // Toes hang while the foot leaves the ground and rise before it lands; the ankle goes up as far as they would dip into it.
+    const height = (0.1 + 0.25 * rise) * scale * Math.min(1.4, (leg.l1 + leg.l2) / LEG_LENGTH + 0.3);
+    const lift = leg.lift * Math.min(1, leg.room / (height + 0.43 * leg.toe));
+    const tilt = lift > 0 ? 0.45 * lift * (1 - 1.4 * smoothstep(-0.25, 0.25, leg.step.z)) : 0;
+    if (tilt !== 0) turn.multiply(this.q.setFromAxisAngle(X, tilt));
+    const dip = tilt > 0 ? Math.sin(tilt) * leg.toe : -Math.sin(tilt) * leg.heel;
+    out.copy(leg.ankle).applyQuaternion(turn);
+    turn.multiply(leg.level);
+    out.add(leg.home).add(this.rest[0]).sub(this.a2.set(0, this.rest[0].y, 0));
+    out.x += leg.aside;
     out.z += leg.step.z * size;
     // In a flight the feet stay below the body.
-    out.y = leg.lift * (0.1 + 0.25 * rise) * scale * Math.min(1.4, (leg.l1 + leg.l2) / LEG_LENGTH + 0.3) + this.hop * 0.92;
+    out.y += rest.y + dip + lift * height + this.hop * 0.92;
     return out;
   }
+  private readonly a2 = new Vector3();
 
   /** Height of the body in a flight between steps. */
   private hop = 0;
   private readonly hangUpper = new Quaternion();
   private readonly hangLower = new Quaternion();
+  private readonly laid = new Quaternion();
 
   /** Fills `ikUpper`, `ikLower` and `ikFoot` with the turns of one leg in the world. */
   private poseLeg(leg: LegRig, state: MotionState, parentTurn: Quaternion, size: number, scale: number, air: number): void {
     const hip = this.worldPosition[leg.upper];
+    const { figure, limb } = this;
     if (leg.holds) {
       // Stiff enough to stand on, loose enough to show that it is a leg.
-      const give = 0.25 * air * Math.sin((state.time + leg.seed) * 5);
+      const give = 0.25 * air * (1 - figure.ball) * Math.sin((state.time + leg.seed) * 5);
       this.ikUpper.copy(parentTurn).multiply(this.q.setFromAxisAngle(leg.restAxis, give));
       this.ikLower.copy(this.ikUpper).multiply(this.q.setFromAxisAngle(leg.restAxis, -1.6 * give));
       this.ikFoot.copy(this.ikLower);
       return;
     }
     const hanging = leg.carries ? air : 1;
-    if (hanging < 1) {
-      const ankle = this.footTarget(leg, size, scale, this.gait.rise, this.target).add(leg.ankle);
-      this.solve(leg, hip, ankle);
-      // Toes hang while the foot leaves the ground and rise before it lands.
-      this.ikFoot.copy(leg.level);
-      if (leg.lift > 0) this.ikFoot.premultiply(this.q.setFromAxisAngle(X, 0.45 * leg.lift * (leg.step.z < 0 ? 1 : -0.4)));
-    }
-    if (hanging > 0) {
-      // Kicking: the whole leg swings from the hip, the knee bends in turns.
-      const t = (state.time + leg.seed) * (1.7 + 0.5 * Math.sin(leg.seed)) * Math.PI * 2;
+    if (hanging < 1) this.solve(leg, hip, this.footTarget(leg, size, scale, this.target));
+    if (hanging === 0) return;
+    figure.limb(state, leg.side, leg.seed, leg.fore, limb);
+    if (!leg.carries && air < 1) {
       // An arm that carries nothing swings with the steps and hangs still otherwise; only in the air everything kicks.
-      const walking = this.gait.share * (1 - air);
+      const walking = figure.gait.share * (1 - air);
       const beat = state.phase * Math.PI * 2 + (leg.hip.x < 0 ? Math.PI : 0) + leg.seed * 0.3;
       const calm = (state.time + leg.seed) * 0.4 * Math.PI * 2;
-      const swing = leg.carries ? 0.15 * Math.sin(t) : walking * 0.42 * Math.sin(beat) + (1 - walking) * (1 - air) * 0.06 * Math.sin(calm) + air * 0.3 * Math.sin(t);
-      const bend = leg.carries ? 0.14 * Math.sin(t * 1.31 + 1) : walking * 0.3 * Math.max(0, Math.sin(beat + 0.8)) + air * 0.28 * Math.sin(t * 1.31 + 1);
-      const upper = this.hangUpper.copy(parentTurn).multiply(this.q.setFromAxisAngle(leg.restAxis, swing + 0.2 * air));
-      if (leg.tuck > 0) {
-        const out = this.a.copy(leg.restLine).applyQuaternion(parentTurn).cross(DOWN);
-        if (out.lengthSq() > 0.0025) upper.premultiply(this.q.setFromAxisAngle(out.normalize(), -leg.tuck));
-      }
-      const lower = this.hangLower.copy(upper).multiply(this.q.setFromAxisAngle(leg.restAxis, 0.3 + bend + 0.3 * air));
-      if (hanging >= 1) {
-        this.ikUpper.copy(upper);
-        this.ikLower.copy(lower);
-        this.ikFoot.copy(lower);
-      } else {
-        this.ikUpper.slerp(upper, hanging);
-        this.ikLower.slerp(lower, hanging);
-        this.ikFoot.slerp(lower, hanging);
-      }
+      limb.swing += walking * 0.42 * Math.sin(beat) + (1 - walking) * (1 - air) * 0.06 * Math.sin(calm);
+      limb.bend += 0.3 * (1 - air) + walking * 0.3 * Math.max(0, Math.sin(beat + 0.8));
+    } else if (air > 0 && air < 1 && leg.carries) {
+      // Its share of the ground is in the steps.
+      for (const key of ['back', 'out', 'swing', 'bend'] as const) limb[key] /= air;
     }
+    const bend = Math.min(limb.bend, Math.max(0.1, MAX_FOLD - leg.flex));
+    // First the whole leg points somewhere, then it swings and folds in its own plane.
+    const aside = leg.side === 0 ? (leg.piece.index % 2 ? 0.7 : -0.7) : leg.side;
+    const [back, out] = [Math.min(1, Math.max(0, limb.back)), Math.min(1, Math.max(0, limb.out))];
+    const upper = this.hangUpper.copy(parentTurn);
+    if (back > 0 || out > 0) {
+      const aim = this.a.copy(leg.restLine).multiplyScalar(1 - Math.max(back, out)).add(this.b.set(out * aside, -0.25 * (back + out * (1 - out)), -back)).normalize();
+      upper.multiply(this.q.setFromUnitVectors(leg.restLine, aim));
+    }
+    upper.multiply(this.q.setFromAxisAngle(leg.restAxis, limb.swing - 0.35 * bend));
+    if (leg.tuck > 0 && air < 1) {
+      const over = this.a.copy(leg.restLine).applyQuaternion(parentTurn).cross(DOWN);
+      if (over.lengthSq() > 0.0025) upper.premultiply(this.q.setFromAxisAngle(over.normalize(), -leg.tuck * (1 - air)));
+    }
+    const lower = this.hangLower.copy(upper).multiply(this.q.setFromAxisAngle(leg.restAxis, bend));
+    if (hanging >= 1) {
+      this.ikUpper.copy(upper);
+      this.ikLower.copy(lower);
+      this.ikFoot.copy(lower);
+    } else {
+      this.ikUpper.slerp(upper, hanging);
+      this.ikLower.slerp(lower, hanging);
+      // Toes only begin to hang once the foot has left the ground.
+      this.ikFoot.slerp(lower, hanging ** 2);
+    }
+    // What hangs in the way of the ground is bent aside, except in a somersault, where legs are a part of the ball.
+    if (figure.ball >= 1 || this.terrain.medium === 'surface') return;
+    const soft = 1 - figure.ball;
+    const away = this.b.copy(this.limp[leg.upper]!).applyQuaternion(this.rootTurn);
+    const at = this.c.copy(hip);
+    this.layBone(leg.upper, this.ikUpper, at, away, soft);
+    at.add(this.a.copy(this.offsets[leg.lower]).applyQuaternion(this.ikUpper));
+    this.layBone(leg.lower, this.ikLower, at, away, soft);
+    at.add(this.a.copy(this.offsets[leg.foot]).applyQuaternion(this.ikLower));
+    this.layBone(leg.foot, this.ikFoot, at, away, soft);
   }
+
+  /**
+   * Bends a bone out of the ground. A tail that swings from one side of the body to the other below it would have to jump, so
+   * the bend follows with a short delay whenever pictures come one after the other.
+   */
+  private layBone(bone: number, turn: Quaternion, place: Vector3, away: Vector3, share: number): void {
+    const wanted = this.footing.lay(bone, this.laid.copy(turn), place, away, this.sunk[bone]).multiply(this.unlaid.copy(turn).invert());
+    if (share < 1) wanted.slerp(this.unlaid.identity(), 1 - share);
+    const now = this.bends[bone];
+    if (now) {
+      now.copy(this.bendsBefore[bone]!).slerp(wanted, this.yielding);
+      // Whoever falls on it leaves it no time.
+      const deep = this.yielding < 1 ? -this.footing.lowest(bone, this.unlaid.copy(turn).premultiply(now), place) - this.sunk[bone] : 0;
+      if (deep > 0.12) now.slerp(wanted, smoothstep(0.12, 0.4, deep) * share);
+    }
+    turn.premultiply(now ?? wanted);
+  }
+  private readonly unlaid = new Quaternion();
+  /** Bends of the last picture and of this one, and how much of the way between the pose and a new bend one picture goes. */
+  private readonly bends: (Quaternion | undefined)[] = [];
+  private readonly bendsBefore: (Quaternion | undefined)[] = [];
+  private yielding = 1;
+  private posedAt = NaN;
 
   /** Two bones between hip and ankle: the knee keeps its side, and points up when the leg stands out. */
   private solve(leg: LegRig, hip: Vector3, ankle: Vector3): void {
@@ -776,14 +1107,35 @@ export class PotatoPoser {
     line.normalize();
     // The knee comes along with the leg and rises with it.
     const swing = this.q.setFromUnitVectors(leg.restLine, line);
-    const pole = this.b.copy(leg.restKnee).applyQuaternion(swing);
-    const out = smoothstep(25 * RAD, 70 * RAD, line.angleTo(DOWN));
+    // Mostly it stays where it is: a foot that passes close below its hip would whirl it around otherwise.
+    const pole = this.b.copy(leg.restKnee).applyQuaternion(swing).multiplyScalar(0.3).addScaledVector(leg.restKnee, 0.7);
+    // Where the leg points to the same side as its knee, that side says nothing any more: up decides.
+    pole.y += 2 * line.dot(leg.restKnee) ** 2;
+    // Legs that stand far out keep their knees up; the way of a single step does not matter, or the knee would dance.
+    const out = leg.splay;
     if (out > 0) pole.lerp(this.c.set(0, 1, 0), out * 0.85);
     pole.addScaledVector(line, -pole.dot(line));
     if (pole.lengthSq() < 1e-6) pole.copy(leg.restKnee).applyQuaternion(swing);
     pole.normalize();
     const cos = Math.min(1, Math.max(-1, (leg.l1 * leg.l1 + length * length - leg.l2 * leg.l2) / (2 * leg.l1 * length)));
     const sin = Math.sqrt(1 - cos * cos);
+    // A knee that points down gives way before it meets the ground.
+    const knee = hip.y + leg.l1 * (line.y * cos + pole.y * sin);
+    const lift = smoothstep(0.35, 0.1, knee);
+    if (lift > 0) {
+      pole.lerp(this.c.set(0, 1, 0), lift);
+      pole.addScaledVector(line, -pole.dot(line));
+      if (pole.lengthSq() < 1e-6) pole.copy(leg.restKnee).applyQuaternion(swing);
+      pole.normalize();
+    }
+    // Whatever turns it around at once, such as a foot right below a low hip, it follows within a few pictures.
+    if (this.yielding < 1) {
+      pole.lerpVectors(leg.poleBefore, pole, 1 - (1 - this.yielding) ** 0.35);
+      pole.addScaledVector(line, -pole.dot(line));
+      if (pole.lengthSq() < 1e-4) pole.copy(leg.restKnee).applyQuaternion(swing);
+      pole.normalize();
+    }
+    leg.pole.copy(pole);
     const thigh = this.c.copy(line).multiplyScalar(cos).addScaledVector(pole, sin);
     this.knee.copy(hip).addScaledVector(thigh, leg.l1);
     const shin = this.e.copy(hip).addScaledVector(line, length).sub(this.knee).normalize();
@@ -792,6 +1144,16 @@ export class PotatoPoser {
     align(leg.restU, leg.restAxis, thigh.normalize(), axis, this.ikUpper);
     align(leg.restV, leg.restAxis, shin, axis, this.ikLower);
   }
+}
+
+/** Area of a sole on the ground. A foot that is plugged in the wrong way round may point anywhere, so it counts as round then. */
+function soleBelow(piece: Piece, foot: number, contact: readonly [number, number, number]): Sole {
+  const { view } = piece.def;
+  const ankle = Math.max(0.05, view.bones[foot].rest[1] - contact[1]);
+  const { front, back, side, give } = soleOf(view, foot, contact, ankle);
+  const ahead = new Vector3(0, 0, 1).applyQuaternion(new Quaternion(...piece.turn)).setY(0).normalize();
+  const [f, b, w] = ahead.z > 0.8 ? [front, back, side] : [Math.max(front, side), Math.max(front, side), Math.max(front, side)];
+  return { front: f * piece.scale, back: b * piece.scale, side: w * piece.scale, give };
 }
 
 const STANDING = (() => {

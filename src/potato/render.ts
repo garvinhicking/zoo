@@ -1,9 +1,10 @@
-import { Quaternion, type Group, type Object3D } from 'three';
+import { Quaternion, type Group, type Object3D, type Vector3 } from 'three';
 import type { MotionState } from '../animation/motion';
 import type { Poser } from '../animation/poser';
 import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
-import { CreatureGeometry, CreatureInstance, type Look } from '../render/creature';
+import { CreatureGeometry, CreatureInstance, boxesOfBones, type Look } from '../render/creature';
 import type { CreatureMaterials } from '../render/materials';
+import type { Guest } from '../render/stage';
 import type { MeshSuccess } from '../worker/meshJob';
 import { PotatoPoser } from './poser';
 import type { PotatoBuild } from './skin';
@@ -20,6 +21,12 @@ const NO_SOFT_BODY = { data: new Float32Array(DATA_MATRICES * 16), ears: null } 
 /** Geometry of a creature for the materials of animals. */
 export function potatoGeometry(build: PotatoBuild, look: Look): CreatureGeometry {
   return new CreatureGeometry(asAnimal(build), look);
+}
+
+/** What a stage has to know about a creature that it did not make itself: water, shadow and the flat look depend on it. */
+export function guestOf(actor: PotatoActor, follow: Vector3): Guest {
+  const { poser, build } = actor;
+  return { poser, level: poser.level, hull: poser.outline, boxes: boxesOfBones(asAnimal(build)), group: actor.group, follow };
 }
 
 /** One visible creature: its bones, its meshes and what moves them. */

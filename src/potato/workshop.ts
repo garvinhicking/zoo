@@ -207,6 +207,9 @@ export interface WorkshopMemory {
   hinted: boolean;
   /** The creature that was cleared away last, while nothing new stands there: it comes back with one step. */
   cleared?: PotatoPlan;
+  /** Name under which the creature was saved or received; `clearedName` belongs to the one that was cleared away. */
+  name?: string;
+  clearedName?: string;
 }
 
 export class Workshop {
@@ -220,6 +223,8 @@ export class Workshop {
   private future: PotatoPlan[] = [];
   /** Plan before a change that is not finished yet, such as a pinch or a part in a hand. */
   private base: PotatoPlan | null = null;
+  /** Names of the plans in the history, so that a step back to another creature also brings its name back. */
+  private readonly names = new WeakMap<PotatoPlan, string>();
 
   constructor(memory: Partial<WorkshopMemory> = {}) {
     this.plan = repairPlan(memory.plan ?? EMPTY_PLAN);
@@ -227,13 +232,40 @@ export class Workshop {
     this.hinted = memory.hinted === true && needsHint(this.plan);
     // What was cleared away before the page was left can still be taken back.
     const cleared = repairPlan(memory.cleared ?? EMPTY_PLAN);
+    this.call(this.plan, memory.name);
+    this.call(cleared, memory.clearedName);
     if (this.plan.parts.length === 0 && cleared.parts.length > 0) this.past.push(cleared);
   }
 
   get memory(): WorkshopMemory {
     const plan = this.settled;
     const before = this.past[this.past.length - 1];
-    return { plan, both: this.both, hinted: this.hinted, ...(plan.parts.length === 0 && before && before.parts.length > 0 ? { cleared: before } : {}) };
+    const cleared = plan.parts.length === 0 && before && before.parts.length > 0;
+    const [name, clearedName] = [this.name, cleared && this.names.get(before)];
+    return { plan, both: this.both, hinted: this.hinted, ...(name && { name }), ...(cleared ? { cleared: before, ...(clearedName && { clearedName }) } : {}) };
+  }
+
+  /** Name under which this creature was saved or received. It stays while the creature is changed. */
+  get name(): string | null {
+    return this.names.get(this.settled) ?? null;
+  }
+
+  set name(name: string | null) {
+    this.call(this.settled, name);
+  }
+
+  private call(plan: PotatoPlan, name: string | null | undefined): void {
+    if (name && plan.parts.length > 0) this.names.set(plan, name);
+    else this.names.delete(plan);
+  }
+
+  /** Another creature takes the place of this one, which one step brings back. True if the hint about many parts is due. */
+  load(plan: PotatoPlan, name: string | null): boolean {
+    this.cancel();
+    this.selected = null;
+    const hint = this.commit(repairPlan(plan));
+    this.name = name;
+    return hint;
   }
 
   /** The plan without anything that is still in a hand. */
@@ -269,6 +301,8 @@ export class Workshop {
     this.base = null;
     this.held = null;
     this.plan = plan;
+    // An emptied workshop begins a new creature.
+    this.call(plan, before.parts.length > 0 ? this.names.get(before) : null);
     if (JSON.stringify(before) === JSON.stringify(plan)) return false;
     this.past.push(before);
     if (this.past.length > HISTORY) this.past.shift();

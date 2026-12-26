@@ -1,6 +1,7 @@
-import { initialMotion } from '../animation/motion';
+import { initialMotion, type MotionState } from '../animation/motion';
 import type { DetailLevel, RenderMode } from '../mesh/quality';
 import type { Animal } from '../save/animal';
+import type { View } from '../view/camera';
 import { portraitView } from '../view/portrait';
 import { MeshClient, type StoppableWorker } from '../worker/meshClient';
 import type { MeshSuccess } from '../worker/meshJob';
@@ -42,6 +43,27 @@ export class PortraitStudio {
       this.closeStage();
       throw new Error('WebGL context lost');
     }
+  }
+
+  /** The same for anything that brings its own meshes: `put` places them on the stage, `after` takes them away again. */
+  async show(canvas: HTMLCanvasElement, put: (stage: Stage, aspect: number) => { view: View; motion: MotionState; after(): void }): Promise<void> {
+    this.check();
+    const stage = (this.stage ??= new Stage(null, this.mode, 1));
+    stage.resize(canvas.width * OVERSAMPLING, canvas.height * OVERSAMPLING, 0);
+    stage.clear();
+    const { view, motion, after } = put(stage, canvas.width / canvas.height);
+    await stage.prepare().catch(() => {});
+    const context = canvas.getContext('2d');
+    try {
+      this.check();
+      stage.render(view, motion);
+      context?.drawImage(stage.canvas, 0, 0, canvas.width, canvas.height);
+    } finally {
+      after();
+    }
+    if (!stage.lost && context) return;
+    this.closeStage();
+    throw new Error('No picture');
   }
 
   /** Context and shaders are the slow part. The main view goes on between the steps. */

@@ -30,15 +30,20 @@ const write = (storage: Writes, key: string, value: string): boolean => {
 };
 
 /** The creature as text. Anything that cannot be read gives an empty workshop, never an error. */
-export function workshopToJson({ plan, both, hinted, cleared }: WorkshopMemory): string {
-  return JSON.stringify({ version: 1, plan, both, hinted, ...(cleared ? { cleared } : {}) });
+export function workshopToJson({ plan, both, hinted, cleared, name, clearedName }: WorkshopMemory): string {
+  return JSON.stringify({ version: 1, plan, both, hinted, ...(name ? { name } : {}), ...(cleared ? { cleared, ...(clearedName ? { clearedName } : {}) } : {}) });
 }
 
 export function workshopFromJson(text: string | null): WorkshopMemory {
   try {
-    const given = JSON.parse(text ?? 'null') as { plan?: unknown; both?: unknown; hinted?: unknown; cleared?: unknown } | null;
+    const given = JSON.parse(text ?? 'null') as { plan?: unknown; both?: unknown; hinted?: unknown; cleared?: unknown; name?: unknown; clearedName?: unknown } | null;
     const cleared = repairPlan(given?.cleared);
-    return { plan: repairPlan(given?.plan), both: given?.both !== false, hinted: given?.hinted === true, ...(cleared.parts.length > 0 ? { cleared } : {}) };
+    const nameOf = (value: unknown) => (typeof value === 'string' && value ? value.slice(0, 40) : null);
+    const [name, clearedName] = [nameOf(given?.name), nameOf(given?.clearedName)];
+    return {
+      plan: repairPlan(given?.plan), both: given?.both !== false, hinted: given?.hinted === true, ...(name ? { name } : {}),
+      ...(cleared.parts.length > 0 ? { cleared, ...(clearedName ? { clearedName } : {}) } : {}),
+    };
   } catch {
     return { plan: repairPlan(null), both: true, hinted: false };
   }

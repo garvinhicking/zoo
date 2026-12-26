@@ -119,6 +119,12 @@ const enter = async () => {
   await until((s) => s.potato.open, 'potato open');
   await wait(900);
 };
+/** Ways to move stand in the menu that animals have. */
+const chooseMotion = async (motion) => {
+  await page.locator('#motions-toggle').click();
+  await page.locator(`#motions input[value="${motion}"]`).click();
+  await page.locator('#motions-toggle').click();
+};
 const rootId = () => page.evaluate(() => window.zoo.debug.potato.plan.parts[0]?.id);
 const turnCamera = async (dx, dy = 0) => {
   // On the free meadow a finger turns the camera.
@@ -367,7 +373,7 @@ const scenarios = {
     await wait(200);
     await shot('built');
     await page.locator('#potato-go').click();
-    await page.locator('#potato-try [data-motion="walk"]').click();
+    await chooseMotion('walk');
     await wait(1800);
     await shot('walks');
     const s = await potato();
@@ -400,7 +406,7 @@ const scenarios = {
     await wait(1300);
     await shot('stands up');
     for (const [motion, label] of [['walk', 'walks'], ['gallop', 'runs'], ['jump', 'hops'], ['fly', 'flies']]) {
-      await page.locator(`#potato-try [data-motion="${motion}"]`).click();
+      await chooseMotion(motion);
       await wait(1500);
       await shot(label);
     }

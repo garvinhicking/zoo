@@ -30,6 +30,13 @@ export interface ActivePieces {
   shapes: ActiveShapes[];
 }
 
+/**
+ * Skins name bones and surfaces by their numbers in the donor, so that they can be used again when the numbers in the
+ * creature change; those of the carrier begin here. The last number of each half is the bone at the plug.
+ */
+export const CARRIER_CODE = 256;
+export const CORE_CODE = CARRIER_CODE - 1;
+
 /** Share of the width of a transition beyond which the skin of a piece ends on its carrier. */
 const FAMILY_REACH = 0.85;
 
@@ -47,13 +54,13 @@ export class PotatoField {
   private call = 0;
   private readonly local = new Float64Array(3);
   private readonly scratch = { bones: new Uint8Array(4), weights: new Float32Array(4), surfaces: new Float32Array(64) };
-  private readonly score: Float32Array;
+  private readonly score = new Float32Array(2 * CARRIER_CODE);
   readonly bounds: { min: [number, number, number]; max: [number, number, number] };
 
   /** Metres below the skin of its carrier at which the skin of a piece is cut off: nobody sees it there. */
   private readonly inner: number;
 
-  constructor(private readonly skeleton: PotatoSkeleton, cell: number) {
+  constructor(skeleton: PotatoSkeleton, cell: number) {
     this.inner = Math.max(2.5 * cell, 0.07);
     this.pieces = skeleton.pieces.map((piece): FieldPiece => {
       const { shapes } = piece.def.view;
@@ -78,7 +85,6 @@ export class PotatoField {
     });
     this.d = new Float64Array(this.pieces.length);
     this.stamp = new Int32Array(this.pieces.length).fill(-1);
-    this.score = new Float32Array(skeleton.bones.length);
     const solid = this.pieces.filter(({ field }) => field);
     this.bounds = {
       min: [0, 1, 2].map((a) => Math.min(...solid.map(({ min }) => min[a]))) as [number, number, number],
@@ -93,29 +99,6 @@ export class PotatoField {
     this.local[1] = plug[1] + (m[3] * dx + m[4] * dy + m[5] * dz) / scale;
     this.local[2] = plug[2] + (m[6] * dx + m[7] * dy + m[8] * dz) / scale;
     return this.local;
-  }
-
-  distance(x: number, y: number, z: number, active: ActivePieces): number {
-    const { d, stamp, pieces } = this;
-    const { list, shapes } = active;
-    const call = ++this.call;
-    let result = Infinity;
-    for (let k = 0; k < list.length; k++) {
-      const i = list[k];
-      const piece = pieces[i];
-      const p = this.toLocal(piece, x, y, z);
-      d[i] = piece.field!.distance(p[0], p[1], p[2], shapes[k]) * piece.scale;
-      stamp[i] = call;
-      if (d[i] < result) result = d[i];
-    }
-    for (let k = 0; k < list.length; k++) {
-      const i = list[k];
-      const { parent, blend } = pieces[i];
-      if (parent < 0 || stamp[parent] !== call) continue;
-      const fused = smoothMin(d[i], d[parent], blend);
-      if (fused < result) result = fused;
-    }
-    return result;
   }
 
   /** The carrier of a piece if both have skin, else -1. */
@@ -174,25 +157,11 @@ export class PotatoField {
     return Math.max(smoothMin(di, dc, own.blend), di - FAMILY_REACH * own.blend, -dc - this.inner);
   }
 
-  /** Pieces that can influence any point within `radius` around the given one; null if there are none. */
-  activeAt(x: number, y: number, z: number, radius: number): ActivePieces | null {
-    const list: number[] = [];
-    const shapes: ActiveShapes[] = [];
-    const reach = radius + INFLUENCE;
-    for (let i = 0; i < this.pieces.length; i++) {
-      const piece = this.pieces[i];
-      if (!piece.field) continue;
-      const { min, max } = piece;
-      if (x < min[0] - reach || x > max[0] + reach || y < min[1] - reach || y > max[1] + reach || z < min[2] - reach || z > max[2] + reach) continue;
-      const p = this.toLocal(piece, x, y, z);
-      list.push(i);
-      shapes.push(piece.field.activeShapes(p[0], p[1], p[2], radius / piece.scale));
-    }
-    return list.length > 0 ? { list, shapes } : null;
-  }
-
-  /** Writes the four strongest bones, all surface weights and the piece of a point on the skin. */
-  weights(x: number, y: number, z: number, active: ActivePieces, vertex: number, boneIndices: Uint8Array, boneWeights: Float32Array, surfaces: Float32Array, owner: Uint16Array): void {
+  /**
+   * Writes the four strongest bones and all surface weights of a point on the skin, as codes of the donors (`CARRIER_CODE`).
+   * True if the point belongs to the carrier.
+   */
+  weights(x: number, y: number, z: number, active: ActivePieces, bones: Uint16Array, boneWeights: Float32Array, surfaces: Float32Array): boolean {
     this.family(x, y, z, active);
     const { d, pieces, score, scratch } = this;
     const { list } = active;
@@ -206,8 +175,6 @@ export class PotatoField {
       if (k === home || (pieces[j].parent !== i && pieces[i].parent !== j)) continue;
       if (next < 0 || d[j] < d[list[next]]) next = k;
     }
-    owner[vertex] = i;
-    const count = this.skeleton.surfaces.length;
     const touched: number[] = [];
     const give = (k: number, share: number) => {
       const piece = pieces[list[k]];
@@ -218,11 +185,11 @@ export class PotatoField {
       piece.field!.weights(p[0], p[1], p[2], active.shapes[k], 0, scratch.bones, scratch.weights, scratch.surfaces);
       for (let b = 0; b < 4; b++) {
         if (!(scratch.weights[b] > 0)) continue;
-        const bone = piece.piece.bones[scratch.bones[b]];
+        const bone = k * CARRIER_CODE + scratch.bones[b];
         if (score[bone] === 0) touched.push(bone);
         score[bone] += scratch.weights[b] * share;
       }
-      for (let s = 0; s < donorSurfaces; s++) if (scratch.surfaces[s] > 0) surfaces[vertex * count + piece.piece.surfaces[s]] += scratch.surfaces[s] * share;
+      for (let s = 0; s < donorSurfaces; s++) if (scratch.surfaces[s] > 0) surfaces[k * CARRIER_CODE + s] += scratch.surfaces[s] * share;
     };
     let other = 0;
     if (next >= 0) {
@@ -236,19 +203,17 @@ export class PotatoField {
       let best = -1;
       for (const bone of touched) if (score[bone] > 0 && (best < 0 || score[bone] > score[best])) best = bone;
       if (best < 0) break;
-      boneIndices[vertex * 4 + slot] = best;
-      boneWeights[vertex * 4 + slot] = score[best];
+      bones[slot] = best;
+      boneWeights[slot] = score[best];
       sum += score[best];
       score[best] = 0;
     }
     for (const bone of touched) score[bone] = 0;
     if (sum === 0) {
-      boneIndices[vertex * 4] = pieces[i].piece.core;
-      boneWeights[vertex * 4] = sum = 1;
+      bones[0] = home * CARRIER_CODE + CORE_CODE;
+      boneWeights[0] = sum = 1;
     }
-    for (let slot = 0; slot < 4; slot++) boneWeights[vertex * 4 + slot] /= sum;
-    let total = 0;
-    for (let s = 0; s < count; s++) total += surfaces[vertex * count + s];
-    for (let s = 0; s < count; s++) surfaces[vertex * count + s] /= total || 1;
+    for (let slot = 0; slot < 4; slot++) boneWeights[slot] /= sum;
+    return home === 1;
   }
 }
