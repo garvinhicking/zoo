@@ -1,4 +1,4 @@
-import { SPECIES_IDS, catalog, type SpeciesId } from '../catalog';
+import { NATURAL, SPECIES_IDS, catalog, uniformSelection, type SpeciesId } from '../catalog';
 import type { DetailLevel, RenderMode } from '../mesh/quality';
 import { PortraitStudio, type StoppableWorker } from '../render/portraits';
 import { RenderQueue } from './renderQueue';
@@ -90,7 +90,7 @@ export class Gallery {
     const studio = (this.studio = new PortraitStudio(() => this.host.createWorker(), mode, level));
     const finished = await this.queue.run(
       async (species) => {
-        await studio.render(species, this.cards[species].canvas);
+        await studio.render({ selection: uniformSelection(species), shaping: NATURAL }, this.cards[species].canvas);
         this.frames++;
       },
       (species) => this.sync(species),

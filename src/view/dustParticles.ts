@@ -19,15 +19,17 @@ export interface DustSource {
   metre: number;
 }
 
-const LIMIT = { part: 150, animal: 240 };
-const PER_SECOND = { part: 230, animal: 340 };
+/** What is covered: one part, the whole animal or two animals that melt into one. */
+export type DustScope = 'part' | 'animal' | 'couple';
+const LIMIT = { part: 150, animal: 240, couple: 400 };
+const PER_SECOND = { part: 230, animal: 340, couple: 620 };
 const BURST = 34;
 
 /** Moves the particles; drawing happens elsewhere. */
 export class DustParticles {
   readonly list: Particle[] = [];
   covering = false;
-  private whole = false;
+  private scope: DustScope = 'part';
   private due = 0;
   private burst = false;
 
@@ -36,9 +38,9 @@ export class DustParticles {
     private readonly calm: boolean,
   ) {}
 
-  cover(whole: boolean): void {
+  cover(scope: DustScope): void {
     this.covering = true;
-    this.whole = whole;
+    this.scope = scope;
     // A first handful appears at once, so that even quick changes sparkle.
     this.due = Math.max(this.due, 26);
   }
@@ -51,7 +53,7 @@ export class DustParticles {
   }
 
   update(dt: number, source: () => DustSource | null): void {
-    const scope = this.whole ? 'animal' : 'part';
+    const { scope } = this;
     if (this.covering) this.due += PER_SECOND[scope] * dt;
     let count = Math.floor(this.due);
     this.due -= count;

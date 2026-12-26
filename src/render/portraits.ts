@@ -1,35 +1,36 @@
 import { initialMotion } from '../animation/motion';
-import { uniformSelection, type SpeciesId } from '../catalog';
 import type { DetailLevel, RenderMode } from '../mesh/quality';
+import type { Animal } from '../save/animal';
 import { portraitView } from '../view/portrait';
+import { MeshClient, type StoppableWorker } from '../worker/meshClient';
 import type { MeshSuccess } from '../worker/meshJob';
-import type { MeshWorker } from '../worker/meshBuilder';
 import { Stage } from './stage';
 
-export type StoppableWorker = MeshWorker & { terminate(): void };
+export type { StoppableWorker };
 
 /** Rendered at twice the size of the picture, which smooths the edges in both modes. */
 const OVERSAMPLING = 2;
 
 /**
- * Renders one frame per species into the canvas of its card. One worker and one
+ * Renders one frame per animal into the canvas of its card. One worker and one
  * WebGL context serve all of them, because browsers only allow a few contexts.
  */
 export class PortraitStudio {
-  private worker: StoppableWorker | null = null;
+  private readonly client: MeshClient;
   private stage: Stage | null = null;
-  private cancel: ((reason: Error) => void) | null = null;
   private disposed = false;
 
   constructor(
-    private readonly createWorker: () => StoppableWorker,
+    createWorker: () => StoppableWorker,
     private readonly mode: RenderMode,
     private readonly level: DetailLevel,
-  ) {}
+  ) {
+    this.client = new MeshClient(createWorker);
+  }
 
   /** One animal at a time. Rejects if it cannot be shown or the studio is disposed. */
-  async render(species: SpeciesId, canvas: HTMLCanvasElement): Promise<void> {
-    const data = await this.build(species);
+  async render(animal: Animal, canvas: HTMLCanvasElement): Promise<void> {
+    const data = await this.client.build(animal, this.mode, this.level);
     // Lets the page react to touches between two animals and rests while the tab is hidden.
     await new Promise((resolve) => requestAnimationFrame(resolve));
     if (this.disposed) throw new Error('Studio is closed');
@@ -44,23 +45,8 @@ export class PortraitStudio {
 
   dispose(): void {
     this.disposed = true;
-    this.closeWorker();
+    this.client.dispose();
     this.closeStage();
-    this.cancel?.(new Error('Studio is closed'));
-  }
-
-  private build(species: SpeciesId): Promise<MeshSuccess> {
-    return new Promise<MeshSuccess>((resolve, reject) => {
-      this.cancel = reject;
-      const worker = (this.worker ??= this.createWorker());
-      worker.onmessage = ({ data }) => ('error' in data ? reject(new Error(data.error)) : resolve(data));
-      worker.onerror = (event) => {
-        // It may never answer again, so the next animal gets a new one.
-        this.closeWorker();
-        reject(new Error(event.message));
-      };
-      worker.postMessage({ id: 0, selection: uniformSelection(species), mode: this.mode, level: this.level });
-    });
   }
 
   /** False if the browser has taken the context away. */
@@ -76,11 +62,6 @@ export class PortraitStudio {
     const ok = !stage.lost;
     stage.clear();
     return ok;
-  }
-
-  private closeWorker(): void {
-    this.worker?.terminate();
-    this.worker = null;
   }
 
   private closeStage(): void {

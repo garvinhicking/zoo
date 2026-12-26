@@ -4,7 +4,6 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `paarungsmodus`: zwei Tiere, Kind, Stammbaum, JSON-Export und -Import (siehe `docs/anforderungen.md`) |
 | 2 | `kartoffel-grundgeruest`: freier Bauplan, Skelett, Haut, Gang ohne feste Körperstellen (Fable, Branch `kartoffel`) |
 | 2 | `kartoffel-werkstatt`: Bedienung mit Ziehen, Löchern, Steckern, Tönen; danach Review mit Opus 5.6 |
 | 2 | `kartoffel-teilen`: Speichern und Teilen, beide Verbindungsarten, übrige Bewegungen |

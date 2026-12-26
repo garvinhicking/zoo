@@ -1,23 +1,44 @@
 import type { Animal } from '../save/animal';
-import { animalUrl, isLocalAddress } from '../share/animalLink';
+import type { Family } from '../save/ancestry';
+import { readText, writeText, type ReadText, type TextProblem } from '../save/animalText';
+import { isLocalAddress } from '../share/animalLink';
+import { familyUrl } from '../share/familyCode';
 import { drawQrCode, qrPath } from '../share/qr';
 import { copyField } from './copy';
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Dialog with the QR code and the link of one animal. */
+const TEXT_PROBLEMS: Record<TextProblem, string> = {
+  empty: 'Füge zuerst den Text eines Tieres ein.',
+  long: 'Dieser Text ist zu lang für ein Tier.',
+  json: 'Das ist kein vollständiger Tier-Text. Kopiere ihn noch einmal ganz, von der ersten bis zur letzten Klammer.',
+  other: 'In diesem Text steckt kein Tier aus dem Zoo.',
+  newer: 'Dieses Tier stammt aus einer neueren Version. Lade die Seite neu und versuche es noch einmal.',
+  animal: 'Dem Tier in diesem Text fehlen seine Körperteile.',
+  family: 'Der Stammbaum in diesem Text ist beschädigt.',
+};
+
+/** Dialog with the QR code, the link and the text of one animal; the text of another one can be read here. */
 export class SharePanel {
   private readonly link = element<HTMLTextAreaElement>('share-link');
   private title = '';
   /** Modules along one side of the code. */
   private modules = 1;
   private opener: Element | null = null;
+  private text = '';
 
-  constructor(private readonly toggled: (open: boolean) => void) {
+  constructor(private readonly toggled: (open: boolean) => void, private readonly receive: (animal: Extract<ReadText, { ok: true }>) => void) {
     this.link.addEventListener('focus', () => this.link.select());
     element('share-copy').addEventListener('click', () => void this.copy());
     element('share-send').addEventListener('click', () => void this.send());
     element('share-close').addEventListener('click', () => this.close());
+    element('share-to-text').addEventListener('click', () => this.turn(true));
+    element('share-to-code').addEventListener('click', () => this.turn(false));
+    element('share-text-copy').addEventListener('click', () => void this.copyText());
+    element('share-text-load').addEventListener('click', () => this.load());
+    element('share-text-close').addEventListener('click', () => this.close());
+    const json = element<HTMLTextAreaElement>('share-json');
+    json.addEventListener('focus', () => json.select());
     window.addEventListener('resize', () => this.fit());
   }
 
@@ -25,8 +46,9 @@ export class SharePanel {
     return !element('share').hidden;
   }
 
-  open(animal: Animal, name: string | null): void {
-    const [base, data] = animalUrl(location.href, animal, name);
+  open(animal: Animal, name: string | null, family: Family | null): void {
+    const [base, data] = familyUrl(location.href, animal, name, family);
+    this.text = writeText(animal, name, family);
     this.title = name ?? 'Ein Tier aus dem Zoo';
     this.opener = document.activeElement;
     element('share-title').textContent = name ? `„${name}“ teilen` : 'Tier teilen';
@@ -49,6 +71,7 @@ export class SharePanel {
           : 'Mit der Handykamera scannen oder den Link weitergeben.',
     );
     element('share').hidden = false;
+    this.turn(false);
     this.fit();
     this.toggled(true);
     element('share-close').focus();
@@ -57,8 +80,34 @@ export class SharePanel {
   close(): void {
     if (!this.isOpen) return;
     element('share').hidden = true;
+    // The whole family may be a long text.
+    this.text = element<HTMLTextAreaElement>('share-json').value = element<HTMLTextAreaElement>('share-import').value = '';
     this.toggled(false);
     if (this.opener instanceof HTMLElement) this.opener.focus();
+  }
+
+  /** Between the code and the text. */
+  private turn(text: boolean): void {
+    element('share-code').hidden = text;
+    element('share-words').hidden = !text;
+    if (!text) return;
+    element<HTMLTextAreaElement>('share-json').value = this.text;
+    element('share-text-say').textContent = 'In diesem Text steckt dein Tier mit seinem ganzen Stammbaum. Hebe ihn auf oder verschicke ihn.';
+    element('share-text-copy').focus();
+  }
+
+  private async copyText(): Promise<void> {
+    element('share-text-say').textContent = (await copyField(element<HTMLTextAreaElement>('share-json'))) ? 'Der Text ist kopiert.' : 'Kopieren geht hier nicht von selbst. Der Text ist markiert, kopiere ihn von Hand.';
+  }
+
+  private load(): void {
+    const read = readText(element<HTMLTextAreaElement>('share-import').value);
+    if (!read.ok) {
+      element('share-text-say').textContent = TEXT_PROBLEMS[read.problem];
+      return;
+    }
+    this.close();
+    this.receive(read);
   }
 
   /** Every module gets the same whole number of pixels, which makes large codes much easier to read. */

@@ -72,3 +72,7 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 11:20 | 53 | offen | Wolf: Ohren von der Seite schmal | Die spitzen Ohren sind von der Seite nur schmale Zacken; der Unterschied zum Hund trägt über Kopfhaltung, Krause, Schwanz und Farbe. |
 | 26.12.2026, 11:20 | 53 | offen | Flügel an liegenden Tieren | Bekommt die Schlange Flügel, liegen sie angelegt als Klumpen am Boden. |
 | 26.12.2026, 11:20 | 53 | offen | 2D-Modus: helle Flächen an Wolf, Wombat und Koala | Bauch und Beininnenseiten erscheinen im 2D-Modus als helle Flächen mit harter Kante. Bitte ansehen, ob das stört. |
+| 26.12.2026, 20:02 | 58 | offen | Paarungsmodus auf dem Fire-Tablet | Bildrate mit zwei Tieren ansehen („Bildrate anzeigen“) und wie lange es bis zum Jungen dauert. In der Sandbox kostet das zweite Tier rund 10 % mehr Zeit je Bild. |
+| 26.12.2026, 20:02 | 58 | offen | QR-Code mit Stammbaum scannen | Ein Tier mit drei Generationen auf dem Tablet teilen und mit dem Handy scannen. Die Grenze von 81 Modulen ist nur an nachgestellten Fotos gemessen. |
+| 26.12.2026, 20:02 | 58 | offen | Namen der Jungen | Sie entstehen aus beiden Elternnamen, zum Beispiel „Schlaraffe“ oder „Lönhorn“. Über mehrere Generationen werden sie holprig. Bitte sagen, ob das gefällt. |
+| 26.12.2026, 20:02 | 58 | offen | Junges ungewöhnlicher Eltern | Kinder aus Schlange und Giraffe oder Krake und Pfau sehen wild aus. Bitte ansehen, ob der Regler so wirkt, wie du es dir vorstellst. |

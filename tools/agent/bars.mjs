@@ -1,9 +1,9 @@
 // Measures the bars at the bottom of the built game (run `npx vite build` first) in all common screen formats:
 // how high they are, whether every control is at least 44 pixels large, and whether any text is cut off.
-// node tools/agent/bars.mjs [part|skeleton|motion|toolbar] [<width>x<height>...]
+// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|breeding|born] [<width>x<height>...]
 // Prints one line per bar and format; exits with 1 if something is wrong.
 import { open } from '../../tests/browser.mjs';
-const BARS = ['part', 'skeleton', 'motion', 'toolbar'];
+const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'breeding', 'born'];
 const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640', '320x600', '740x340'];
 const args = process.argv.slice(2);
 const bars = args.some((a) => BARS.includes(a)) ? args.filter((a) => BARS.includes(a)) : BARS;
@@ -15,6 +15,13 @@ await Promise.all(formats.map(async (format) => {
   try {
     await until((s) => s.ready, 'start');
     for (const bar of bars) {
+      if (bar === 'breeding' || bar === 'born') {
+        // The longest names that people can give.
+        await page.evaluate(() => { const { breeding } = window.zoo; if (!breeding.isOpen) window.zoo.chooseMode('breed'); });
+        await until((s) => s.breeding.phase === 'born' || s.breeding.ready, 'couple');
+        if (bar === 'born') { await page.evaluate(() => window.zoo.breeding.start()); await until((s) => s.breeding.phase === 'born', 'child'); }
+        await page.evaluate(() => { for (const name of document.querySelectorAll('.mate strong')) name.textContent = 'Ein Name mit genau vierzig Buchstaben ok'; document.getElementById('born-text').textContent = '„Ein Name mit genau vierzig Buchstaben ok“ ist gespeichert.'; });
+      }
       const { heights, bad } = await page.evaluate(async (bar) => {
         const zoo = window.zoo;
         const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -29,6 +36,8 @@ await Promise.all(formats.map(async (format) => {
             const { width, height } = control.getBoundingClientRect();
             if (height === 0) continue;
             const label = control.id || control.innerText.replace(/\s+/g, ' ');
+            // Long names of animals end in three dots.
+            if (control.matches('.name')) { if (height < 43.9) bad.add(`${name}: ${label} is too small`); continue; }
             if (!control.closest('#part-options')) {
               // Cut off by a box around it, or covered by something else.
               const { left, right, top, bottom } = control.getBoundingClientRect();

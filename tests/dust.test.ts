@@ -15,7 +15,7 @@ function sequence(): () => number {
 
 test('dust appears at once, keeps covering and stays limited', () => {
   const dust = new DustParticles(sequence(), false);
-  dust.cover(false);
+  dust.cover('part');
   dust.update(DT, source);
   expect(dust.list.length).toBeGreaterThan(20);
   let fewest = Infinity;
@@ -29,7 +29,7 @@ test('dust appears at once, keeps covering and stays limited', () => {
 
 test('dust dissolves within two seconds after the part is ready', () => {
   const dust = new DustParticles(sequence(), false);
-  dust.cover(true);
+  dust.cover('animal');
   for (let t = 0; t < 1; t += DT) dust.update(DT, source);
   dust.reveal();
   for (let t = 0; t < 2; t += DT) dust.update(DT, source);
@@ -38,7 +38,7 @@ test('dust dissolves within two seconds after the part is ready', () => {
 
 test('reduced motion only glows', () => {
   const dust = new DustParticles(sequence(), true);
-  dust.cover(false);
+  dust.cover('part');
   for (let t = 0; t < 1; t += DT) dust.update(DT, source);
   dust.reveal();
   dust.update(DT, source);

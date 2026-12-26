@@ -381,9 +381,67 @@ async function surroundings({ page, debug, until }) {
   assert.equal((await debug()).frames, frames);
 }
 
+async function breeding({ page, debug, until }) {
+  const start = await until((s) => s.ready && s.frames > 3, 'start');
+  await page.getByRole('button', { name: 'Spielmodus' }).click();
+  await page.getByRole('button', { name: /^Paaren/ }).click();
+  await until((s) => s.breeding.ready, 'both animals');
+  assert.ok((await debug()).drawn.calls <= start.drawn.calls + 1, 'one more draw call for the second animal');
+  // Another partner, and a change that only one of both gets.
+  await page.getByRole('button', { name: 'Anderes Tier 2 aussuchen' }).click();
+  await page.locator('#mates').getByRole('button', { name: 'Frosch', exact: true }).click();
+  await until((s) => s.breeding.ready && s.breeding.species[1].head === 'frog', 'frog');
+  await page.locator('#mate-0-edit').click();
+  await until((s) => s.breeding.phase === 'edit' && s.ready, 'first one alone');
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz\b/ }).click();
+  await page.getByRole('button', { name: /^Hund/ }).click();
+  await until((s) => s.ready && s.selection.tail === 'dog', 'dog tail');
+  // Back closes the choice, then the single animal.
+  await page.goBack();
+  await until((s) => s.active === null && s.breeding.phase === 'edit', 'choice closed');
+  await page.goBack();
+  await until((s) => s.breeding.ready && s.breeding.species[0].tail === 'dog', 'couple again');
+  // A reload brings both back.
+  await page.reload();
+  const { breeding: again } = await until((s) => s.breeding.ready, 'couple after a reload');
+  assert.deepEqual([again.species[0].tail, again.species[1].head], ['dog', 'frog']);
+  await page.getByRole('button', { name: 'Junges', exact: true }).click();
+  const born = await until((s) => s.breeding.phase === 'born' && s.ready, 'child');
+  assert.deepEqual([...new Set(Object.values(born.selection))].filter((id) => !['elephant', 'dog', 'frog'].includes(id)), []);
+  assert.equal(born.parents.length, 2);
+  await page.locator('#born-name').fill('Kind <i>');
+  await page.locator('#born-save').click();
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await until((s) => s.breeding.phase === 'off' && !s.breeding.worker, 'mode is left');
+  // The child keeps its tree after a reload; a parent can be loaded out of it, and the text brings the child back.
+  await page.reload();
+  await until((s) => s.ready && s.name === 'Kind <i>' && s.parents, 'child after a reload');
+  await page.getByRole('button', { name: 'Meine Tiere' }).click();
+  await page.getByRole('button', { name: 'Dieses Tier teilen' }).click();
+  await page.getByRole('button', { name: 'Als Text (JSON)' }).click();
+  const text = await page.locator('#share-json').inputValue();
+  await page.locator('#share-text-close').click();
+  await page.getByRole('button', { name: 'Stammbaum ansehen' }).click();
+  await until((s) => s.tree.done === 3 && !s.tree.busy, 'pictures of the tree');
+  await page.locator('.relative').filter({ hasText: 'Frosch' }).click();
+  await page.getByRole('button', { name: 'Dieses Tier laden' }).click();
+  await until((s) => s.ready && !s.tree.open && Object.values(s.selection).every((id) => id === 'frog'), 'father');
+  await page.getByRole('button', { name: 'Meine Tiere' }).click();
+  await page.getByRole('button', { name: 'Dieses Tier teilen' }).click();
+  await page.getByRole('button', { name: 'Als Text (JSON)' }).click();
+  await page.locator('#share-import').fill('<img src=x onerror=alert(1)>');
+  await page.getByRole('button', { name: 'Tier laden' }).click();
+  assert.match(await page.locator('#share-text-say').textContent(), /kein vollständiger Tier-Text/);
+  await page.locator('#share-import').fill(text);
+  await page.getByRole('button', { name: 'Tier laden' }).click();
+  const back = await until((s) => s.ready && s.name === 'Kind <i>', 'child out of the text');
+  assert.deepEqual([back.selection, back.parents], [born.selection, born.parents]);
+}
+
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode];
+const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode, breeding];
 const only = process.argv.slice(2);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {

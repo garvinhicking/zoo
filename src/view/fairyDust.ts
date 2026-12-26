@@ -1,4 +1,4 @@
-import { DustParticles, type DustSource } from './dustParticles';
+import { DustParticles, type DustScope, type DustSource } from './dustParticles';
 
 /** Warm gold, white and a hint of pink. */
 const COLORS = ['255, 206, 92', '255, 250, 225', '255, 176, 214'];
@@ -24,8 +24,8 @@ export class FairyDust {
     return this.dust.list.length;
   }
 
-  cover(whole: boolean): void {
-    this.dust.cover(whole);
+  cover(scope: DustScope): void {
+    this.dust.cover(scope);
   }
 
   reveal(): void {
