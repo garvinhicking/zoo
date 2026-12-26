@@ -65,3 +65,9 @@ Geklärt mit dem Nutzer:
 | Modelle | Fable für die Teile, die gute Qualität erfordern, danach ein Review mit Opus 5.6 |
 
 Reihenfolge: zuerst beide Modi, danach die Tiergruppen 2 bis 8.
+
+## „Squishy“ im Skelettmodus (26.12.2026, wörtlich)
+
+> Im Skelettmodus soll es einen "Squishy"-Modus geben (Toggle an/aus, mit einem Gummisymbol), bei dem man die Nodes weit wegziehen kann und dann "flitschen" lassen kann. Dann wird alles wibbly wobbly zurück und wubbelt noch etwas hin und her. Je weiter man daran zieht desto mehr vom restlichen körper wird verzogen, physikalisch so korrekt wie möglich anhand der inversen kinematik, muskel/sehen-fäden.
+
+Festgelegt, solange der Nutzer nichts anderes sagt: Das Tier schwingt in die Haltung zurück, die es vor dem Ziehen hatte; Flitschen verändert weder die gespeicherte Haltung noch „Rückgängig“.

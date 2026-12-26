@@ -5,6 +5,8 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 | Platz | Change |
 |---|---|
 | 2 | `kartoffel-grundgeruest`: freier Bauplan, Skelett, Haut, Gang ohne feste Körperstellen (Fable, Branch `kartoffel`) |
+| 1 | `symbole-und-hinweise`: mehr Symbole, Schnappschüsse, Hinweise blenden aus (Branch `symbole`) |
+| 1 | `squishy`: Punkte im Skelettmodus weit ziehen und flitschen lassen (siehe `docs/anforderungen.md`); beginnt, sobald ein laufender Change fertig ist |
 | 2 | `kartoffel-werkstatt`: Bedienung mit Ziehen, Löchern, Steckern, Tönen; danach Review mit Opus 5.6 |
 | 2 | `kartoffel-teilen`: Speichern und Teilen, beide Verbindungsarten, übrige Bewegungen |
 | 3 | `neue-arten-2`: Gorilla, Papagei, Gepard, Eichhörnchen, Esel, Waschbär, Wal (Buckelwal), Orca |
