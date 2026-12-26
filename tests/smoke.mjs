@@ -366,7 +366,12 @@ async function skeletonMode({ page, debug, until }) {
   const before = await debug();
   await page.locator('#skeleton-touch').click();
   await until((s) => s.skeleton.touch === 'squishy', 'squishy');
-  trunk = await at('trunkTip');
+  // The trunk still glides back from its weight; its place counts once it has come to rest for half a second.
+  for (let calm = 0; calm < 5; await page.waitForTimeout(100)) {
+    const now = await at('trunkTip');
+    calm = Math.hypot(now.x - trunk.x, now.y - trunk.y) < 3 ? calm + 1 : 0;
+    trunk = now;
+  }
   await page.mouse.move(trunk.x, trunk.y);
   await page.mouse.down();
   await page.mouse.move(trunk.x - 120, trunk.y - 60, { steps: 6 });
@@ -598,10 +603,19 @@ const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
 const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode, breeding, potato];
 const only = process.argv.slice(2);
+/** Every game draws without a graphics card. More of them at once starve each other until a click waits for seconds. */
+const AT_ONCE = 6;
+/** Hands out a place as soon as one is free. */
+const queue = [];
+let free = AT_ONCE;
+const place = () => (free > 0 ? (free--, Promise.resolve()) : new Promise((resolve) => queue.push(resolve)));
+const leave = () => (queue.length > 0 ? queue.shift()() : free++);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {
-    const game = await open({ width: 1280, height: 800 });
+    await place();
+    let game;
     try {
+      game = await open({ width: 1280, height: 800 });
       await part(game);
       assert.deepEqual(game.errors, []);
       return `${part.name} ${seconds()}`;
@@ -609,7 +623,8 @@ const results = await Promise.allSettled(
       error.message = `${part.name}: ${error.message}`;
       throw error;
     } finally {
-      await game.close();
+      await game?.close();
+      leave();
     }
   }),
 );

@@ -139,3 +139,10 @@ Zwei sichtbare Tiere MUST nur im Paarungsmodus Rechenzeit und Speicher kosten.
 #### Scenario: Umgebungen
 - **WHEN** eine andere Umgebung, Darstellung oder ein anderer Detailgrad gewählt oder der Bildschirm gedreht wird
 - **THEN** bleiben beide Tiere stehen, auf unebenem Boden mit den Füßen auf dem Grund und im Wasser an derselben Oberfläche
+
+### Requirement: Knete wird vererbt
+Das System MUST einem Jungen mit jedem Körperteil auch die Knete geben, die der Elternteil in dieses Teil geknetet hat.
+
+#### Scenario: Geknetetes Teil
+- **WHEN** ein Junges ein Körperteil von einem Elternteil bekommt, der es geknetet hat
+- **THEN** trägt das Teil beim Jungen dieselbe Knete, und Teile vom anderen Elternteil tragen dessen Knete oder keine

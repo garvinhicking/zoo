@@ -4,7 +4,6 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `fimo`: Tiere dauerhaft kneten, baut auf `squishy` auf (siehe `docs/anforderungen.md`) |
 | 2 | `kartoffel-uebernehmen`: Kartoffel-Wesen im normalen Modus weiter bearbeiten (siehe `docs/anforderungen.md`); nach `kartoffel-teilen` und `fimo` |
 | 5 | `neue-arten-4`: Lama, Leopard, Schwarzer Panther, Fledermaus*, Seepferdchen*, Schwan, Schnecke*, Spinne* |
 | 6 | `neue-arten-5`: Krabbe*, Clownfisch, Velociraptor, Flugsaurier*, Schimpanse, Wildschwein, Elch, Biber |
