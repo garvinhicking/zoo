@@ -129,3 +129,13 @@ Festgelegt, solange der Nutzer nichts anderes sagt:
 - Die Verformung gehört zum Tier: Sie bewegt sich mit, bleibt beim Speichern, im JSON-Text und beim Neuladen erhalten. Im Link und QR-Code reist sie mit, soweit Platz ist; reicht er nicht, sagt das Spiel es vor dem Teilen.
 - Sie haftet am Körperteil. Wird dieses Teil ausgetauscht, verschwindet nur dessen Verformung, mit Rückgängig.
 - Paaren: Das Kind erbt die Verformung mit dem jeweiligen Körperteil.
+
+## Kartoffel-Wesen in den normalen Modus übernehmen (27.12.2026, wörtlich)
+
+> Kartoffelmodus geht sehr gut. Man soll das dort gebaute Tier dann in den normalen Modus übernehmen können (und dort Skelett usw. Weiter bearbeiten).
+
+Festgelegt, solange der Nutzer nichts anderes sagt:
+
+- Das Wesen wird vollständig übernommen, kein Teil geht verloren, auch wenn es zehn Beine oder drei Köpfe hat. Es wird nicht in die festen Körperstellen gepresst.
+- Im normalen Modus stehen dafür bereit: Punkte an jedem Teil (Teil austauschen, Größe, entfernen), Skelett mit Haltung und Gewichten, Squishy, Fimo, alle Bewegungen, Umgebungen, 2D, Pause, „Meine Tiere“, Teilen.
+- Der Weg zurück in die Werkstatt bleibt offen, mit allen Änderungen. Das vorherige Tier im normalen Modus lässt sich zurückholen.
