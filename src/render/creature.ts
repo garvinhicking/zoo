@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
 import type { Poser } from '../animation/poser';
+import type { Squish } from '../animation/squish';
 import { surfaceOf, type SurfaceId, type SurfaceKind } from '../catalog';
 import type { MeshSuccess } from '../worker/meshJob';
 import { packInk } from './flatInk';
@@ -253,6 +254,11 @@ export class CreatureInstance {
     }
     this.bones[0].position.copy(poser.worldPosition[0]);
     if (ears) this.earTips.forEach((tip, i) => tip?.rotateZ(i === 0 ? ears[i] : -ears[i]));
+  }
+
+  /** Lets a rubber body stretch the bones of the next picture. */
+  stretch(squish: Squish): void {
+    this.boneSet.stretch = squish;
   }
 
   dispose(): void {

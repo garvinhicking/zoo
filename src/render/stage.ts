@@ -14,6 +14,7 @@ import {
 import { initialMotion, type MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SoftBody } from '../animation/softBody';
+import { Squish } from '../animation/squish';
 import type { RenderMode } from '../mesh/quality';
 import type { Scenery } from '../scenery/scenery';
 import { LEVEL, hullAt, waterline, type Hull, type Terrain } from '../scenery/terrain';
@@ -39,6 +40,8 @@ interface Animal {
   instance: CreatureInstance;
   poser: Poser;
   soft: SoftBody;
+  /** Made once somebody pulls at the animal. */
+  squish: Squish | null;
   blob: Mesh | null;
   timeShift: number;
 }
@@ -319,9 +322,10 @@ export class Stage {
   setPosture(shaping: Shaping): void {
     if (!this.geometry) return;
     this.geometry.data.skeleton.shaping = shaping;
-    for (const { poser, soft } of this.animals) {
+    for (const { poser, soft, squish } of this.animals) {
       poser.setPosture(shaping);
       soft.setWeights(shaping.weights);
+      squish?.setWeights(shaping.weights);
     }
   }
 
@@ -381,7 +385,7 @@ export class Stage {
 
   render(view: View, motion: MotionState): void {
     this.renderer.info.reset();
-    for (const { instance, poser, soft, timeShift } of this.animals) {
+    for (const { instance, poser, soft, squish, timeShift } of this.animals) {
       const state = timeShift ? Object.assign(this.shifted, motion) : motion;
       if (timeShift) {
         state.time += timeShift;
@@ -391,9 +395,14 @@ export class Stage {
       poser.showTongue = this.showTongue;
       poser.heft.calm = this.held;
       if (!this.held && poser.ease !== this.idle) poser.ease = Math.abs(this.idle - poser.ease) < 0.004 ? this.idle : poser.ease + (this.idle - poser.ease) * 0.12;
+      const pulled = squish?.active === true;
+      if (pulled || poser.squint !== 0) poser.squint = pulled ? squish.strain : 0;
       poser.update(state);
+      // Whatever follows reads the joints where the rubber body has them.
+      if (pulled) squish.apply(poser);
       soft.update(poser, state);
       instance.apply(poser, this.mode === 'highQuality' ? soft.ears : null);
+      if (squish?.active) instance.stretch(squish);
     }
     this.travel = motion.ground;
     this.pair?.update(motion.ground, this.mode === 'highQuality');
@@ -435,7 +444,17 @@ export class Stage {
     this.flatMetre = window.metre;
     flat.aim(this.camera, window, this.renderer.getPixelRatio());
     flat.shadow.material.opacity = 0.3 * paleness(poser?.carry.y ?? 0);
-    flat.draw(this.renderer, poser ? outline(poser, this.boxes) : this.pair!.outline());
+    const frame = poser ? outline(poser, this.boxes) : this.pair!.outline();
+    const squish = poser && this.animals[0].squish;
+    if (squish?.active) {
+      // Stretched skin reaches beyond the boxes of its bones.
+      const more = 1.5 * squish.margin + 0.1;
+      frame.front += more;
+      frame.back -= more;
+      frame.top += more;
+      frame.bottom -= more;
+    }
+    flat.draw(this.renderer, frame);
     return (this.width / this.free) * Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
   }
 
@@ -451,7 +470,7 @@ export class Stage {
   projectBone(bone: number, offset: Vector3): { x: number; y: number; distance: number; point: Vector3 } | null {
     const poser = this.animals[0]?.poser;
     if (!poser) return null;
-    const point = offset.clone().applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
+    const point = this.placeOn(poser, bone, offset.x, offset.y, offset.z, offset.clone());
     const distance = point.distanceTo(this.eye);
     const screen = point.clone().project(this.lens);
     if (screen.z > 1) return null;
@@ -462,12 +481,32 @@ export class Stage {
   locate(bone: number, [x, y, z]: readonly [number, number, number], out: { x: number; y: number; distance: number }): boolean {
     const poser = this.animals[0]?.poser;
     if (!poser) return false;
-    const point = this.spot.set(x, y, z).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
+    const point = this.placeOn(poser, bone, x, y, z, this.spot);
     out.distance = point.distanceTo(this.eye);
     point.project(this.lens);
     out.x = ((point.x + 1) / 2) * this.width;
     out.y = ((1 - point.y) / 2) * this.height;
     return point.z <= 1;
+  }
+
+  /** Where a point of a bone is in the picture, also on a bone that is stretched. */
+  private placeOn(poser: Poser, bone: number, x: number, y: number, z: number, out: Vector3): Vector3 {
+    const squish = this.animals[0].squish;
+    if (squish?.active && poser === this.animals[0].poser) return squish.place(bone, x, y, z, out);
+    return out.set(x, y, z).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
+  }
+
+  /**
+   * The single animal as a body of rubber that a finger can pull at, see `Squish`. It knows the
+   * pose of this moment. Null while several animals or none are shown.
+   */
+  get squish(): Squish | null {
+    const animal = this.count === 1 ? this.animals[0] : undefined;
+    if (!animal || !this.geometry) return null;
+    const { skeleton } = this.geometry.data;
+    animal.squish ??= new Squish(skeleton, skeleton.shaping.weights);
+    if (!animal.squish.active) animal.squish.rest(animal.poser);
+    return animal.squish;
   }
 
   /** Camera that shows the animal. */
@@ -552,7 +591,7 @@ export class Stage {
         blob.visible = this.showsBlob;
         this.scene.add(blob);
       }
-      this.animals.push({ instance, poser: new Poser(geometry.data.skeleton, this.terrain), soft, blob, timeShift: i * 0.37 });
+      this.animals.push({ instance, poser: new Poser(geometry.data.skeleton, this.terrain), soft, squish: null, blob, timeShift: i * 0.37 });
     }
   }
 

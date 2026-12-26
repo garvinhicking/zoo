@@ -1384,7 +1384,7 @@ export class App {
       if (!this.rig.gliding || !this.wantsFlat) this.switchLook(true);
       this.rig.update(dt);
       this.motion.apart = this.spreadLegs(dt);
-      this.editor.update();
+      this.editor.update(dt);
       // While a finger pulls at a joint, a standing animal holds its breath.
       const still = this.editor.dragging && this.motion.progress >= 1;
       this.motion = advanceMotion(this.motion, still ? 0 : dt, this.currentMotion, this.stage.stride, this.stage.tempo);

@@ -123,6 +123,8 @@ export class Poser {
   readonly heft: Heft;
   /** Share of all idle waves, less while somebody moves the joints. */
   ease = 1;
+  /** Share by which the eyes are kept shut, for an animal that is pulled hard. */
+  squint = 0;
   /** Length of the steps compared to an elephant. */
   stride: number;
   /** Where the pose holds the root while standing. */
@@ -845,7 +847,10 @@ export class Poser {
       const eye = this.skeleton.details.find(({ detail }) => detail.kind === 'eye' && `${slot}.${detail.lidBone}` === name);
       const yaw = eye?.detail.kind === 'eye' ? eye.detail.yaw * eye.frame.side * RAD : 0;
       const axis = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-      return (s, _f, q) => q.setFromAxisAngle(axis, -LID_OPEN * (1 - blinkAt(s.time, frequency)));
+      return (s, _f, q) => {
+        const shut = blinkAt(s.time, frequency);
+        q.setFromAxisAngle(axis, -LID_OPEN * (1 - (this.squint > 0 ? Math.max(shut, this.squint) : shut)));
+      };
     }
     return undefined;
   }

@@ -1,5 +1,6 @@
 import { Bone, Skeleton, type WebGLProgramParametersWithUniforms } from 'three';
 import { DATA_MATRICES, DRIFT_TEXEL, HAIR_TEXEL, JOINT_TEXELS, SWAY_TEXEL, type SoftBody } from '../animation/softBody';
+import type { Squish } from '../animation/squish';
 import { FLATTENING, MAX_SQUEEZE, SIDEWAYS } from '../mesh/deform';
 
 /** How much darker the flanks of muscles and the bottom of folds are. */
@@ -108,13 +109,34 @@ export class AnimalBones extends Skeleton {
     super([...Array.from({ length: DATA_MATRICES }, () => new Bone()), ...bones]);
   }
 
+  /**
+   * Rubber body that stretches the bones of the next picture, see `Squish.maps`. Bones only turn;
+   * whatever makes them longer or thinner is put on top of their finished places here, so that
+   * neither the vertices nor the shaders have to know about it.
+   */
+  stretch: Squish | null = null;
+
   override update(): void {
+    const place = this.root.parent?.matrixWorld.elements;
+    if (this.stretch && place) {
+      const { maps } = this.stretch;
+      for (let i = DATA_MATRICES; i < this.bones.length; i++) {
+        const e = this.bones[i].matrixWorld.elements;
+        const m = (i - DATA_MATRICES) * 12;
+        for (let column = 0; column < 4; column++) {
+          const at = column * 4;
+          // The last column is a place, seen from where the animal stands.
+          const [x, y, z, w] = column < 3 ? [e[at], e[at + 1], e[at + 2], 0] : [e[at] - place[12], e[at + 1] - place[13], e[at + 2] - place[14], 1];
+          for (let row = 0; row < 3; row++) e[at + row] = maps[m + row * 4] * x + maps[m + row * 4 + 1] * y + maps[m + row * 4 + 2] * z + w * (maps[m + row * 4 + 3] + place[12 + row]);
+        }
+      }
+      this.stretch = null;
+    }
     super.update();
     const target = this.boneMatrices;
     if (!target) return;
     target.set(this.soft.data);
     // Joints are given relative to the animal, which may stand anywhere.
-    const place = this.root.parent?.matrixWorld.elements;
     if (!place) return;
     if (place[0] < 0) {
       // Turned around to face another animal: so do the pivots, their hinges and the swing of tissue and hair.
