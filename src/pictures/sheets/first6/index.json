@@ -1,0 +1,178 @@
+{
+ "symbols": {
+  "griffin": "f95pu4ehlz",
+  "mammoth": "12lrfm5xa2k",
+  "kangaroo": "2bdi7w4jp37",
+  "hedgehog": "255iyr3aczx",
+  "owl": "4dl9iueqnh",
+  "flamingo": "1t8mfawhwdz",
+  "peacock": "1gqd35ju9py",
+  "chameleon": "1tem1u00rp4"
+ },
+ "legFront": {
+  "griffin": "7t3hvfofuf",
+  "mammoth": "1ebnpt8eon1",
+  "kangaroo": "ib1foe7dkt",
+  "hedgehog": "12gdb2c7piw",
+  "chameleon": "2ccd4b3qb0s"
+ },
+ "legHind": {
+  "griffin": "1jd5hm5c2rr",
+  "mammoth": "wdj30pz7qw",
+  "kangaroo": "1xxv1wyi7pp",
+  "hedgehog": "1zu4hj6usoh",
+  "owl": "206dbbz8e7z",
+  "flamingo": "1vpwe7qwabp",
+  "peacock": "28q9gxg4pm0",
+  "chameleon": "1pa25khpows"
+ },
+ "feet": {
+  "griffin": "aj0k2aza0l",
+  "griffin:hind": "1ffcsttqeb",
+  "mammoth": "1fgrrdlzygt",
+  "kangaroo": "21gyb6pjgo6",
+  "kangaroo:hind": "1unf7j0ml2a",
+  "hedgehog": "2f7uxzctq0w",
+  "hedgehog:hind": "22dcotbo90p",
+  "owl": "ytcpdrdyyg",
+  "flamingo": "10w2cwiz0pq",
+  "peacock": "1lxv7lw3wkf",
+  "chameleon": "157sms78xf3"
+ },
+ "tail": {
+  "griffin": "1m8qjis4gyn",
+  "mammoth": "258jm8d9k9z",
+  "kangaroo": "1g3xv50fs9z",
+  "hedgehog": "1ckb7oqarv1",
+  "owl": "1fw1mnbk0sw",
+  "flamingo": "lg7houd390",
+  "peacock": "1imr1fzs3uv",
+  "chameleon": "1fssxl1r9ni"
+ },
+ "nose": {
+  "griffin": "1qln2s1r02y",
+  "mammoth": "2dse6dro55n",
+  "kangaroo": "ixbabd532d",
+  "hedgehog": "201uyjbh3hj",
+  "owl": "2apflsvz60m",
+  "flamingo": "1yzdzubz74n",
+  "peacock": "2g25n136p3",
+  "chameleon": "ctujjhqfc5"
+ },
+ "mouth": {
+  "griffin": "1mppub5k5o8",
+  "mammoth": "15bjqsp35dw",
+  "kangaroo": "17danytbkb3",
+  "hedgehog": "17ybrzm4tnr",
+  "owl": "1e2xk7a100i",
+  "flamingo": "1euaptk466z",
+  "peacock": "oz81z933lt",
+  "chameleon": "18fc1c5rmdt"
+ },
+ "eyes": {
+  "griffin": "1povwlrnk9p",
+  "mammoth": "16rqq1ze2j8",
+  "kangaroo": "1wzi7trchia",
+  "hedgehog": "1muxe3xaceb",
+  "owl": "2agf3774ffd",
+  "flamingo": "hiswjgi77z",
+  "peacock": "22gt78azuxt",
+  "chameleon": "29hnl47f4u7"
+ },
+ "ear": {
+  "griffin": "50bnbc3ka",
+  "mammoth": "90rhmyg7ha",
+  "kangaroo": "1ivztybk0pe",
+  "hedgehog": "40l2lr5t9c",
+  "owl": "t6my2n310d",
+  "flamingo": "1yca5ltko41",
+  "peacock": "22drqkgthwt",
+  "chameleon": "ewmod3dwuz"
+ },
+ "chest": {
+  "griffin": "1u99rr5f9y9",
+  "mammoth": "17aqsoo2hzh",
+  "kangaroo": "24jzvgksp7p",
+  "hedgehog": "26fpfe2mrzk",
+  "owl": "j7aom7ury9",
+  "flamingo": "1d0cxmsal3c",
+  "peacock": "27xmgnsgga2",
+  "chameleon": "p5ags7goi7"
+ },
+ "belly": {
+  "griffin": "2e0us4mzqtz",
+  "mammoth": "2d114uaepfk",
+  "kangaroo": "18vk54z0iuq",
+  "hedgehog": "z7hm4uq69r",
+  "owl": "wulenwesri",
+  "flamingo": "gwlcg7dgoo",
+  "peacock": "25hshs3zy4m",
+  "chameleon": "17suljyybly"
+ },
+ "rump": {
+  "griffin": "ngzdeswuje",
+  "mammoth": "1h5db88zdx9",
+  "kangaroo": "14nbtnxsc4i",
+  "hedgehog": "1t6yphbyis9",
+  "owl": "1ln1e0hhx1q",
+  "flamingo": "1lbrq9co0vb",
+  "peacock": "elvyo0wfpt",
+  "chameleon": "2bsct9z617h"
+ },
+ "head": {
+  "griffin": "228pm1yx72f",
+  "mammoth": "1twhg8pz04k",
+  "kangaroo": "asw8s697o9",
+  "hedgehog": "fotnl8bzn3",
+  "owl": "o42qpy4umx",
+  "flamingo": "f2wfqavu31",
+  "peacock": "1gx62gdaddf",
+  "chameleon": "qc8akm6b3m"
+ },
+ "wings": {
+  "griffin": "2c60cvoo4nb",
+  "owl": "1x85c9cg8rh",
+  "flamingo": "yik37q09dd",
+  "peacock": "19h5obiq57a"
+ },
+ "hairHead": {
+  "mammoth": "179escmwnt5",
+  "hedgehog": "tuyvmjyek0"
+ },
+ "hairFace": {
+  "mammoth": "26ez5t4t0w9",
+  "hedgehog": "kl7e82g4ia"
+ },
+ "hairBrows": {
+  "mammoth": "jhf9q2y18w",
+  "kangaroo": "wnlce8eqtz"
+ },
+ "hairArms": {
+  "mammoth": "cqbji9aruv"
+ },
+ "hairLegs": {
+  "mammoth": "wvl3oqza97"
+ },
+ "hairBelly": {
+  "mammoth": "16jnkedddfq",
+  "hedgehog": "iiq8bc59he"
+ },
+ "hairRump": {
+  "mammoth": "10m8i8b0v78",
+  "hedgehog": "puzhalpyc5"
+ },
+ "hairTail": {
+  "griffin": "20o5kaf5y1e",
+  "mammoth": "4ce357851i"
+ },
+ "tongue": {
+  "griffin": "p8vlxgt5hz",
+  "mammoth": "ex404axra6",
+  "kangaroo": "st9yw8e3qh",
+  "hedgehog": "218q4n76gzo",
+  "owl": "yij5uesa13",
+  "flamingo": "12u201uxyl4",
+  "peacock": "10jlgongfo6",
+  "chameleon": "19nyux0hmnc"
+ }
+}

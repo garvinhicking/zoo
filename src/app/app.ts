@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { advanceMotion, initialMotion, motionState, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
 import {
-  CARRIER, NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choicesFor, choosePart, hasTwoForms, isBare, isBodySlot, isExtraSlot, isFootSlot, isLegSlot, partAt, uniformSelection, withPosture, type Posture, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
+  CARRIER, NATURAL, SLOT_IDS, canCarry, catalog, choicesFor, choosePart, hasTwoForms, isBare, isBodySlot, isExtraSlot, isFootSlot, isLegSlot, partAt, uniformSelection, withPosture, type Posture, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
 } from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
@@ -19,6 +19,7 @@ import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, pushApart, type Gesture, type HotSpot } from '../view/gestures';
 import { encodeAnimal, readLink } from '../share/animalLink';
 import { decodeFamily } from '../share/familyCode';
+import { GROUPS } from '../pictures/groups';
 import { showQrCode } from '../share/qr';
 import { suggestName, type Animal, type Lineage } from '../save/animal';
 import { Ancestry, type Family } from '../save/ancestry';
@@ -28,19 +29,22 @@ import { loadScenery, saveScenery, type Scenery } from '../scenery/scenery';
 import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
+import { AnimalList } from './animalList';
 import { Breeding } from './breeding';
 import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, saveMotion, suggestMode } from './device';
 import { copyField } from './copy';
 import { FamilyTree } from './familyTree';
 import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
-import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, shortLabel, sizeLabels } from './labels';
+import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, shortLabel, sizeLabels, titleOf } from './labels';
+import { GroupedList } from './groupedList';
 import { ModePanel, type GameMode } from './modes';
 import { MotionPanel } from './motionPanel';
-import { PartPictures } from './partPictures';
+import { chosenSymbol, faceOf, pictureOf, symbolOf } from './partPictures';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
 import { SceneryPanel } from './sceneryPanel';
+import { sectionsOf } from './sections';
 import { SharePanel } from './sharePanel';
 import { SkeletonEditor } from './skeletonEditor';
 import { Trail } from './trail';
@@ -116,9 +120,11 @@ export class App {
   /** What a standing animal shows when its skeleton is tried out, until another motion is chosen. */
   private trial: Motion | null = null;
   private readonly motions: MotionPanel;
-  private readonly pictures = new PartPictures(element('part-options'));
-  /** Choices in the list right now and the place to which they belong. */
-  private options: { slot: SlotId; choices: { button: HTMLButtonElement; isChosen: () => boolean }[] } | null = null;
+  private readonly options = new GroupedList(element('part-groups'), element('part-options'), 'x');
+  private readonly animals = new AnimalList(element('animals'), (species) => {
+    this.showSpecies(species);
+    this.togglePanel(null);
+  });
   private motion = initialMotion();
   /** The 2D mode is on: the moving animal is seen from the side in the style of the pause. */
   private flatMode = FLAT.load(localStorageOrStub());
@@ -189,7 +195,7 @@ export class App {
     this.bindShapeControls();
     this.bindGestures(element('stage'));
     this.createPartList();
-    this.createAnimalList();
+    element('animals-all').addEventListener('click', () => this.gallery.open());
     this.saved = new SavedPanel(localStorageOrStub(), {
       current: () => this.current,
       show: (animal, name, parents) => {
@@ -304,6 +310,7 @@ export class App {
       skeleton: this.editor.debug,
       breeding: this.breeding.debug,
       tree: this.tree.debug,
+      pictures: { parts: this.options.shownPictures, animals: this.animals.shownPictures },
       name: this.savedName,
       parents: this.parents,
     };
@@ -794,6 +801,7 @@ export class App {
       element(id).hidden = !open;
       element(`${id}-toggle`).setAttribute('aria-expanded', String(open));
       if (open && id === 'saved') this.saved.open();
+      if (open && id === 'animals') this.animals.show();
     }
     if (wasOpen === element('scenery').hidden) {
       this.layout();
@@ -815,35 +823,6 @@ export class App {
         });
         if (slot !== 'hairHead') return [button];
         return [Object.assign(document.createElement('h3'), { textContent: 'Haare und Zunge' }), button];
-      }),
-    );
-  }
-
-  /** All species, sorted by group. */
-  private createAnimalList(): void {
-    const groups = new Map<string, SpeciesId[]>();
-    for (const species of SPECIES_IDS) {
-      const { group } = catalog[species];
-      groups.set(group, [...(groups.get(group) ?? []), species]);
-    }
-    const all = document.createElement('button');
-    all.className = 'all';
-    all.textContent = 'Alle Modelle ansehen';
-    all.addEventListener('click', () => this.gallery.open());
-    element('animals').replaceChildren(
-      all,
-      ...[...groups].flatMap(([group, members]) => {
-        const title = document.createElement('h3');
-        title.textContent = group;
-        return [title, ...members.map((species) => {
-          const button = document.createElement('button');
-          button.textContent = catalog[species].label;
-          button.addEventListener('click', () => {
-            this.showSpecies(species);
-            this.togglePanel(null);
-          });
-          return button;
-        })];
       }),
     );
   }
@@ -1036,58 +1015,54 @@ export class App {
 
     this.syncPartList();
     const slot = this.active;
+    const opened = element('part').hidden === true;
     element('part').hidden = !slot;
     element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null;
     document.body.classList.toggle('editing', this.editor.isOpen);
     document.body.classList.toggle('choosing', slot !== null);
     if (!slot) return;
-    element('part-name').textContent = SLOT_LABELS[slot];
+    element('part-name').textContent = titleOf(slot);
     this.syncShape(slot);
     this.syncRelated(slot);
-    this.syncOptions(slot);
+    this.syncOptions(slot, opened);
   }
 
   /** The list stays as it is while another species is chosen, so that it keeps its place and nothing flickers. */
-  private syncOptions(slot: SlotId): void {
-    const list = element('part-options');
-    this.pictures.show(slot);
-    const built = this.options?.slot === slot;
-    if (!built) {
-      this.options = { slot, choices: this.createChoices(slot) };
-      list.replaceChildren(...this.options.choices.map(({ button }) => button));
-    }
-    const removed = this.shaping.removed.includes(slot);
-    let chosen: HTMLElement | null = null;
-    for (const { button, isChosen } of this.options!.choices) {
-      const pressed = isChosen() && !removed;
-      if (pressed) chosen = button;
-      button.setAttribute('aria-pressed', String(pressed));
-    }
-    chosen?.scrollIntoView({ block: 'nearest', inline: built ? 'nearest' : 'center' });
+  private syncOptions(slot: SlotId, opened: boolean): void {
+    const fresh = !this.options.holds(slot);
+    if (fresh) this.options.fill(slot, this.createChoices(slot), false);
+    const species = this.selection[slot];
+    const swapped = isFootSlot(slot) && (this.shaping.swapped ?? []).includes(slot);
+    const none = this.shaping.removed.includes(slot) || this.isBare(slot);
+    this.options.choose(none ? null : choiceId(species, swapped), catalog[species].label, () => chosenSymbol(species));
+    if (fresh || opened) this.options.reveal();
   }
 
-  private createChoices(slot: SlotId): { button: HTMLButtonElement; isChosen: () => boolean }[] {
+  private createChoices(slot: SlotId) {
     // Hands and feet of a species are both offered at every leg.
-    return choicesFor(slot).flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
-      const button = document.createElement('button');
-      const [animal, box] = [document.createElement('span'), document.createElement('span')];
-      const name = document.createElement('strong');
-      const form = document.createElement('small');
-      name.textContent = catalog[species].label;
-      form.textContent = partAt(slot, uniformSelection(species), { ...NATURAL, swapped: isFootSlot(slot) && swapped ? [slot] : [] }).traits.form;
-      animal.className = 'animal';
-      box.className = 'box';
-      animal.append(this.pictures.symbol(species), name);
-      box.append(this.pictures.picture(slot, species, swapped), form);
-      button.append(animal, box);
-      const isChosen = () => this.selection[slot] === species && (isFootSlot(slot) && (this.shaping.swapped ?? []).includes(slot)) === swapped;
-      button.addEventListener('click', () => {
-        if (isChosen() && !this.shaping.removed.includes(slot)) return;
-        ({ selection: this.selection, shaping: this.shaping } = choosePart({ selection: this.selection, shaping: this.shaping }, slot, species, swapped));
-        // Choosing a species also brings a removed part back.
-        this.setRemoved(slot, false);
-      });
-      return { button, isChosen };
+    return sectionsOf(choicesFor(slot), (species) => catalog[species].group, GROUPS).map(({ group, items }) => ({
+      group: { label: group, face: () => faceOf(group) },
+      items: items.flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
+        const id = choiceId(species, swapped);
+        const button = document.createElement('button');
+        const [animal, box] = [document.createElement('span'), document.createElement('span')];
+        const name = document.createElement('strong');
+        const form = document.createElement('small');
+        name.textContent = catalog[species].label;
+        form.textContent = partAt(slot, uniformSelection(species), { ...NATURAL, swapped: isFootSlot(slot) && swapped ? [slot] : [] }).traits.form;
+        animal.className = 'animal';
+        box.className = 'box';
+        animal.append(symbolOf(species), name);
+        box.append(pictureOf(slot, species, swapped), form);
+        button.append(animal, box);
+        button.addEventListener('click', () => {
+          if (button.getAttribute('aria-pressed') === 'true') return;
+          ({ selection: this.selection, shaping: this.shaping } = choosePart({ selection: this.selection, shaping: this.shaping }, slot, species, swapped));
+          // Choosing a species also brings a removed part back.
+          this.setRemoved(slot, false);
+        });
+        return { id, element: button };
+      })),
     }));
   }
 
@@ -1553,6 +1528,9 @@ export class App {
     setTimeout(() => (element('benchmark-copy').textContent = 'Kopieren'), 1500);
   }
 }
+
+/** Hands and feet of a species are two choices. */
+const choiceId = (species: SpeciesId, swapped: boolean) => (swapped ? `${species}:other` : species);
 
 function isNatural({ selection, shaping }: Animal): boolean {
   return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined && !shaping.swapped && !shaping.pose && !shaping.weights;

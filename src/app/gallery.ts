@@ -20,15 +20,24 @@ const element = <T extends HTMLElement = HTMLElement>(id: string) => document.ge
 
 interface Card {
   button: HTMLButtonElement;
-  canvas: HTMLCanvasElement;
+  picture: HTMLImageElement;
   note: HTMLElement;
 }
 
-/** Page with a side view of every species. */
+/** Page with a side view of every species. A model is only rendered when its card comes close to the screen. */
 export class Gallery {
   private readonly cards = {} as Record<SpeciesId, Card>;
   private readonly queue = new RenderQueue<SpeciesId>();
   private readonly order = element<HTMLSelectElement>('gallery-order');
+  /** Every model is drawn here and then kept as a small compressed picture, because a canvas for every model would take 0.7 MB each. */
+  private readonly canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
+  /** Species whose cards are on the screen or less than one screen away. */
+  private readonly near = new Set<SpeciesId>();
+  private readonly observer: IntersectionObserver;
+  private sorted: readonly SpeciesId[] = [];
+  private running = false;
+  /** Opening the page is a new chance for whatever failed before. */
+  private again = false;
   private studio: PortraitStudio | null = null;
   /** Mode and level of the finished pictures. */
   private quality = '';
@@ -43,6 +52,14 @@ export class Gallery {
       element('gallery').scrollTop = 0;
     });
     element('gallery-close').addEventListener('click', () => this.close());
+    this.observer = new IntersectionObserver((changes) => {
+      for (const { target, isIntersecting } of changes) {
+        const species = (target as HTMLElement).dataset.species as SpeciesId;
+        if (isIntersecting) this.near.add(species);
+        else this.near.delete(species);
+      }
+      this.proceed();
+    }, { root: element('gallery'), rootMargin: '100% 0px' });
   }
 
   get isOpen(): boolean {
@@ -50,7 +67,7 @@ export class Gallery {
   }
 
   get debug() {
-    return { open: this.opened, busy: this.studio !== null, frames: this.frames, done: this.queue.count('done'), failed: this.queue.count('failed') };
+    return { open: this.opened, busy: this.running, held: this.studio !== null, frames: this.frames, done: this.queue.count('done'), failed: this.queue.count('failed') };
   }
 
   open(): void {
@@ -63,42 +80,66 @@ export class Gallery {
 
   private show(): void {
     this.opened = true;
+    this.again = true;
     this.host.toggled(true);
     const { mode, level } = this.host.quality();
     if (this.quality !== `${mode} ${level}`) {
       this.quality = `${mode} ${level}`;
       this.queue.reset();
-      for (const species of SPECIES_IDS) this.cards[species] = this.createCard(species);
+      this.observer.disconnect();
+      for (const species of SPECIES_IDS) {
+        const old = this.cards[species]?.picture.src;
+        if (old) URL.revokeObjectURL(old);
+        this.cards[species] = this.createCard(species);
+        this.observer.observe(this.cards[species].button);
+      }
     }
     this.arrange();
     element('gallery').hidden = false;
     element('gallery').scrollTop = 0;
     element('gallery-close').focus();
-    void this.render(mode, level);
+    this.proceed();
   }
 
   private hide(): void {
     this.opened = false;
     this.queue.stop();
+    this.running = false;
     this.release();
     element('gallery').hidden = true;
     this.host.toggled(false);
   }
 
-  private async render(mode: RenderMode, level: DetailLevel): Promise<void> {
-    if (this.queue.count('done') === SPECIES_IDS.length) return;
-    const studio = (this.studio = new PortraitStudio(() => this.host.createWorker(), mode, level));
+  /** Renders whatever is close to the screen and still missing, from top to bottom. A running queue takes the new order at once. */
+  private proceed(): void {
+    if (!this.opened) return;
+    const open = (species: SpeciesId) => this.near.has(species) && (this.again || this.queue.stateOf(species) !== 'failed');
+    this.queue.order = this.sorted.filter(open);
+    if (this.running || this.queue.order.every((species) => this.queue.stateOf(species) === 'done')) return;
+    this.again = false;
+    void this.render();
+  }
+
+  private async render(): Promise<void> {
+    const { mode, level } = this.host.quality();
+    const studio = (this.studio ??= new PortraitStudio(() => this.host.createWorker(), mode, level));
+    this.running = true;
     const finished = await this.queue.run(
       async (species) => {
-        await studio.render({ selection: uniformSelection(species), shaping: NATURAL }, this.cards[species].canvas);
+        await studio.render({ selection: uniformSelection(species), shaping: NATURAL }, this.canvas);
         this.frames++;
+        const picture = await new Promise<Blob | null>((resolve) => this.canvas.toBlob(resolve, 'image/jpeg', 0.88));
+        if (!picture) throw new Error('No picture');
+        if (studio === this.studio) this.cards[species].picture.src = URL.createObjectURL(picture);
       },
       (species) => this.sync(species),
     );
-    if (finished) this.release();
+    if (!finished) return;
+    this.running = false;
+    if (this.queue.count('done') + this.queue.count('failed') === SPECIES_IDS.length) this.release();
   }
 
-  /** Worker and WebGL context are only kept while there is something to render. */
+  /** Worker and WebGL context are only kept while the page is open and something is missing. */
   private release(): void {
     this.studio?.dispose();
     this.studio = null;
@@ -107,7 +148,7 @@ export class Gallery {
   /** Moves the cards; their pictures move with them. */
   private arrange(): void {
     const sections = arrange(this.order.value as Order);
-    this.queue.order = sections.flatMap(({ species }) => species);
+    this.sorted = sections.flatMap(({ species }) => species);
     element('gallery-list').replaceChildren(
       ...sections.flatMap(({ title, species }) => [
         ...(title ? [Object.assign(document.createElement('h3'), { textContent: title })] : []),
@@ -119,20 +160,22 @@ export class Gallery {
 
   private createCard(species: SpeciesId): Card {
     const button = document.createElement('button');
-    const canvas = document.createElement('canvas');
+    const picture = document.createElement('img');
     const name = document.createElement('strong');
     const note = document.createElement('small');
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    canvas.setAttribute('aria-hidden', 'true');
+    picture.width = WIDTH;
+    picture.height = HEIGHT;
+    picture.alt = '';
+    picture.decoding = 'async';
+    button.dataset.species = species;
     name.textContent = catalog[species].label;
     button.className = 'model';
-    button.append(canvas, name, note);
+    button.append(picture, name, note);
     button.addEventListener('click', () => {
       this.close();
       this.host.choose(species);
     });
-    return { button, canvas, note };
+    return { button, picture, note };
   }
 
   private sync(species: SpeciesId): void {
@@ -140,10 +183,7 @@ export class Gallery {
     const state = this.queue.stateOf(species);
     button.dataset.state = state;
     note.textContent = state === 'running' ? 'wird gerendert …' : state === 'failed' ? 'nicht darstellbar' : '';
-    const done = this.queue.count('done');
     const failed = this.queue.count('failed');
-    const all = SPECIES_IDS.length;
-    element('gallery-progress').textContent =
-      done + failed < all ? `${done + failed} von ${all}` : failed > 0 ? `${done} Modelle, ${failed} nicht darstellbar` : `${all} Modelle`;
+    element('gallery-progress').textContent = `${SPECIES_IDS.length} Modelle${failed > 0 ? `, ${failed} nicht darstellbar` : ''}`;
   }
 }

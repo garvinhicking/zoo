@@ -1,0 +1,189 @@
+{
+ "symbols": {
+  "deer": "2bojicp871p",
+  "giraffe": "1ek049upsso",
+  "camel": "2ef9qzut09v",
+  "rhino": "2botb60woea",
+  "hippo": "14gzh2u8vxk",
+  "monkey": "1k4opih3ie3",
+  "human": "1xkbaag2kgp",
+  "chicken": "78299aupwn"
+ },
+ "legFront": {
+  "deer": "vpvzvtjkpi",
+  "giraffe": "kkc2gitl7w",
+  "camel": "1m8fbub2jyt",
+  "rhino": "d8dmf47nd3",
+  "hippo": "459z4gtqrl",
+  "monkey": "13u5znd8sw4",
+  "human": "2d00a9y4dlw"
+ },
+ "legHind": {
+  "deer": "1fr33i0rjrl",
+  "giraffe": "2e6dy54d2ru",
+  "camel": "27fbursxk8",
+  "rhino": "64bqsij317",
+  "hippo": "fm68va3rmq",
+  "monkey": "29o4dgz5w4e",
+  "human": "25uwdq6psws",
+  "chicken": "1uxb1r64ut6"
+ },
+ "feet": {
+  "deer": "7e4aj4tuad",
+  "giraffe": "16z7c66tpgb",
+  "camel": "dptwtzeok5",
+  "rhino": "consbl15q9",
+  "hippo": "22ma7pq5049",
+  "monkey": "s1pf7zjahf",
+  "monkey:hind": "s5uawi0g0b",
+  "human": "26ly6iwu0w7",
+  "human:hind": "1p8cputoiyp",
+  "chicken": "27in2xdfzyd"
+ },
+ "tail": {
+  "deer": "1zv47jc823g",
+  "giraffe": "dfr882dc5e",
+  "camel": "1gv6kcbl7ha",
+  "rhino": "1fyw4wpjl2p",
+  "hippo": "rwdjmtfngs",
+  "monkey": "45qwjut9v6",
+  "chicken": "39s2dszums"
+ },
+ "nose": {
+  "deer": "14ufbucuupq",
+  "giraffe": "20w3bzkhgf",
+  "camel": "28o08dfqk38",
+  "rhino": "10rtyzki5z3",
+  "hippo": "1rpbhdwyg7f",
+  "monkey": "1jb53piryq0",
+  "human": "1pugi8vylwo",
+  "chicken": "2ai3ubizm3g"
+ },
+ "mouth": {
+  "deer": "vw0i42kdmw",
+  "giraffe": "1x3rkudj8x6",
+  "camel": "tr14t4rm0c",
+  "rhino": "177oswwfnqc",
+  "hippo": "2btkv62lkfd",
+  "monkey": "1z6nxnc73wa",
+  "human": "2ezdnwye5ae",
+  "chicken": "2juokwu1qe"
+ },
+ "eyes": {
+  "deer": "2dapdvbuypp",
+  "giraffe": "eut3ny2dw",
+  "camel": "16lupsmhw35",
+  "rhino": "22uh143mrtr",
+  "hippo": "11czkhih7du",
+  "monkey": "1lp37mmfv10",
+  "human": "23cxd8s7i4q",
+  "chicken": "1htfyra6tg2"
+ },
+ "ear": {
+  "deer": "u18xbg4dwl",
+  "giraffe": "1dmlp0niuq3",
+  "camel": "29d849s9sko",
+  "rhino": "38oksdt0z2",
+  "hippo": "1zv74tpzudu",
+  "monkey": "20erzz8fs2x",
+  "human": "28yvprub6zl",
+  "chicken": "1svwu7fxaae"
+ },
+ "chest": {
+  "deer": "1a13ualm8p9",
+  "giraffe": "u2i5clzo6u",
+  "camel": "wo315t5b8y",
+  "rhino": "9hojfwk0k",
+  "hippo": "1q9vqxz6vpo",
+  "monkey": "1pfrgvyemqn",
+  "human": "wtr2kbiq1",
+  "chicken": "471i74y6va"
+ },
+ "belly": {
+  "deer": "lf2bmc4xs5",
+  "giraffe": "1cnj0h4i9fi",
+  "camel": "1mn9qrpy83x",
+  "rhino": "dj8oyqrb2",
+  "hippo": "1wszmejcrc2",
+  "monkey": "2fyesas8d3a",
+  "human": "1y5811f9s68",
+  "chicken": "13okpv0q94a"
+ },
+ "rump": {
+  "deer": "a0r5yb85q5",
+  "giraffe": "xcyrpzp4uv",
+  "camel": "xxlyt4285w",
+  "rhino": "1mdk6j08uoz",
+  "hippo": "17y2e359a0r",
+  "monkey": "2bm7ollpzpf",
+  "human": "pvx9q2yomk",
+  "chicken": "57ti6pqjqv"
+ },
+ "head": {
+  "deer": "1r58of6vgj4",
+  "giraffe": "671l6vdw9v",
+  "camel": "2ctvqp49hud",
+  "rhino": "u13f35v7b",
+  "hippo": "1rcwk3vrwk7",
+  "monkey": "11vd1v1d7se",
+  "human": "rybxbwlr1a",
+  "chicken": "1l0j59mx08y"
+ },
+ "horns": {
+  "deer": "hfxgj32a2n",
+  "giraffe": "29rghgitp0t",
+  "rhino": "1e3bijowwua"
+ },
+ "wings": {
+  "chicken": "1tuee5sx1pl"
+ },
+ "hairHead": {
+  "deer": "19c1sqd0t4v",
+  "giraffe": "i87azgpy4f",
+  "camel": "2cgitbg014p",
+  "monkey": "25rin8hvok7",
+  "human": "1rmkojrreja"
+ },
+ "hairFace": {
+  "camel": "ce1mgqd7hm",
+  "hippo": "264x86nya4q",
+  "monkey": "20kq7r18pp6"
+ },
+ "hairBrows": {
+  "deer": "9g8kzk01cz",
+  "giraffe": "dijalvyhmn",
+  "camel": "eokr40ww70",
+  "monkey": "tdrrtut1ix",
+  "human": "1k526a1mwzg"
+ },
+ "hairArms": {
+  "camel": "1uyw4reqcc",
+  "monkey": "86ejdfjsfh",
+  "human": "1xgoxkq76tj"
+ },
+ "hairLegs": {
+  "monkey": "859m51bz69"
+ },
+ "hairBelly": {
+  "monkey": "40tkl2rf5u"
+ },
+ "hairRump": {
+  "deer": "bn832omj0s",
+  "monkey": "8uztygbe48"
+ },
+ "hairTail": {
+  "giraffe": "in9wqlmol5",
+  "camel": "1fbm15nvbsy",
+  "rhino": "r2hyido172"
+ },
+ "tongue": {
+  "deer": "1hb3puiaifw",
+  "giraffe": "spt5l6rf89",
+  "camel": "1hxkhsvb6r3",
+  "rhino": "1euvcg26fxn",
+  "hippo": "1l7nmmmrf19",
+  "monkey": "vro9qcaqjs",
+  "human": "8dbhucnxwi",
+  "chicken": "kqv4fyw1d7"
+ }
+}

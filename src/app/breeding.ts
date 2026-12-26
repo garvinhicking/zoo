@@ -3,7 +3,7 @@ import { advanceMotion, motionState, smooth, speedOf, type Motion } from '../ani
 import { breedAnother } from '../breeding/mix';
 import { blendNames } from '../breeding/names';
 import { loadMix, loadPair, saveMix, savePair, type Side } from '../breeding/pair';
-import { NATURAL, SPECIES_IDS, catalog, uniformSelection, type SpeciesId } from '../catalog';
+import { NATURAL, uniformSelection, type SpeciesId } from '../catalog';
 import type { DetailLevel, RenderMode } from '../mesh/quality';
 import type { Couple, Partner } from '../render/couple';
 import type { Stage } from '../render/stage';
@@ -18,6 +18,7 @@ import { samplePoint } from '../view/focus';
 import { inPose } from '../view/posed';
 import { MeshClient, type StoppableWorker } from '../worker/meshClient';
 import type { MeshSuccess } from '../worker/meshJob';
+import { AnimalList } from './animalList';
 
 /**
  * `pair`: both stand opposite each other. `edit`: one of them is alone on the stage and is changed like any other animal.
@@ -99,6 +100,7 @@ export class Breeding {
   private from: [number, number] = [0, 0];
   private child: { animal: Animal; name: string; data: MeshSuccess | null } | null = null;
   private last: Animal | null = null;
+  private readonly picker = new AnimalList(element('mates'), (species) => this.take(pure(species)));
   private readonly corner = new Vector3();
 
   constructor(private readonly host: BreedingHost) {
@@ -451,25 +453,17 @@ export class Breeding {
     if (open) {
       panel.dataset.side = String(side);
       panel.setAttribute('aria-label', `Tier ${side + 1} aussuchen`);
-      const title = (text: string) => Object.assign(document.createElement('h3'), { textContent: text });
-      const choice = (text: string, choose: () => CurrentAnimal) => {
-        const button = Object.assign(document.createElement('button'), { textContent: text });
-        button.addEventListener('click', () => this.take(side, choose()));
-        return button;
-      };
-      const own = this.host.saved().flatMap(({ name, animal, parents }) => (animal ? [choice(name, () => ({ animal: { selection: animal.selection, shaping: animal.shaping }, name, ...(parents && { parents }) }))] : []));
-      const groups = [...new Set(SPECIES_IDS.map((species) => catalog[species].group))];
-      panel.replaceChildren(
-        ...(own.length > 0 ? [title('Meine Tiere'), ...own] : []),
-        ...groups.flatMap((group) => [title(group), ...SPECIES_IDS.filter((species) => catalog[species].group === group).map((species) => choice(catalog[species].label, () => pure(species)))]),
-      );
-      panel.scrollTop = 0;
-      panel.querySelector('button')?.focus({ preventScroll: true });
+      this.picker.show(this.host.saved().flatMap(({ name, animal, parents }) => (animal ? [{
+        name, head: animal.selection.head,
+        choose: () => this.take({ animal: { selection: animal.selection, shaping: animal.shaping }, name, ...(parents && { parents }) }),
+      }] : [])));
+      this.picker.focus();
     }
     this.host.changed();
   }
 
-  private take(side: Side, chosen: CurrentAnimal): void {
+  private take(chosen: CurrentAnimal): void {
+    const side = Number(element('mates').dataset.side) as Side;
     this.togglePicker(null);
     this.host.keepQuietly(this.parents[side]);
     this.parents[side] = chosen;

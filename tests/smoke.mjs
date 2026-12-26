@@ -109,7 +109,7 @@ async function shapeAndSpecies({ page, debug, until }) {
   await page.locator('#parts').getByRole('button', { name: 'Linkes Hinterbein' }).click();
   await page.locator('#size-length input').fill('150');
   await until((s) => s.ready && s.shaping.sizes.legHindLeft?.length === 1.5 && s.level === 3, 'longer leg');
-  await page.getByRole('button', { name: 'Zurücksetzen' }).click();
+  await page.getByRole('button', { name: /^Zurück.?setzen$/ }).click();
   await until((s) => s.ready && !s.shaping.sizes.legHindLeft, 'reset');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('button', { name: 'Körperteile' }).click();
@@ -138,16 +138,25 @@ async function shapeAndSpecies({ page, debug, until }) {
   // A human hand on a hind leg.
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: 'Fuß/Hand hinten links' }).click();
-  // Symbol and picture arrive, and only the sheets that are needed.
-  await page.waitForFunction(() => ['.symbol', '.picture'].every((kind) => /\.webp/.test(getComputedStyle(document.querySelector(`#part-options ${kind}`)).backgroundImage)));
-  assert.deepEqual(await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').flatMap(({ name }) => /(\w+)-[^/]*\.webp/.exec(name)?.[1] ?? []))].sort()), ['feet', 'legFront', 'legHind', 'symbols', 'tail']);
+  // Symbol and picture of the chosen animal arrive, and only files of what is close to it.
+  await page.waitForFunction(() => ['.symbol', '.picture'].every((kind) => /\.webp/.test(document.querySelector(`#part-options [aria-pressed=true] ${kind}`)?.style.backgroundImage)));
+  const { pictures } = await debug();
+  assert.ok(pictures.parts.length < 10 && pictures.parts.every((file) => /symbols|feet/.test(file)), `few files: ${pictures.parts}`);
+  assert.deepEqual(await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').flatMap(({ name }) => /(\w+)-[^/]*\.webp/.exec(name)?.[1] ?? []))].sort()), ['feet', 'groups', 'legFront', 'legHind', 'symbols', 'tail']);
+  // A group is one tap away, and so is the way back.
+  const left = () => page.evaluate(() => document.getElementById('part-options').scrollLeft);
+  await page.getByRole('button', { name: 'Gruppe Insekten und Krebse' }).click();
+  const far = await left();
+  assert.ok(far > 3000 && await page.locator('#part-options').getByRole('button', { name: /^Hummer/ }).first().isVisible(), 'jump to a group');
+  await page.getByRole('button', { name: /^Zum gewählten Teil: Elefant/ }).click();
+  assert.ok(await left() < 200, 'back to the chosen part');
   await page.locator('#part-options').getByRole('button', { name: /^Mensch.*Hand/ }).click();
   await until((s) => s.ready && s.selection.footHindLeft === 'human' && s.shaping.swapped?.[0] === 'footHindLeft' && s.selection.legHindLeft === 'elephant', 'hand on a hind leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.waitForTimeout(900);
   // Hair has points in close views only. An animal without a mane gets one from the head, a tongue is one tap away from the mouth.
-  const far = await debug();
-  assert.ok(far.spots.length > 5 && !far.spots.some(({ id }) => /^hair|^tongue/.test(id)), 'no points of hair from afar');
+  const whole = await debug();
+  assert.ok(whole.spots.length > 5 && !whole.spots.some(({ id }) => /^hair|^tongue/.test(id)), 'no points of hair from afar');
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: /^Kopf und Hals/ }).click();
   await until((s) => s.active === 'head' && ['hairHead', 'hairBrows', 'hairFace', 'tongue'].every((id) => s.spots.some((spot) => spot.id === id)), 'points of hair from close by');
@@ -278,19 +287,28 @@ async function gallery({ page, debug, until }) {
   const memory = JSON.stringify((await until((s) => s.frames > drawn + 2, 'drawn')).memory);
   await page.getByRole('button', { name: 'Tiere', exact: true }).click();
   await page.getByRole('button', { name: 'Alle Modelle ansehen' }).click();
-  await until((s) => s.gallery.done >= 3, 'first pictures');
+  // Only what is close to the screen is rendered, then the work rests.
+  const first = await until((s) => s.gallery.done >= 3 && !s.gallery.busy, 'first pictures');
   const species = await page.locator('.model').count();
   assert.ok(species >= 50, 'a card for every species');
+  assert.ok(first.gallery.done < species, 'cards far below wait');
   // Sorting in the middle keeps the pictures, leaving stops the work and the main view rests meanwhile.
   await page.getByLabel('Reihenfolge').selectOption('Nach Gattung');
+  await page.evaluate(() => { document.getElementById('gallery').scrollTop = 1e6; });
+  await until((s) => s.gallery.busy, 'work goes on further down');
   const { frames } = await debug();
   await page.goBack();
-  const left = await until((s) => !s.gallery.open && !s.gallery.busy, 'back button');
+  const left = await until((s) => !s.gallery.open && !s.gallery.busy && !s.gallery.held, 'back button');
   assert.ok(left.gallery.done < species, 'rendering stopped early');
   await until((s) => s.frames > frames, 'main view continues');
   await page.evaluate(() => (location.hash = '#modelle'));
   const covered = await until((s) => s.gallery.open, 'opened by address');
-  await until((s) => s.gallery.done === species && !s.gallery.busy, 'all pictures', 40000);
+  for (let done = 0; done < species;) {
+    ({ gallery: { done } } = await until((s) => s.gallery.done > 0 && !s.gallery.busy, 'pictures in sight', 40000));
+    await page.evaluate(() => { const list = document.getElementById('gallery'); list.scrollTop = (list.scrollTop + list.clientHeight) % (list.scrollHeight - 1); });
+    await page.waitForTimeout(80);
+  }
+  await until((s) => !s.gallery.held, 'context and worker are gone');
   await page.getByLabel('Reihenfolge').selectOption('Alphabetisch');
   const all = await debug();
   assert.deepEqual([all.gallery.frames, all.gallery.failed], [species, 0], 'one frame each');
@@ -382,7 +400,8 @@ async function surroundings({ page, debug, until }) {
 }
 
 async function breeding({ page, debug, until }) {
-  const start = await until((s) => s.ready && s.frames > 3, 'start');
+  // Frames also count while nothing is there to be drawn yet.
+  const start = await until((s) => s.ready && s.drawn.calls > 0, 'start');
   await page.getByRole('button', { name: 'Spielmodus' }).click();
   await page.getByRole('button', { name: /^Paaren/ }).click();
   await until((s) => s.breeding.ready, 'both animals');

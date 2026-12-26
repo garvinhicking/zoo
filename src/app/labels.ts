@@ -79,6 +79,9 @@ const RELATED: Partial<Record<SlotId, readonly SlotId[]>> = {
 };
 export const relatedTo = (slot: SlotId): readonly SlotId[] => RELATED[slot] ?? [];
 
+/** Name of a place as a heading, which may break where there is little room. */
+export const titleOf = (slot: SlotId): string => SLOT_LABELS[slot].replace('/', '/\u200b').replace(/(haare|brauen)$/, '\u00ad$1');
+
 /** Name of a place on the short way from another one, where the side or the end is clear. Soft hyphens let it break. */
 export function shortLabel(slot: SlotId, from: SlotId): string {
   if (isFootSlot(slot)) return 'Fuß/Hand';

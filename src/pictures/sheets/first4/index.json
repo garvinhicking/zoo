@@ -1,0 +1,149 @@
+{
+ "symbols": {
+  "eagle": "281f70q6xbn",
+  "penguin": "1g7lop5b8kz",
+  "ostrich": "1cfta4dcjbd",
+  "crocodile": "1hidf1g2uv6",
+  "turtle": "fh813wxghk",
+  "frog": "7c3ow9oftm",
+  "goldfish": "l0jotxdrhg",
+  "shark": "lmzv87a8fz"
+ },
+ "legFront": {
+  "crocodile": "1snwljvoh93",
+  "turtle": "gqday3r6vx",
+  "frog": "1dzkmwof9ho",
+  "goldfish": "1ee4quqm86l",
+  "shark": "1hq5fs84xhl"
+ },
+ "legHind": {
+  "eagle": "1sxdxggrztf",
+  "penguin": "a7n6roog1d",
+  "ostrich": "h5mp8cq5lv",
+  "crocodile": "15qzzed7jfx",
+  "turtle": "2b1pb6lfepg",
+  "frog": "19angu8w3yx",
+  "goldfish": "kqc5vhcsat",
+  "shark": "b7a3dk5rpc"
+ },
+ "feet": {
+  "eagle": "232dr5pdz3o",
+  "penguin": "ukq4142l8s",
+  "ostrich": "1y91sl29bsb",
+  "crocodile": "25mzenmu1c6",
+  "crocodile:hind": "1d4vanr0i11",
+  "turtle": "aq1g4mqxk4",
+  "frog": "prbhd6693g",
+  "frog:hind": "2f2ui1im89x",
+  "goldfish": "19kqjra7dl0",
+  "shark": "17s1rpo8mbm"
+ },
+ "tail": {
+  "eagle": "1to4mw3sy7k",
+  "penguin": "ebabz1n8da",
+  "ostrich": "r1aywwox4n",
+  "crocodile": "4f2iv0mqlr",
+  "turtle": "13f0eqljblc",
+  "goldfish": "nrhlefr5o0",
+  "shark": "yg7wo4kksw"
+ },
+ "nose": {
+  "eagle": "o79zydodbp",
+  "penguin": "2951ljll86d",
+  "ostrich": "2aql3pmnm1s",
+  "crocodile": "yimy1zr6ho",
+  "turtle": "1ws8ox9bto6",
+  "frog": "17vgckrbkle",
+  "goldfish": "1uc5vyfupna",
+  "shark": "1adfwlm3q1k"
+ },
+ "mouth": {
+  "eagle": "n9rygumhh8",
+  "penguin": "rq7l99c7as",
+  "ostrich": "gssoq0ji1b",
+  "crocodile": "11t6j46r33q",
+  "turtle": "1vqwrrxo03g",
+  "frog": "1xaru6zspug",
+  "goldfish": "1j99q4o0g9",
+  "shark": "1b5p3sy02n9"
+ },
+ "eyes": {
+  "eagle": "zhv65ujxm2",
+  "penguin": "o5o7unpprb",
+  "ostrich": "1d1115hnniv",
+  "crocodile": "20ox2dq55z7",
+  "turtle": "1brszcu83az",
+  "frog": "k2yznwm8qp",
+  "goldfish": "1szxsrv07og",
+  "shark": "218brwhn5gr"
+ },
+ "ear": {
+  "eagle": "1lktmb7cgin",
+  "penguin": "24foiwdyqie",
+  "ostrich": "1vb9fusjn1",
+  "crocodile": "1jy52oi0oia",
+  "turtle": "1gme2mptyvo",
+  "frog": "1quods8hmpz",
+  "goldfish": "mat3fyuh9g",
+  "shark": "27xuscnndq9"
+ },
+ "chest": {
+  "eagle": "1z9qp1h0yfg",
+  "penguin": "bwr5l487ki",
+  "ostrich": "idat973lz2",
+  "crocodile": "16974ppp6oj",
+  "turtle": "lofts6hlo4",
+  "frog": "9zjep1k7oz",
+  "goldfish": "11vhzduf4wp",
+  "shark": "1nd6sa1p76g"
+ },
+ "belly": {
+  "eagle": "e8h7m6d78v",
+  "penguin": "1jzoqwcdpbs",
+  "ostrich": "e37ensbt20",
+  "crocodile": "ayewch8noy",
+  "turtle": "pmq326l1j7",
+  "frog": "27xtdf1rpw",
+  "goldfish": "21jm6efsxpz",
+  "shark": "x2oitepvq1"
+ },
+ "rump": {
+  "eagle": "1vcq3pdqcct",
+  "penguin": "26w7zej410w",
+  "ostrich": "1lxq6hb164l",
+  "crocodile": "1047rtj4w71",
+  "turtle": "1ecp6ybk0mt",
+  "frog": "exig10mq4c",
+  "goldfish": "1rf2j4z8w1s",
+  "shark": "96kypku9n"
+ },
+ "head": {
+  "eagle": "1b8etwfdvbm",
+  "penguin": "tht3hesgxt",
+  "ostrich": "c2a18e1ag3",
+  "crocodile": "vn6hv3n9f9",
+  "turtle": "1jaonkd4gt0",
+  "frog": "1w3npyo5clw",
+  "goldfish": "1khh4aj8pjw",
+  "shark": "2f51tk153r4"
+ },
+ "wings": {
+  "eagle": "1570gothbf3",
+  "penguin": "mrrsznm2ef",
+  "ostrich": "otoj9ikmdv"
+ },
+ "hairHead": {
+  "ostrich": "1y3hs69qbq"
+ },
+ "hairBrows": {
+  "ostrich": "845yebamg1"
+ },
+ "tongue": {
+  "eagle": "e45r256lt9",
+  "penguin": "88p34xf7q2",
+  "ostrich": "1expwyiangy",
+  "crocodile": "14f48ix4dbt",
+  "turtle": "2b6yg1cu4zv",
+  "frog": "14e8jiod5b"
+ }
+}

@@ -1,0 +1,177 @@
+{
+ "symbols": {
+  "elephant": "1l1mriualxh",
+  "dog": "i3q4ysyq6z",
+  "cat": "15cioakwwxl",
+  "fox": "hd0pdc8czg",
+  "lion": "2661sdwpwb8",
+  "tiger": "2aui6sapwmu",
+  "bear": "27h3li66zx4",
+  "panda": "k1a1jo3lbu"
+ },
+ "legFront": {
+  "elephant": "1td236ejlcd",
+  "dog": "2gahcmng3wc",
+  "cat": "40io225nf6",
+  "fox": "7it3x2zq01",
+  "lion": "m91i07vjx2",
+  "tiger": "2aoia5bhfph",
+  "bear": "286n6ozpdqa",
+  "panda": "c7il9k38jq"
+ },
+ "legHind": {
+  "elephant": "q2fzxpwnkx",
+  "dog": "19banql5f1",
+  "cat": "2g0om9v5iim",
+  "fox": "dogfbgauhv",
+  "lion": "1glbv74n3a3",
+  "tiger": "1yoozbuiisp",
+  "bear": "spky1lho9j",
+  "panda": "1jv6lkejs57"
+ },
+ "feet": {
+  "elephant": "uo5m3qhb9v",
+  "dog": "jz6p8njo7v",
+  "cat": "qmp0vszqrh",
+  "fox": "uou8k3uaen",
+  "lion": "29qg1bljknf",
+  "tiger": "6d099vtz88",
+  "bear": "k6mac3ef0f",
+  "panda": "5x1xd80p0p"
+ },
+ "tail": {
+  "elephant": "189un2ugamk",
+  "dog": "1vlaeajty33",
+  "cat": "26sr55fidgr",
+  "fox": "ec9x6hirtq",
+  "lion": "h5ggqd6hur",
+  "tiger": "297d7s8pq9r",
+  "bear": "2ccipoh9vrs",
+  "panda": "1vhf2tk4s9u"
+ },
+ "nose": {
+  "elephant": "7eme1af6xj",
+  "dog": "rgi2cz2lac",
+  "cat": "1or2mrhhyty",
+  "fox": "139sjxaw480",
+  "lion": "1y4qdow9279",
+  "tiger": "8ctijqqgqo",
+  "bear": "175s0u7w542",
+  "panda": "20v630jpk1"
+ },
+ "mouth": {
+  "elephant": "1i6nta86b8d",
+  "dog": "14u9ha60qgx",
+  "cat": "25q458rgb3d",
+  "fox": "1ha8nxxagnm",
+  "lion": "d4r9z6cco1",
+  "tiger": "23xh22uzj5k",
+  "bear": "50s3veo0uh",
+  "panda": "1lma4lq9ld7"
+ },
+ "eyes": {
+  "elephant": "27vfgwy13o7",
+  "dog": "itt9ggbqs",
+  "cat": "24q81rk3zop",
+  "fox": "1z0z2vjpzm7",
+  "lion": "28xqxhejopa",
+  "tiger": "26p0yk5lf1c",
+  "bear": "c9sjtpvgza",
+  "panda": "26u6in2pt8k"
+ },
+ "ear": {
+  "elephant": "26de5436nxr",
+  "dog": "18ydkznnneu",
+  "cat": "1vzug8dvisl",
+  "fox": "9qdlxvidxc",
+  "lion": "rv8stese10",
+  "tiger": "xb8hib10xr",
+  "bear": "24462gxczl4",
+  "panda": "2chq8siz2mb"
+ },
+ "chest": {
+  "elephant": "2eka4hxt91p",
+  "dog": "1r99nhootx",
+  "cat": "1wcbx793ba9",
+  "fox": "e06cb0qhwh",
+  "lion": "5cumptjh8r",
+  "tiger": "1f42o31oxev",
+  "bear": "rxhn72oob8",
+  "panda": "livvbekzka"
+ },
+ "belly": {
+  "elephant": "2fdjj117y84",
+  "dog": "bh66hd4ili",
+  "cat": "2f5orxy6fcn",
+  "fox": "2hrnosq4u7",
+  "lion": "vkyxi1vi3j",
+  "tiger": "282vy8tdkvp",
+  "bear": "ljxw7xyfr8",
+  "panda": "1wi5as9v3ky"
+ },
+ "rump": {
+  "elephant": "1p826sc7kzy",
+  "dog": "1ov4g698u1v",
+  "cat": "2forrrgwuv7",
+  "fox": "18dyyap65kh",
+  "lion": "1s3gqmk4ab9",
+  "tiger": "5m090mzk8c",
+  "bear": "1xz0d5rct5h",
+  "panda": "21nfhpes8w2"
+ },
+ "head": {
+  "elephant": "1suls6c39k4",
+  "dog": "1j8niv35i41",
+  "cat": "1wiepg37e80",
+  "fox": "xsw7f99byk",
+  "lion": "272gc5bsz3z",
+  "tiger": "4ij1yb4izz",
+  "bear": "182w8cvdy0r",
+  "panda": "1gdoiqfgrmh"
+ },
+ "hairHead": {
+  "lion": "p1q03fth1h",
+  "bear": "swprckf96m"
+ },
+ "hairFace": {
+  "dog": "wuwnoib4zl",
+  "cat": "f8foczmvd8",
+  "fox": "232ckptphhe",
+  "lion": "259bsj456z",
+  "tiger": "z4kye1tb7k"
+ },
+ "hairBrows": {
+  "elephant": "vn7aahf89g",
+  "cat": "1wethh303pj"
+ },
+ "hairArms": {
+  "lion": "1e8sgk3wt6j",
+  "bear": "1pm7qdbjoqp"
+ },
+ "hairLegs": {
+  "bear": "1h7uyl0sm41"
+ },
+ "hairBelly": {
+  "lion": "1an0u1eyvmh",
+  "bear": "a5lp2y4zud"
+ },
+ "hairRump": {
+  "fox": "xzcr2nc6qr",
+  "bear": "6k0kgnjvuk"
+ },
+ "hairTail": {
+  "elephant": "1v496sw4xao",
+  "fox": "1nmadbe0plu",
+  "lion": "dsmohd6ez1"
+ },
+ "tongue": {
+  "elephant": "hhs8yj4cpn",
+  "dog": "2a1t537zgcz",
+  "cat": "v1ep58yirv",
+  "fox": "69mlavpwku",
+  "lion": "1s2m8ci8b2h",
+  "tiger": "1a3qno5t7yf",
+  "bear": "2fpmitofkiz",
+  "panda": "22imuiz6elf"
+ }
+}
