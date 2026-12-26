@@ -139,3 +139,11 @@ Festgelegt, solange der Nutzer nichts anderes sagt:
 - Das Wesen wird vollständig übernommen, kein Teil geht verloren, auch wenn es zehn Beine oder drei Köpfe hat. Es wird nicht in die festen Körperstellen gepresst.
 - Im normalen Modus stehen dafür bereit: Punkte an jedem Teil (Teil austauschen, Größe, entfernen), Skelett mit Haltung und Gewichten, Squishy, Fimo, alle Bewegungen, Umgebungen, 2D, Pause, „Meine Tiere“, Teilen.
 - Der Weg zurück in die Werkstatt bleibt offen, mit allen Änderungen. Das vorherige Tier im normalen Modus lässt sich zurückholen.
+
+## Fantasiewesen (27.12.2026, wörtlich)
+
+> Was gibts sonst noch für coole Wesen / Tiere? Ich denke an sowas wie: Yeti, Superman, Spiderman, Hulk, AT AT Walker, Fuchur
+>
+> Ja füge alle der todo liste hinzu. Und den grüffelo.
+
+Bestellt sind damit Yeti, fünf eigene Figuren anstelle der geschützten Vorbilder, 31 weitere vorgeschlagene Wesen und ein eigenes Zottelmonster anstelle des Grüffelo. Liste und Regeln stehen in `docs/backlog.md`.
