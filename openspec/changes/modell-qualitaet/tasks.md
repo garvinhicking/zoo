@@ -26,6 +26,10 @@
 - [x] 4.3 Bilder der Teileauswahl neu erzeugen
 - [x] 4.4 Delta-Specs und Projektwissen
 
-## 5. Abschluss
+## 5. Nachbesserung nach dem Review
 
-- [ ] 5.1 Unabhängige Neubewertung und endgültige Rangfolge
+- [x] 5.0 Drache, Pegasus und Greif mit aufgestellten Flügeln; Adler, Goldfisch, Nilpferd, Katze, Delfin nachgebessert; längliche Federn
+
+## 6. Abschluss
+
+- [ ] 6.1 Unabhängige Neubewertung und endgültige Rangfolge

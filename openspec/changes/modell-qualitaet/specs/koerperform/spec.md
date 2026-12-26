@@ -8,8 +8,12 @@ Das System MUST jede Art so bauen, dass sie in reiner Seitenansicht, schräg von
 - **THEN** hat der Goldfisch einen hohen, seitlich flachen Körper mit Schleierschwanz und Rückensegel, der Hai eine spitze Schnauze mit unterständigem Maul, Kiemenspalten, dreieckiger Rückenflosse und senkrechter Sichelflosse, der Delfin einen Schnabel, eine gebogene Finne und eine waagerechte Fluke
 
 #### Scenario: Vögel
-- **WHEN** Adler, Huhn, Pinguin oder Greif stehen
-- **THEN** liegen ihre Flügel aus gestuften Federn gefaltet am Körper, der Adler und der Greif tragen einen Hakenschnabel, das Huhn Kamm, Kehllappen und aufgerichtete Schwanzfedern, der Pinguin steht aufrecht mit weißem Bauch und schmalen Flossenflügeln
+- **WHEN** Adler, Huhn oder Pinguin stehen
+- **THEN** liegen ihre Flügel gefaltet am Körper, ihr Gefieder zeigt längliche, schräg nach hinten liegende Federn, der Adler trägt einen Hakenschnabel aus einem Stück, das Huhn Kamm, Kehllappen und aufgerichtete Schwanzfedern, der Pinguin steht aufrecht mit weißem Bauch und schmalen Flossenflügeln
+
+#### Scenario: Fabelwesen mit Flügeln
+- **WHEN** Drache, Pegasus oder Greif stehen
+- **THEN** stehen ihre Flügel halb gefaltet über dem Rücken: beim Drachen Flughaut mit gebogtem Rand zwischen dunklen Fingerstreben, bei Pegasus und Greif ein Flügelbug am Widerrist mit überlappenden Deck- und Schwungfedern, die nach hinten unten hängen
 
 #### Scenario: Frosch
 - **WHEN** der Frosch steht
@@ -25,6 +29,10 @@ Das System MUST Flügel, Flossen und gefaltete Beine jeder Art an jedem fremden 
 #### Scenario: Flügel an fremdem Körper
 - **WHEN** ein Hund Adlerflügel trägt
 - **THEN** sitzen die Schultern knapp unter der Haut der Flanke, und die gefalteten Flügel liegen am Rumpf an, ohne in ihn einzutauchen
+
+#### Scenario: Fabelwesen mit Flügeln
+- **WHEN** Drache, Pegasus oder Greif stehen
+- **THEN** stehen ihre Flügel halb gefaltet über dem Rücken: beim Drachen Flughaut mit gebogtem Rand zwischen dunklen Fingerstreben, bei Pegasus und Greif ein Flügelbug am Widerrist mit überlappenden Deck- und Schwungfedern, die nach hinten unten hängen
 
 #### Scenario: Froschbein an fremdem Körper
 - **WHEN** ein Elefant Froschbeine trägt

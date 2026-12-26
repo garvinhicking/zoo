@@ -48,7 +48,7 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
   },
   dog: { hairFace: hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(0.2, 0x2b1d14, 0.005), STIFF), tongue: pant('Lang und breit', 0.13) },
   cat: {
-    hairFace: whiskers(0.4), hairBrows: hair('Tasthaare über den Augen', 'Lange, feine Tasthaare', 0xf3efe6, undefined, [{ place: 'brow', along: [0.1, 0.9], rows: 3, around: [10, 10], columns: 1, length: 0.2, comb: [0.7, 0.6, 0.2], lift: 0.7, droop: 0, soft: 0.05, fine: 0.005 }], STIFF),
+    hairFace: whiskers(0.4), hairBrows: hair('Tasthaare über den Augen', 'Lange, feine Tasthaare', 0xf3efe6, undefined, [{ place: 'brow', along: [0.1, 0.9], rows: 3, around: [10, 10], columns: 1, length: 0.11, comb: [0.7, 0.6, 0.2], lift: 0.35, droop: 0, soft: 0.05, fine: 0.005 }], STIFF),
     tongue: tongue('Schmal und rau', { width: 0.85, reach: 0.11, every: 8 }),
   },
   fox: {
@@ -170,7 +170,7 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
   brachiosaurus: { tongue: curl('Lang, zum Blätterpflücken', 0.2) },
   stegosaurus: { tongue: tongue('Schmal', { reach: 0.07, every: 13 }) },
   dragon: {
-    hairFace: hair('Lange Bartfäden, Kinnbart', 'Goldglänzend', 0xd9a24a, 0xf0d08a, [...g.threads(0.95), ...g.beard(0.26)]),
+    hairFace: hair('Kinnbart', 'Goldglänzend', 0xd9a24a, 0xf0d08a, g.beard(0.26)),
     tongue: tongue('Lang und gespalten', { tip: 'forked', habit: 'flick', reach: 0.34, every: 4.5, color: 0xb52a40 }, 'Züngelt', 'Dunkelrot, feucht'),
   },
   unicorn: {

@@ -154,7 +154,9 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         float fold = sqrt(abs(sin(vRestPosition.y * 38.0 + coarse.b * 5.0)));
         float skinHeight = 0.009 * coarse.r + 0.0025 * fine.r;
         float furHeight = 0.006 * fine.g + 0.004 * coarse.g;
-        vec4 plumage = projected(0.6, axis);
+        // Feathers are longer than wide and lie back and down along the body.
+        vec3 lying = vec3(vRestPosition.x * 0.9, (vRestPosition.z + vRestPosition.y) * 0.64, (vRestPosition.z - vRestPosition.y) * 0.25);
+        vec4 plumage = texture2D(skinMap, lying.zy) * axis.x + texture2D(skinMap, vec2(lying.x, vRestPosition.z * 0.35)) * axis.y + texture2D(skinMap, vec2(lying.x, vRestPosition.y * 0.35)) * axis.z;
         float relief = vSurfaceMix.x * skinHeight + vSurfaceMix.y * furHeight + vSurfaceMix.z * 0.012 * fold
           + vSurfaceMore.x * 0.014 * coarse.a + vSurfaceMore.y * (0.02 * plumage.a + 0.004 * fine.g);
         float tone = vSurfaceMix.x * (0.62 + 0.3 * coarse.r + 0.16 * fine.r)
@@ -162,7 +164,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
           + vSurfaceMix.w
           + max(0.0, 1.0 - vSurfaceMix.x - vSurfaceMix.y - vSurfaceMix.w - vSurfaceMore.x - vSurfaceMore.y)
           + vSurfaceMore.x * (0.55 + 0.5 * coarse.a)
-          + vSurfaceMore.y * (0.5 + 0.4 * plumage.a + 0.25 * fine.g);
+          + vSurfaceMore.y * (0.58 + 0.3 * plumage.a + 0.25 * fine.g);
         tone *= mix(1.0, 0.72 + 0.32 * fold, vSurfaceMix.z);
         diffuseColor.rgb *= tone * (0.88 + 0.24 * coarse.b);`,
       )

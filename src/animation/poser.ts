@@ -765,7 +765,7 @@ export class Poser {
       const posed = ['arm', 'hand'].map((b) => this.skeleton.bones.findIndex((other) => other.name === `wings.${b}${side > 0 ? 'L' : 'R'}`));
       const pulled = () => posed.reduce((sum, b) => sum + (this.rig.turns[b] ? 2 * Math.acos(Math.min(1, Math.abs(this.rig.turns[b]!.w))) : 0), 0);
       return (s, f, q) => {
-        const tuck = smooth(Math.min(1, Math.max(0, 1 - f.spread))) * (1 - smooth(Math.min(1, pulled() / (28 * RAD))));
+        const tuck = smooth(Math.min(1, Math.max(0, 1 - f.spread))) * (1 - Math.min(1, pulled() / (40 * RAD)));
         q.identity();
         if (tucked && tuck > 0) q.slerp(tucked, tuck);
         if (part === 0) also(q, up, side * f.wingFold * (1 - tuck));

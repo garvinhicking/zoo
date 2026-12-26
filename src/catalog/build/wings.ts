@@ -35,7 +35,7 @@ const OUTLINES: Record<Exclude<WingStyle, 'flipper'>, Outline> = {
   // The wrist is the foremost point, behind it the hand sweeps back.
   feathers: { lead: (u) => 0.12 * Math.sin(Math.PI * Math.min(1, u / 0.72)) - 0.3 * Math.max(0, u - 0.6) ** 1.4, chord: (u) => 0.3 + 0.17 * Math.sin(Math.PI * Math.min(0.5, u * 1.5)) - 0.1 * Math.max(0, u - 0.6) },
   short: { lead: (u) => 0.14 * Math.sin(Math.PI * Math.min(1, u / 0.8)) - 0.3 * Math.max(0, u - 0.6) ** 1.4, chord: (u) => 0.46 + 0.24 * Math.sin(Math.PI * Math.min(0.5, u * 1.5)) - 0.2 * Math.max(0, u - 0.5) },
-  leather: { lead: (u) => 0.16 * Math.sin(Math.PI * Math.min(1, u / 0.7)) - 0.42 * Math.max(0, u - 0.55) ** 1.3, chord: (u) => 0.5 + 0.08 * Math.sin(Math.PI * u) - 0.2 * u * u },
+  leather: { lead: (u) => 0.1 * Math.sin(Math.PI * Math.min(1, u / 0.7)) - 0.36 * Math.max(0, u - 0.55) ** 1.3, chord: (u) => 0.2 + 0.24 * Math.sin(Math.PI * Math.min(0.5, u * 1.5)) - 0.1 * u * u },
 };
 
 /** Angle by which a flight feather points outwards: none at the arm, more and more towards the tip. Each third only spans a few degrees, so that it can close like a fan. */
@@ -52,7 +52,7 @@ const archAt = (u: number): number => (ARCH * Math.sin(Math.PI * ((u * 3) % 1)))
  * spread out flat: x along the span, z forwards. While the animal stands,
  * `fold` lays them against the body.
  */
-export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string): PartDef {
+export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string, rest: 'tucked' | 'raised' = style === 'leather' ? 'raised' : 'tucked'): PartDef {
   const s = size;
   if (style === 'flipper') {
     const span = 0.9 * s;
@@ -76,7 +76,7 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
   for (let k = 0; k < 3; k++) {
     // Bones of leather wings are straight, and animals with such wings have little to spare in their budget of triangles.
     const us = (style === 'leather' ? [0, 1] : [0, 0.5, 1]).map((t) => thirds[k] + (thirds[k + 1] - thirds[k]) * t);
-    details.push({ kind: 'tube', bone: boneOf(us[0]), color: style === 'leather' ? shade(color, 0.8) : color, points: us.map((u) => at(u, 0.02)), radii: us.map((u) => (0.034 - 0.022 * u) * s) });
+    details.push({ kind: 'tube', bone: boneOf(us[0]), color: style === 'leather' ? shade(color, 0.5) : color, points: us.map((u) => at(u, 0.03, 0.004 * s)), radii: us.map((u) => (style === 'leather' ? 0.036 - 0.022 * u : 0.02 - 0.012 * u) * s) });
   }
   if (style === 'leather') {
     for (let k = 0; k < 3; k++) {
@@ -86,12 +86,12 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
         kind: 'sheet', bone: boneOf(from), color, tipColor: tip,
         rows: [0, 1].map((back) => [0, 0.34, 0.67, 1].map((t): Vec3 => {
           const u = from + (to - from) * t;
-          const hang = back === 1 ? 1 - 0.3 * Math.sin(Math.PI * t) : 1;
+          const hang = back === 1 ? 1 - 0.42 * Math.sin(Math.PI * t) : 1;
           return at(u, back * hang * (u === 1 ? 0.12 : 1));
         })),
       });
       // Finger along the rear border of each third.
-      if (k > 0) details.push({ kind: 'tube', bone: boneOf(from), color: shade(color, 0.8), points: [0.02, 1.02].map((back) => at(from, back, -0.004)), radii: [0.03, 0.006].map((r) => r * s) });
+      if (k > 0) details.push({ kind: 'tube', bone: boneOf(from), color: shade(color, 0.5), points: [0.02, 1.02].map((back) => at(from, back, -0.004)), radii: [0.03, 0.006].map((r) => r * s) });
     }
     details.push({ kind: 'tube', bone: 'hand', color: 0xe8dcc0, points: [at(1 / 3, 0), [span / 3, 0.02 * span, (lead(1 / 3) + 0.05) * span], [span / 3 + 0.02 * s, 0.01 * span, (lead(1 / 3) + 0.1) * span]], radii: [0.022 * s, 0.016 * s, 0.003] });
   } else {
@@ -119,9 +119,13 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
       }
     }
   }
-  const fold: WingFold = { arm: [['z', -84], ['x', style === 'leather' ? 14 : 8]], hand: [['y', style === 'leather' ? 0 : FAN[0]], ['z', -174]], tip: [['y', style === 'leather' ? 0 : FAN[1] - FAN[0]], ['z', 174]], fit: 30 };
+  // Tucked wings hang folded in three layers down the flank. Raised ones stand half closed above the back, in a plane along
+  // the flank: the arm points up and back, hand and tip close in that plane like a fan, so that feathers and skin hang down from them.
+  const fold: WingFold = rest === 'raised'
+    ? { arm: [['z', 76], ['x', style === 'leather' ? -30 : -48]], hand: [['y', style === 'leather' ? 56 : 42], ['z', style === 'leather' ? -24 : -8]], tip: [['y', style === 'leather' ? 36 : 30], ['z', style === 'leather' ? 24 : 8]], fit: 0 }
+    : { arm: [['z', -84], ['x', 8]], hand: [['y', FAN[0]], ['z', -174]], tip: [['y', FAN[1] - FAN[0]], ['z', 174]], fit: 30 };
   return {
-    traits: { form, surface: coat, motion: 'Schlagen beim Fliegen, liegen im Stand am Körper' },
+    traits: { form, surface: coat, motion: rest === 'raised' ? 'Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken' : 'Schlagen beim Fliegen, liegen im Stand am Körper' },
     surface: 'mouthInside',
     motion: { frequency: style === 'short' ? 1.1 : 0.55, amplitude: 14 },
     bones: [

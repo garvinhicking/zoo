@@ -257,7 +257,7 @@ Der Katalog MUST die Art „Goldfisch“ (Gruppe „Wassertiere“, steht natür
 | Augen | Groß, rund, lidlos | Runde Pupille | Blinzeln selten |
 | Ohren | Kiemendeckel | Goldene Schuppen | Unbewegt |
 | Brust | Hoch und seitlich flach | Goldene Schuppen | Hebt und senkt sich ruhig |
-| Bauch | Eiförmig, hochrückig | Goldene Schuppen | Schwingt weit nach |
+| Bauch | Eiförmig, hochrückig | Goldene Schuppen | Schwingt kaum nach |
 | Po | Schmal | Goldene Schuppen | Wiegt sich beim Gehen |
 | Kopf | Kurz und hoch, Kiemendeckel | Goldene Schuppen | Nickt ruhig |
 | Hörner | Keine | – | – |
@@ -363,9 +363,9 @@ Der Katalog MUST die Art „Drache“ (Gruppe „Fabelwesen“, steht natürlich
 | Po | Kräftig | Rote Schuppen, goldener Bauch | Wiegt sich beim Gehen |
 | Kopf | Gehörnt, langer Hals | Rote Schuppen | Nickt ruhig |
 | Hörner | Lang, nach hinten geschwungen | Hartes Horn | Unbewegt |
-| Flügel | Gewaltige Lederschwingen | Dünne Flughaut | Schlagen beim Fliegen, liegen im Stand am Körper |
+| Flügel | Gewaltige Lederschwingen mit Fingerstreben | Dünne Flughaut | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Keine | – | – |
-| Gesichtshaare | Lange Bartfäden, Kinnbart | Goldglänzend | Schwingt weich mit |
+| Gesichtshaare | Kinnbart | Goldglänzend | Schwingt weich mit |
 | Augenbrauen | Keine | – | – |
 | Armhaare | Keine | – | – |
 | Beinhaare | Keine | – | – |
@@ -397,7 +397,7 @@ Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlic
 | Po | Kräftige Kruppe | Silberweißes Fell | Wiegt sich beim Gehen |
 | Kopf | Länglich, hoher Hals | Silberweißes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Große weiße Schwingen | Weiße Federn | Schlagen beim Fliegen, liegen im Stand am Körper |
+| Flügel | Große weiße Schwingen | Weiße Federn | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Lange Mähne, fällt zur Seite | Langes silbernes Haar | Schwingt weich mit |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
@@ -431,7 +431,7 @@ Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich 
 | Po | Muskulös | Goldenes Löwenfell | Wiegt sich beim Gehen |
 | Kopf | Adlerkopf | Braune Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Große Adlerschwingen | Braune Schwungfedern | Schlagen beim Fliegen, liegen im Stand am Körper |
+| Flügel | Große Adlerschwingen | Braune Schwungfedern | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |

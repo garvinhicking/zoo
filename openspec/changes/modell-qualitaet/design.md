@@ -13,6 +13,8 @@ Das Review (`review.md`) nennt als schwächste Arten Goldfisch, Hai, Frosch, Pin
 ## Decisions
 
 - **Flügel als eigene Bauform (`build/wings.ts`).** Flach ausgebreitet gebaut, in Dritteln an drei Knochen, Federn als gestufte Streifen, Flughaut mit Fingern, Flossenflügel als geschlossenes Blatt. `fold` beschreibt die Faltung; `Figure.spread` blendet je Bewegung zwischen gefaltet und offen. Alternative „zwei getrennte Modelle für offen und gefaltet“ verworfen: doppelte Dreiecke und ein Sprung beim Wechsel.
+- **Zwei Ruhehaltungen.** Nach dem Review der ersten Fassung (flache Platte beim Drachen, Lamellen beim Pegasus) stehen die Flügel von Drache, Pegasus und Greif halb geschlossen über dem Rücken (`rest: 'raised'`); Vögel behalten die anliegende Faltung. Die Flughaut bekam einen schmaleren Umriss, gebogte Ränder und dunkle Finger.
+- **Gefieder.** Längliche, schräg liegende Federn im Shader statt gleichmäßiger Schuppen; `STYLE` der Teilebilder dafür auf 3.
 - **Faltung passt sich dem Körper an.** `wingRoom` prüft einmal je Tier, ob die äußeren Punkte des gefalteten Flügels im Körper lägen, und lässt den Arm bis `fit` Grad weniger hängen. So liegen Adlerflügel auch am Hund oder Elefanten an.
 - **Von Hand gezogene Flügel öffnen sich.** Ein gefalteter Flügel hat kaum Hebel; die Drehung von Flügel und Flügelspitze nimmt die Faltung weich zurück.
 - **Flossen und Fischschwänze (`build/fins.ts`).** Steife Flossen sind geschlossene Blätter mit Dicke (`limb` mit `widths`, `across`, Farbverlauf), Schleier bleiben `sheet`. Der Rumpf bekommt `depth`, `neck`, `tailAt`, damit Fischkörper hoch und schmal sein und Kopf und Schwanz in der Mittellinie sitzen können.
@@ -23,10 +25,10 @@ Das Review (`review.md`) nennt als schwächste Arten Goldfisch, Hai, Frosch, Pin
 
 ## Geänderte Prüfungen
 
-- `tests/fixtures/poses.json`: Adler, Hai, Frosch und Drache neu geschrieben (gewollt neue Gestalt: gefaltete Flügel, neue Schwanzknochen, Hockstellung). Elefant, Hund, Mensch und Giraffe sind unverändert.
+- `tests/fixtures/poses.json`: Adler, Hai, Frosch und Drache neu geschrieben (gewollt neue Gestalt: gefaltete Flügel, neue Schwanzknochen, Hockstellung; nach der Nachbesserung Adler und Drache erneut). Elefant, Hund, Mensch und Giraffe sind unverändert.
 - `tests/motion.test.ts`: Kniegrenze 125° gilt weiter, für gefaltet gebaute Beine die eigene Ruhefaltung plus 10°. „Landet beim Fallen“ misst Ellipsoide mit ihrer senkrechten Ausdehnung statt dem kleinsten Radius, weil der Goldfisch höher als breit ist; „sinkt nicht ein“ misst wie bisher.
 - `tests/view.test.ts`: Der Fokus auf Flügel wird am gefalteten Flügel der stehenden Figur gemessen.
-- `STYLE` der Bilder der Teileauswahl von 1 auf 2 (Gefieder im Shader geändert), alle Bilder neu.
+- `STYLE` der Bilder der Teileauswahl von 1 auf 3 (Gefieder im Shader geändert), alle Bilder neu.
 
 ## Risks / Trade-offs
 

@@ -98,7 +98,7 @@ export function muzzle(o: MuzzleOptions): PartDef {
         { kind: 'capsule', bone: 'snout', from: p(-0.13, -0.03, 0.12), to: p(-0.085, -0.03, 0.57), radii: [0.1 * w, 0.078 * w], surface: lips },
       ];
   const box: ShapeDef[] = lobes > 0
-    ? [corner(0.26 - lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(-0.26 + lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(0.24 - lobes * 0.5, -0.16, 0.4, 'jaw', lobes * 0.86), corner(-0.24 + lobes * 0.5, -0.16, 0.4, 'jaw', lobes * 0.86)]
+    ? [corner(0.26 - lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(-0.26 + lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(0.24 - lobes * 0.5, -0.12, 0.42, 'jaw', lobes * 0.6), corner(-0.24 + lobes * 0.5, -0.12, 0.42, 'jaw', lobes * 0.6)]
     : [];
   return {
     traits: { form: o.form, surface: o.coat, motion: o.motion },
@@ -159,8 +159,8 @@ export function beak({ surface, length, width, hook, deep = 1, tip, form, coat =
   const claw: DetailDef[] = hooked
     ? [{
         kind: 'limb', bone: 'snout', color: surfaceOf(surface).color, tipColor: tip, gloss: 0.45, flat: 0.8,
-        points: [[0, high * 0.5, l * 0.6], [0, high * 0.42, l * 0.84], [0, high * 0.1, l * 0.99], [0, -hook * 0.45, l * 1.0], [0, -hook * 0.85, l * 0.95]],
-        radii: [high * 0.5, high * 0.46, w * 0.42, w * 0.27, 0.015],
+        points: [[0, high * 0.5, l * 0.5], [0, high * 0.42, l * 0.82], [0, high * 0.12, l * 1.0], [0, -hook * 0.35, l * 1.0], [0, -hook * 0.75, l * 0.93]],
+        radii: [high * 0.6, high * 0.52, w * 0.54, w * 0.38, w * 0.1],
       }]
     : [];
   return {
