@@ -29,5 +29,5 @@
 
 ## 5. Abschluss
 
-- [ ] 5.1 Unabhängiges Review und neue Rangfolge `QUALITY_ORDER`
-- [ ] 5.2 Committen, veröffentlichen, archivieren
+- [x] 5.1 Unabhängiges Review und neue Rangfolge `QUALITY_ORDER`
+- [x] 5.2 Committen, veröffentlichen, archivieren
