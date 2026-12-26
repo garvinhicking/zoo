@@ -23,6 +23,8 @@ export interface Lock {
   sway: readonly [number, number];
   /** Distance to its neighbours. */
   spacing: number;
+  /** Round tuft instead of a flat strip: its normals turn along its way as well. */
+  round?: boolean;
 }
 
 export interface Ring {
@@ -64,6 +66,11 @@ function taper(s: number): number {
   const [[a, wa], [b, wb]] = [TAPER[i - 1], TAPER[i]];
   return wa + ((wb - wa) * (s - a)) / (b - a);
 }
+
+/** Width of a round tuft: widest in its middle, so that neighbours close up to one fleece. */
+const dome = (s: number): number => (s >= 1 ? 0 : max(0.55, sqrt(max(0, 1 - (2 * s - 1) ** 2))));
+/** Corners of a lock: a tuft needs one more to look round. */
+export const cornersOf = (round: boolean, corners: number): number => corners + (round ? 1 : 0);
 
 const BODY_BONES: readonly string[] = ['neck', 'nape'];
 const FACE_PLACES: readonly HairDef['place'][] = ['chin', 'snout', 'lip', 'brow'];
@@ -108,7 +115,7 @@ export function growHair(skeleton: Skeleton, mesh: CreatureMesh, tissue: Tissue,
     // A single row keeps its density by taking the whole change.
     const columns = def.columns === 1 ? 1 : max(1, round(def.columns * (def.rows === 1 ? f * f : f)));
     const sides = def.mirror === false || ground.side ? 1 : 2;
-    return { rows, columns, sides, triangles: rows * columns * sides * lockTriangles(ringsOf(def, density), corners) };
+    return { rows, columns, sides, triangles: rows * columns * sides * lockTriangles(ringsOf(def, density), cornersOf(def.puff !== undefined, corners)) };
   });
   // A shaggy mixture gets fewer and wider locks, never more triangles than allowed.
   let share = 1;
@@ -145,7 +152,9 @@ export function growHair(skeleton: Skeleton, mesh: CreatureMesh, tissue: Tissue,
   return locks;
 }
 
-function ringsOf({ length, fine }: HairDef, density: number): number {
+function ringsOf({ length, fine, puff }: HairDef, density: number): number {
+  // A tuft is a dome: root, two rings and a point are enough, however long it is.
+  if (puff) return 5;
   const longest = typeof length === 'number' ? length : max(...length);
   const steps = fine && longest < 0.5 ? 2 : longest < 0.14 ? 2 : longest < 0.4 ? 3 : longest < 0.8 ? 4 : 5;
   return round(steps * (density > 1 ? 1.7 : 1)) + 1;
@@ -318,6 +327,7 @@ class Barber {
         if (!grown) continue;
         const lock: Lock = {
           slot, rings: grown, color, tip: def.tip ?? color, shade: 0.88 + 0.24 * this.random(), anchor: ground.anchor(u), phase: this.random() * 6.28, bones: [], weights: [], sway: [0, 0], spacing: max(...spacing),
+          round: def.puff !== undefined,
         };
         locks.push(lock);
         if (sides === 2) locks.push({ ...lock, phase: this.random() * 6.28, rings: grown.map((ring) => ({ ...ring, at: flip(ring.at), out: flip(ring.out), across: flip(ring.across) })) });
@@ -332,18 +342,21 @@ class Barber {
     // As wide as the space between neighbours, measured across the way it falls.
     const side = abs(dot(sideOf(direction, normal, tangent), tangent));
     const halfWidth = def.fine ?? min((def.stout ?? slender(length)) * length, 0.5 * (spacing[1] + (spacing[0] - spacing[1]) * side) * (def.full ?? 1.7)) * (0.6 + 0.4 * fuller);
-    const thickness = def.fine ?? min(0.045, halfWidth * 0.42) * fuller;
+    const thickness = def.fine ?? (def.puff ? halfWidth * def.puff : min(0.045, halfWidth * 0.42)) * fuller;
+    const wide = def.puff ? dome : taper;
     const layer = def.fine ? 0.004 : 0.25 * thickness + 0.35 * thickness * this.random();
-    const step = length / (count - 1);
+    // The rings of a tuft move together towards its end, which makes that end round.
+    const way = (i: number): number => (def.puff ? 1 - (1 - i / (count - 1)) ** 2 : i / (count - 1));
     const [height, waves] = def.wave ?? [0, 0];
     const start = this.random() * 6.28;
 
     const rings: Ring[] = [];
-    let at = add(root, normal, def.fine ? -0.01 : -0.35 * thickness);
+    let at = add(root, normal, def.fine ? -0.01 : def.puff ? -0.012 : -0.35 * thickness);
     let out = normal;
     for (let i = 0; i < count; i++) {
-      const s = i / (count - 1);
+      const s = way(i);
       if (i > 0) {
+        const step = length * (s - way(i - 1));
         const before = at;
         direction = unit(add(direction, down, def.droop * step * 6));
         at = add(before, direction, step);
@@ -362,7 +375,7 @@ class Barber {
       rings.push({
         at: height > 0 ? add(at, across, swing) : at,
         out: unit(add(without(out, direction), out, 0.05)), across,
-        halfWidth: halfWidth * (def.fine ? 1 - 0.8 * s : taper(s)), thickness: thickness * (def.fine ? 1 - 0.8 * s : max(0.15, taper(s))),
+        halfWidth: halfWidth * (def.fine ? 1 - 0.8 * s : wide(s)), thickness: thickness * (def.fine ? 1 - 0.8 * s : max(0.15, wide(s))),
         reach: def.soft * length * s ** 1.15, gap: i === 0 ? 0 : max(0, field.distance(...at) - 0.2 * layer),
       });
     }

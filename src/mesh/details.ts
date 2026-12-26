@@ -2,7 +2,7 @@ import { isFootSlot, legOf, type DetailDef, type TeethDef, type LegSlot, type Ve
 import { boneName, placeOnPart, type Skeleton } from '../skeleton/build';
 import { toRadius } from '../skeleton/frame';
 import { linearRgb } from './colors';
-import type { Lock } from './hair';
+import { cornersOf, type Lock } from './hair';
 import { faceFactor, type CreatureMesh } from './surfaceNets';
 
 /** Eyes, tusks, nails, tongue and hair. */
@@ -111,7 +111,7 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     out.ellipsoid(center, [r, r, r], yaw, Math.max(segments, 12), () => lidColor, lid, GLOSS.lid, Math.PI / 2);
     skeleton.bones[lid].rest = center;
   }
-  for (const lock of grow?.(out.triangles) ?? []) out.lock(lock, segments > 12 ? 5 : 3);
+  for (const lock of grow?.(out.triangles) ?? []) out.lock(lock, cornersOf(lock.round === true, segments > 12 ? 5 : 3));
   return out.finish();
 }
 
@@ -355,12 +355,12 @@ class Writer {
    * Flat, slightly arched strip that ends in a point. Its normals mostly follow
    * the body below, so that many locks look like one soft coat.
    */
-  lock({ rings, color, tip, shade, anchor, phase, bones, weights, sway }: Lock, corners: number): void {
+  lock({ rings, color, tip, shade, anchor, phase, bones, weights, sway, round }: Lock, corners: number): void {
     const start = this.bones.length;
     const [root, end] = [linearRgb(color), linearRgb(tip)];
     const last = rings.length - 1;
     rings.forEach(({ at, out, across, halfWidth, thickness, reach, gap }, i) => {
-      const s = i / last;
+      const s = round ? 1 - (1 - i / last) ** 2 : i / last;
       const light = shade * (0.62 + 0.38 * Math.min(1, 2.2 * s)) * (0.9 + 0.1 * out[1]);
       const mixed = root.map((c, k) => (c + (end[k] - c) * s * s) * light);
       for (let k = 0; k < (i === last ? 1 : corners); k++) {
@@ -369,7 +369,11 @@ class Writer {
         const p = at.map((v, a) => v + across[a] * x * halfWidth + out[a] * h * thickness);
         // Wide locks at the feet end at the ground.
         p[1] = Math.max(p[1], 0.002);
-        this.vertex(p, unit(out.map((v, a) => v + across[a] * x * 0.75)), mixed, bones[0], -1 - u);
+        // A tuft is lit like a ball: its front looks ahead and its end back.
+        const lean = round ? 1.1 * (2 * s - 0.8) : 0;
+        const ahead = round ? rings[Math.min(last, i + 1)].at.map((v, a) => v - rings[Math.max(0, i - 1)].at[a]) : out;
+        const scale = round ? lean / (Math.hypot(ahead[0], ahead[1], ahead[2]) || 1) : 0;
+        this.vertex(p, unit(out.map((v, a) => v * (round ? 0.35 + h : 1) + across[a] * x * (round ? 1.1 : 0.75) + ahead[a] * scale)), mixed, bones[0], -1 - u * (round ? 0.3 : 1));
         const v = this.bones.length - 1;
         for (let b = 0; b < 4; b++) {
           this.boneIndices[v * 4 + b] = bones[b] ?? 0;

@@ -4,8 +4,9 @@ import { surfaceOf } from '../surfaces';
 /** Outline of one lobe of a wing: points from the front around the rim to the rear, as [span, depth]. */
 type Rim = readonly (readonly [number, number])[];
 
-const FORE: Rim = [[0.98, 0.5], [1.0, 0.3], [0.88, 0.05], [0.74, -0.17], [0.58, -0.36]];
-const HIND: Rim = [[0.6, -0.34], [0.64, -0.58], [0.52, -0.82], [0.3, -0.95], [0.08, -0.84]];
+// The fore wing is a tall triangle, the hind wing a round lobe; where they meet the outline has a notch.
+const FORE: Rim = [[0.9, 0.52], [1.0, 0.36], [0.92, 0.12], [0.74, -0.06], [0.5, -0.16]];
+const HIND: Rim = [[0.6, -0.2], [0.72, -0.46], [0.62, -0.74], [0.38, -0.9], [0.1, -0.8]];
 
 export interface ButterflyOptions {
   color: number;

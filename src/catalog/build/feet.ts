@@ -302,16 +302,17 @@ function build(o: FootOptions): Built {
         ],
       };
     case 'pincer':
-      // Broad palm with a fixed outer and a movable inner finger; the gap between them stays open.
+      // Broad palm with a fixed outer and a movable inner finger; the gap between them stays open. Only the wrist touches the
+      // ground: the claw rises ahead of it, or it would lie there like a foot.
       return {
         foot: { neck: [0.07, 0], radius: 0.05, hand: true },
         shapes: [cap([0, 0.06, 0], [0, 0.056, 0.05], 0.05, 0.056)],
         details: [
-          limb([[0, 0.06, -0.02], [0.004, 0.066, 0.05], [0.008, 0.066, 0.13], [0.012, 0.06, 0.21]], [0.05, 0.08, 0.088, 0.066], 0.74, { gloss: 0.6 }),
-          limb([[0.05, 0.06, 0.18], [0.1, 0.056, 0.26], [0.1, 0.05, 0.35], [0.05, 0.046, 0.43]], [0.046, 0.042, 0.032, 0.01], 1, { gloss: 0.6 }),
-          limb([[-0.036, 0.06, 0.17], [-0.085, 0.056, 0.235], [-0.09, 0.05, 0.31], [-0.045, 0.046, 0.38]], [0.038, 0.034, 0.025, 0.009], 1, { gloss: 0.6 }),
+          limb([[0, 0.06, -0.02], [0.004, 0.08, 0.05], [0.008, 0.115, 0.13], [0.012, 0.145, 0.21]], [0.05, 0.08, 0.09, 0.068], 0.78, { gloss: 0.6 }),
+          limb([[0.05, 0.135, 0.18], [0.1, 0.165, 0.26], [0.1, 0.195, 0.35], [0.05, 0.215, 0.43]], [0.046, 0.042, 0.032, 0.01], 1, { gloss: 0.6 }),
+          limb([[-0.036, 0.13, 0.17], [-0.085, 0.155, 0.235], [-0.09, 0.18, 0.31], [-0.045, 0.2, 0.38]], [0.038, 0.034, 0.025, 0.009], 1, { gloss: 0.6 }),
           // A few blunt teeth on the inner edges.
-          ...[[0.062, 0.265], [0.068, 0.325], [-0.055, 0.25], [-0.065, 0.305]].map(([x, z]): DetailDef => limb([[x * 1.25, 0.055, z], [x, 0.055, z]], [0.013, 0.012], 1, { color: nail, gloss: 0.6 })),
+          ...[[0.062, 0.265, 0.168], [0.068, 0.325, 0.188], [-0.055, 0.25, 0.16], [-0.065, 0.305, 0.178]].map(([x, z, y]): DetailDef => limb([[x * 1.25, y, z], [x, y, z]], [0.013, 0.012], 1, { color: nail, gloss: 0.6 })),
         ],
       };
     case 'fan': {

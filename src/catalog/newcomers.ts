@@ -28,7 +28,7 @@ const peacock = coat('peacock', 'feathers', 0x1f4fb8, 0x173a8c);
 const peacockBack = coat('peacockBack', 'feathers', 0x2f8f5a, 0x1f3f7c);
 const peacockFace = surface('peacockFace', { kind: 'soft', color: 0xf4f2ec, fade: 0.05 });
 const peacockLeg = surface('peacockLeg', { kind: 'scales', color: 0x8d8275 });
-const chameleon = coat('chameleon', 'scales', 0x5fae3a, 0xc6d67a, ['patches', 0x2f8f86]);
+const chameleon = coat('chameleon', 'scales', 0x5fae3a, 0xc6d67a, ['stripes', 0x3f9a7c]);
 const chameleonPale = coat('chameleonPale', 'scales', 0x86bf4a);
 const butterfly = coat('butterfly', 'fur', 0x2b2320, 0x4a3b32);
 const butterflyLeg = surface('butterflyLeg', { kind: 'smooth', color: 0x231c1a });
@@ -58,6 +58,16 @@ const crown = (): DetailDef[] => [-2, -1, 0, 1, 2].flatMap((i): DetailDef[] => {
   ];
 });
 
+/**
+ * Legs that only hang on the belly and carry nothing: an animal stands on four legs at most, but an insect has six
+ * and a lobster ten. They end just above the ground. `hips` are [depth, reach to the side] in metres from the middle of the belly.
+ */
+const idleLegs = (color: number, hips: readonly (readonly [number, number])[], drop: number, thick: number): DetailDef[] => hips.flatMap(([z, out]) => [1, -1].map((side): DetailDef => ({
+  kind: 'limb', bone: 'spine', color, gloss: 0.3,
+  points: [[0.1 * side, -0.16, z], [0.5 * out * side, -0.04, z - 0.04], [0.8 * out * side, -0.4 * drop, z - 0.1], [out * side, -drop, z - 0.2]],
+  radii: [thick, thick * 0.9, thick * 0.62, thick * 0.3],
+})));
+
 export const newcomers = {
   kangaroo: species('kangaroo', {
     label: 'Känguru', group: 'Säugetiere', added: ADDED, stance: 2, upright: 48, coat: 'Rotbraunes Fell', body: roo,
@@ -74,7 +84,7 @@ export const newcomers = {
     feet: { front: { style: 'mouseHand', size: 1.0, nail: 0x211b18, claw: 1, form: 'Händchen mit dunklen Krallen' }, hind: { style: 'kangaroo', size: 1.05, nail: 0x211b18, form: 'Sehr langer Sprungfuß, eine große Zehe' } },
     tail: tail('prop', { surface: roo, form: 'Dicker Stützschwanz bis zum Boden', coat: 'Rotbraunes Fell', motion: 'Stützt beim Stehen, wippt schwer' }),
     ears: ['leaf', 0.85, 'Groß, löffelförmig aufgestellt'], nose: nose('button', black, 0.9, 'Breiter Nasenspiegel', 'Schwarz, feucht'),
-    mouth: muzzle({ surface: rooPale, width: 0.62, length: 0.62, open: 2, amplitude: 2.5, frequency: 1.4, form: 'Schmales, weiches Maul', coat: 'Helles Fell', motion: 'Kaut Gras' }),
+    mouth: muzzle({ surface: rooPale, width: 0.62, length: 0.62, open: 0, amplitude: 2.5, frequency: 1.4, form: 'Schmales, weiches Maul', coat: 'Helles Fell', motion: 'Kaut Gras' }),
     eyes: eyes('side', 0.075, 0x20130b, 0x7c4a28, 'Groß und dunkel'),
   }),
   hedgehog: species('hedgehog', {
@@ -89,20 +99,21 @@ export const newcomers = {
     eyes: eyes('side', 0.06, 0x0f0b0a, 0xa98f68, 'Schwarze Knopfaugen', { yaw: 58 }),
   }),
   owl: species('owl', {
-    label: 'Eule', group: 'Vögel', added: ADDED, stance: 2, upright: 58, coat: 'Weiche, gefleckte Federn', body: owl,
-    torso: torso({ surface: owl, coat: 'Weiche, gefleckte Federn', chest: [0.5, 0.5], belly: [0.5, 0.5], rump: [0.44, 0.46], span: 0.28, depth: [0.55, 0.62, 0.6], neck: [0, 0.12, 0.2], tailAt: [0, 0.1, -0.34], forms: ['Breit und flauschig', 'Rund', 'Schmal zulaufend'] }),
+    label: 'Eule', group: 'Vögel', added: ADDED, stance: 2, upright: 74, coat: 'Weiche, gefleckte Federn', body: owl,
+    torso: torso({ surface: owl, coat: 'Weiche, gefleckte Federn', chest: [0.48, 0.48], belly: [0.52, 0.52], rump: [0.44, 0.46], span: 0.3, depth: [0.55, 0.62, 0.6], neck: [0, 0.16, 0.16], tailAt: [0, -0.02, -0.38], forms: ['Breit und flauschig', 'Rund', 'Schmal zulaufend'] }),
     head: skull({
-      surface: owl, size: [0.45, 0.4, 0.35], at: [0, 0.3, 0.2], neck: [0.46, 0.46, 0.42], form: 'Sehr groß und rund, flacher Gesichtsschleier', coat: 'Heller Gesichtsschleier, dunkel gerandet', motion: 'Dreht sich weit',
-      extra: [1, -1].flatMap((side) => [ellipsoid('head', [0.165 * side, 0.08, 0.36], [0.225, 0.285, 0.12], owlFace), ellipsoid('head', [0.18 * side, 0.08, 0.27], [0.27, 0.345, 0.13], owlRim)]),
-      anchors: { eyesFront: [0.17, 0.1, 0.25], eyesSide: [0.17, 0.1, 0.25], mouth: [0, -0.02, 0.47], ear: [0.24, 0.32, 0.06] },
+      surface: owl, size: [0.47, 0.43, 0.4], at: [0, 0.4, 0.12], neck: [0.4, 0.38, 0.36], form: 'Sehr groß und rund, flacher Gesichtsschleier', coat: 'Heller Gesichtsschleier, dunkel gerandet', motion: 'Dreht sich weit',
+      // The discs bulge out of the face and turn outwards a little, so that one eye shows from the side.
+      extra: [1, -1].flatMap((side) => [ellipsoid('head', [0.19 * side, 0.08, 0.4], [0.235, 0.29, 0.15], owlFace), ellipsoid('head', [0.21 * side, 0.08, 0.3], [0.28, 0.35, 0.16], owlRim)]),
+      anchors: { eyesFront: [0.2, 0.1, 0.3], eyesSide: [0.2, 0.1, 0.3], mouth: [0, -0.02, 0.53], ear: [0.26, 0.35, 0.04] },
     }),
     legs: birdLegs('Kurz, bis zu den Zehen befiedert', 1.7, 0.4, owl, owlLeg),
     feet: { front: { style: 'talon', size: 1.0, nail: 0x1b1714, surface: talonGrey, coat: 'Helle Schuppen', form: 'Befiederter Greiffuß, dunkle Dolchkrallen' } },
-    tail: featherTail('fan', { surface: owl, size: 0.72, color: 0x7a5230, tip: 0xc9a877, form: 'Kurzer, gerundeter Fächer', coat: 'Gebänderte Federn' }),
+    tail: featherTail('fan', { surface: owl, size: 0.9, color: 0x7a5230, tip: 0xc9a877, form: 'Kurzer, gerundeter Fächer', coat: 'Gebänderte Federn' }),
     ears: ['tuft', 0.95, 'Federohren', owlTuft], nose: birdNose(beakDark),
     mouth: beak({ surface: beakDark, length: 0.15, width: 0.08, hook: 0.17, deep: 1.2, chin: owlFace, form: 'Kurzer Hakenschnabel mitten im Gesicht', open: 3 }),
-    eyes: eyes('front', 0.15, 0xf0a020, 0xcdb084, 'Riesig, orange, beide nach vorn', { yaw: 14, look: 'Große runde Pupille', frequency: 0.12, bulge: 1.1 }),
-    wings: wings('feathers', 0x7a5230, 0x3f2a18, 1.2, 'Breite, lautlose Schwingen', 'Weiche, dunkel gebänderte Federn', 'tucked', 34),
+    eyes: eyes('front', 0.15, 0xf0a020, 0xcdb084, 'Riesig, orange, beide nach vorn', { yaw: 24, look: 'Große runde Pupille', frequency: 0.12, bulge: 1.1 }),
+    wings: wings('short', 0x7a5230, 0x3f2a18, 1.35, 'Breite, lautlose Schwingen, anliegend', 'Weiche, dunkel gebänderte Federn', 'tucked', 22),
   }),
   flamingo: species('flamingo', {
     label: 'Flamingo', group: 'Vögel', added: ADDED, stance: 2, upright: 14, coat: 'Rosa Federn', body: flamingo,
@@ -132,60 +143,60 @@ export const newcomers = {
     feet: { front: { style: 'chicken', size: 0.95, surface: peacockLeg, coat: 'Graue Schuppen', form: 'Laufvogelfuß, vier Zehen' } },
     tail: featherTail('wheel', { surface: peacockBack, size: 1.1, color: 0x2f7a46, tip: 0x8aa83a, form: 'Aufgeschlagenes Rad mit Augenflecken', coat: 'Schillernde Schleppfedern', motion: 'Zittert und raschelt' }),
     ears: ['none', 0.7, 'Unter Federn verborgen'], nose: birdNose(peacock),
-    mouth: slimBeak({ surface: peacock, color: 0xb3a48e, length: 0.24, width: 0.062, hook: 0.05, form: 'Schlanker, leicht gebogener Schnabel' }),
+    mouth: slimBeak({ surface: peacock, color: 0xb3a48e, length: 0.24, width: 0.062, hook: 0.05, open: 0.5, form: 'Schlanker, leicht gebogener Schnabel' }),
     eyes: eyes('side', 0.045, 0x2a1810, 0x2b4fa8, 'Dunkel im weißen Feld'),
     wings: wings('short', 0xb08a5a, 0x5a3a20, 1.0, 'Kurz, braun gebändert', 'Braune und rostrote Federn', 'tucked', 24),
   }),
   chameleon: species('chameleon', {
     label: 'Chamäleon', group: 'Reptilien und Frösche', added: ADDED, coat: 'Körnige grüne Schuppen', body: chameleon,
     torso: torso({
-      surface: chameleon, coat: 'Körnige Schuppen, türkise Flecken', chest: [0.3, 0.44], belly: [0.33, 0.64], rump: [0.28, 0.4], span: 0.95, depth: [0.6, 1.0, 0.6], neck: [0, 0.08, 0.3], tailAt: [0, 0.06, -0.36], forms: ['Schmal', 'Hochkant, gewölbter Rücken', 'Schmal'],
-      back: { details: Array.from({ length: 15 }, (_, i): DetailDef => { const z = 0.92 - i * 0.125; const y = 0.64 * Math.sqrt(Math.max(0, 1 - (z / 1.16) ** 2)); return { kind: 'tube', bone: 'spine', color: 0xb7cf5a, points: [[0, y - 0.05, z + 0.05], [0, y + 0.05, z], [0, y + 0.11, z - 0.05]], radii: [0.05, 0.034, 0.004] }; }) },
+      surface: chameleon, coat: 'Körnige Schuppen, türkise Flecken', chest: [0.3, 0.46], belly: [0.33, 0.6], rump: [0.28, 0.42], span: 0.8, tuck: 0.16, depth: [0.6, 0.95, 0.6], neck: [0, 0.08, 0.3], tailAt: [0, 0.06, -0.36], forms: ['Schmal', 'Hochkant, Rücken im Bogen', 'Schmal'],
+      back: { details: Array.from({ length: 15 }, (_, i): DetailDef => { const z = 0.86 - i * 0.117; const y = 0.16 + 0.6 * Math.sqrt(Math.max(0, 1 - (z / 1.1) ** 2)); return { kind: 'tube', bone: 'spine', color: 0xb7cf5a, points: [[0, y - 0.05, z + 0.05], [0, y + 0.05, z], [0, y + 0.11, z - 0.05]], radii: [0.05, 0.034, 0.004] }; }) },
     }),
     head: skull({
       surface: chameleon, size: [0.25, 0.27, 0.36], at: [0, 0.16, 0.5], neck: [0.3, 0.29, 0.26], form: 'Hoher Helm am Hinterkopf', coat: 'Körnige grüne Schuppen', motion: 'Schaukelt wie ein Blatt',
-      extra: [{ kind: 'capsule', bone: 'head', from: [0, 0.12, 0.05], to: [0, 0.5, -0.32], radii: [0.2, 0.07] }],
-      details: [crest('head', [0, 0.36, 0.0], [0, 0.56, -0.36], 0.09, 0x86bf4a, 0xd8e08a, -0.04)],
-      anchors: { mouth: [0, -0.1, -0.02], eyesSide: [0.1, 0.1, 0.2], brow: [0, 0.15, 0.32], ear: [0.12, 0.05, -0.1] },
+      extra: [{ kind: 'capsule', bone: 'head', from: [0, 0.12, 0.05], to: [0, 0.6, -0.36], radii: [0.21, 0.08] }],
+      details: [crest('head', [0, 0.38, 0.0], [0, 0.68, -0.4], 0.09, 0x86bf4a, 0xd8e08a, -0.04)],
+      anchors: { mouth: [0, -0.1, -0.02], eyesSide: [0.12, 0.1, 0.2], brow: [0, 0.15, 0.32], ear: [0.12, 0.05, -0.1] },
     }),
-    legs: { front: { style: 'sole', form: 'Dünne Kletterbeine', thick: 0.68, reach: 0.56, motion: 'Zögern und wippen vor jedem Schritt' }, hind: { style: 'sole', form: 'Dünne Kletterbeine', thick: 0.68, reach: 0.56, motion: 'Zögern und wippen vor jedem Schritt' } },
-    feet: { front: { style: 'grip', size: 1.05, nail: 0x3c4a24, coat: 'Körnige Schuppen', form: 'Zangenfuß aus zwei verwachsenen Zehenpaketen' } },
+    legs: { front: { style: 'sprawl', form: 'Dünne Kletterbeine, seitlich angewinkelt', thick: 0.52, reach: 0.44, motion: 'Zögern und wippen vor jedem Schritt' }, hind: { style: 'sprawl', form: 'Dünne Kletterbeine, seitlich angewinkelt', thick: 0.5, reach: 0.44, motion: 'Zögern und wippen vor jedem Schritt' } },
+    feet: { front: { style: 'grip', size: 1.3, nail: 0x3c4a24, coat: 'Körnige Schuppen', form: 'Zangenfuß aus zwei verwachsenen Zehenpaketen' } },
     tail: tail('spiral', { surface: chameleon, size: 1.08, form: 'Greifschwanz, zur Spirale eingerollt', coat: 'Körnige Schuppen', motion: 'Rollt sich langsam ein' }),
     ears: ['none', 0.5, 'Nicht sichtbar'], nose: nose('nostrils', chameleon, 0.3, 'Zwei kleine Löcher', 'Schuppen'),
-    mouth: wideMouth({ surface: chameleonPale, size: [0.22, 0.075, 0.5], open: 1, amplitude: 2, frequency: 0.25, form: 'Breite, leicht lächelnde Maulspalte', coat: 'Helle Schuppen', motion: 'Schließt sich langsam' }),
-    eyes: eyes('side', 0.052, 0xc98a2a, 0x86bf4a, 'Große Kegelaugen auf beschuppten Kuppeln', { yaw: 66, frequency: 0.1, bulge: 1.5, look: 'Winzige Pupille', stalk: { to: [0.13, 0.02, 0.055], radii: [0.185, 0.095], surface: chameleonPale } }),
+    mouth: wideMouth({ surface: chameleonPale, size: [0.22, 0.075, 0.5], open: -1.5, amplitude: 2, frequency: 0.25, form: 'Breite, leicht lächelnde Maulspalte', coat: 'Helle Schuppen', motion: 'Schließt sich langsam' }),
+    eyes: eyes('side', 0.06, 0xc98a2a, 0x86bf4a, 'Große Kegelaugen auf beschuppten Kuppeln', { yaw: 74, frequency: 0.1, bulge: 1.5, look: 'Winzige Pupille', stalk: { to: [0.2, 0.03, 0.05], radii: [0.2, 0.1], surface: chameleonPale } }),
   }),
   butterfly: species('butterfly', {
     label: 'Schmetterling', group: 'Insekten und Krebse', added: ADDED, coat: 'Feiner dunkler Pelz', body: butterfly,
-    torso: torso({ surface: butterfly, coat: 'Feiner dunkler Pelz', chest: [0.27, 0.29], belly: [0.25, 0.26], rump: [0.2, 0.21], span: 0.42, depth: [0.45, 0.5, 0.4], neck: [0, 0.04, 0.2], tailAt: [0, 0, -0.18], forms: ['Pelziger Brustkorb', 'Schmal', 'Schmale Taille'] }),
+    torso: torso({ surface: butterfly, coat: 'Feiner dunkler Pelz', chest: [0.24, 0.26], belly: [0.21, 0.22], rump: [0.18, 0.19], span: 0.4, depth: [0.42, 0.48, 0.4], neck: [0, 0.04, 0.2], tailAt: [0, 0, -0.18], forms: ['Pelziger Brustkorb', 'Schmal, mit dem mittleren Beinpaar', 'Schmale Taille'], back: { details: idleLegs(0x231c1a, [[0.12, 0.74]], 0.85, 0.026) } }),
     head: skull({ surface: butterfly, size: [0.2, 0.2, 0.2], at: [0, 0.06, 0.32], neck: [0.17, 0.15, 0.15], form: 'Klein und rund', coat: 'Feiner dunkler Pelz', anchors: { eyesSide: [0.08, 0.05, 0.08], brow: [0, 0.08, 0.1], mouth: [0, -0.06, 0.2] } }),
     legs: {
-      front: { style: 'insect', form: 'Hauchdünn, geknickt', thick: 0.9, reach: 0.5, footSurface: butterflyLeg, motion: 'Tippeln' },
-      hind: { style: 'insect', form: 'Hauchdünn, geknickt', thick: 0.9, reach: 0.5, footSurface: butterflyLeg, motion: 'Tippeln' },
+      front: { style: 'insect', form: 'Hauchdünn, kurz, geknickt', thick: 0.75, reach: 0.4, footSurface: butterflyLeg, motion: 'Tippeln' },
+      hind: { style: 'insect', form: 'Hauchdünn, kurz, geknickt', thick: 0.75, reach: 0.4, footSurface: butterflyLeg, motion: 'Tippeln' },
     },
     feet: { front: { style: 'insect', size: 0.9, nail: 0x14100f, surface: butterflyLeg, coat: 'Glatter Panzer', form: 'Winziger Hakenfuß' } },
     tail: tail('abdomen', { surface: butterfly, size: 0.92, accent: 0xb9864a, form: 'Schlanker Hinterleib mit Ringen', coat: 'Dunkler Pelz', motion: 'Pumpt leicht' }),
-    ears: ['none', 0.5, 'Keine'], nose: coiledNose(butterflyLeg, 1, 'Langer Saugrüssel, zur Spirale gerollt', 'Glatt und biegsam'),
+    ears: ['none', 0.5, 'Keine'], nose: coiledNose(butterflyLeg, 0.62, 'Langer Saugrüssel, zur Spirale gerollt', 'Glatt und biegsam'),
     mouth: palps(butterfly, [{ points: [[0.03, -0.01, 0.0], [0.07, 0.0, 0.09], [0.075, 0.06, 0.16], [0.06, 0.12, 0.18]], radii: [0.03, 0.036, 0.032, 0.012], color: 0x4a3b32 }], 1, 'Winzig, zwischen zwei Tastern', 'Feiner dunkler Pelz', 'Tastet'),
-    eyes: eyes('side', 0.15, 0x54302a, 0x2b2320, 'Große, gewölbte Facettenaugen', { yaw: 66, frequency: 0.05, look: 'Rotbraun schimmernd', bulge: 0.92, plain: true }),
+    eyes: eyes('side', 0.12, 0x6a3c30, 0x2b2320, 'Gewölbte Facettenaugen', { yaw: 66, frequency: 0.05, look: 'Rotbraun schimmernd', bulge: 0.92, plain: true }),
     horns: antennae([{ color: 0x231c1a, points: [[0.06, -0.06, 0], [0.12, 0.2, 0.14], [0.22, 0.44, 0.3], [0.32, 0.62, 0.46], [0.36, 0.69, 0.53], [0.375, 0.72, 0.565]], radii: [0.014, 0.012, 0.011, 0.013, 0.034, 0.008] }], 'Lange Fühler mit Keulen', 'Glatt, dunkel'),
-    wings: butterflyWings({ color: 0xee7a1c, inner: 0xf6a03a, rim: 0x1b1412, dots: 0xf7f1e4, size: 1.3, form: 'Vier große, bunte Flügel mit dunklen Adern', coat: 'Orange Schuppen, weiß getupfter Rand' }),
+    wings: butterflyWings({ color: 0xee7a1c, inner: 0xf6a03a, rim: 0x1b1412, dots: 0xf7f1e4, size: 1.5, form: 'Vier große, bunte Flügel mit dunklen Adern', coat: 'Orange Schuppen, weiß getupfter Rand' }),
   }),
   lobster: species('lobster', {
     label: 'Hummer', group: 'Insekten und Krebse', added: ADDED, coat: 'Glatter roter Panzer', body: lobster,
-    torso: torso({ surface: lobster, coat: 'Glatter roter Panzer', chest: [0.33, 0.34], belly: [0.34, 0.35], rump: [0.29, 0.3], span: 0.62, depth: [0.62, 0.8, 0.55], neck: [0, 0.02, 0.3], tailAt: [0, 0, -0.3], forms: ['Gewölbter Rückenpanzer', 'Rohrförmiger Panzer', 'Erster Schwanzring'] }),
+    torso: torso({ surface: lobster, coat: 'Glatter roter Panzer', chest: [0.36, 0.31], belly: [0.37, 0.31], rump: [0.31, 0.27], span: 0.62, depth: [0.62, 0.8, 0.55], neck: [0, 0.02, 0.3], tailAt: [0, 0, -0.3], forms: ['Gewölbter Rückenpanzer', 'Flacher Panzer mit drei weiteren Beinpaaren', 'Erster Schwanzring'], back: { details: idleLegs(0xc9482c, [[0.42, 0.84], [0.1, 0.88], [-0.22, 0.86]], 0.78, 0.05) } }),
     head: skull({ surface: lobster, size: [0.23, 0.23, 0.3], at: [0, 0.05, 0.34], neck: [0.31, 0.29, 0.25], form: 'Mit dem Panzer verwachsen', coat: 'Glatter roter Panzer', motion: 'Unbewegt', anchors: { eyesSide: [0.08, 0.1, 0.16], eyesFront: [0.08, 0.1, 0.16], brow: [0, 0.02, 0.22], mouth: [0, -0.1, 0.33] } }),
     legs: {
-      front: { style: 'claw', form: 'Kräftige Scherenarme, weit nach vorn gestreckt', thick: 1, reach: 0.44, surface: lobster, footSurface: lobsterLeg, motion: 'Greifend', gloss: 0.6 },
-      hind: { style: 'insect', form: 'Dünne Schreitbeine', thick: 1.6, reach: 0.44, surface: lobster, footSurface: lobsterLeg, motion: 'Trippeln', gloss: 0.6 },
+      front: { style: 'claw', form: 'Kräftige Scherenarme, weit nach vorn gestreckt', thick: 1.15, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Greifend', gloss: 0.6 },
+      hind: { style: 'insect', form: 'Dünne Schreitbeine', thick: 1.6, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Trippeln', gloss: 0.6 },
     },
-    feet: { front: { style: 'pincer', size: 1.35, nail: 0xf0d8b8, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Große Schere mit gezähnten Kanten' }, hind: { style: 'insect', size: 1.4, nail: 0x5a1a12, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Spitzer Schreitfuß' } },
-    tail: plateTail(lobster, 1.25, 'Gegliederter Schwanz mit Fächer', 'Überlappende Panzerringe'),
-    ears: ['none', 0.4, 'Keine'], nose: spikeNose(lobster, 1, 'Gezackter Stirndorn', 'Harter Panzer'),
+    feet: { front: { style: 'pincer', size: 2.3, nail: 0xf0d8b8, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Große Schere mit gezähnten Kanten' }, hind: { style: 'insect', size: 1.4, nail: 0x5a1a12, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Spitzer Schreitfuß' } },
+    tail: plateTail(lobster, 1.4, 'Gegliederter Schwanz mit Fächer', 'Überlappende Panzerringe'),
+    ears: ['none', 0.4, 'Keine'], nose: spikeNose(lobster, 0.7, 'Gezackter Stirndorn', 'Harter Panzer'),
     mouth: palps(lobsterLeg, [
       { points: [[0.05, -0.03, -0.02], [0.13, -0.08, 0.1], [0.12, -0.16, 0.17], [0.07, -0.22, 0.17]], radii: [0.035, 0.036, 0.026, 0.01] },
       { points: [[0.03, -0.03, 0.02], [0.06, -0.05, 0.11], [0.05, -0.11, 0.14], [0.02, -0.15, 0.13]], radii: [0.026, 0.026, 0.02, 0.008], color: 0xe08a5a },
-    ], 1.1, 'Kieferfüßchen statt Lippen', 'Harter Panzer', 'Mahlt unaufhörlich'),
+    ], 0.72, 'Kieferfüßchen statt Lippen', 'Harter Panzer', 'Mahlt unaufhörlich'),
     eyes: eyes('side', 0.055, 0x0f0b0a, 0xb8321f, 'Schwarze Stielaugen', { yaw: 50, frequency: 0.05, look: 'Glänzend schwarz', bulge: 1.15, plain: true, stalk: { to: [0.09, 0.13, 0.1], radii: [0.055, 0.045] } }),
     horns: antennae([
       { color: 0xd4583a, points: [[0.07, -0.06, 0], [0.13, 0.06, 0.13], [0.22, 0.24, 0.2], [0.34, 0.44, 0.13], [0.47, 0.62, -0.06], [0.59, 0.74, -0.34], [0.7, 0.8, -0.7], [0.79, 0.8, -1.1], [0.86, 0.74, -1.55], [0.9, 0.62, -2.0]], radii: [0.034, 0.032, 0.024, 0.02, 0.017, 0.015, 0.012, 0.01, 0.007, 0.003] },

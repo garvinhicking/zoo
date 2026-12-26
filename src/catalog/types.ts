@@ -223,6 +223,8 @@ export interface HairDef {
   full?: number;
   /** Largest half width of a lock compared to its length, more than usual for thick curls. */
   stout?: number;
+  /** Height of a round tuft compared to its half width: a dome instead of a flat strip, for wool. */
+  puff?: number;
   /** Half width in metres for single hairs, which leave the skin as it is. */
   fine?: number;
 }

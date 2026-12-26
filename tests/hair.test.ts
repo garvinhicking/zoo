@@ -103,6 +103,23 @@ describe('growth', () => {
     }
   });
 
+  test('wool is made of few round tufts that stay tufts at every level of performance', () => {
+    for (const level of [1, 3, 5] as const) {
+      const data = build(uniformSelection('sheep'), level);
+      const tufts = locksOf(data);
+      expect(triangles(data), `level ${level}`).toBeLessThanOrEqual(PERFORMANCE_TRIANGLE_LIMIT);
+      // Enough to close the fleece, few enough that the budget does not thin them to dots.
+      expect(tufts.length, `level ${level}`).toBeGreaterThan(90);
+      expect(tufts.length, `level ${level}`).toBeLessThan(260);
+      const widths = tufts.map((tuft) => {
+        const points = tuft.map((v) => new Vector3().fromArray(data.details.positions, v * 3));
+        return Math.max(...points.map((a) => Math.max(...points.map((b) => a.distanceTo(b)))));
+      }).sort((a, b) => a - b);
+      // A curl of the round before was a strip of a few centimetres; a tuft is a dome as wide as a hand is long.
+      expect(widths[Math.floor(widths.length / 2)], `level ${level}`).toBeGreaterThan(0.2);
+    }
+  });
+
   test('longer and fuller hair', () => {
     const size = (length: number, width: number) => {
       const data = build(uniformSelection('horse'), 1, { ...NATURAL, sizes: { hairTail: { length, width } } });

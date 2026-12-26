@@ -84,7 +84,7 @@ export class CreatureField {
     faceRadius = minRadius,
   ) {
     this.radii = Float32Array.from(skeleton.shapes, (s) => (isOnFace(s, skeleton.face) ? faceRadius : minRadius));
-    this.rim = 0.006 + 0.1 * faceRadius;
+    this.rim = 0.002 + 0.05 * faceRadius;
     this.shapes = skeleton.shapes;
     const jaw = (this.jaw = skeleton.jaw);
     this.fixed = Uint8Array.from(this.shapes, (s) => (jaw && s.bone === jaw.bone ? 0 : 1));
@@ -210,7 +210,7 @@ export class CreatureField {
     for (let s = 0; s < this.surfaceCount; s++) surfaces[surfaceBase + s] /= surfaceSum;
     if (home < 0 || home === this.mouth) {
       const forward = this.jaw ? Math.min(1, Math.max(0, (z - this.jaw.z) / 0.06)) : 0;
-      const depth = forward * (1 - Math.min(1, Math.max(0, (this.jawGap(y, z) - this.rim) / 0.02)));
+      const depth = forward * (1 - Math.min(1, Math.max(0, (this.jawGap(y, z) - this.rim) / 0.01)));
       for (let s = 0; s < this.surfaceCount; s++) surfaces[surfaceBase + s] *= 1 - depth;
       surfaces[surfaceBase + this.inside] += depth;
     }

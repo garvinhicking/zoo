@@ -67,6 +67,8 @@ export interface TailOptions {
   size?: number;
   /** Thickness compared to the usual one of the style. */
   thick?: number;
+  /** Share of its thickness that the tail loses from root to end, on top of its usual shape. */
+  taper?: number;
   /** Colour of feathers or fins at the end. */
   accent?: number;
   accentTip?: number;
@@ -82,13 +84,15 @@ export interface TailOptions {
 
 const PATHS: Record<Exclude<TailStyle, 'none'>, { points: Vec3[]; radii: number[]; frequency: number; amplitude: number }> = {
   whip: { points: [[0, 0, 0.05], [0, -0.08, -0.35], [0, -0.3, -0.7], [0, -0.42, -1.1], [0, -0.3, -1.45]], radii: [0.12, 0.08, 0.065, 0.055, 0.04], frequency: 0.5, amplitude: 22 },
-  cat: { points: [[0, 0, 0.05], [0, -0.02, -0.34], [0, 0.12, -0.68], [0, 0.42, -0.9], [0, 0.8, -0.88]], radii: [0.105, 0.085, 0.08, 0.075, 0.055], frequency: 0.45, amplitude: 20 },
+  // Six short bones, so that the bow has no kink.
+  cat: { points: [[0, 0, 0.05], [0, -0.04, -0.26], [0, -0.03, -0.5], [0, 0.06, -0.72], [0, 0.22, -0.89], [0, 0.45, -0.97], [0, 0.7, -0.95], [0, 0.9, -0.86]], radii: [0.105, 0.092, 0.086, 0.082, 0.078, 0.074, 0.066, 0.05], frequency: 0.45, amplitude: 20 },
   slim: { points: [[0, 0, 0.05], [0, -0.2, -0.17], [0, -0.55, -0.24], [0, -0.88, -0.25], [0, -1.12, -0.24]], radii: [0.1, 0.06, 0.045, 0.04, 0.035], frequency: 0.45, amplitude: 16 },
   stub: { points: [[0, 0, 0.05], [0, 0.03, -0.08], [0, 0.07, -0.16], [0, 0.1, -0.22]], radii: [0.12, 0.15, 0.15, 0.1], frequency: 1.6, amplitude: 8 },
   bushy: { points: [[0, 0, 0.05], [0, -0.06, -0.3], [0, -0.16, -0.65], [0, -0.16, -1.02], [0, -0.05, -1.35]], radii: [0.11, 0.13, 0.2, 0.2, 0.05], frequency: 0.6, amplitude: 18 },
   dock: { points: [[0, 0, 0.08], [0, 0.0, -0.16], [0, -0.16, -0.3]], radii: [0.1, 0.09, 0.06], frequency: 0.5, amplitude: 14 },
   reptile: { points: [[0, -0.08, 0.2], [0, -0.16, -0.4], [0, -0.26, -0.95], [0, -0.3, -1.5], [0, -0.26, -2.1]], radii: [0.36, 0.28, 0.19, 0.11, 0.03], frequency: 0.35, amplitude: 16 },
-  curl: { points: [[0, 0, 0.05], [0, 0.1, -0.12], [0.1, 0.2, -0.16], [0.04, 0.27, -0.1], [-0.06, 0.2, -0.14]], radii: [0.07, 0.05, 0.045, 0.04, 0.03], frequency: 1.4, amplitude: 10 },
+  // Short root; the ringlet itself is a detail, too tight for the grid.
+  curl: { points: [[0, 0, 0.05], [0, 0.07, -0.1], [0, 0.15, -0.17]], radii: [0.075, 0.06, 0.05], frequency: 1.4, amplitude: 10 },
   fan: { points: [[0, 0, 0.1], [0, 0.03, -0.12], [0, 0.05, -0.25]], radii: [0.17, 0.12, 0.07], frequency: 0.5, amplitude: 8 },
   fluke: { points: [[0, -0.02, 0.25], [0, -0.08, -0.35], [0, -0.08, -0.9], [0, -0.02, -1.3]], radii: [0.36, 0.27, 0.15, 0.08], frequency: 0.5, amplitude: 14 },
   // Heavy third leg of a kangaroo: down to the ground and along it.
@@ -103,9 +107,10 @@ const PATHS: Record<Exclude<TailStyle, 'none'>, { points: Vec3[]; radii: number[
 export function tail(style: TailStyle, o: TailOptions): PartDef {
   const traits = { form: o.form, surface: o.coat, motion: o.motion ?? 'Pendelt' };
   if (style === 'none') return { traits: { ...traits, motion: '–' }, surface: o.surface, motion: { frequency: 0.5, amplitude: 0 }, bones: [], shapes: [] };
-  const { points, radii, frequency, amplitude } = PATHS[style];
+  const { points, frequency, amplitude } = PATHS[style];
   const s = o.size ?? 1;
   const thick = o.thick ?? 1;
+  const radii = PATHS[style].radii.map((r, i, all) => r * (1 - (o.taper ?? 0) * (i / (all.length - 1))));
   const at = points.map(([x, y, z]): Vec3 => [x * s, y * s, z * s]);
   const last = at[at.length - 1];
   const end = `seg${at.length - 2}`;
@@ -141,6 +146,17 @@ export function tail(style: TailStyle, o: TailOptions): PartDef {
     });
     const start: Vec3 = [0, last[1] + 0.01 * s, last[2] + 0.12 * s];
     details.push({ kind: 'limb', bone: end, color, gloss: 0.15, points: [start, ...coil], radii: [0.078 * s, ...coil.map((_, i) => (0.079 - 0.0024 * i) * s)] });
+  }
+  if (style === 'curl') {
+    // One and a half turns of a corkscrew behind the rump.
+    const { color } = surfaceOf(o.surface);
+    const coil = Array.from({ length: 17 }, (_, i): Vec3 => {
+      const t = i / 16;
+      const angle = t * 1.55 * 2 * Math.PI;
+      const r = 0.105 * (1 - 0.3 * t) * s;
+      return [(0.16 * t - 0.04) * s, last[1] + 0.105 * s - Math.cos(angle) * r, last[2] - 0.03 * s - Math.sin(angle) * r - 0.05 * t * s];
+    });
+    details.push({ kind: 'limb', bone: end, color, gloss: 0.1, points: [[0, last[1] - 0.03 * s, last[2] + 0.06 * s], ...coil], radii: [0.05 * s * thick, ...coil.map((_, i) => (0.048 - 0.002 * i) * s * thick)] });
   }
   if (style === 'abdomen') {
     // Pale rings between the segments.

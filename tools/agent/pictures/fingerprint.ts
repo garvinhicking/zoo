@@ -4,7 +4,7 @@ import { buildSkeleton, type Skeleton } from '../../../src/skeleton/build';
 import { animalFor, viewFor } from './views';
 
 /** Raise this when all pictures should be taken again although no animal has changed, for example after a change of the materials. */
-const STYLE = 4;
+const STYLE = 5;
 
 const skeletons = new Map<string, Skeleton>();
 

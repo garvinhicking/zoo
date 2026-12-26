@@ -68,7 +68,7 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     tongue: tongue('Breit und rau', { reach: 0.16, every: 8 }),
   },
   tiger: {
-    hairFace: hair('Weißer Backenbart, Schnurrhaare', 'Dichtes Fell', 0xf4ead9, undefined, [...g.cheeks(0.2), ...g.whiskers(0.42)]),
+    hairFace: hair('Weißer Backenbart, Schnurrhaare', 'Dichtes Fell', 0xf4ead9, undefined, [...g.cheeks(0.15).map((part) => ({ ...part, lift: 0.12, droop: 0.7 })), ...g.whiskers(0.42)]),
     tongue: tongue('Breit und rau', { reach: 0.16, every: 8 }),
   },
   bear: {
@@ -98,16 +98,16 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     tongue: curl('Lang und kräftig', 0.24),
   },
   pig: {
-    hairHead: hair('Borstenkamm', 'Helle Borsten', 0xc98f7c, 0xf0d9cc, g.bristles(0.1, 13), STIFF),
+    hairHead: hair('Feine Nackenborsten', 'Helle Borsten', 0xe0b3a6, 0xf0d9cc, [{ place: 'neck', along: [0.1, 1.0], rows: 5, around: [-50, 50], columns: 5, mirror: false, length: 0.06, comb: [0, 0.1, -1], lift: 0.3, droop: 0, soft: 0.1, fine: 0.004 }], STIFF),
     hairBrows: hair('Helle Wimpern', 'Feine Borsten', 0xf0d9cc, undefined, g.lashes(0.045).map((part) => ({ ...part, color: 0xf0d9cc })), STIFF),
     tongue: tongue('Breit', { reach: 0.1, every: 9 }),
   },
   sheep: {
-    hairHead: hair('Wollschopf und Wollkragen', 'Dichte Wolle', 0xeae3d3, undefined, [...g.wool(0.17), { place: 'neck', along: [0.25, 1.05], rows: 4, around: [0, 180], columns: 6, length: 0.15, comb: [0.5, 0.25, -0.6], lift: 0.42, droop: 0.6, soft: 0.06, full: 2.4, stout: 0.42, wave: [0.02, 1] }], STIFF),
-    hairBelly: hair('Wollvlies', 'Dichte Wolle', 0xeae3d3, 0xf6f1e6, g.fleece(0.15), STIFF),
-    hairRump: hair('Wollvlies', 'Dichte Wolle', 0xeae3d3, 0xf6f1e6, g.fleeceRump(0.15), STIFF),
-    hairLegs: hair('Wollige Hosen', 'Dichte Wolle', 0xeae3d3, undefined, g.shag(0.16, [0.02, 0.4]).map((part) => ({ ...part, stout: 0.3 })), STIFF),
-    hairArms: hair('Wollige Manschetten', 'Dichte Wolle', 0xeae3d3, undefined, g.shag(0.16, [0.02, 0.4]).map((part) => ({ ...part, stout: 0.3 })), STIFF),
+    hairHead: hair('Wollschopf und Wollkragen', 'Dichte Wolle', 0xe6dfcf, 0xf6f1e6, [...g.wool(0.26), ...g.woolCollar(0.3)], STIFF),
+    hairBelly: hair('Wollvlies', 'Dichte Wolle', 0xe6dfcf, 0xf6f1e6, g.fleece(0.34), STIFF),
+    hairRump: hair('Wollvlies', 'Dichte Wolle', 0xe6dfcf, 0xf6f1e6, g.fleeceRump(0.34), STIFF),
+    hairLegs: hair('Wollige Hosen', 'Dichte Wolle', 0xe6dfcf, 0xf6f1e6, [{ place: 'limb', along: [0.0, 0.42], rows: 2, around: [-180, 180], columns: 5, length: 0.24, comb: [0, -1, -0.2], lift: 0.3, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 }], STIFF),
+    hairArms: hair('Wollige Manschetten', 'Dichte Wolle', 0xe6dfcf, 0xf6f1e6, [{ place: 'limb', along: [0.0, 0.42], rows: 2, around: [-180, 180], columns: 5, length: 0.24, comb: [0, -1, -0.2], lift: 0.3, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 }], STIFF),
     tongue: tongue('Schmal', { reach: 0.09, every: 11 }),
   },
   goat: {
@@ -138,15 +138,16 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     tongue: tongue('Breit', { reach: 0.13, every: 10 }),
   },
   rhino: { hairTail: hair('Kleine Quaste', 'Drahtige Haare', 0x2a2523, undefined, g.tassel(0.24)), tongue: tongue('Breit und kurz', { reach: 0.08, every: 14 }) },
-  hippo: { hairFace: hair('Einzelne Borsten', 'Dicke Borsten', 0x3a2c2c, undefined, g.whiskers(0.13, 0x3a2c2c, 0.008), STIFF), tongue: tongue('Breit und dick', { reach: 0.1, every: 14 }) },
+  hippo: { hairFace: hair('Einzelne Borsten', 'Dicke Borsten', 0x3a2c2c, undefined, g.whiskers(0.15, 0x3a2c2c, 0.011), STIFF), tongue: tongue('Breit und dick', { reach: 0.1, every: 14 }) },
   monkey: {
-    hairHead: hair('Struppiger Haarschopf', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.tuft(0.17)),
-    hairFace: hair('Backenbart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.cheeks(0.16)),
-    hairBrows: hair('Dicht und dunkel', 'Kurzes Haar', 0x3a271b, undefined, g.brows(0.06), STIFF),
-    hairArms: hair('Lang behaart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.shag(0.2, [0.05, 0.85])),
-    hairLegs: hair('Behaart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.shag(0.17, [0.05, 0.8])),
-    hairBelly: hair('Weiches Brusthaar', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.fringe(0.14)),
-    hairRump: hair('Struppig', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.breeches(0.14)),
+    // Short and close to the body: long, standing locks look like feathers.
+    hairHead: hair('Kurzer Haarschopf', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.tuft(0.1).map((part) => ({ ...part, lift: 0.15 }))),
+    hairFace: hair('Kurzer Backenbart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.cheeks(0.08).map((part) => ({ ...part, lift: 0.1 }))),
+    hairBrows: hair('Dicht und dunkel', 'Kurzes Haar', 0x3a271b, undefined, g.brows(0.05), STIFF),
+    hairArms: hair('Behaart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.shag(0.13, [0.05, 0.85]).map((part) => ({ ...part, lift: 0.1 }))),
+    hairLegs: hair('Behaart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.shag(0.12, [0.05, 0.8]).map((part) => ({ ...part, lift: 0.1 }))),
+    hairBelly: hair('Weiches Brusthaar', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.fringe(0.1)),
+    hairRump: hair('Struppig', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.breeches(0.1)),
     tongue: tongue('Breit', { reach: 0.09, every: 8 }),
   },
   human: {

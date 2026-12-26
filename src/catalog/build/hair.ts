@@ -48,16 +48,22 @@ export const growths = {
   forelock: (length: number): Growth[] => [
     { place: 'crown', along: [48, 84], rows: 2, around: [-55, 55], columns: 6, mirror: false, length, comb: [0, -0.3, 1], lift: 0.45, droop: 0.6, soft: 0.35, full: 2.2, stout: 0.26, wave: [0.02, 1.5] },
   ],
-  /** Thick wool. */
+  /**
+   * Wool: round tufts that are as wide as their distance, so that few of them close up to one fleece.
+   * Many small curls fall apart into dots as soon as a coarse mode thins them out.
+   */
   wool: (length: number): Growth[] => [
-    { place: 'crown', along: [26, 88], rows: 4, around: [0, 180], columns: 6, length, comb: [0.5, 0.2, -0.6], lift: 0.4, droop: 0.6, soft: 0.08, full: 2.6, stout: 0.42, wave: [0.02, 1] },
+    { place: 'crown', along: [30, 88], rows: 3, around: [0, 180], columns: 4, length, comb: [0.3, 0.2, -0.8], lift: 0.35, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 },
   ],
-  /** Curls of wool all over back and flanks. */
+  woolCollar: (length: number): Growth[] => [
+    { place: 'neck', along: [0.2, 1.05], rows: 3, around: [0, 180], columns: 5, length, comb: [0.4, 0.2, -0.7], lift: 0.35, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 },
+  ],
+  /** Tufts of wool all over back, flanks and belly. */
   fleece: (length: number): Growth[] => [
-    { place: 'torso', along: [-0.34, 1.14], rows: 10, around: [0, 136], columns: 7, length, comb: [0.5, 0.25, -0.6], lift: 0.42, droop: 0.6, soft: 0.06, full: 2.4, stout: 0.42, wave: [0.02, 1] },
+    { place: 'torso', along: [-0.36, 1.16], rows: 7, around: [0, 180], columns: 6, length, comb: [0.4, 0.15, -0.7], lift: 0.32, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 },
   ],
   fleeceRump: (length: number): Growth[] => [
-    { place: 'rump', along: [-30, 70], rows: 4, around: [100, 180], columns: 5, length, comb: [0.4, 0.2, -0.7], lift: 0.42, droop: 0.6, soft: 0.06, full: 2.4, stout: 0.42, wave: [0.02, 1] },
+    { place: 'rump', along: [-40, 72], rows: 4, around: [95, 180], columns: 4, length, comb: [0.3, 0.1, -0.8], lift: 0.4, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 },
   ],
   /** Human haircut with a hairline, combed to the side. */
   haircut: (length: number): Growth[] => [

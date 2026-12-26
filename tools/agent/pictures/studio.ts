@@ -6,7 +6,7 @@ import { SoftBody } from '../../../src/animation/softBody';
 import { HAIR_SLOTS, SLOT_IDS, type HairSlot, type SlotId } from '../../../src/catalog';
 import { paintBody } from '../../../src/mesh/colors';
 import { buildDetails } from '../../../src/mesh/details';
-import { growHair, type Lock } from '../../../src/mesh/hair';
+import { cornersOf, growHair, type Lock } from '../../../src/mesh/hair';
 import { cellSize } from '../../../src/mesh/quality';
 import { shapeDistance } from '../../../src/mesh/shapeDistance';
 import { meshCreature } from '../../../src/mesh/surfaceNets';
@@ -73,7 +73,7 @@ function build({ selection, shaping }: ReturnType<typeof animalFor>): Model {
     const { bones } = buildDetails({ ...skeleton, details: [placed] }, mesh, SEGMENTS, cell);
     return new Array<SlotId>(bones.length).fill(placed.slot);
   });
-  for (const lock of locks) owners.push(...new Array<SlotId>((lock.rings.length - 1) * DENSITY.corners + 1).fill(lock.slot));
+  for (const lock of locks) owners.push(...new Array<SlotId>((lock.rings.length - 1) * cornersOf(lock.round === true, DENSITY.corners) + 1).fill(lock.slot));
   if (owners.length !== details.bones.length) throw new Error(`${owners.length} owners for ${details.bones.length} vertices`);
 
   const paint = paintBody(mesh, skeleton.surfaces, skeleton.pitch);

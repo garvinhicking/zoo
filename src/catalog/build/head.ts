@@ -216,12 +216,12 @@ export function bentBeak({ surface, tip, length: l, width: w, bend, form, coat }
   const middle = (a: Vec3, b: Vec3): Vec3 => [0, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   // Ways of upper and lower beak; the lower one is authored closed against the upper one.
   const upper: Vec3[] = [[0, 0.03, -0.02], [0, 0.045, l * 0.36], [0, 0.0, l * 0.66], [0, -bend * 0.42, l * 0.84], [0, -bend * 0.8, l * 0.92], [0, -bend, l * 0.9]];
-  const lower: Vec3[] = [[0, -0.05, -0.04], [0, -0.055, l * 0.34], [0, -bend * 0.42, l * 0.58], [0, -bend * 0.74, l * 0.74], [0, -bend * 0.92, l * 0.82]];
+  const lower: Vec3[] = [[0, -0.05, -0.04], [0, -0.05, l * 0.34], [0, -bend * 0.4, l * 0.6], [0, -bend * 0.74, l * 0.77], [0, -bend * 0.94, l * 0.84]];
   return {
     traits: { form, surface: coat, motion: 'Seiht und schnattert leise' },
     blend: 0.05,
     surface,
-    motion: { frequency: 0.7, amplitude: 2, open: 2 },
+    motion: { frequency: 0.7, amplitude: 1.5, open: 0 },
     jaw: { bone: 'jaw', hinge: [0, -0.02, 0], restAngle: 34 },
     bones: [
       { name: 'snout', at: [0, 0.04, 0] },
@@ -235,8 +235,9 @@ export function bentBeak({ surface, tip, length: l, width: w, bend, form, coat }
       // The dark tip is a cap over the end of the pale part.
       limb('snout', color, upper.slice(0, 4), [w * 0.86, w * 0.9, w * 0.84, w * 0.6]),
       limb('snout', tip, [middle(upper[2], upper[3]), ...upper.slice(3)], [w * 0.8, w * 0.76, w * 0.52, w * 0.12]),
-      limb('jaw', color, lower.slice(0, 4), [w * 0.5, w * 0.5, w * 0.52, w * 0.34]),
-      limb('jaw', tip, [middle(lower[2], lower[3]), ...lower.slice(3)], [w * 0.52, w * 0.45, w * 0.2]),
+      // The lower beak of a flamingo is the deep one and takes up the upper one like a lid; a thin one leaves a gap.
+      limb('jaw', color, lower.slice(0, 4), [w * 0.6, w * 0.68, w * 0.74, w * 0.56]),
+      limb('jaw', tip, [middle(lower[2], lower[3]), ...lower.slice(3)], [w * 0.7, w * 0.6, w * 0.26]),
     ],
     bed: { points: [[0, -0.02, 0.0], [0, -0.008, l * 0.2], [0, -0.014, l * 0.46]], widths: [w * 0.5, w * 0.5, w * 0.3], thickness: w * 0.2 },
     noseAnchor: { bone: 'snout', at: [0, 0.03 + w * 0.7, l * 0.3] },
@@ -262,9 +263,11 @@ export function slimBeak({ surface, color, length: l, width: w, hook, form, coat
     ],
     details: [
       limb('snout', [[0, 0.02, -0.04], [0, 0.03, l * 0.25], [0, 0.02 - hook * 0.2, l * 0.65], [0, -hook, l]], [w, w * 0.92, w * 0.55, w * 0.12]),
-      limb('jaw', [[0, -0.05, -0.04], [0, -0.048, l * 0.3], [0, -0.05, l * 0.76]], [w * 0.7, w * 0.6, w * 0.12]),
+      // The lower beak runs up to the upper one; in parallel a gap would open between two thin cones.
+      limb('jaw', [[0, -0.05, -0.04], [0, -0.042, l * 0.3], [0, -0.022 - hook * 0.45, l * 0.6], [0, -0.012 - hook * 0.62, l * 0.82]], [w * 0.7, w * 0.62, w * 0.42, w * 0.1]),
     ],
-    bed: { points: [[0, -0.04, 0], [0, -0.032, l * 0.25], [0, -0.034, l * 0.5]], widths: [w * 0.5, w * 0.36, w * 0.16], thickness: w * 0.14 },
+    // The tongue lies on top of the lower beak, which rises towards the tip.
+    bed: { points: [[0, -0.04, 0], [0, -0.04 + w * 0.63, l * 0.25], [0, -0.025 - hook * 0.3 + w * 0.5, l * 0.5]], widths: [w * 0.5, w * 0.36, w * 0.16], thickness: w * 0.14 },
     noseAnchor: { bone: 'snout', at: [0, 0.02 + w * 0.6, l * 0.12] },
   };
 }
@@ -354,7 +357,7 @@ export function underMouth({ surface, width: w, length: l, teeth, open, amplitud
 }
 
 /** Colour of a surface, darkened. */
-const shade = (surface: SurfaceId, by: number): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.round(((surfaceOf(surface).color >> shift) & 255) * by) << shift), 0);
+const shade = (surface: SurfaceId, by: number): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.min(255, Math.round(((surfaceOf(surface).color >> shift) & 255) * by)) << shift), 0);
 const drumColor = (surface: SurfaceId): number => shade(surface, 0.62);
 
 export type NoseStyle = 'leather' | 'disc' | 'nostrils' | 'human' | 'button' | 'broad';
@@ -367,7 +370,8 @@ export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: s
     // Flat plate at the end of the snout; its darker face is a detail, because the skin would round it off.
     disc: {
       shapes: [{ kind: 'capsule', bone: 'tip', from: [0, -0.07, -0.14], to: [0, -0.07, 0.01], radii: [0.15 * size, 0.215 * size] }],
-      details: [{ kind: 'ball', bone: 'tip', color: shade(surface, 0.86), center: [0, -0.07, 0.19 * size], radii: [0.19 * size, 0.17 * size, 0.035] }, ...hole(0.07, -0.06, 0.1, 0.036)],
+      // The holes lie on the plate, which is a detail itself; on the skin behind it nobody would see them.
+      details: [{ kind: 'ball', bone: 'tip', color: shade(surface, 0.86), center: [0, -0.07, 0.19 * size], radii: [0.19 * size, 0.17 * size, 0.035] }, ...[1, -1].map((side): DetailDef => ({ kind: 'ball', bone: 'tip', color: 0x3a1c1c, center: [0.068 * side * size, -0.065, 0.19 * size + 0.026], radii: [0.034 * size, 0.05 * size, 0.014] }))],
     },
     // Small triangle that lies flat in the face, like that of a cat.
     button: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0.0, -0.035 * size], radii: [0.105 * size, 0.07 * size, 0.07 * size] }], details: hole(0.04, -0.015, 0.0, 0.016) },
@@ -394,9 +398,19 @@ export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: s
 }
 
 
+/** Where the inner side of an upright ear lies, and its radii: a flat disc that just looks out of the front of the ear. */
+const LINED: Partial<Record<EarStyle, readonly [Vec3, Vec3]>> = {
+  round: [[0.08, 0.17, 0.042], [0.105, 0.125, 0.028]],
+  cat: [[0.03, 0.13, 0.1], [0.07, 0.11, 0.035]],
+  pointed: [[0.055, 0.2, 0.085], [0.06, 0.14, 0.03]],
+};
+
 export type EarStyle = 'round' | 'pointed' | 'cat' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'flop' | 'spoon' | 'none';
 
-export function ear(style: EarStyle, surface: SurfaceId, size: number, form: string, coat: string): PartDef {
+/** Colour of the inner side and of a spot on the back of an ear; both are flat details on it. */
+export interface EarLining { front?: number; back?: number }
+
+export function ear(style: EarStyle, surface: SurfaceId, size: number, form: string, coat: string, lining: EarLining = {}): PartDef {
   const v = (x: number, y: number, z: number): Vec3 => [x * size, y * size, z * size];
   const root: ShapeDef = { kind: 'capsule', bone: 'base', from: [-0.05, 0, 0], to: v(0.06, 0.04, 0), radii: [0.07 * size, 0.06 * size] };
   const styles: Record<EarStyle, { tip: Vec3; shapes: ShapeDef[] }> = {
@@ -409,8 +423,9 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
     sideways: { tip: v(0.2, 0.03, -0.03), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0, 0, 0), to: v(0.2, 0.04, -0.03), radii: [0.06 * size, 0.1 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.2, 0.04, -0.03), to: v(0.42, 0.03, -0.06), radii: [0.1 * size, 0.03 * size] }] },
     // Broad blade on a short stem, open to the front.
     leaf: { tip: v(0.05, 0.2, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.01, 0, 0), to: v(0.06, 0.2, -0.01), radii: [0.085 * size, 0.1 * size] }, { kind: 'ellipsoid', bone: 'tip', center: v(0.1, 0.38, -0.02), radii: v(0.13, 0.3, 0.06) }] },
-    // Wide triangle that stands up and tips over to the front, like that of a pig.
-    flop: { tip: v(0.1, 0.24, 0.04), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.02, 0, 0), to: v(0.1, 0.24, 0.04), radii: [0.12 * size, 0.16 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.1, 0.24, 0.04), to: v(0.17, 0.3, 0.42), radii: [0.16 * size, 0.03 * size] }] },
+    // Wide triangle that stands up and tips over to the front, like that of a pig. Only its root is skin: the flat blade is a detail,
+    // because the skin would make a thick cone of it.
+    flop: { tip: v(0.1, 0.22, 0.05), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.02, 0, 0), to: v(0.05, 0.1, 0.01), radii: [0.1 * size, 0.075 * size] }] },
     // Long blade that is widest in its middle and stands upright, like that of a hare.
     spoon: { tip: v(0.03, 0.34, -0.04), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.0, 0, 0), to: v(0.03, 0.36, -0.04), radii: [0.075 * size, 0.125 * size] }, { kind: 'ellipsoid', bone: 'tip', center: v(0.04, 0.6, -0.09), radii: v(0.1, 0.36, 0.15) }] },
     // Feathers that only look like an ear.
@@ -430,8 +445,19 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
     ],
     shapes: chosen.shapes,
     details: style === 'none'
-      ? [{ kind: 'ball', bone: 'base', color: 0x1a1512, center: [0.035, 0, 0], radii: [0.012, 0.03, 0.03] }]
+      // Opening of an ear without a shell: a small, flat mark in a darker tone of the skin. A dark knob would look like a third eye.
+      ? [{ kind: 'ball', bone: 'base', color: shade(surface, 0.78), center: [0.008, 0, 0], radii: [0.006, 0.018, 0.018] }]
       // Eardrum of a frog: a flat disc on the skin behind the eye.
-      : style === 'drum' ? [{ kind: 'ball', bone: 'base', color: drumColor(surface), center: [0.03, 0, 0], radii: [0.014, 0.085 * size, 0.085 * size] }] : [],
+      : style === 'drum' ? [{ kind: 'ball', bone: 'base', color: drumColor(surface), center: [0.03, 0, 0], radii: [0.014, 0.085 * size, 0.085 * size] }]
+      : style === 'flop' ? [{
+          kind: 'limb', bone: 'base', color: shade(surface, 1.1), gloss: 0.1,
+points: [v(0.0, 0.02, 0), v(0.05, 0.16, 0.03), v(0.09, 0.28, 0.1), v(0.12, 0.34, 0.2), v(0.13, 0.35, 0.3), v(0.13, 0.32, 0.37)],
+          radii: [0.05, 0.04, 0.032, 0.026, 0.02, 0.012].map((r) => r * size), widths: [0.08, 0.14, 0.16, 0.14, 0.09, 0.03].map((w) => w * size),
+          across: [[0.94, -0.34, 0], [0, 0.5, -0.86]],
+        }]
+      : [
+          ...(lining.front !== undefined && LINED[style] ? [{ kind: 'ball' as const, bone: 'tip', color: lining.front, center: v(...LINED[style]![0]), radii: v(...LINED[style]![1]) }] : []),
+          ...(lining.back !== undefined && LINED[style] ? [{ kind: 'ball' as const, bone: 'tip', color: lining.back, center: v(LINED[style]![0][0], LINED[style]![0][1] * 1.08, -LINED[style]![0][2]), radii: v(LINED[style]![1][0] * 0.62, LINED[style]![1][1] * 0.62, LINED[style]![1][2]) }] : []),
+        ],
   };
 }

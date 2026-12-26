@@ -28,8 +28,7 @@ async function selectionAndPause({ page, debug, until }) {
   const spot = start.spots.find((s) => s.id === 'legFrontLeft');
   await page.touchscreen.tap(spot.x, spot.y);
   await until((s) => s.active === 'legFrontLeft', 'selection by touch');
-  await page.waitForTimeout(1000);
-  assert.ok((await debug()).view.distance < start.view.distance * 0.8, 'camera moved closer');
+  await until((s) => s.view.distance < start.view.distance * 0.8, 'camera moved closer');
 
   await page.getByRole('button', { name: /^Hund/ }).click();
   const swapped = await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'swap');

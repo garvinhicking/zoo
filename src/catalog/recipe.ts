@@ -1,4 +1,4 @@
-import { ear, nose, type EarStyle } from './build/head';
+import { ear, nose, type EarLining, type EarStyle } from './build/head';
 import { nothing, torso } from './build/body';
 import { foot, type FootOptions } from './build/feet';
 import { leg, noLeg, type LegOptions } from './build/legs';
@@ -28,7 +28,8 @@ export interface Recipe {
   /** Without `hind` both ends have the same feet. Species without legs have some as well, for the legs of others. */
   feet: { front: Foot; hind?: Foot };
   tail: PartDef;
-  ears: readonly [EarStyle, number, string, SurfaceId?];
+  /** Style, size, wording, surface if not that of the body, and colours of inner side and back. */
+  ears: readonly [EarStyle, number, string, SurfaceId?, EarLining?];
   nose: PartDef;
   mouth: PartDef;
   eyes: PartDef;
@@ -46,8 +47,8 @@ export function species(id: SpeciesId, r: Recipe): SpeciesDef {
   const [front, hind] = [build('front'), build('hind')];
   const wrist = (front.end ?? hind.end)?.radius ?? 0.06;
   const [frontFoot, hindFoot] = [r.feet.front, r.feet.hind ?? r.feet.front].map((o, i) => foot({ surface: r.body, coat: r.coat, ...o }, [front, hind][i].end?.radius ?? wrist));
-  const [style, size, form, inner = r.body] = r.ears;
-  const listener = ear(style, inner, size, form, r.coat);
+  const [style, size, form, inner = r.body, lining] = r.ears;
+  const listener = ear(style, inner, size, form, r.coat, lining);
   return {
     label: r.label,
     group: r.group,
