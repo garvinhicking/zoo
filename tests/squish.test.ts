@@ -58,14 +58,16 @@ describe('an animal of rubber', () => {
       const bones = names.map((name) => boneOf(skeleton, name));
       // Way of the finger at which each joint has left its place by four centimetres.
       const first = bones.map(() => Infinity);
-      let [reach, force] = [0, 0];
+      let [reach, force, lightest] = [0, 0, 0];
       for (let far = 0.2; far <= 4.01; far += 0.2) {
         pull(direction.clone().multiplyScalar(far), 1.5);
         const now = squish.where(point, new Vector3()).distanceTo(start);
         expect(now, `${species} reach at ${far}`).toBeGreaterThan(reach);
-        expect(squish.pull, `${species} force at ${far}`).toBeGreaterThan(force);
+        // The force may sag a little where a foot or a joint lets go, like a rubber band that slips, but never by much.
+        expect(squish.pull, `${species} force at ${far}`).toBeGreaterThan(0.85 * force);
+        if (far < 0.3) lightest = squish.pull;
         expect(now, species).toBeLessThanOrEqual(FARTHEST);
-        [reach, force] = [now, squish.pull];
+        [reach, force] = [now, Math.max(force, squish.pull)];
         bones.forEach((bone, i) => {
           if (first[i] === Infinity && squish.awayOf(bone) > 0.04) first[i] = far;
         });
@@ -74,6 +76,7 @@ describe('an animal of rubber', () => {
       // What is held itself moves at once, the far end of the body only when it is pulled hard.
       expect(first[0], species).toBeLessThanOrEqual(0.4);
       expect(first[bones.length - 1], `${species} ${first.join(', ')}`).toBeGreaterThanOrEqual(1);
+      expect(squish.pull, `${species} holds back harder`).toBeGreaterThan(3 * lightest);
       // Pulled as far as it goes, the whole animal comes along, even one as heavy as an elephant held by its long, soft trunk.
       expect(squish.awayOf(boneOf(skeleton, 'root')), species).toBeGreaterThan(0.05);
     }
@@ -153,6 +156,27 @@ describe('an animal of rubber', () => {
       expect(poser.worldRotation[i].toArray()).toEqual(untouched.worldRotation[i].toArray());
     });
     expect(skeleton.shaping).toEqual({ ...NATURAL, pose: { neck: [12, 0, 0], trunk1: [20, 5, 0] }, weights: { nose: 3 } });
+  });
+
+  test('changes nothing at all as long as nobody has pulled', () => {
+    for (const species of ['elephant', 'octopus', 'whale'] as const) {
+      const skeleton = build(species);
+      const [poser, untouched] = [new Poser(skeleton), new Poser(skeleton)];
+      const state = motionState('walk');
+      const squish = new Squish(skeleton);
+      for (let i = 0; i < 20; i++) {
+        state.time += 1 / 30;
+        state.phase += 0.05;
+        poser.update(state);
+        untouched.update(state);
+        squish.rest(poser);
+        squish.tick(1 / 30);
+        squish.apply(poser);
+        expect(squish.active).toBe(false);
+        expect([poser.rootOffset, ...poser.worldPosition.flatMap((v) => v.toArray()), ...poser.worldRotation.flatMap((q) => q.toArray())]).toEqual([untouched.rootOffset, ...untouched.worldPosition.flatMap((v) => v.toArray()), ...untouched.worldRotation.flatMap((q) => q.toArray())]);
+      }
+      expect(squish.maps.every((value) => value === 0)).toBe(true);
+    }
   });
 
   test('heavy parts come back slowly, light ones quickly', () => {

@@ -32,13 +32,14 @@ type Kind = 'torso' | 'neck' | 'head' | 'leg' | 'foot' | 'hand' | 'fin' | 'tail'
  * `hold` is the most that the muscles around a joint can add to keep it in its place, `give` the
  * way in metres after which they have reached half of that. `tendon` is the force that makes its
  * bone half as long again while it is still soft, `strain` the stretch at which it gets steep.
+ * The hold of the feet is that of all feet together: two feet hold as well as four.
  */
 const KINDS: Record<Kind, { hold: number; give: number; tendon: number; strain: number; rigid?: true }> = {
   torso: { hold: 1.2, give: 0.3, tendon: 30, strain: 0.3 },
   neck: { hold: 1.2, give: 0.28, tendon: 14, strain: 0.3 },
   head: { hold: 2, give: 0.28, tendon: 400, strain: 0.08, rigid: true },
   leg: { hold: 0.6, give: 0.25, tendon: 8, strain: 0.5 },
-  foot: { hold: 10, give: 0.2, tendon: 60, strain: 0.08, rigid: true },
+  foot: { hold: 120, give: 0.08, tendon: 60, strain: 0.08, rigid: true },
   hand: { hold: 0.6, give: 0.2, tendon: 60, strain: 0.08, rigid: true },
   fin: { hold: 0.8, give: 0.16, tendon: 5, strain: 0.3 },
   tail: { hold: 0.5, give: 0.2, tendon: 4, strain: 0.3 },
@@ -53,6 +54,7 @@ const BEND = 0.3;
 /** A bone that is pushed together gets steep this much earlier than one that is pulled apart. */
 const SQUEEZED = 0.3;
 const BRACE = 0.35;
+const NECK_MUSCLES = 6;
 /** No joint is lighter than this share of the body; otherwise it would be back in a single picture. */
 const LIGHTEST = 0.005;
 /** Share of the swing that is lost per swing: of every part around its place, and of neighbours against each other. */
@@ -63,6 +65,9 @@ const SLOWEST = 1.4;
 
 /** Shortest stiff part that turns towards its own end, in metres. */
 const STIFF_LEVER = 0.25;
+/** Muscles of a body smaller than this, in metres, give way after a shorter way: a mouse is not lifted where an elephant only leans. */
+const GROWN = 1.2;
+const SMALLEST = 0.35;
 const ZERO = new Vector3();
 const TORSO = ['root', 'pelvis', 'spine', 'chest'];
 const NEXT: Record<string, string> = { neck: 'nape', nape: 'head', upper: 'lower', lower: 'foot', base: 'tip', armL: 'handL', handL: 'tipL', armR: 'handR', handR: 'tipR' };
@@ -139,6 +144,11 @@ export class Squish {
   private readonly before: Float64Array;
   private readonly home: Float64Array;
   private readonly light: Float64Array;
+  /** Per point: half the thickness of what hangs on it, and the height below which it therefore never gets. */
+  private readonly thick: Float64Array;
+  private readonly lowest: Float64Array;
+  /** Per point: the joint against which its muscles hold it instead of against its place, or -1. */
+  private readonly against: Int16Array;
   private readonly hold: Float64Array;
   private readonly give: Float64Array;
   private readonly loss: Float64Array;
@@ -247,15 +257,24 @@ export class Squish {
       const shared = this.endOf[nodeBone[k]] >= 0;
       this.natural[k] = Math.max(least, offset[k] ? whole * 0.35 : shared ? whole * 0.65 : whole);
     }
+    this.thick = Float64Array.from(nodeBone, (i, k) => (offset[k] ? 0 : 0.8 * Math.cbrt((3 * volumes[i]) / (4 * Math.PI))));
+    this.lowest = new Float64Array(n).fill(-Infinity);
+    // The far end of a stiff head is held against its own joint: held to its place, it would turn the head over as soon as the neck is lifted.
+    this.against = Int16Array.from(nodeBone, (i, k) => (offset[k] && KINDS[kinds[i]!].rigid ? this.nodeOf[i] : -1));
     const total = (this.weight = this.natural.reduce((sum, m) => sum + m, 0));
+    const reach = [0, 1, 2].map((axis) => Math.max(...bones.map((b) => b.rest[axis])) - Math.min(...bones.map((b) => b.rest[axis])));
+    const size = Math.min(1, Math.max(SMALLEST, Math.hypot(...reach) / GROWN));
     const carrying = new Set(legSlots.flatMap((slot) => (legs[slot] ? [legs[slot].foot] : [])));
     this.hold = new Float64Array(n);
     this.give = new Float64Array(n);
     for (let k = 0; k < n; k++) {
       const { hold, give } = KINDS[this.kind[k]];
-      const most = this.kind[k] === 'torso' && carrying.size === 0 ? HOLD_WITHOUT_FEET : hold;
-      this.hold[k] = (most * total) / give;
-      this.give[k] = give;
+      const kind = this.kind[k];
+      const most = kind === 'torso' && carrying.size === 0 ? HOLD_WITHOUT_FEET : kind === 'foot' ? hold / carrying.size : hold;
+      // What keeps a stiff head from nodding is strong and hardly gives way.
+      const [firm, wide] = this.against[k] >= 0 ? [NECK_MUSCLES, 3] : [1, 1];
+      this.hold[k] = (firm * most * total) / (give * size);
+      this.give[k] = give * size * wide;
     }
 
     // --- tendons ---
@@ -280,7 +299,8 @@ export class Squish {
       // It keeps its place on the bone that carries it, wherever that turns.
       for (const brace of [this.from[parent], this.to[parent], this.endOf[parent]]) link(brace, own, kinds[i]!, BRACE, 0.4);
       if (bones[parent].parent >= 0) link(this.nodeOf[bones[parent].parent], own, kinds[i]!, BEND, 0.5);
-      if (this.endOf[i] >= 0) link(above, this.endOf[i], kinds[i]!, BEND, 0.5);
+      // Not for a stiff head: it would nod whenever its neck gets longer.
+      if (this.endOf[i] >= 0 && !KINDS[kinds[i]!].rigid) link(above, this.endOf[i], kinds[i]!, BEND, 0.5);
     });
     // Left and right belong together, or shoulders and hips would fold up.
     for (const end of ['Front', 'Hind']) link(named(`leg${end}Left.upper`), named(`leg${end}Right.upper`), 'leg', BRACE, 0.4);
@@ -354,7 +374,7 @@ export class Squish {
     const { pin, home, pinTo } = this;
     if (pin < 0) return;
     // Nothing can be pulled into the ground.
-    const [x, y, z] = [wanted.x - home[pin * 3], Math.max(wanted.y, this.floor) - home[pin * 3 + 1], wanted.z - home[pin * 3 + 2]];
+    const [x, y, z] = [wanted.x - home[pin * 3], Math.max(wanted.y, this.lowest[pin]) - home[pin * 3 + 1], wanted.z - home[pin * 3 + 2]];
     const far = Math.hypot(x, y, z);
     const share = far > 1e-9 ? (FARTHEST * Math.tanh(far / FARTHEST)) / far : 0;
     pinTo[0] = x * share;
@@ -419,6 +439,8 @@ export class Squish {
     }
     const { terrain } = poser;
     this.floor = this.skeleton.swims || terrain.afloat || terrain.medium !== 'land' ? -Infinity : lowest;
+    // Head and belly stay as far above the ground as they are thick, or as they were.
+    for (let k = 0; k < this.count; k++) this.lowest[k] = this.floor + Math.min(this.thick[k], home[k * 3 + 1] - this.floor);
     for (const link of this.links) link.length = this.span(link.a, link.b, false);
     this.read = true;
   }
@@ -466,7 +488,7 @@ export class Squish {
 
   /** One fixed step: masses move on, then muscles and tendons pull them back as far as they can in that time. */
   private step(share: number): void {
-    const { u, v, before, light, hold, give, loss, links, home, pin, count, floor } = this;
+    const { u, v, before, light, hold, give, loss, links, home, pin, count, lowest, against } = this;
     const h = SQUISH_STEP;
     this.time += h;
     if (pin < 0) this.since += h;
@@ -488,6 +510,7 @@ export class Squish {
       u[at] += v[at] * h;
       u[at + 1] += v[at + 1] * h;
       u[at + 2] += v[at + 2] * h;
+      if (against[k] >= 0) continue;
       // Muscles pull towards the place of the pose, and have less and less to add the further away it is.
       const far = Math.hypot(u[at], u[at + 1], u[at + 2]);
       if (far < 1e-12) continue;
@@ -497,6 +520,20 @@ export class Squish {
       u[at] *= keep;
       u[at + 1] *= keep;
       u[at + 2] *= keep;
+    }
+    for (let k = 0; k < count; k++) {
+      const j = against[k];
+      if (j < 0) continue;
+      const [wk, wj] = [k === pin ? 0 : light[k], j === pin ? 0 : light[j]];
+      const [x, y, z] = [u[k * 3] - u[j * 3], u[k * 3 + 1] - u[j * 3 + 1], u[k * 3 + 2] - u[j * 3 + 2]];
+      const far = Math.hypot(x, y, z);
+      if (far < 1e-12 || wk + wj === 0) continue;
+      const slack = (1 + far / give[k]) / (hold[k] * h * h);
+      const push = 1 / (wk + wj + slack);
+      for (const [a, way] of [x, y, z].entries()) {
+        u[k * 3 + a] -= wk * push * way;
+        u[j * 3 + a] += wj * push * way;
+      }
     }
     for (const { a, b, stiffness, strain, length } of links) {
       const [wa, wb] = [a === pin ? 0 : light[a], b === pin ? 0 : light[b]];
@@ -518,7 +555,7 @@ export class Squish {
     }
     for (let k = 0; k < count; k++) {
       const at = k * 3;
-      if (floor > -Infinity && home[at + 1] + u[at + 1] < floor) u[at + 1] = floor - home[at + 1];
+      if (home[at + 1] + u[at + 1] < lowest[k]) u[at + 1] = lowest[k] - home[at + 1];
       const far = Math.hypot(u[at], u[at + 1], u[at + 2]);
       if (far > REACH) for (let a = 0; a < 3; a++) u[at + a] *= REACH / far;
       if (k === pin) {
@@ -565,10 +602,11 @@ export class Squish {
 
   /** Energy of everything that moves or is stretched; it only ever gets less once nobody holds on. */
   get energy(): number {
-    const { u, v, light, hold, give, links, count } = this;
+    const { u, v, light, hold, give, links, count, against } = this;
     let sum = 0;
     for (let k = 0; k < count; k++) {
-      const far = Math.hypot(u[k * 3], u[k * 3 + 1], u[k * 3 + 2]);
+      const j = against[k];
+      const far = j < 0 ? Math.hypot(u[k * 3], u[k * 3 + 1], u[k * 3 + 2]) : Math.hypot(u[k * 3] - u[j * 3], u[k * 3 + 1] - u[j * 3 + 1], u[k * 3 + 2] - u[j * 3 + 2]);
       sum += (0.5 * (v[k * 3] ** 2 + v[k * 3 + 1] ** 2 + v[k * 3 + 2] ** 2)) / light[k];
       sum += hold[k] * give[k] * (far - give[k] * Math.log1p(far / give[k]));
     }
@@ -584,8 +622,14 @@ export class Squish {
   get pull(): number {
     const { pin, links, u, hold, give } = this;
     if (pin < 0) return 0;
-    const far = Math.hypot(u[pin * 3], u[pin * 3 + 1], u[pin * 3 + 2]);
-    const force = new Vector3(u[pin * 3], u[pin * 3 + 1], u[pin * 3 + 2]).multiplyScalar(-hold[pin] / (1 + far / give[pin]));
+    const force = new Vector3();
+    for (let k = 0; k < this.count; k++) {
+      const j = this.against[k];
+      if (k !== pin && j !== pin) continue;
+      if (j < 0) this.vector.set(u[k * 3], u[k * 3 + 1], u[k * 3 + 2]);
+      else this.vector.set(u[k * 3] - u[j * 3], u[k * 3 + 1] - u[j * 3 + 1], u[k * 3 + 2] - u[j * 3 + 2]);
+      force.addScaledVector(this.vector, ((k === pin ? -1 : 1) * hold[k]) / (1 + this.vector.length() / give[k]));
+    }
     for (const { a, b, stiffness, strain, length } of links) {
       if (a !== pin && b !== pin) continue;
       const other = a === pin ? b : a;

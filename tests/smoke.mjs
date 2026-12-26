@@ -362,6 +362,24 @@ async function skeletonMode({ page, debug, until }) {
   await until((s) => s.shaping.weights?.nose === 4 && s.skeleton.steps === 2, 'heavy trunk');
   await page.getByRole('button', { name: /^Rück.?gängig$/ }).click();
   await until((s) => !s.shaping.weights && s.shaping.pose, 'undo');
+  // As rubber the trunk is pulled far and flicks back; pose and steps stay what they were.
+  const before = await debug();
+  await page.locator('#skeleton-touch').click();
+  await until((s) => s.skeleton.touch === 'squishy', 'squishy');
+  trunk = await at('trunkTip');
+  await page.mouse.move(trunk.x, trunk.y);
+  await page.mouse.down();
+  await page.mouse.move(trunk.x - 120, trunk.y - 60, { steps: 6 });
+  const pulled = await until((s) => s.skeleton.pulling && s.skeleton.points.some(({ id, x }) => id === 'trunkTip' && x < trunk.x - 50), 'rubber trunk follows', 4000);
+  assert.ok(pulled.skeleton.swinging, 'out of place');
+  await page.mouse.up();
+  const after = await until((s) => !s.skeleton.swinging && s.skeleton.flicks === 1, 'swung out', 12000);
+  assert.deepEqual([after.shaping, after.skeleton.steps], [before.shaping, before.skeleton.steps], 'nothing is kept of it');
+  const back = after.skeleton.points.find(({ id }) => id === 'trunkTip');
+  // The standing animal sways by a few pixels all the time.
+  assert.ok(Math.hypot(back.x - trunk.x, back.y - trunk.y) < 12, 'back in its place');
+  await page.locator('#skeleton-touch').click();
+  await until((s) => s.skeleton.touch === 'off', 'squishy off');
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   // Another part keeps the pose, a reload as well, and no skin was made for all that.
   await page.reload();

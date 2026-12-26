@@ -84,7 +84,7 @@ legend { padding: 0 0 6px; }
 #markers-toggle[aria-pressed='false'] { color: #77766c; }
 #skeleton {
   left: 50%; bottom: calc(var(--edge) + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  width: min(1120px, calc(100vw - 2 * var(--edge))); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center;
+  width: min(1240px, calc(100vw - 2 * var(--edge))); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center;
 }
 #skeleton-head { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 16px; min-width: 0; min-height: 52px; }
 #skeleton-head h2 { flex: 0 1 auto; min-width: 0; line-height: 1.2; }
@@ -578,7 +578,7 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #skeleton-hint { flex: 1; font-size: 0.78rem; }
   #skeleton-weight { flex: 1 1 90px; }
   #skeleton-actions { grid-column: auto; grid-row: 1; }
-  #skeleton-actions button { flex: none; width: 82px; min-height: 48px; padding: 0 3px; font-size: 0.78rem; }
+  #skeleton-actions button { flex: none; width: 66px; min-height: 48px; padding: 0 3px; font-size: 0.78rem; }
   #skeleton-ok { min-width: 70px; }
   #part { left: var(--edge); transform: none; width: calc(100vw - 2 * var(--edge) - 56px); padding: 6px 10px; gap: 5px 8px; }
   #part-options .picture { width: 66px; }
