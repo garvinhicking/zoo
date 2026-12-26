@@ -1,3 +1,4 @@
+import { Swing, pullOrScroll } from '../potato/gestures';
 import { GroupedList, type Heading } from './groupedList';
 
 /**
@@ -39,8 +40,8 @@ export interface ListHost {
   grab(kind: string, entry: string, x: number, y: number, touch: boolean): Pull | null;
 }
 
-/** Pixels a finger has to move away from the list before an entry comes along. */
-const PULL = 10;
+/** Pixels beside the row of entries from which a finger that scrolled has left it. */
+const LEAVES = 12;
 
 export class PotatoList {
   private readonly tabs = document.createElement('div');
@@ -50,8 +51,11 @@ export class PotatoList {
   private kinds: string[] = [];
   private shown = '';
   private upright = false;
-  /** A pull swallows the click that the browser sends after it. */
+  /** A pull or a swipe swallows the click that the browser sends after it. */
   private pulled = false;
+  /** The list moves on after a finger has swiped it. */
+  private readonly swing = new Swing();
+  private coasting = 0;
 
   constructor(readonly root: HTMLElement, private readonly host: ListHost) {
     root.classList.add('potato-list');
@@ -131,6 +135,12 @@ export class PotatoList {
     return x >= left && x <= right && y >= top && y <= bottom;
   }
 
+  /** Whether a finger that scrolls has left the row of entries to its side. */
+  private leftRow(x: number, y: number): boolean {
+    const { left, right, top, bottom } = this.tiles.getBoundingClientRect();
+    return this.upright ? x < left - LEAVES || x > right + LEAVES : y < top - LEAVES || y > bottom + LEAVES;
+  }
+
   /** Lights up while a part hovers above it that would be put back. */
   setTarget(on: boolean): void {
     this.root.classList.toggle('target', on);
@@ -145,6 +155,31 @@ export class PotatoList {
   /** Files of the pictures that are shown right now, for measurements. */
   get shownPictures(): string[] {
     return this.list.shownPictures;
+  }
+
+  /** The list moves on with the swing of the finger that has let it go. */
+  private coast(time: number): void {
+    if (!this.swing.release(time)) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const way = this.swing.step(Math.min(64, now - last));
+      last = now;
+      const before = this.upright ? this.tiles.scrollTop : this.tiles.scrollLeft;
+      if (this.upright) this.tiles.scrollTop -= way;
+      else this.tiles.scrollLeft -= way;
+      const moved = (this.upright ? this.tiles.scrollTop : this.tiles.scrollLeft) !== before;
+      // At its end the list stops at once.
+      this.coasting = way !== 0 && (moved || Math.abs(way) < 1) ? requestAnimationFrame(step) : 0;
+      if (this.coasting === 0) this.swing.stop();
+    };
+    this.coasting = requestAnimationFrame(step);
+  }
+
+  /** A finger on the list stops it. */
+  private rest(): void {
+    cancelAnimationFrame(this.coasting);
+    this.coasting = 0;
+    this.swing.stop();
   }
 
   private keepInView(tab: HTMLElement): void {
@@ -163,42 +198,62 @@ export class PotatoList {
       if (this.pulled) this.pulled = false;
       else this.host.pick(kind, entry.id);
     });
-    let start: { id: number; x: number; y: number } | null = null;
+    // Fingers are followed here instead of by the browser, which would scroll at the first slanted move and take the entry away.
+    let start: { id: number; x: number; y: number; scrolls: boolean; last: number } | null = null;
     let pull: Pull | null = null;
     const end = (event: PointerEvent, dropped: boolean) => {
       if (start?.id !== event.pointerId) return;
+      const { scrolls } = start;
       start = null;
       const mine = pull;
       pull = null;
+      if (scrolls && !mine) this.coast(event.timeStamp);
+      // The click of this finger comes right away or never; a later one, by a key for instance, counts again.
+      if (this.pulled) window.setTimeout(() => (this.pulled = false), 80);
       if (!mine) return;
       if (dropped) mine.drop(event.clientX, event.clientY);
       else mine.cancel();
     };
     tile.addEventListener('pointerdown', (event) => {
+      this.rest();
       if (event.button !== 0 || start) return;
-      start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY, scrolls: false, last: 0 };
       this.pulled = false;
+      try {
+        tile.setPointerCapture(event.pointerId);
+      } catch {
+        // The pointer is gone already; its end arrives anyway.
+      }
     });
     tile.addEventListener('pointermove', (event) => {
       if (start?.id !== event.pointerId) return;
       if (pull) return pull.move(event.clientX, event.clientY);
-      const [dx, dy] = [event.clientX - start.x, event.clientY - start.y];
       const touch = event.pointerType !== 'mouse';
-      // Along the list a finger scrolls, away from it the entry comes along. A mouse has a wheel to scroll with.
-      const away = this.upright ? Math.abs(dx) : Math.abs(dy);
-      const along = this.upright ? Math.abs(dy) : Math.abs(dx);
-      if (touch ? away < PULL || away < along : Math.hypot(dx, dy) < PULL) return;
+      if (!touch && (event.buttons & 1) === 0) return end(event, false);
+      const along = this.upright ? event.clientY : event.clientX;
+      let wish = start.scrolls ? 'scroll' : pullOrScroll(event.clientX - start.x, event.clientY - start.y, this.upright, touch);
+      if (wish === 'wait') return;
+      // A swipe that leaves the list has meant the entry after all.
+      if (wish === 'scroll' && this.leftRow(event.clientX, event.clientY)) wish = 'pull';
+      if (wish === 'scroll') {
+        if (!start.scrolls) {
+          start.scrolls = true;
+          start.last = this.upright ? start.y : start.x;
+          this.pulled = true;
+        }
+        if (this.upright) this.tiles.scrollTop -= along - start.last;
+        else this.tiles.scrollLeft -= along - start.last;
+        start.last = along;
+        this.swing.track(along, event.timeStamp);
+        return;
+      }
+      this.swing.stop();
       pull = this.host.grab(kind, entry.id, event.clientX, event.clientY, touch);
       if (!pull) {
         start = null;
         return;
       }
       this.pulled = true;
-      try {
-        tile.setPointerCapture(event.pointerId);
-      } catch {
-        // The pointer is gone already; its end arrives anyway.
-      }
     });
     tile.addEventListener('pointerup', (event) => end(event, true));
     tile.addEventListener('pointercancel', (event) => end(event, false));

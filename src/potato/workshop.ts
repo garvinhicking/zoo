@@ -1,10 +1,12 @@
 import type { SpeciesId, Vec3 } from '../catalog';
-import { pieceDef, type PieceDef } from './donor';
+import { pieceDef, pieceField, type PieceDef } from './donor';
 import { holeOn, naturalHole } from './holes';
+import { add, scale } from './math';
 import {
-  EMPTY_PLAN, MAX_SCALE, MIN_SCALE, addHole, attachParts, changePart, countPieces, moveHole, needsHint, nextId, removeHole, removePart, repairPlan, startPlan, subtreeOf,
+  EMPTY_PLAN, MAX_SCALE, MIN_SCALE, addHole, attachParts, changePart, countPieces, mirrorsApart, moveHole, needsHint, nextId, removeHole, removePart, repairPlan, startPlan, subtreeOf,
   type FreeHole, type Hole, type PotatoKind, type PotatoPart, type PotatoPlan,
 } from './plan';
+import { buildPotatoSkeleton, seat, toDonor, type Piece } from './skeleton';
 
 /**
  * What somebody does in the workshop of the potato mode, without a screen: the plan, what was done before and
@@ -46,6 +48,19 @@ export function freshPart(plan: PotatoPlan, kind: PotatoKind, species: SpeciesId
   return { parts: [part], holes: [], from: null };
 }
 
+/**
+ * Whether a part stands on both sides already: it has a mirrored copy, or something that carries it has one.
+ * Whatever is plugged onto such a part appears once on each side, so it gets no copy of its own: a chain of legs
+ * would otherwise double with every link.
+ */
+export function twinned(plan: PotatoPlan, id: string): boolean {
+  for (let part = plan.parts.find((other) => other.id === id); part; part = plan.parts.find((other) => other.id === part!.on)) {
+    if (mirrorsApart(part)) return true;
+    if (part.on === undefined) break;
+  }
+  return false;
+}
+
 /** Takes a part and everything on it out of the plan. */
 export function liftPart(plan: PotatoPlan, id: string): { plan: PotatoPlan; held: Held } | null {
   const part = plan.parts.find((other) => other.id === id);
@@ -66,8 +81,9 @@ export function dropHeld(plan: PotatoPlan, held: Held, place: Place): PotatoPlan
   if (!first) return plan;
   if (plan.parts.length === 0) return first.kind === 'body' ? repairPlan({ parts: [{ ...first, on: undefined, at: undefined, dir: undefined, mirror: undefined, turn: undefined }, ...rest], holes: held.holes }) : plan;
   const right = isHanded(first.kind) && place.hole.at[0] < -0.02;
-  const { on: _on, at: _at, dir: _dir, turn: _turn, flip: _flip, ...kept } = first;
-  const placed: PotatoPart = { ...kept, ...(place.turn ? { turn: place.turn } : {}), ...(isHanded(first.kind) ? (right ? { flip: true as const } : {}) : first.flip ? { flip: true as const } : {}) };
+  const { on: _on, at: _at, dir: _dir, turn: _turn, flip: _flip, mirror, ...kept } = first;
+  const placed: PotatoPart = {
+    ...(mirror && !twinned(plan, place.on) ? { mirror } : {}), ...kept, ...(place.turn ? { turn: place.turn } : {}), ...(isHanded(first.kind) ? (right ? { flip: true as const } : {}) : first.flip ? { flip: true as const } : {}) };
   const without = place.viaHole ? removeHole(plan, place.viaHole) : plan;
   const attached = attachParts(without, [placed, ...rest], place.on, place.hole);
   return held.holes.length > 0 ? repairPlan({ ...attached, holes: [...(attached.holes ?? []), ...held.holes] }) : attached;
@@ -90,7 +106,7 @@ export function turned(plan: PotatoPlan, id: string, degrees: number): PotatoPla
 
 export function mirrored(plan: PotatoPlan, id: string, on: boolean): PotatoPlan {
   const part = plan.parts.find((other) => other.id === id);
-  if (!part || part.on === undefined) return plan;
+  if (!part || part.on === undefined || (on && twinned(plan, part.on))) return plan;
   return repairPlan({ ...plan, parts: plan.parts.map((other) => (other.id === id ? { ...other, mirror: on ? true : undefined } : other)) });
 }
 
@@ -108,24 +124,78 @@ const SPOT_OF: Record<PotatoKind, keyof typeof SPOTS> = {
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+/** Kinds of parts on which a part that is only tapped looks for its place, the most fitting first. */
+const FACE: readonly PotatoKind[] = ['head', 'skull'];
+const TRUNK: readonly PotatoKind[] = ['body'];
+const LIMB: readonly PotatoKind[] = ['legFront', 'legHind'];
+const CARRIED_BY: Record<PotatoKind, readonly (readonly PotatoKind[])[]> = {
+  body: [TRUNK], legFront: [TRUNK], legHind: [TRUNK], footFront: [LIMB, TRUNK], footHind: [LIMB, TRUNK], head: [TRUNK], skull: [TRUNK], tail: [TRUNK], wing: [TRUNK],
+  mouth: [FACE, TRUNK], nose: [FACE, TRUNK], eye: [FACE, TRUNK], ear: [FACE, TRUNK], horns: [FACE, TRUNK],
+};
+/** Metres that a part has to look out of everything else to count as visible. */
+const LOOKS_OUT = 0.05;
+
 /**
- * A place for a part that somebody only taps or chooses with the keyboard: a free hole on the carrier, the place
- * where the species of the carrier has such a part, or the first free one of a few sensible spots. Null if the carrier cannot carry anything.
+ * Parts that may carry a part which is only tapped, the best first: legs go to a belly, eyes, ears, nose and mouth to a
+ * head if there is one. The chosen part comes first where it suits, then the newest of its kind, the first belly last.
  */
-export function autoPlace(plan: PotatoPlan, kind: PotatoKind, species: SpeciesId, carrier: string | null): Place | null {
-  const target = plan.parts.find((part) => part.id === carrier) ?? plan.parts[0];
-  if (!target) return null;
-  const def = pieceDef(target.kind, target.species, target.flip === true, target.bare === true);
+export function carriersFor(plan: PotatoPlan, kind: PotatoKind, chosen: string | null): PotatoPart[] {
+  const list: PotatoPart[] = [];
+  const push = (part: PotatoPart | undefined) => part && !list.includes(part) && list.push(part);
+  for (const kinds of CARRIED_BY[kind]) {
+    const suiting = plan.parts.filter((part) => kinds.includes(part.kind));
+    push(suiting.find((part) => part.id === chosen));
+    // The first belly is the creature itself; of everything else the newest is what somebody is busy with.
+    if (kinds === TRUNK) push(plan.parts[0]);
+    for (const part of [...suiting].reverse()) push(part);
+  }
+  push(plan.parts[0]);
+  return list;
+}
+
+/** Whether the point lies inside any piece but the given ones. */
+function covered(pieces: readonly Piece[], at: Vec3, except: Piece): boolean {
+  for (const piece of pieces) {
+    if (piece === except || piece.def.view.shapes.length === 0) continue;
+    const p = toDonor(piece, at);
+    if (Math.hypot(p[0] - piece.def.center[0], p[1] - piece.def.center[1], p[2] - piece.def.center[2]) > piece.def.reach + 0.2) continue;
+    if (pieceField(piece.def, 0.04).distance(p[0], p[1], p[2]) * piece.scale < 0) return true;
+  }
+  return false;
+}
+
+/**
+ * A place for a part that somebody only taps or chooses with the keyboard: a free hole, the place where the species of
+ * the carrier has such a part, or the first of a few sensible spots. The place has to be free, and the part has to look
+ * out of the creature there: an eye inside a head helps nobody. Null if nothing can carry anything.
+ */
+export function autoPlace(plan: PotatoPlan, kind: PotatoKind, species: SpeciesId, chosen: string | null): Place | null {
   const own = pieceDef(kind, species);
-  if (!def || !own || def.view.shapes.length === 0) return target === plan.parts[0] ? null : autoPlace(plan, kind, species, plan.parts[0].id);
-  const free = (plan.holes ?? []).find((hole) => hole.on === target.id);
-  if (free) return { on: target.id, hole: { at: free.at, dir: free.dir }, turn: 0, viaHole: free.id };
-  const taken = plan.parts.filter((part) => part.on === target.id && part.at);
-  const isFree = (hole: Hole) => taken.every((part) => distance(part.at!, hole.at) > 0.12 && distance(part.at!, [-hole.at[0], hole.at[1], hole.at[2]]) > 0.12);
-  const natural = naturalHole(def, kind);
-  const candidates = [...(natural ? [natural] : []), ...SPOTS[SPOT_OF[kind]].map(([from, dir]) => holeOn(def, from, dir, own.sink))];
-  const hole = candidates.find(isFree) ?? candidates[candidates.length - 1];
-  return { on: target.id, hole, turn: 0, viaHole: null };
+  if (!own || plan.parts.length === 0) return null;
+  // Whoever has set a hole wants it filled: the one on the chosen part first, else the newest.
+  const holes = plan.holes ?? [];
+  const waiting = holes.find((hole) => hole.on === chosen) ?? holes[holes.length - 1];
+  if (waiting) return { on: waiting.on, hole: { at: waiting.at, dir: waiting.dir }, turn: 0, viaHole: waiting.id };
+  const carriers = carriersFor(plan, kind, chosen);
+  const pieces = buildPotatoSkeleton(plan).pieces;
+  let fallback: Place | null = null;
+  for (const target of carriers) {
+    const def = pieceDef(target.kind, target.species, target.flip === true, target.bare === true);
+    const piece = pieces.find((other) => other.part.id === target.id);
+    if (!def || !piece || def.view.shapes.length === 0) continue;
+    const taken = plan.parts.filter((part) => part.on === target.id && part.at);
+    const isFree = (hole: Hole) => taken.every((part) => distance(part.at!, hole.at) > 0.12 && distance(part.at!, [-hole.at[0], hole.at[1], hole.at[2]]) > 0.12);
+    const shows = (hole: Hole) => {
+      const seated = seat(piece, own, hole);
+      return !covered(pieces, add(seated.at, scale(seated.dir, LOOKS_OUT)), piece);
+    };
+    const natural = naturalHole(def, kind);
+    const candidates = [...(natural ? [natural] : []), ...SPOTS[SPOT_OF[kind]].map(([from, dir]) => holeOn(def, from, dir, own.sink))];
+    const hole = candidates.find((candidate) => isFree(candidate) && shows(candidate));
+    if (hole) return { on: target.id, hole, turn: 0, viaHole: null };
+    fallback ??= { on: target.id, hole: candidates.find(isFree) ?? candidates[candidates.length - 1], turn: 0, viaHole: null };
+  }
+  return fallback;
 }
 
 /** What the game keeps between visits. */
@@ -135,6 +205,8 @@ export interface WorkshopMemory {
   both: boolean;
   /** The hint about many parts has been shown for this creature. */
   hinted: boolean;
+  /** The creature that was cleared away last, while nothing new stands there: it comes back with one step. */
+  cleared?: PotatoPlan;
 }
 
 export class Workshop {
@@ -153,10 +225,15 @@ export class Workshop {
     this.plan = repairPlan(memory.plan ?? EMPTY_PLAN);
     this.both = memory.both !== false;
     this.hinted = memory.hinted === true && needsHint(this.plan);
+    // What was cleared away before the page was left can still be taken back.
+    const cleared = repairPlan(memory.cleared ?? EMPTY_PLAN);
+    if (this.plan.parts.length === 0 && cleared.parts.length > 0) this.past.push(cleared);
   }
 
   get memory(): WorkshopMemory {
-    return { plan: this.settled, both: this.both, hinted: this.hinted };
+    const plan = this.settled;
+    const before = this.past[this.past.length - 1];
+    return { plan, both: this.both, hinted: this.hinted, ...(plan.parts.length === 0 && before && before.parts.length > 0 ? { cleared: before } : {}) };
   }
 
   /** The plan without anything that is still in a hand. */
@@ -313,6 +390,11 @@ export class Workshop {
     this.both = on;
     const part = this.plan.parts.find((other) => other.id === this.selected);
     if (part && part.on !== undefined) this.commit(mirrored(this.plan, part.id, on));
+  }
+
+  /** Whether a part stands on both sides, by itself or because its carrier does. */
+  twinned(id: string): boolean {
+    return twinned(this.plan, id);
   }
 
   placeHole(on: string, hole: Hole): string {

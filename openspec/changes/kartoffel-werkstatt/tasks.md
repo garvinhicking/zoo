@@ -34,3 +34,16 @@
 ## 5. Wissen
 
 - [x] 5.1 Entscheidungen, Prüfpunkte, Delta für das Projektwissen
+
+## 6. Review (Opus)
+
+- [x] 6.1 B1 Lochknopf mit Finger und schneller Maus, B2 schräges Herausziehen mit eigenem Scrollen und Schwung
+- [x] 6.2 B3 Mausrad ohne Zeitgeber, B4 Ketten an gespiegelten Trägern
+- [x] 6.3 S1 Pinch auf dünnen Teilen, gewähltes Teil, später zweiter Finger; S2 weiche Haut kommt immer zurück; S3 Zeigerzustände beim Verlassen
+- [x] 6.4 S4 Antippen nach Teilart, frei und sichtbar; S5 Weggeräumtes nach dem Neuladen, Hinweis bei vollem Speicher
+- [x] 6.5 S6 eigene weiche Haut je Teil; S7 Klopfen im Plopp; S8 Kamera enger, ruhiger, wieder heran
+- [x] 6.6 Kleines: Liste leuchtet für Löcher, Rad 8 % je Raste, Vorschau auf beiden Seiten eines gespiegelten Trägers, höherer Sprung kurzer Beine beim Rennen
+- [x] 6.7 Unit-Tests `tests/gestures.test.ts` (B2, B3, S2, S3) und neue Fälle in `tests/workshop.test.ts` (B4, S4, S5, S6), `tests/sounds.test.ts` (S7)
+- [x] 6.8 `workshop.mjs touch`: freie Stellen werden gesucht statt angenommen; neue Schritte für Lochknopf, schräges Ziehen, Wischen, Pinch auf Bein und Schwanz, späten zweiten Finger, Bein an Bein
+- [x] 6.9 Übersichten erneuert, `tools/agent/check.sh`
+

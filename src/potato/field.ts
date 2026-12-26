@@ -30,9 +30,14 @@ export interface ActivePieces {
   shapes: ActiveShapes[];
 }
 
+/** Share of the width of a transition beyond which the skin of a piece ends on its carrier. */
+const FAMILY_REACH = 0.85;
+
 /**
  * Distance field of a whole creature for skin that grows together. Every piece keeps the field of its
  * donor, with mouth and soles as there; a piece fuses with the one that carries it and with nothing else.
+ * Each piece gets a skin of its own, which runs out smoothly on its carrier (`family`): pieces side by side, such as
+ * two legs that stand close, would otherwise share one skin, which tears as soon as they move apart.
  */
 export class PotatoField {
   readonly pieces: FieldPiece[];
@@ -45,7 +50,11 @@ export class PotatoField {
   private readonly score: Float32Array;
   readonly bounds: { min: [number, number, number]; max: [number, number, number] };
 
+  /** Metres below the skin of its carrier at which the skin of a piece is cut off: nobody sees it there. */
+  private readonly inner: number;
+
   constructor(private readonly skeleton: PotatoSkeleton, cell: number) {
+    this.inner = Math.max(2.5 * cell, 0.07);
     this.pieces = skeleton.pieces.map((piece): FieldPiece => {
       const { shapes } = piece.def.view;
       const min: [number, number, number] = [Infinity, Infinity, Infinity];
@@ -109,6 +118,62 @@ export class PotatoField {
     return result;
   }
 
+  /** The carrier of a piece if both have skin, else -1. */
+  carrierOf(i: number): number {
+    const { parent } = this.pieces[i];
+    return parent >= 0 && this.pieces[parent].field ? parent : -1;
+  }
+
+  /** Box around the skin of a piece and its transition to the carrier. */
+  boundsOf(i: number): { min: [number, number, number]; max: [number, number, number] } {
+    const { min, max, blend } = this.pieces[i];
+    const more = this.carrierOf(i) >= 0 ? blend : 0;
+    return { min: [min[0] - more, min[1] - more, min[2] - more], max: [max[0] + more, max[1] + more, max[2] + more] };
+  }
+
+  /** A piece and its carrier around a point, for `family`; null if the piece is too far away. The piece comes first. */
+  familyAt(i: number, x: number, y: number, z: number, radius: number): ActivePieces | null {
+    const list: number[] = [];
+    const shapes: ActiveShapes[] = [];
+    const reach = radius + INFLUENCE;
+    const carrier = this.carrierOf(i);
+    for (const k of carrier >= 0 ? [i, carrier] : [i]) {
+      const piece = this.pieces[k];
+      const more = k === i ? piece.blend : this.pieces[i].blend;
+      const { min, max } = piece;
+      const far = x < min[0] - reach - more || x > max[0] + reach + more || y < min[1] - reach - more || y > max[1] + reach + more || z < min[2] - reach - more || z > max[2] + reach + more;
+      if (far && k === i) return null;
+      if (far) continue;
+      const p = this.toLocal(piece, x, y, z);
+      list.push(k);
+      shapes.push(piece.field!.activeShapes(p[0], p[1], p[2], radius / piece.scale));
+    }
+    return { list, shapes };
+  }
+
+  /**
+   * Distance to the skin of one piece alone: its own shapes, fused with its carrier where they meet. The skin ends
+   * where the transition has run out on the carrier, and a little below the skin of the carrier.
+   */
+  family(x: number, y: number, z: number, active: ActivePieces): number {
+    const { d, stamp, pieces } = this;
+    const { list, shapes } = active;
+    const call = ++this.call;
+    const i = list[0];
+    const own = pieces[i];
+    let p = this.toLocal(own, x, y, z);
+    const di = own.field!.distance(p[0], p[1], p[2], shapes[0]) * own.scale;
+    d[i] = di;
+    stamp[i] = call;
+    if (list.length < 2) return di;
+    const carrier = pieces[list[1]];
+    p = this.toLocal(carrier, x, y, z);
+    const dc = carrier.field!.distance(p[0], p[1], p[2], shapes[1]) * carrier.scale;
+    d[list[1]] = dc;
+    stamp[list[1]] = call;
+    return Math.max(smoothMin(di, dc, own.blend), di - FAMILY_REACH * own.blend, -dc - this.inner);
+  }
+
   /** Pieces that can influence any point within `radius` around the given one; null if there are none. */
   activeAt(x: number, y: number, z: number, radius: number): ActivePieces | null {
     const list: number[] = [];
@@ -128,7 +193,7 @@ export class PotatoField {
 
   /** Writes the four strongest bones, all surface weights and the piece of a point on the skin. */
   weights(x: number, y: number, z: number, active: ActivePieces, vertex: number, boneIndices: Uint8Array, boneWeights: Float32Array, surfaces: Float32Array, owner: Uint16Array): void {
-    this.distance(x, y, z, active);
+    this.family(x, y, z, active);
     const { d, pieces, score, scratch } = this;
     const { list } = active;
     let home = 0;

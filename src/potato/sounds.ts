@@ -6,6 +6,8 @@
 export const SAMPLE_RATE = 32000;
 /** Loudest sample of each sound; the smack is the quieter one because its pitch is where ears are most sensitive. */
 export const PLOP_PEAK = 0.5;
+/** Strength of the knock in a plop compared to its deep tone. */
+const KNOCK = 0.6;
 export const SMACK_PEAK = 0.34;
 
 export type SoundKind = 'plop' | 'smack';
@@ -40,8 +42,12 @@ function normalise(samples: Float32Array, peak: number): Float32Array {
   return samples;
 }
 
+/** Pitch of the hollow knock in a plop: what small loudspeakers, which have no bass, play of it. */
+export const knockPitch = (size: number): number => Math.min(900, Math.max(500, 690 * clampSize(size) ** -0.3));
+
 /**
- * A cork that goes in: a deep tone that drops quickly and ends like a bubble, with a soft "p" in front.
+ * A cork that goes in: a deep tone that drops quickly and ends like a bubble, with a soft "p" in front and the short
+ * hollow knock of the hole above it. The deep tone makes it full; the knock is what is left of it on a tablet.
  * `size` is the size of the part, 1 for a part as its species has it.
  */
 export function plop(size = 1): Float32Array {
@@ -51,7 +57,9 @@ export function plop(size = 1): Float32Array {
   const out = new Float32Array(count);
   const base = 150 * s ** -0.5;
   const random = noise(7);
+  const knock = knockPitch(s);
   let phase = 0;
+  let over = 0;
   let low = 0;
   for (let i = 0; i < count; i++) {
     const t = i / SAMPLE_RATE;
@@ -64,7 +72,10 @@ export function plop(size = 1): Float32Array {
     // The lips of the "p": a breath of dull noise at the very beginning.
     low += 0.16 * (random() - low);
     const breath = low * 0.5 * fadeIn(t, 0.002) * Math.exp(-t / 0.006);
-    out[i] = body * envelope + breath;
+    // The knock starts a little higher and falls onto its pitch, like the deep tone below it.
+    over += (2 * Math.PI * knock * (1 + 0.25 * Math.exp(-t / 0.009))) / SAMPLE_RATE;
+    const hollow = (Math.sin(over) + 0.3 * Math.sin(1.52 * over + 1)) * fadeIn(t, 0.003) * Math.exp(-t / (0.03 * s ** 0.2)) * fadeIn(length - t, 0.02);
+    out[i] = body * envelope + KNOCK * hollow + breath;
   }
   return normalise(out, PLOP_PEAK);
 }
@@ -149,6 +160,10 @@ export interface SoundFacts {
   /** Share of the energy below 400 Hz and above 1500 Hz. */
   low: number;
   high: number;
+  /** Share of the energy between 500 and 900 Hz. */
+  knock: number;
+  /** Loudness without everything below 500 Hz, which is what a small loudspeaker plays. */
+  small: number;
 }
 
 /** Energy per band of `step` Hz up to `top` Hz, by plain Fourier sums. */
@@ -178,14 +193,19 @@ export function measure(samples: Float32Array, rate = SAMPLE_RATE): SoundFacts {
   }
   const step = 25;
   const bands = spectrum(samples, step, 8000, rate);
-  let [total, weighted, low, high, most, loudest] = [0, 0, 0, 0, 0, 0];
+  let [total, weighted, low, high, most, loudest, knock, above] = [0, 0, 0, 0, 0, 0, 0, 0];
   bands.forEach((energy, b) => {
     const pitch = (b + 0.5) * step;
     total += energy;
     weighted += energy * pitch;
     if (pitch < 400) low += energy;
     if (pitch > 1500) high += energy;
+    if (pitch > 500 && pitch < 900) knock += energy;
+    if (pitch > 500) above += energy;
     if (energy > most) [most, loudest] = [energy, pitch];
   });
-  return { seconds: samples.length / rate, peak, rms: Math.sqrt(square / samples.length), edge, jump, centroid: weighted / total, loudest, low: low / total, high: high / total };
+  const rms = Math.sqrt(square / samples.length);
+  // The same energy in a shorter sound is louder for a moment, but ears add up over a fifth of a second: energy counts, not power.
+  const small = rms * Math.sqrt((above / total) * (samples.length / rate));
+  return { seconds: samples.length / rate, peak, rms, edge, jump, centroid: weighted / total, loudest, low: low / total, high: high / total, knock: knock / total, small };
 }

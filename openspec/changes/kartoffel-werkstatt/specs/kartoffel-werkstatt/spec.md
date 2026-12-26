@@ -16,12 +16,19 @@ Das Spiel MUST unter „Modus“ den Eintrag „Kartoffel“ anbieten. Eine leer
 Die Liste MUST alle Körperteile aller Arten mit den vorhandenen Bildern zeigen, zuerst nach Teilart, dann nach Tier in den Gruppen der übrigen Listen. Sie MUST ein eigenes Modul mit kleiner Schnittstelle sein, das weder Arten noch das Spiel kennt, und Bilder MUST nur in der Nähe des Sichtbaren geladen sein.
 
 #### Scenario: Teil herausziehen
-- **WHEN** ein Finger einen Eintrag quer zur Laufrichtung der Liste zieht, oder eine Maus ihn zehn Pixel bewegt
-- **THEN** hängt das Teil am Finger; längs der Liste wird weiter gescrollt
+- **WHEN** ein Finger einen Eintrag zehn Pixel weit zieht und sein Weg weniger als 65° vom geraden Weg aus der Liste abweicht, oder eine Maus ihn zehn Pixel bewegt
+- **THEN** hängt das Teil am Finger, auch wenn er schräg direkt zum Ziel zieht
+
+#### Scenario: In der Liste wischen
+- **WHEN** ein Finger fast längs der Liste wischt
+- **THEN** folgt die Liste dem Finger und läuft nach dem Loslassen mit Schwung aus; ein Finger darauf hält sie an, und kein Teil wird genommen
+- **AND** verlässt der wischende Finger die Reihe der Einträge zur Seite, hängt das Teil doch an ihm
 
 #### Scenario: Teil antippen
 - **WHEN** ein Eintrag angetippt oder mit der Eingabetaste gewählt wird
-- **THEN** setzt sich das Teil von selbst an eine freie, sinnvolle Stelle des gewählten Teils oder des Bauchs
+- **THEN** steckt das Teil in einem freien Loch, wenn es eines gibt
+- **AND** sonst gehen Beine, Kopf, Schwanz und Flügel an einen Bauch, Füße an ein Bein, Augen, Ohren, Nase, Maul und Hörner an einen Kopf, falls einer da ist; das gewählte Teil hat Vorrang, wenn es passt
+- **AND** die Stelle ist frei und liegt nicht im Inneren eines anderen Teils
 
 #### Scenario: Zurücklegen
 - **WHEN** ein Teil über der Liste losgelassen wird
@@ -36,9 +43,14 @@ Ein gezogenes Teil MUST seinen Stecker zeigen und neben dem Finger sichtbar blei
 - **AND** beim Loslassen rastet es ein, mit Plopp und Zauberstaub
 
 #### Scenario: Loch setzen und versetzen
-- **WHEN** jemand das Lochwerkzeug antippt und dann auf die Haut tippt, oder das Werkzeug auf die Haut zieht
+- **WHEN** jemand das Lochwerkzeug antippt und dann auf die Haut tippt, oder das Werkzeug mit Finger oder Maus auf die Haut zieht
 - **THEN** entsteht dort ein freies Loch; ein Finger auf seinem Ring versetzt es
 - **AND** ein Teil, das in 48 Pixeln um den Ring losgelassen wird, steckt in diesem Loch
+- **AND** das nächste Tippen auf das Werkzeug wirkt wieder, und ohne gedrückte Taste entsteht kein Loch
+
+#### Scenario: Loch weglegen
+- **WHEN** ein vorhandenes Loch über die Liste gezogen wird
+- **THEN** leuchtet die Liste, und beim Loslassen ist das Loch weg; in der Luft losgelassen bleibt es, wo es war
 
 #### Scenario: Abnehmen und umstecken
 - **WHEN** ein Finger ein angestecktes Teil wegzieht
@@ -56,12 +68,25 @@ Ein gezogenes Teil MUST seinen Stecker zeigen und neben dem Finger sichtbar blei
 Die Größe des gewählten Teils MUST sich mit zwei Fingern, dem Mausrad und Knöpfen ändern lassen, seine Drehung um den Stecker mit zwei Fingern und Knöpfen. Gesten auf freier Fläche MUST die Kamera bewegen und DÜRFEN nichts bauen.
 
 #### Scenario: Zwei Finger auf einem Teil
-- **WHEN** zwei Finger auf einem Teil auseinandergehen
-- **THEN** wächst es sofort sichtbar zwischen 0,4 und 2,5, die Kamera bleibt stehen, und beim Loslassen ist es ein Schritt des Verlaufs
+- **WHEN** zwei Finger auf einem Teil oder zu beiden Seiten eines dünnen Teils auseinandergehen
+- **THEN** wächst das Teil zwischen ihnen sofort sichtbar zwischen 0,4 und 2,5, die Kamera bleibt stehen, und beim Loslassen ist es ein Schritt des Verlaufs
+
+#### Scenario: Gewähltes Teil
+- **WHEN** ein Teil gewählt ist und zwei Finger höchstens 44 Pixel neben seinem Ring aufsetzen
+- **THEN** gilt die Geste dem gewählten Teil, was auch immer unter den Fingern liegt
+
+#### Scenario: Zweiter Finger kommt etwas später
+- **WHEN** der erste Finger ein Teil schon ein Stück gezogen hat und binnen 280 ms der zweite aufsetzt, oder binnen 700 ms, solange das Teil weniger als 36 Pixel bewegt wurde
+- **THEN** sitzt das Teil wieder an seinem Platz, und beide Finger ändern seine Größe
 
 #### Scenario: Zweiter Finger beim Ziehen
-- **WHEN** während des Ziehens ein zweiter Finger aufsetzt
+- **WHEN** später während des Ziehens ein zweiter Finger aufsetzt
 - **THEN** bleibt das Teil am ersten Finger, und weder Kamera noch Größe ändern sich
+
+#### Scenario: Mausrad
+- **WHEN** das Rad auf dem gewählten Teil gedreht wird
+- **THEN** ändert jede Raste die Größe um etwa 8 %, und nach 260 ms Ruhe ist es ein Schritt
+- **AND** was auch immer vorher geschieht, ein Griff, ein Knopf, eine Taste oder das Verlassen, schließt den Schritt zuerst ab; danach kommt nichts mehr nach
 
 #### Scenario: Bauch
 - **WHEN** ein Finger am ersten Bauch zieht
@@ -78,14 +103,23 @@ Ein Schalter „Beide Seiten“ MUST ein Teil spiegeln und abschaltbar sein. Vor
 - **WHEN** ein Kopf, Schwanz oder Bauch angesteckt wird
 - **THEN** bekommt er von selbst kein Gegenstück; der Schalter kann es für das gewählte Teil einschalten
 
+#### Scenario: Träger steht schon auf beiden Seiten
+- **WHEN** ein Teil an ein Teil gesteckt wird, das selbst oder über einen Träger ein Gegenstück hat
+- **THEN** erscheint es auf jeder Seite genau einmal, die Vorschau zeigt beide, und es bekommt kein eigenes Gegenstück
+- **AND** neun Beine aneinander ergeben mit dem Bauch 19 Teile, nicht 515
+
 ### Requirement: Töne
 Koppeln MUST ein sattes „Plopp“ machen, Entkoppeln ein „Schmatz“, beide aus WebAudio erzeugt und je nach Größe des Teils etwas verschieden. Töne MUST in den Einstellungen abschaltbar sein, erst nach einer Berührung beginnen und DÜRFEN nie einen Fehler auslösen.
 
 #### Scenario: Gemessene Töne
 - **WHEN** die Proben für Größen von 0,4 bis 2,5 erzeugt werden
 - **THEN** dauern sie 0,09 bis 0,26 s, beginnen und enden unter 2 % Pegel, erreichen höchstens 0,5
-- **AND** der Plopp hat seinen stärksten Ton unter 420 Hz, der Schmatz seinen Schwerpunkt mindestens dreimal so hoch
+- **AND** der Plopp hat seinen stärksten Ton unter 420 Hz und mehr als die Hälfte seiner Energie unter 400 Hz, der Schmatz seinen Schwerpunkt mindestens dreimal so hoch
 - **AND** größere Teile klingen tiefer und länger
+
+#### Scenario: Kleine Lautsprecher
+- **WHEN** nur zählt, was über 500 Hz liegt
+- **THEN** hat der Plopp dort ein hohles Klopfen mit mehr als 10 % seiner Energie zwischen 500 und 900 Hz und ist 0,6- bis 1,5-mal so laut wie der Schmatz
 
 #### Scenario: Kein Ton möglich
 - **WHEN** der Browser keinen Ton erlaubt oder kennt
@@ -101,6 +135,14 @@ Die Einstellungen MUST zwischen weich zusammengewachsenen und gesteckten Verbind
 #### Scenario: Berührung während des Rechnens
 - **WHEN** jemand ein Teil anfasst, während die Haut gerechnet wird oder zu sehen ist
 - **THEN** ist sofort das gesteckte Wesen zu sehen, und die Haut kommt nach der nächsten Pause, auch wenn sich nichts geändert hat
+
+#### Scenario: Haut kommt immer zurück
+- **WHEN** eine Geste nichts ändert: zwei Finger ohne Größenänderung, eine abgebrochene Geste, eine winzige Raddrehung, ein Loch in der Luft, oder ein Griff, während der Worker noch rechnet
+- **THEN** ist 450 ms nach dem Ende wieder eine weiche Haut bestellt und blendet ein
+
+#### Scenario: Eng stehende Teile
+- **WHEN** zwei Teile am selben Träger so eng stehen, dass sie sich berühren
+- **THEN** hat jedes seine eigene Haut, die nur mit dem Träger verwächst; kein Dreieck hängt an beiden
 
 ### Requirement: Ausprobieren
 Ein Knopf MUST das Wesen aufstehen lassen und Stehen, Gehen, Rennen, Hüpfen und Fliegen anbieten; ein weiterer MUST zum Bauen zurückführen.
@@ -127,6 +169,40 @@ Jeder Schritt MUST zurückgenommen und wiederholt werden können, auch „Neu an
 #### Scenario: Speicher gesperrt
 - **WHEN** der Browser das Speichern verbietet oder Unlesbares gespeichert ist
 - **THEN** beginnt die Werkstatt leer und ohne Fehler
+
+#### Scenario: Speicher voll
+- **WHEN** ein Schritt nicht gespeichert werden kann
+- **THEN** sagt ein freundlicher Hinweis einmal, dass das Wesen nach dem Schließen weg ist; gebaut wird weiter
+
+#### Scenario: Weggeräumtes nach dem Neuladen
+- **WHEN** „Neu anfangen“ oder das Weglegen des Bauchs die Werkstatt geleert hat und die Seite neu geladen wird
+- **THEN** bringt „Zurück“ das Wesen wieder, solange nichts Neues gebaut wurde
+
+### Requirement: Kamera beim Bauen
+Die Kamera MUST dem Wesen ruhig folgen: Sie DARF nur so weit zurückweichen, wie das Wesen es braucht, MUST wieder näher kommen, wenn es deutlich kleiner wird, und MUST stillstehen, während eine Größe geändert wird.
+
+#### Scenario: Langer Hals
+- **WHEN** an einen Pferdebauch ein Giraffenkopf gesteckt wird
+- **THEN** weicht die Kamera von gut 6 m auf höchstens 11 m zurück, nicht auf 14 m
+
+#### Scenario: Wesen wird kleiner
+- **WHEN** ein großes Teil abgenommen wird und niemand selbst gezoomt hat
+- **THEN** kommt die Kamera wieder näher, sobald das Wesen weniger als 72 % des Ausschnitts braucht
+
+#### Scenario: Selbst gezoomt
+- **WHEN** jemand herangezoomt hat
+- **THEN** bleibt die Kamera dort, bis das Wesen um mehr als 30 % aus dem Bild wächst
+
+### Requirement: Verlassen und Wiederkommen
+Der Modus MUST beim Verlassen alles vergessen, was Finger begonnen haben, und DARF danach nichts mehr an Bühne oder Bauplan ändern.
+
+#### Scenario: Finger liegt beim Verlassen auf
+- **WHEN** der Modus verlassen wird, während ein Finger aufliegt, und später wieder geöffnet wird
+- **THEN** wählt ein Tippen wieder Teile und ein Ziehen nimmt sie ab
+
+#### Scenario: Offene Raddrehung beim Verlassen
+- **WHEN** der Modus verlassen wird, bevor eine Raddrehung zum Schritt wurde
+- **THEN** ist die Größe gespeichert, und im normalen Spiel steht kein Kartoffelwesen
 
 ### Requirement: Bedienbarkeit
 Alle Bedienelemente MUST mindestens 44 Pixel groß sein und in allen Formaten ab 320 × 600 und 640 × 360 Platz haben; mindestens 40 % des Bildschirms MUST dem Wesen bleiben. Die Werkstatt MUST ohne Zeiger bedienbar sein, soweit sinnvoll.

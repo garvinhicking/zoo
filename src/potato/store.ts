@@ -30,14 +30,15 @@ const write = (storage: Writes, key: string, value: string): boolean => {
 };
 
 /** The creature as text. Anything that cannot be read gives an empty workshop, never an error. */
-export function workshopToJson({ plan, both, hinted }: WorkshopMemory): string {
-  return JSON.stringify({ version: 1, plan, both, hinted });
+export function workshopToJson({ plan, both, hinted, cleared }: WorkshopMemory): string {
+  return JSON.stringify({ version: 1, plan, both, hinted, ...(cleared ? { cleared } : {}) });
 }
 
 export function workshopFromJson(text: string | null): WorkshopMemory {
   try {
-    const given = JSON.parse(text ?? 'null') as { plan?: unknown; both?: unknown; hinted?: unknown } | null;
-    return { plan: repairPlan(given?.plan), both: given?.both !== false, hinted: given?.hinted === true };
+    const given = JSON.parse(text ?? 'null') as { plan?: unknown; both?: unknown; hinted?: unknown; cleared?: unknown } | null;
+    const cleared = repairPlan(given?.cleared);
+    return { plan: repairPlan(given?.plan), both: given?.both !== false, hinted: given?.hinted === true, ...(cleared.parts.length > 0 ? { cleared } : {}) };
   } catch {
     return { plan: repairPlan(null), both: true, hinted: false };
   }

@@ -350,12 +350,36 @@ function growTogether(skeleton: PotatoSkeleton, cell: number, segments: number):
   return finish(skeleton, mesh, owners, extras, cell, segments);
 }
 
-/** Surface nets over the field of the whole creature, like `meshCreature` for an animal. */
+/** What the skins of all pieces are collected in. */
+interface Nets {
+  positions: number[];
+  normals: number[];
+  indices: number[];
+  boneIndices: number[];
+  boneWeights: number[];
+  surfaceWeights: number[];
+  owners: number[];
+}
+
+/** Surface nets over the field of every piece with its transition to the carrier, like `meshCreature` for an animal. */
 function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): { mesh: CreatureMesh; owners: Uint16Array } {
+  const nets: Nets = { positions: [], normals: [], indices: [], boneIndices: [], boneWeights: [], surfaceWeights: [], owners: [] };
+  field.pieces.forEach((piece, i) => piece.field && meshFamily(field, i, skeleton.surfaces.length, cell, nets));
+  const mesh: CreatureMesh = {
+    positions: new Float32Array(nets.positions), normals: new Float32Array(nets.normals), indices: new Uint32Array(nets.indices),
+    boneIndices: new Uint8Array(nets.boneIndices), boneWeights: new Float32Array(nets.boneWeights), surfaceWeights: new Float32Array(nets.surfaceWeights),
+  };
+  return { mesh, owners: new Uint16Array(nets.owners) };
+}
+
+/** The skin of one piece, added to `nets`. */
+function meshFamily(field: PotatoField, piece: number, surfaces: number, cell: number, nets: Nets): void {
   const margin = 2.5 * cell;
+  const bounds = field.boundsOf(piece);
   const axes = [0, 1, 2].map((a) => {
-    const from = field.bounds.min[a] - margin;
-    const steps = Math.ceil((field.bounds.max[a] + margin - from) / cell) + 1;
+    // On the same grid for every piece, so that a skin does not change when a part far away does.
+    const from = Math.floor((bounds.min[a] - margin) / cell) * cell;
+    const steps = Math.ceil((bounds.max[a] + margin - from) / cell) + 1;
     return Float64Array.from({ length: steps }, (_, i) => from + i * cell);
   });
   const [xs, ys, zs] = axes;
@@ -371,23 +395,24 @@ function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): 
     for (let by = 0; by < ny; by += BLOCK) {
       for (let bx = 0; bx < nx; bx += BLOCK) {
         const [cx, cy, cz] = [middle(xs, bx), middle(ys, by), middle(zs, bz)];
-        const active = field.activeAt(cx, cy, cz, reach);
-        const centre = active ? field.distance(cx, cy, cz, active) : 9;
+        const active = field.familyAt(piece, cx, cy, cz, reach);
+        const centre = active ? field.family(cx, cy, cz, active) : 9;
         const near = active !== null && Math.abs(centre) <= reach * 1.5;
         if (near) blocks.push({ x: bx, y: by, z: bz, active });
         for (let z = bz; z < Math.min(bz + BLOCK, nz); z++) {
           for (let y = by; y < Math.min(by + BLOCK, ny); y++) {
-            for (let x = bx; x < Math.min(bx + BLOCK, nx); x++) values[x + y * stepY + z * stepZ] = near ? field.distance(xs[x], ys[y], zs[z], active) : centre;
+            for (let x = bx; x < Math.min(bx + BLOCK, nx); x++) values[x + y * stepY + z * stepZ] = near ? field.family(xs[x], ys[y], zs[z], active) : centre;
           }
         }
       }
     }
   }
 
+  const first = nets.positions.length / 3;
   const vertexAt = new Int32Array(values.length).fill(-1);
   const cells: number[] = [];
   const cellBlocks: number[] = [];
-  const positions: number[] = [];
+  const { positions } = nets;
   const corners = [0, 1, stepY, stepY + 1, stepZ, stepZ + 1, stepZ + stepY, stepZ + stepY + 1];
   const edges = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
   blocks.forEach((block, b) => {
@@ -411,7 +436,7 @@ function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): 
             sz += (a >> 2) + ((c >> 2) - (a >> 2)) * t;
             count++;
           }
-          vertexAt[at] = cells.length;
+          vertexAt[at] = first + cells.length;
           cells.push(at);
           cellBlocks.push(b);
           positions.push(xs[x] + (sx / count) * cell, ys[y] + (sy / count) * cell, zs[z] + (sz / count) * cell);
@@ -420,7 +445,7 @@ function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): 
     }
   });
 
-  const indices: number[] = [];
+  const { indices } = nets;
   const steps = [1, stepY, stepZ];
   for (const at of cells) {
     for (let axis = 0; axis < 3; axis++) {
@@ -437,25 +462,29 @@ function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): 
   }
 
   const count = cells.length;
-  const mesh: CreatureMesh = {
-    positions: new Float32Array(positions), normals: new Float32Array(count * 3), indices: new Uint32Array(indices),
-    boneIndices: new Uint8Array(count * 4), boneWeights: new Float32Array(count * 4), surfaceWeights: new Float32Array(count * skeleton.surfaces.length),
-  };
-  const owners = new Uint16Array(count);
+  const bones = new Uint8Array(4);
+  const weights = new Float32Array(4);
+  const shares = new Float32Array(surfaces);
+  const owner = new Uint16Array(1);
   const e = cell * 0.4;
   for (let i = 0; i < count; i++) {
     const { active } = blocks[cellBlocks[i]];
-    const [x, y, z] = [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]];
-    const n0 = field.distance(x + e, y - e, z - e, active);
-    const n1 = field.distance(x - e, y - e, z + e, active);
-    const n2 = field.distance(x - e, y + e, z - e, active);
-    const n3 = field.distance(x + e, y + e, z + e, active);
+    const at = (first + i) * 3;
+    const [x, y, z] = [positions[at], positions[at + 1], positions[at + 2]];
+    const n0 = field.family(x + e, y - e, z - e, active);
+    const n1 = field.family(x - e, y - e, z + e, active);
+    const n2 = field.family(x - e, y + e, z - e, active);
+    const n3 = field.family(x + e, y + e, z + e, active);
     const [gx, gy, gz] = [n0 - n1 - n2 + n3, -n0 - n1 + n2 + n3, -n0 + n1 - n2 + n3];
     const length = Math.hypot(gx, gy, gz) || 1;
-    mesh.normals[i * 3] = gx / length;
-    mesh.normals[i * 3 + 1] = gy / length;
-    mesh.normals[i * 3 + 2] = gz / length;
-    field.weights(x, y, z, active, i, mesh.boneIndices, mesh.boneWeights, mesh.surfaceWeights, owners);
+    nets.normals.push(gx / length, gy / length, gz / length);
+    bones.fill(0);
+    weights.fill(0);
+    shares.fill(0);
+    field.weights(x, y, z, active, 0, bones, weights, shares, owner);
+    nets.boneIndices.push(bones[0], bones[1], bones[2], bones[3]);
+    nets.boneWeights.push(weights[0], weights[1], weights[2], weights[3]);
+    for (let s = 0; s < surfaces; s++) nets.surfaceWeights.push(shares[s]);
+    nets.owners.push(owner[0]);
   }
-  return { mesh, owners };
 }

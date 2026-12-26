@@ -34,7 +34,11 @@ describe('sounds of the workshop', () => {
   it('are clearly different: a deep full plop and a bright smack', () => {
     for (const size of SIZES) {
       const [p, s] = [measure(plop(size)), measure(smack(size))];
-      expect(p.low, `plop ${size}`).toBeGreaterThan(0.55);
+      // Full, but with a knock that a loudspeaker without bass can play, about as loud there as the smack.
+      expect(p.low, `plop ${size}`).toBeGreaterThan(0.5);
+      expect(p.knock, `plop ${size}`).toBeGreaterThan(0.1);
+      expect(p.small / s.small, `plop ${size}`).toBeGreaterThan(0.6);
+      expect(p.small / s.small, `plop ${size}`).toBeLessThan(1.5);
       expect(p.loudest, `plop ${size}`).toBeLessThan(420);
       expect(s.high, `smack ${size}`).toBeGreaterThan(0.2);
       expect(s.low, `smack ${size}`).toBeLessThan(0.1);

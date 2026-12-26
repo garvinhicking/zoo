@@ -628,7 +628,8 @@ export class PotatoPoser {
     const scale = Math.max(0.35, Math.min(1.3, size));
     // Running is no quick walk: the body leaps and rocks.
     const rush = mix[GALLOP] * (1 - air);
-    const hop = lowest * (0.16 + 1.25 * gait.rise) * scale * (1 + 0.7 * rush);
+    // Short legs take steps so small that running would look like walking: their leap is that of longer ones.
+    const hop = lowest * (0.16 + 1.25 * gait.rise) * (scale + rush * Math.max(0, 0.8 - scale)) * (1 + 0.7 * rush);
     const leap = crawl * Math.abs(Math.sin(state.phase * Math.PI)) ** 2 * (0.05 + 1.1 * gait.rise + 0.25 * Math.max(0, gait.cadence - 0.8));
     // Without wings nothing stays up: the creature jumps as high as it can, again and again.
     const flight = this.winged
