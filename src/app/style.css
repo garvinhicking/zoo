@@ -13,7 +13,7 @@
 html, body { height: 100%; margin: 0; overflow: hidden; background: #cfe3ee; overscroll-behavior: none; }
 h1, h2, p { margin: 0; }
 h2 { font-size: 1.1rem; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #1c6dd0; outline-offset: 2px; }
 
@@ -93,6 +93,7 @@ legend { padding: 0 0 6px; }
 #part-shape button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 #animals h3 { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 0.95rem; }
 #animals button { min-height: 46px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; background: none; }
+#animals .all { grid-column: 1 / -1; border-color: var(--ink); }
 #animals { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 #saved { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 #saved form { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -122,6 +123,32 @@ legend { padding: 0 0 6px; }
 #busy.spoken { clip-path: inset(50%); }
 @keyframes appear { from { opacity: 0; } }
 
+#replaced {
+  position: fixed; top: calc(var(--edge) + env(safe-area-inset-top)); left: var(--edge); z-index: 1; max-width: calc(100vw - 2 * var(--edge) - 58px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--ink); color: var(--paper);
+}
+#stats:not([hidden]) ~ #replaced { top: calc(var(--edge) + 84px + env(safe-area-inset-top)); }
+#replaced p { flex: 1 1 auto; }
+#replaced button { min-height: 44px; padding: 0 12px; border: 1px solid currentColor; border-radius: 9px; background: none; color: inherit; }
+#replaced #replaced-close { display: grid; place-items: center; width: 44px; padding: 0; border: 0; }
+
+#gallery { position: fixed; inset: 0; z-index: 3; overflow-y: auto; background: #e9efe9; }
+#gallery header {
+  position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  padding: calc(8px + env(safe-area-inset-top)) var(--edge) 8px; background: var(--paper); border-bottom: 1px solid var(--line);
+}
+#gallery-progress { flex: 1 1 0; min-width: 9em; font-variant-numeric: tabular-nums; }
+#gallery select, #gallery header button { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+#gallery header button { background: var(--ink); color: var(--paper); }
+#gallery-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(145px, min(23vw, 230px)), 1fr)); gap: 10px; padding: var(--edge) var(--edge) calc(24px + env(safe-area-inset-bottom)); }
+#gallery h3 { grid-column: 1 / -1; margin: 10px 2px 0; font-size: 1.05rem; }
+/* While a card waits, its name stands in the place of the picture. */
+.model { display: grid; grid-template-rows: auto minmax(2.2em, auto); align-items: center; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); text-align: center; line-height: 1.2; }
+.model canvas { grid-area: 1 / 1; display: block; width: 100%; height: auto; background: #cfe3ee; }
+.model strong { grid-area: 2 / 1; padding: 4px 6px; min-width: 0; overflow-wrap: anywhere; }
+.model small { grid-area: 2 / 1; }
+.model:not([data-state='done']) strong { grid-area: 1 / 1; font-size: 1.15rem; }
+
 #benchmark { position: fixed; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: var(--edge); }
 .card { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 18px; display: grid; gap: 14px; background: var(--paper); border-radius: 14px; box-shadow: 0 3px 20px rgb(30 45 40 / 30%); }
 #benchmark-result { display: grid; gap: 12px; }
@@ -145,6 +172,9 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
 #failure p { max-width: 60ch; overflow-wrap: anywhere; }
 
 @media (max-width: 480px) {
+  #gallery-progress { min-width: 0; }
+  #gallery label { order: 1; flex: 1 0 100%; display: flex; align-items: center; gap: 10px; }
+  #gallery select { flex: 1; }
   #part { padding: 10px; gap: 6px 8px; }
   #part-options button { min-height: 52px; }
   #part-ok { min-width: 64px; }

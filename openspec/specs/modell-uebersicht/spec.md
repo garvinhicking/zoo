@@ -1,0 +1,79 @@
+# modell-uebersicht Specification
+
+## Purpose
+
+Zeigt alle Arten des Katalogs auf einer Seite in der Seitenansicht, damit sie sich auf einen Blick vergleichen lassen.
+
+## Requirements
+
+### Requirement: Übersicht aller Modelle
+Das System MUST eine Übersichtsseite bieten, die jede Art des Katalogs mit Bild in der Seitenansicht und deutschem Namen zeigt.
+
+#### Scenario: Seite öffnen
+- **WHEN** in der Tierliste „Alle Modelle ansehen“ gewählt oder die Adresse mit `#modelle` aufgerufen wird
+- **THEN** erscheint die Übersicht mit einer Karte je Art
+
+#### Scenario: Seite verlassen
+- **WHEN** „Zurück“, die Escape-Taste oder die Zurück-Taste des Browsers gedrückt wird
+- **THEN** erscheint die Hauptansicht mit dem vorherigen Tier, ihrer Kameraansicht und einer etwaigen Pause
+
+#### Scenario: Ganzes Tier im Bild
+- **WHEN** ein Modell fertig ist
+- **THEN** füllt es seine Karte möglichst weit aus und kein Teil ist abgeschnitten, auch nicht Hals, Schwanz, Hörner oder Flügel
+
+#### Scenario: Schmaler Bildschirm
+- **WHEN** die Seite auf einem 360 CSS-Pixel breiten Bildschirm gezeigt wird
+- **THEN** stehen mindestens zwei Karten nebeneinander und alle Bedienelemente sind ohne seitliches Scrollen erreichbar
+
+### Requirement: Echtes Rendering nacheinander
+Das System MUST jedes Bild im Browser mit dem 3D-Rendering der Hauptansicht aus genau einem Frame erzeugen, ein Modell nach dem anderen.
+
+#### Scenario: Platzhalter
+- **WHEN** ein Modell noch nicht gerendert ist
+- **THEN** steht an der Stelle seines Bildes sein Name
+
+#### Scenario: Darstellung
+- **WHEN** die Seite geöffnet wird
+- **THEN** gelten Modus und Detailgrad der Hauptansicht; nach deren Änderung entstehen beim nächsten Öffnen neue Bilder, sonst bleiben fertige Bilder bis zum Neuladen erhalten
+
+#### Scenario: Sparsam
+- **WHEN** die Modelle gerendert werden
+- **THEN** dienen ein WebGL-Kontext und ein Worker für alle, der Speicher jedes Modells wird nach seinem Bild freigegeben, und nach dem letzten Modell auch Kontext und Worker
+
+#### Scenario: Hauptansicht ruht
+- **WHEN** die Übersicht offen ist
+- **THEN** rendert die Hauptansicht keine Frames
+
+#### Scenario: Abbruch
+- **WHEN** die Seite während des Renderns verlassen wird
+- **THEN** enden Berechnung und Rendern sofort, und beim nächsten Öffnen geht es mit den fehlenden Modellen weiter
+
+#### Scenario: Fehler bei einem Modell
+- **WHEN** ein Modell nicht berechnet werden kann oder der WebGL-Kontext verloren geht
+- **THEN** wird bei verlorenem Kontext mit einem neuen wiederholt, ein endgültig fehlgeschlagenes Modell behält seinen Platzhalter mit dem Hinweis „nicht darstellbar“, und die übrigen folgen trotzdem
+
+### Requirement: Reihenfolge der Modelle
+Das System MUST per Dropdown die Reihenfolgen „Alphabetisch“, „Nach Gattung“ und „Nach Erstellungsdatum“ anbieten und alphabetisch beginnen.
+
+#### Scenario: Alphabetisch
+- **WHEN** alphabetisch sortiert ist
+- **THEN** gilt das deutsche Alphabet, „Bär“ steht also vor „Brachiosaurus“
+
+#### Scenario: Nach Gattung
+- **WHEN** nach Gattung sortiert wird
+- **THEN** stehen die Arten unter den Überschriften der Tiergruppen aus der Tierliste, innerhalb jeder Gruppe alphabetisch
+
+#### Scenario: Nach Erstellungsdatum
+- **WHEN** nach Erstellungsdatum sortiert wird
+- **THEN** stehen die neuesten Arten zuerst, unter dem Tag ihrer Aufnahme und innerhalb eines Tages alphabetisch
+
+#### Scenario: Umsortieren
+- **WHEN** die Reihenfolge geändert wird, auch mitten im Rendern
+- **THEN** wird kein fertiges Bild neu gerendert und die fehlenden Modelle folgen in der neuen Reihenfolge
+
+### Requirement: Modell übernehmen
+Das System MUST beim Antippen einer Karte die Übersicht schließen und diese Art als ganzes Tier in der Hauptansicht zeigen.
+
+#### Scenario: Karte antippen
+- **WHEN** die Karte der Giraffe angetippt wird, ob schon gerendert oder nicht
+- **THEN** zeigt die Hauptansicht die ganze Giraffe

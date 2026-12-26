@@ -1,10 +1,21 @@
-// Runs the built game once in a real browser: start, swap a part, change modes.
+// Runs the built game in a real browser. The parts are independent and run at the same time.
 import assert from 'node:assert/strict';
 import { open } from './browser.mjs';
 
-const started = Date.now();
-const { page, debug, until, errors, close } = await open({ width: 1280, height: 800 });
-try {
+const chooseAnimal = async (page, name) => {
+  await page.getByRole('button', { name: 'Tiere', exact: true }).click();
+  await page.locator('#animals').getByRole('button', { name, exact: true }).click();
+};
+const swapLeg = async ({ page, until }) => {
+  await until((s) => s.ready, 'start');
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Linkes Vorderbein' }).click();
+  await page.getByRole('button', { name: /^Hund/ }).click();
+  await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'dog leg');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+};
+
+async function selectionAndPause({ page, debug, until }) {
   const start = await until((s) => s.ready && s.spots.length >= 8, 'start');
   assert.equal(start.mode, 'performance', 'software rendering counts as weak');
   assert.ok(Object.values(start.selection).every((species) => species === 'elephant'));
@@ -45,6 +56,10 @@ try {
   const resumed = await debug();
   assert.ok(resumed.frames > frames && !resumed.resting, '3D continues');
   assert.ok(Math.abs(resumed.view.azimuth - moving.view.azimuth) < 0.01, 'camera returns');
+}
+
+async function shapeAndSpecies({ page, until }) {
+  await until((s) => s.ready, 'start');
   // Shape: longer leg, removed tail, then back to a natural animal.
   await page.getByRole('radio', { name: 'Gehend' }).check();
   await page.getByRole('button', { name: 'Körperteile' }).click();
@@ -64,13 +79,9 @@ try {
   await page.waitForTimeout(900);
 
   // Whole animals by group, and an elephant on two feet.
-  const chooseAnimal = async (name) => {
-    await page.getByRole('button', { name: 'Tiere', exact: true }).click();
-    await page.locator('#animals').getByRole('button', { name, exact: true }).click();
-  };
-  await chooseAnimal('Giraffe');
+  await chooseAnimal(page, 'Giraffe');
   await until((s) => s.ready && Object.values(s.selection).every((v) => v === 'giraffe'), 'giraffe');
-  await chooseAnimal('Elefant');
+  await chooseAnimal(page, 'Elefant');
   await until((s) => s.ready && s.selection.head === 'elephant', 'elephant again');
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: 'Linkes Vorderbein' }).click();
@@ -82,7 +93,10 @@ try {
   await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'dog leg again');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.waitForTimeout(900);
+}
 
+async function pauseDuringMove({ page, debug, until }) {
+  const start = await until((s) => s.ready, 'start');
   // Pausing in the middle of a camera move must not keep the close-up.
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
@@ -92,7 +106,7 @@ try {
   await until((s) => s.resting, 'pause during a move', 4000);
   await page.getByRole('radio', { name: 'Gehend' }).check();
   await page.waitForTimeout(1100);
-  assert.ok(Math.abs((await debug()).view.distance - moving.view.distance) < 0.05, 'overview returns');
+  assert.ok(Math.abs((await debug()).view.distance - start.view.distance) < 0.05, 'overview returns');
   await page.getByRole('radio', { name: 'Pause' }).check();
   await until((s) => s.resting, 'second pause', 4000);
   await page.getByRole('button', { name: 'Einstellungen' }).click();
@@ -104,7 +118,11 @@ try {
   await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
   await until((s) => !s.resting && s.active === 'eyes', 'part ends the pause');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
+}
 
+async function modesAndMemory({ page, debug, until }) {
+  await swapLeg({ page, until });
+  await page.getByRole('radio', { name: 'Gehend' }).check();
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   const memory = {};
   for (let i = 0; i < 10; i++) {
@@ -118,11 +136,20 @@ try {
     assert.equal(state.motion, 'walk');
   }
   for (const [mode, values] of Object.entries(memory)) assert.equal(new Set(values).size, 1, `${mode} leaks: ${values}`);
+}
 
+async function savedAnimals({ page, debug, until }) {
+  await swapLeg({ page, until });
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Linkes Vorderbein' }).click();
+  await page.getByRole('button', { name: 'Auf 2 Beine stellen' }).click();
+  await page.getByRole('button', { name: 'Auf 4 Beine stellen' }).click();
+  await until((s) => s.ready && s.shaping.stance === 4, 'chosen stance');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   // Saved under a suggested name, the animal can be loaded after another one took its place.
   await page.getByRole('button', { name: 'Meine Tiere' }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
-  await chooseAnimal('Giraffe');
+  await chooseAnimal(page, 'Giraffe');
   await until((s) => s.ready && s.selection.head === 'giraffe', 'giraffe again');
   await page.getByRole('button', { name: 'Meine Tiere' }).click();
   await page.getByRole('button', { name: /^Elefant-Hund/ }).click();
@@ -140,8 +167,56 @@ try {
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
   await until((s) => s.active === 'tail', 'selection by list');
-  assert.deepEqual(errors, []);
-  console.log(`Smoke test passed in ${((Date.now() - started) / 1000).toFixed(1)} s`);
-} finally {
-  await close();
 }
+
+async function gallery({ page, debug, until }) {
+  await swapLeg({ page, until });
+  // The GPU only knows an animal once it was drawn.
+  const { frames: drawn } = await debug();
+  const memory = JSON.stringify((await until((s) => s.frames > drawn + 2, 'drawn')).memory);
+  await page.getByRole('button', { name: 'Tiere', exact: true }).click();
+  await page.getByRole('button', { name: 'Alle Modelle ansehen' }).click();
+  await until((s) => s.gallery.done >= 3, 'first pictures');
+  // Sorting in the middle keeps the pictures, leaving stops the work and the main view rests meanwhile.
+  await page.getByLabel('Reihenfolge').selectOption('Nach Gattung');
+  const { frames } = await debug();
+  await page.goBack();
+  const left = await until((s) => !s.gallery.open && !s.gallery.busy, 'back button');
+  assert.ok(left.gallery.done < 41, 'rendering stopped early');
+  await until((s) => s.frames > frames, 'main view continues');
+  await page.evaluate(() => (location.hash = '#modelle'));
+  const covered = await until((s) => s.gallery.open, 'opened by address');
+  await until((s) => s.gallery.done === 41 && !s.gallery.busy, 'all pictures', 40000);
+  await page.getByLabel('Reihenfolge').selectOption('Alphabetisch');
+  const all = await debug();
+  assert.deepEqual([all.gallery.frames, all.gallery.failed], [41, 0], 'one frame each');
+  assert.ok(all.frames <= covered.frames + 1, 'no frames of the main view');
+  await page.locator('.model').filter({ hasText: 'Giraffe' }).click();
+  await until((s) => s.ready && s.selection.head === 'giraffe' && !s.gallery.open, 'giraffe from the overview');
+  await page.getByRole('button', { name: 'Zurückholen' }).click();
+  await until((s) => s.ready && s.selection.head === 'elephant' && s.selection.legFrontLeft === 'dog', 'own animal is back');
+  await until((s) => JSON.stringify(s.memory) === memory, `memory back at ${memory}`, 3000);
+}
+
+const started = Date.now();
+const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
+const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, gallery];
+const only = process.argv.slice(2);
+const results = await Promise.allSettled(
+  parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {
+    const game = await open({ width: 1280, height: 800 });
+    try {
+      await part(game);
+      assert.deepEqual(game.errors, []);
+      return `${part.name} ${seconds()}`;
+    } catch (error) {
+      error.message = `${part.name}: ${error.message}`;
+      throw error;
+    } finally {
+      await game.close();
+    }
+  }),
+);
+for (const { status, reason } of results) if (status === 'rejected') console.error(reason);
+if (results.some(({ status }) => status === 'rejected')) process.exit(1);
+console.log(`Smoke test passed in ${seconds()} (${results.map(({ value }) => value).join(', ')})`);

@@ -16,10 +16,12 @@ import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } f
 import { showQrCode } from '../share/qr';
 import type { Animal } from '../save/animal';
 import { loadCurrent, saveCurrent, type AnimalStorage } from '../save/library';
+import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
-import { MeshBuilder, type MeshWorker } from '../worker/meshBuilder';
+import { MeshBuilder } from '../worker/meshBuilder';
 import { browserName, loadMode, loadShowMarkers, saveMode, saveShowMarkers, suggestMode } from './device';
 import { bindFullscreen } from './fullscreen';
+import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
@@ -52,6 +54,9 @@ export class App {
   /** Until the first animal is visible, a restored one may still turn out to be broken. */
   private restored = false;
   private readonly saved: SavedPanel;
+  private readonly gallery: Gallery;
+  /** Own animal that a species has replaced, until it is fetched back or the notice is closed. */
+  private replaced: { animal: Animal; name: string | null } | null = null;
   /** A whole new animal may have another size, so the camera shows all of it. */
   private reframe = false;
   private mode: RenderMode;
@@ -63,6 +68,7 @@ export class App {
   private redraw = 0;
   /** The loop rests while the flat picture is shown. */
   private resting = false;
+  private looping = false;
   private frames = 0;
   private readonly flat = new FlatView(element<HTMLCanvasElement>('flat'));
   private active: SlotId | null = null;
@@ -92,11 +98,11 @@ export class App {
   private statsSince = 0;
   private readonly gpu: string;
 
-  constructor(worker: MeshWorker) {
+  constructor(createWorker: () => StoppableWorker) {
     this.gpu = Stage.gpuName();
     this.mode = loadMode(localStorageOrStub()) ?? suggestMode({ userAgent: navigator.userAgent, gpu: this.gpu });
     this.stage = new Stage(element('stage'), this.mode);
-    this.builder = new MeshBuilder(worker, (data) => this.showBuild(data), (message) => this.failBuild(message));
+    this.builder = new MeshBuilder(createWorker(), (data) => this.showBuild(data), (message) => this.failBuild(message));
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.bindControls();
     this.bindShapeControls();
@@ -111,6 +117,12 @@ export class App {
         this.remember();
       },
       close: () => this.togglePanel(null),
+    });
+    this.gallery = new Gallery({
+      createWorker,
+      quality: () => ({ mode: this.mode, level: this.level }),
+      toggled: (open) => this.coverByGallery(open),
+      choose: (species) => this.showSpecies(species),
     });
     this.restoreAnimal();
     element('build').textContent = __BUILD__;
@@ -127,7 +139,8 @@ export class App {
     });
     this.syncControls();
     this.requestBuild();
-    requestAnimationFrame((time) => this.frame(time));
+    this.startLoop();
+    this.gallery.follow();
   }
 
   /** State for the smoke test and for debugging in the browser console. */
@@ -147,6 +160,7 @@ export class App {
       view: this.rig?.view,
       spots: this.spots,
       dust: this.dust.particles,
+      gallery: this.gallery.debug,
     };
   }
 
@@ -324,10 +338,16 @@ export class App {
       if (this.resting) element('stats').textContent = PAUSED_STATS;
       this.statsSince = 0;
     });
+    element('replaced-undo').addEventListener('click', () => {
+      if (this.replaced) this.showAnimal(this.replaced.animal, this.replaced.name);
+      this.noteReplaced(null);
+    });
+    element('replaced-close').addEventListener('click', () => this.noteReplaced(null));
     element('part-ok').addEventListener('click', () => this.select(null));
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (this.benchmark) this.benchmark.abort();
+      if (this.gallery.isOpen) this.gallery.close();
+      else if (this.benchmark) this.benchmark.abort();
       else if (PANELS.some((id) => element(id).hidden === false)) this.togglePanel(null);
       else this.select(null);
     });
@@ -375,7 +395,12 @@ export class App {
       const { group } = catalog[species];
       groups.set(group, [...(groups.get(group) ?? []), species]);
     }
+    const all = document.createElement('button');
+    all.className = 'all';
+    all.textContent = 'Alle Modelle ansehen';
+    all.addEventListener('click', () => this.gallery.open());
     element('animals').replaceChildren(
+      all,
       ...[...groups].flatMap(([group, members]) => {
         const title = document.createElement('h3');
         title.textContent = group;
@@ -383,13 +408,37 @@ export class App {
           const button = document.createElement('button');
           button.textContent = catalog[species].label;
           button.addEventListener('click', () => {
-            this.showAnimal({ selection: uniformSelection(species), shaping: NATURAL }, null);
+            this.showSpecies(species);
             this.togglePanel(null);
           });
           return button;
         })];
       }),
     );
+  }
+
+  /** Shows a natural animal. An own one that is not saved can be fetched back. */
+  private showSpecies(species: SpeciesId): void {
+    const animal: Animal = { selection: this.selection, shaping: this.shaping };
+    if (!isNatural(animal) && !this.saved.holds(animal)) this.noteReplaced({ animal, name: this.savedName });
+    this.showAnimal({ selection: uniformSelection(species), shaping: NATURAL }, null);
+  }
+
+  private noteReplaced(replaced: App['replaced']): void {
+    this.replaced = replaced;
+    element('replaced').hidden = replaced === null;
+  }
+
+  /** The hidden main view rests completely while the overview renders. */
+  private coverByGallery(open: boolean): void {
+    this.blockBackground(open);
+    if (open) {
+      this.benchmark?.abort();
+      this.togglePanel(null);
+      return;
+    }
+    if (!this.resting) this.startLoop();
+    element('animals-toggle').focus();
   }
 
   /** Replaces the whole animal. */
@@ -594,8 +643,14 @@ export class App {
     this.resting = false;
     clearTimeout(this.redraw);
     this.flat.release();
+    this.startLoop();
+  }
+
+  private startLoop(): void {
     this.lastFrame = performance.now();
     this.statsSince = 0;
+    if (this.looping) return;
+    this.looping = true;
     requestAnimationFrame((time) => this.frame(time));
   }
 
@@ -618,7 +673,12 @@ export class App {
   }
 
   private frame(time: number): void {
+    if (this.gallery.isOpen) {
+      this.looping = false;
+      return;
+    }
     if (this.pausedFrom && this.rig && !this.rig.gliding && element('busy').hidden) {
+      this.looping = false;
       this.rest();
       return;
     }
@@ -782,7 +842,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'settings-toggle', 'fullscreen']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'settings-toggle', 'fullscreen', 'replaced']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {
@@ -802,6 +862,10 @@ export class App {
     element('benchmark-copy').textContent = 'Kopiert';
     setTimeout(() => (element('benchmark-copy').textContent = 'Kopieren'), 1500);
   }
+}
+
+function isNatural({ selection, shaping }: Animal): boolean {
+  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined;
 }
 
 function localStorageOrStub(): AnimalStorage {

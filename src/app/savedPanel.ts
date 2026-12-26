@@ -62,6 +62,12 @@ export class SavedPanel {
     this.syncSaveButton();
   }
 
+  /** Whether the list already keeps exactly this animal. */
+  holds({ selection, shaping }: Animal): boolean {
+    const text = JSON.stringify([selection, shaping]);
+    return this.library.list().animals.some(({ animal }) => animal && JSON.stringify([animal.selection, animal.shaping]) === text);
+  }
+
   private isTaken(name: string): boolean {
     return this.animals.some((saved) => sameName(saved.name, name));
   }

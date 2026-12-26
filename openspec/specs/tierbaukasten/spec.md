@@ -89,6 +89,10 @@ Das System MUST alle Arten nach Gruppen geordnet für ganze Tiere und je Körper
 - **WHEN** eine Körperstelle gewählt ist
 - **THEN** lassen sich alle Arten seitlich durchblättern und die gewählte Art ist sichtbar markiert
 
+#### Scenario: Eigenes Tier wird ersetzt
+- **WHEN** ein ganzes Tier gewählt wird, während ein eigenes, so nicht gespeichertes Tier zu sehen ist
+- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er geschlossen wird
+
 ### Requirement: Fell- und Hautmuster
 Das System MUST Streifen, Flecken und Netzmuster der Arten auf jeder Detailstufe scharf darstellen.
 

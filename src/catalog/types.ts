@@ -233,6 +233,8 @@ export type SpeciesGroup = 'Säugetiere' | 'Huftiere' | 'Menschen und Affen' | '
 export interface SpeciesDef {
   label: string;
   group: SpeciesGroup;
+  /** Day on which the species came into the game, as YYYY-MM-DD in Europe/Berlin. */
+  added: string;
   /** Number of feet on which the animal naturally stands. */
   stance: Stance;
   /** Lean of the torso on two feet, in degrees; 90 is upright. */

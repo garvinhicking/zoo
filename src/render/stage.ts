@@ -46,18 +46,19 @@ export class Stage {
   private width = 1;
   private height = 1;
 
-  /** Throws if the browser cannot provide WebGL 2. */
+  /** Throws if the browser cannot provide WebGL 2. Without a host the picture stays invisible. */
   constructor(
-    host: HTMLElement,
+    host: HTMLElement | null,
     readonly mode: RenderMode,
+    pixelRatio = Math.min(window.devicePixelRatio || 1, mode === 'highQuality' ? 2 : 1),
   ) {
     const high = mode === 'highQuality';
     this.renderer = new WebGLRenderer({ antialias: high, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1));
+    this.renderer.setPixelRatio(pixelRatio);
     this.renderer.shadowMap.enabled = high;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.canvas = this.renderer.domElement;
-    host.append(this.canvas);
+    host?.append(this.canvas);
 
     this.scene.background = new Color(SKY);
     this.scene.fog = new Fog(SKY, 14, 48);
@@ -100,11 +101,22 @@ export class Stage {
     return { geometries, textures };
   }
 
+  /** The browser has taken the GPU away; whatever was drawn since is empty. */
+  get lost(): boolean {
+    return this.renderer.getContext().isContextLost();
+  }
+
   setAnimal(data: MeshSuccess): void {
-    this.clearAnimals();
-    this.geometry?.dispose();
+    this.clear();
     this.geometry = new CreatureGeometry(data, this.mode === 'highQuality');
     this.fillAnimals();
+  }
+
+  /** Gives back all memory of the current animal. */
+  clear(): void {
+    this.clearAnimals();
+    this.geometry?.dispose();
+    this.geometry = null;
   }
 
   setAnimalCount(count: number): void {
@@ -162,8 +174,7 @@ export class Stage {
   }
 
   dispose(): void {
-    this.clearAnimals();
-    this.geometry?.dispose();
+    this.clear();
     this.materials.dispose();
     this.ground.dispose();
     this.blobTemplate?.geometry.dispose();

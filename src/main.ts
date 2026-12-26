@@ -11,7 +11,7 @@ declare global {
 }
 
 try {
-  window.zoo = new App(new MeshWorker());
+  window.zoo = new App(() => new MeshWorker());
 } catch (error) {
   const webgl = document.createElement('canvas').getContext('webgl2');
   showFailure(

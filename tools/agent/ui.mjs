@@ -1,0 +1,33 @@
+// Takes pictures of the user interface of the built game (run `npx vite build` first).
+// node tools/agent/ui.mjs <out prefix> <width>x<height>[@pixel ratio] <step>...
+// Steps run in order; everything after "=" may contain spaces:
+//   mode=highQuality      reloads in that mode       hash=#modelle    changes the address
+//   click=Tiere           button by exact name       css=#parts-toggle   click by selector
+//   select=Reihenfolge|Nach Gattung                  fill=#saved-name|Fips
+//   until=s.ready && !s.active   s is window.zoo.debug      wait=500    js=document.activeElement.id   prints the value
+//   shot                  -> <prefix>-0.png, <prefix>-1.png ...
+import { open } from '../../tests/browser.mjs';
+const [out, size, ...steps] = process.argv.slice(2);
+const [, width, height, ratio] = /^(\d+)x(\d+)(?:@([\d.]+))?$/.exec(size);
+const { page, until, errors, close } = await open({ width: +width, height: +height }, { context: { deviceScaleFactor: +(ratio ?? 1) } });
+const actions = {
+  mode: async (mode) => { await page.evaluate((m) => localStorage.setItem('zoo.renderMode', m), mode); await page.reload(); await until((s) => s.ready, 'reload'); },
+  hash: (hash) => page.evaluate((h) => { location.hash = h; }, hash),
+  click: (name) => page.getByRole('button', { name, exact: true }).click(),
+  css: (selector) => page.locator(selector).click(),
+  select: (value) => { const [label, option] = value.split('|'); return page.getByLabel(label).selectOption(option); },
+  fill: (value) => { const [selector, text] = value.split('|'); return page.locator(selector).fill(text); },
+  until: (check) => until(new Function('s', `return ${check}`), check, 60000),
+  wait: (ms) => page.waitForTimeout(+ms),
+  js: async (code) => console.log(code, '->', JSON.stringify(await page.evaluate(code))),
+  shot: async () => { await page.screenshot({ path: `${out}-${shots++}.png` }); },
+};
+let shots = 0;
+try {
+  await until((s) => s.ready, 'start');
+  for (const step of steps) {
+    const [, name, value] = /^(\w+)(?:=(.*))?$/s.exec(step);
+    await actions[name](value);
+  }
+  if (errors.length) console.log('ERRORS', errors.slice(0, 3).join('\n').slice(0, 1500));
+} finally { await close(); }
