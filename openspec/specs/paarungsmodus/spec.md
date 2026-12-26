@@ -25,6 +25,10 @@ Das System MUST einen Spielmodus „Paaren“ bieten, in dem sich zwei Tiere geg
 - **WHEN** „Beenden“, die Zurück-Taste oder unter „Modus“ „Basteln“ gewählt wird
 - **THEN** steht Tier 1 allein da, das zweite Tier erscheint beim nächsten Öffnen wieder, und Grafikspeicher und Rechenprozess des Modus sind freigegeben
 
+#### Scenario: Erklärung
+- **WHEN** der Text „Tippe ein Tier an …“ oder „Du baust an Tier …“ 5 Sekunden zu lesen war
+- **THEN** verblasst er, und der Knopf daneben („Beenden“, „Zurück zum Paar“ oder „Abbrechen“) bleibt an seiner Stelle
+
 ### Requirement: Junges
 Das System MUST auf Knopfdruck beide Tiere aufeinander zulaufen und mit dem Zauberstaub des Teiletauschs zu einem Jungen verschmelzen lassen.
 

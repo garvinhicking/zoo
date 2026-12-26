@@ -1,4 +1,5 @@
 import { App, showFailure } from './app/app';
+import { stopBrowserGestures } from './app/browserGestures';
 import MeshWorker from './worker/mesh.worker?worker';
 
 declare global {
@@ -10,6 +11,7 @@ declare global {
   }
 }
 
+stopBrowserGestures(document);
 try {
   window.zoo = new App(() => new MeshWorker());
 } catch (error) {

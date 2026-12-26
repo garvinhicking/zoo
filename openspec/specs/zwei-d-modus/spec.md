@@ -19,7 +19,7 @@ Das System MUST in der Symbolleiste einen Umschalter „2D“ bieten, der das Sp
 
 #### Scenario: Zustand erkennen
 - **WHEN** der Modus eingeschaltet ist
-- **THEN** ist der Knopf dunkel gefüllt, auf großen Bildschirmen steht darunter „2D an“ statt „2D aus“, und Hilfsmittel lesen ihn als gedrückt vor
+- **THEN** zeigt der Knopf die Weltkugel flach statt rund und schattiert und ist dunkel gefüllt, auf großen Bildschirmen steht darunter „2D an“ statt „2D aus“, und Hilfsmittel lesen ihn als gedrückt vor
 
 #### Scenario: Neu laden
 - **WHEN** die Seite neu geladen, ein geteilter Link geöffnet oder ein anderes Tier gezeigt wird

@@ -111,3 +111,21 @@ Symbole für alle übrigen Knöpfe, vom Nutzer freigegeben mit „Super, alle so
 | Umgebung | Tageszeit (Sonne, Mond, Dämmerung), Wolken (keine, wenige, viele), Wetter (trocken, Blätter, Regen, Schnee) und Himmelskörper |
 
 Grundsätze: Alle Symbole an einer Stelle gesammelt und einheitlich gezeichnet. Text bleibt neben dem Symbol, wo Platz ist, sonst bleibt der Name für Hilfsmittel. Gleiche Bedeutung, gleiches Symbol.
+
+## „Squishy“ im Skelettmodus (26.12.2026, wörtlich)
+
+> Im Skelettmodus soll es einen "Squishy"-Modus geben (Toggle an/aus, mit einem Gummisymbol), bei dem man die Nodes weit wegziehen kann und dann "flitschen" lassen kann. Dann wird alles wibbly wobbly zurück und wubbelt noch etwas hin und her. Je weiter man daran zieht desto mehr vom restlichen körper wird verzogen, physikalisch so korrekt wie möglich anhand der inversen kinematik, muskel/sehen-fäden.
+
+Festgelegt, solange der Nutzer nichts anderes sagt: Das Tier schwingt in die Haltung zurück, die es vor dem Ziehen hatte; Flitschen verändert weder die gespeicherte Haltung noch „Rückgängig“.
+
+## „Fimo“ im Skelettmodus (26.12.2026, wörtlich)
+
+> Der Squishy Modus soll noch in einen "Fimo" Modus änderbar sein. Hier kann man die Geometrie der Tiere dauerhaft verformen. Man kann die "Masse" entweder eindrücken oder nach oben/unten/links/rechts ziehen und verteilen. Je länger man gedrückt hält, desto mehr "Masse" tritt aus.
+
+Festgelegt, solange der Nutzer nichts anderes sagt:
+
+- Drei Stellungen statt zwei Schaltern: Aus, Squishy (schnellt zurück), Fimo (bleibt verformt).
+- Werkzeuge in Fimo: Eindrücken, Herausquellen (länger halten gibt mehr Masse), Ziehen und Verteilen in Wischrichtung; dazu Pinselgröße, Rückgängig und „Glatt machen“ für das ganze Tier.
+- Die Verformung gehört zum Tier: Sie bewegt sich mit, bleibt beim Speichern, im JSON-Text und beim Neuladen erhalten. Im Link und QR-Code reist sie mit, soweit Platz ist; reicht er nicht, sagt das Spiel es vor dem Teilen.
+- Sie haftet am Körperteil. Wird dieses Teil ausgetauscht, verschwindet nur dessen Verformung, mit Rückgängig.
+- Paaren: Das Kind erbt die Verformung mit dem jeweiligen Körperteil.

@@ -84,3 +84,4 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 22:16 | 63 | offen | Symbole ohne Lesen | Einem Kind die Knöpfe ohne Worte zeigen (Handy oder Übersicht der Symbole): Welche erkennt es nicht? Am ehesten fraglich: Punkt zurücksetzen, Alles zurücksetzen, Überschreiben, Armhaare. |
 | 26.12.2026, 22:16 | 63 | offen | Bilder in „Meine Tiere“ auf dem Fire-Tablet | Beim allerersten Öffnen nach einem Update kann das Hauptbild kurz stocken (Sandbox einmalig 0,18 Sekunden). Bitte ansehen, ob es auf dem Tablet stört. |
 | 26.12.2026, 22:16 | 63 | offen | Hinweise nach 5 Sekunden | Reicht die Zeit, um „Zurückholen“ zu lesen und zu drücken? Wird der rosa Punkt am Knopf „Modus“ verstanden? |
+| 26.12.2026, 22:08 | 64 | offen | Browsergesten in Safari | Zoom und Markieren sind nur in Chromium mit Touch geprüft. Bitte auf iPhone oder iPad doppelt tippen, spreizen und lange auf Knöpfe drücken. |

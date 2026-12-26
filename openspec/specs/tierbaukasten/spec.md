@@ -111,7 +111,7 @@ Das System MUST alle Arten nach Gruppen geordnet für ganze Tiere und je Körper
 
 #### Scenario: Eigenes Tier wird ersetzt
 - **WHEN** ein ganzes Tier gewählt wird, während ein eigenes, so nicht gespeichertes Tier zu sehen ist
-- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er geschlossen wird, auch nach dem Neuladen; danach steht es in „Meine Tiere“
+- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er verblasst oder geschlossen wird; danach steht es im Menü „Modus“ und in „Meine Tiere“
 
 ### Requirement: Fell- und Hautmuster
 Das System MUST Streifen, Flecken und Netzmuster der Arten auf jeder Detailstufe scharf darstellen.
@@ -256,8 +256,19 @@ Die Leiste der Auswahl MUST in jedem Format mindestens ein Drittel der Bildschir
 
 #### Scenario: Hinweis auf dem Handy
 - **WHEN** auf einem höchstens 600 CSS-Pixel breiten oder 520 hohen Bildschirm ein Körperteil gewählt ist
-- **THEN** tritt der Hinweis auf ein ersetztes oder empfangenes Tier zurück und erscheint nach „OK“ wieder
+- **THEN** tritt der Hinweis auf ein ersetztes oder empfangenes Tier zurück erscheint nach „OK“ wieder und verblasst erst, wenn er lange genug zu lesen war
 
 #### Scenario: Name und Wert der Regler
 - **WHEN** ein Regler in einem beliebigen Format zu sehen ist
 - **THEN** stehen Bezeichnung und Wert mit Abstand nebeneinander in einer Zeile
+
+### Requirement: Symbole der Teileauswahl
+Die Teileauswahl MUST ihre Knöpfe und die kurzen Wege zu Nachbarstellen mit Symbolen zeigen, ohne höher zu werden, als die übrigen Anforderungen erlauben.
+
+#### Scenario: Entfernen und fertig
+- **WHEN** ein Körperteil gewählt ist
+- **THEN** trägt „OK“ einen Daumen nach oben und „Entfernen“ einen Daumen nach unten, und ist das Teil entfernt, trägt „Einsetzen“ ein Puzzleteil
+
+#### Scenario: Nachbarstellen
+- **WHEN** kurze Wege zu Nachbarstellen angeboten werden
+- **THEN** zeigt jeder seine Stelle, Haare als Haare an der passenden Stelle, und ein grünes Plus kennzeichnet, was dem Tier noch fehlt
