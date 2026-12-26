@@ -5,8 +5,8 @@ import { surfaceOf } from '../surfaces';
 type Rim = readonly (readonly [number, number])[];
 
 // The fore wing is a tall triangle, the hind wing a round lobe; where they meet the outline has a notch.
-const FORE: Rim = [[0.9, 0.52], [1.0, 0.36], [0.92, 0.12], [0.74, -0.06], [0.5, -0.16]];
-const HIND: Rim = [[0.6, -0.2], [0.72, -0.46], [0.62, -0.74], [0.38, -0.9], [0.1, -0.8]];
+const FORE: Rim = [[0.9, 0.52], [1.0, 0.36], [0.92, 0.12], [0.74, -0.04], [0.46, -0.1]];
+const HIND: Rim = [[0.52, -0.26], [0.7, -0.5], [0.62, -0.78], [0.38, -0.92], [0.1, -0.8]];
 
 export interface ButterflyOptions {
   color: number;
@@ -64,7 +64,7 @@ export function butterflyWings({ color, inner, rim, dots, size: s, form, coat }:
   };
   lobe(HIND, [0, -0.04], -0.012 * s);
   lobe(FORE, [0, 0.03], 0.004 * s);
-  details.push({ kind: 'tube', bone: 'arm', color: rim, points: [[-0.02, 0, 0.03 * span], [0.33 * span, 0.045 * span, 0.2 * span]], radii: [0.03 * s, 0.014 * s] });
+  details.push({ kind: 'tube', bone: 'arm', color: rim, points: [[-0.02, 0, 0.03 * span], [0.33 * span, 0.045 * span, 0.2 * span]], radii: [0.016 * s, 0.008 * s] });
   return {
     traits: { form, surface: coat, motion: 'Stehen im Stand geschlossen über dem Rücken, schlagen beim Fliegen weit auf' },
     surface: 'mouthInside',
@@ -76,7 +76,8 @@ export function butterflyWings({ color, inner, rim, dots, size: s, form, coat }:
     ],
     shapes: [],
     details,
-    fold: { arm: [['z', 74], ['x', -12]], hand: [], tip: [], fit: 0, tall: true },
+    // Half open, so that the wings show from the front and from above as well.
+    fold: { arm: [['z', 60], ['x', -12]], hand: [], tip: [], fit: 0, tall: true },
   };
 }
 

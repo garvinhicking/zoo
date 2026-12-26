@@ -47,15 +47,108 @@ export function skull({ surface, size: [x, y, z], at, neck, curve, extra = [], d
   };
 }
 
-export function eyes(placement: EyeDef['placement'], radius: number, color: number, lidColor: number, form: string, options: { yaw?: number; frequency?: number; look?: string; bulge?: number; stalk?: EyeDef['stalk']; plain?: true } = {}): PartDef {
-  const { yaw = placement === 'front' ? 26 : 74, frequency = 0.25, look = 'Runde Pupille', bulge = 1.15, stalk, plain } = options;
+export interface HorseHeadOptions {
+  surface: SurfaceId;
+  /** Size compared to a horse. */
+  size?: number;
+  at: Vec3;
+  neck: readonly [number, number, number];
+  curve?: HeadDef['neckCurve'];
+  /** Degrees by which the nose points down. */
+  tilt?: number;
+  /** Surface of the face, if it differs from the neck, which keeps `surface`. */
+  skin?: SurfaceId;
+  /** Depth of the jowl compared to a horse; a zebra has a heavier one. */
+  jowl?: number;
+  /** Length of the face compared to a horse. */
+  face?: number;
+  form: string;
+  coat: string;
+}
+
+/**
+ * Head of a horse: a small cranium, a deep round jowl behind a straight line of the nose, and a long face that narrows
+ * towards the mouth. The face belongs to the head, so that only its soft end opens, see `softMouth`.
+ */
+export function horseHead({ surface, skin, size: k = 1, at, neck, curve, tilt = 38, jowl = 1, face = 1, form, coat }: HorseHeadOptions): PartDef {
+  const p = (x: number, y: number, z: number): Vec3 => [x * k, y * k, z * k * (z > 0.2 ? face : 1)];
+  const long = 0.6 * face;
+  return {
+    traits: { form, surface: coat, motion: 'Nickt ruhig' },
+    surface,
+    motion: { frequency: 0.24, amplitude: 1 },
+    bones: [],
+    shapes: [
+      { kind: 'ellipsoid', bone: 'head', center: p(0, 0.02, 0.08), radii: [0.2 * k, 0.205 * k, 0.25 * k], surface: skin },
+      // Jowl: the deep, round plate of the lower jaw below the eye.
+      { kind: 'ellipsoid', bone: 'head', center: p(0, -0.15 * jowl, 0.1), radii: [0.15 * k, 0.2 * k * jowl, 0.2 * k], surface: skin },
+      // Bones of the nose and the bars of the lower jaw; between them the face narrows.
+      { kind: 'capsule', bone: 'head', from: p(0, 0.045, 0.14), to: p(0, 0.01, 0.6), radii: [0.15 * k, 0.1 * k], surface: skin },
+      { kind: 'capsule', bone: 'head', from: p(0, -0.2 * jowl, 0.16), to: p(0, -0.075, 0.56), radii: [0.11 * k, 0.08 * k], surface: skin },
+    ],
+    head: {
+      at, neckRadii: neck, neckCurve: curve, tilt,
+      eyesSide: p(0.1, 0.1, 0.19), eyesFront: p(0.1, 0.1, 0.22),
+      ear: p(0.08, 0.17, -0.03),
+      mouth: [0, -0.03 * k, long * k],
+      nose: [0, 0.02 * k, (long + 0.2) * k],
+      brow: p(0, 0.12, 0.2),
+    },
+  };
+}
+
+export interface SoftMouthOptions {
+  surface: SurfaceId;
+  /** Size compared to a horse. */
+  size?: number;
+  /** Colour of the bare skin around lips and nostrils. */
+  lips?: SurfaceId;
+  open?: number;
+  amplitude?: number;
+  frequency?: number;
+  form: string;
+  coat: string;
+  motion: string;
+}
+
+/** Soft end of a long face: wide, a little thicker than the face behind it, with a short gap between the lips. */
+export function softMouth({ surface, lips = surface, size: k = 1, open = 0, amplitude = 1.5, frequency = 0.3, form, coat, motion }: SoftMouthOptions): PartDef {
+  const p = (x: number, y: number, z: number): Vec3 => [x * k, y * k, z * k];
+  return {
+    traits: { form, surface: coat, motion },
+    surface,
+    motion: { frequency, amplitude, open },
+    jaw: { bone: 'jaw', hinge: p(0, -0.035, 0.03), restAngle: 34 },
+    bones: [
+      { name: 'snout', at: p(0, 0.04, 0) },
+      { name: 'jaw', at: p(0, -0.035, 0.03) },
+    ],
+    blend: 0.12,
+    shapes: [
+      { kind: 'capsule', bone: 'snout', from: p(0, 0.035, -0.05), to: p(0, 0.02, 0.16), radii: [0.105 * k, 0.1 * k], surface: lips },
+      // Wings of the nostrils make the end wider than high.
+      { kind: 'ellipsoid', bone: 'snout', center: p(0.062, 0.035, 0.15), radii: [0.07 * k, 0.075 * k, 0.085 * k], surface: lips },
+      { kind: 'ellipsoid', bone: 'snout', center: p(-0.062, 0.035, 0.15), radii: [0.07 * k, 0.075 * k, 0.085 * k], surface: lips },
+      { kind: 'capsule', bone: 'jaw', from: p(0, -0.08, -0.04), to: p(0, -0.07, 0.125), radii: [0.09 * k, 0.08 * k], surface: lips },
+    ],
+    details: [
+      ...dentition({ bone: 'snout', y: -0.03 * k, up: -1, length: 0.022, notches: 7, back: [0.06 * k, 0.07 * k], corner: [0.055 * k, 0.15 * k], front: { radius: 0.05 * k, z: 0.19 * k } }),
+      ...dentition({ bone: 'jaw', y: -0.04 * k, up: 1, length: 0.02, notches: 7, back: [0.052 * k, 0.07 * k], corner: [0.048 * k, 0.13 * k], front: { radius: 0.042 * k, z: 0.165 * k } }),
+    ],
+    bed: { points: [p(0, -0.05, 0.02), p(0, -0.045, 0.07), p(0, -0.042, 0.11), p(0, -0.042, 0.15), p(0, -0.045, 0.175)], widths: [0.05, 0.052, 0.05, 0.044, 0.034].map((v) => v * k), thickness: 0.022 * k },
+    noseAnchor: { bone: 'snout', at: p(0, 0.05, 0.14) },
+  };
+}
+
+export function eyes(placement: EyeDef['placement'], radius: number, color: number, lidColor: number, form: string, options: { yaw?: number; frequency?: number; look?: string; bulge?: number; stalk?: EyeDef['stalk']; plain?: true; sunk?: number } = {}): PartDef {
+  const { yaw = placement === 'front' ? 26 : 74, frequency = 0.25, look = 'Runde Pupille', bulge = 1.15, stalk, plain, sunk } = options;
   return {
     traits: { form, surface: look, motion: frequency > 0.2 ? 'Blinzeln häufiger' : 'Blinzeln selten' },
     surface: 'mouthInside',
     motion: { frequency, amplitude: 90 },
     bones: [],
     shapes: [],
-    eye: { placement, yaw, radius, color, lidColor, bulge: [radius * bulge, radius * bulge, radius * bulge], stalk, plain },
+    eye: { placement, yaw, radius, color, lidColor, bulge: [radius * bulge, radius * bulge, radius * bulge], stalk, plain, sunk },
   };
 }
 
@@ -140,6 +233,73 @@ export function muzzle(o: MuzzleOptions): PartDef {
   };
 }
 
+export interface CatMouthOptions {
+  surface: SurfaceId;
+  /** Surface of the bridge of the nose, if it is that of the head and not that of the pads. */
+  bridge?: SurfaceId;
+  /** Width and length compared to a dog; a cat is short and wide here. */
+  width: number;
+  length: number;
+  /** Height of the bridge of the nose compared to a house cat: a lion has a high, straight one. */
+  high?: number;
+  /** Size of the chin compared to a house cat. */
+  chin?: number;
+  canine?: number;
+  /** Where the lips part, as a share of the length. Flat faces need it far in front, or the gap runs across the whole face. */
+  hinge?: number;
+  open?: number;
+  amplitude?: number;
+  frequency?: number;
+  form: string;
+  coat: string;
+  motion: string;
+}
+
+/**
+ * Face of a cat: two round whisker pads side by side, a wide bridge of the nose that runs up into the forehead,
+ * and a small chin that stays behind the pads. A chin as far out as the pads reads as the mouth of a puppet.
+ */
+export function catMouth({ surface, bridge = surface, width: w, length: l, high = 1, chin = 1, canine = 0, hinge = 0.2, open = 0, amplitude = 2, frequency = 0.3, form, coat, motion }: CatMouthOptions): PartDef {
+  const p = (x: number, y: number, z: number): Vec3 => [x * w, y * w, z * l];
+  const pad = Math.max(0.125 * w, 0.2 * l);
+  const tip = 0.5 * l;
+  return {
+    traits: { form, surface: coat, motion },
+    surface,
+    motion: { frequency, amplitude, open },
+    // The hinge lies well in front of the cheeks: the gap between the lips is short and does not cut the face in two.
+    jaw: { bone: 'jaw', hinge: p(0, -0.07, hinge), restAngle: 34 },
+    bones: [
+      { name: 'snout', at: p(0, 0.1, 0) },
+      { name: 'jaw', at: p(0, -0.07, hinge) },
+    ],
+    shapes: [
+      // Whiskers grow from the first shape of the snout, so it lies between the pads.
+      { kind: 'capsule', bone: 'snout', from: p(0, 0.0, 0), to: p(0, 0.0, 0.5), radii: [0.12 * w, 0.1 * w] },
+      { kind: 'capsule', bone: 'snout', from: p(0, 0.13 * high + 0.05, -0.2), to: p(0, 0.07 * high + 0.03, 0.5), radii: [0.19 * w, 0.115 * w], surface: bridge },
+      { kind: 'ellipsoid', bone: 'snout', center: p(0.1, -0.005, 0.5), radii: [0.135 * w, 0.115 * w, pad] },
+      { kind: 'ellipsoid', bone: 'snout', center: p(-0.1, -0.005, 0.5), radii: [0.135 * w, 0.115 * w, pad] },
+      // Only the chin: a jaw that reaches back below the cheeks draws a crease across the whole face.
+      { kind: 'capsule', bone: 'jaw', from: p(0, -0.12, Math.max(0, hinge - 0.12)), to: p(0, -0.12, 0.3 + 0.1 * chin), radii: [0.12 * w, 0.085 * w * chin] },
+    ],
+    details: [
+      ...dentition({
+        bone: 'snout', y: -0.07 * w, up: -1, length: 0.022, notches: 9, back: [0.1 * w, 0.14 * l], corner: [0.07 * w, tip * 0.8],
+        front: { radius: 0.05 * w, z: tip * 0.86 }, canine: canine > 0 ? { x: 0.055 * w, z: tip * 0.88, length: canine, width: canine * 0.27 } : undefined,
+      }),
+      ...dentition({
+        bone: 'jaw', y: -0.07 * w, up: 1, length: 0.018, notches: 9, back: [0.085 * w, 0.14 * l], corner: [0.055 * w, tip * 0.7],
+        front: { radius: 0.04 * w, z: tip * 0.76 }, canine: canine > 0 ? { x: 0.042 * w, z: tip * 0.8, length: canine * 0.8, width: canine * 0.22 } : undefined,
+      }),
+    ],
+    bed: {
+      points: [p(0, -0.085, 0.08), p(0, -0.07, 0.18), p(0, -0.062, 0.28), p(0, -0.058, 0.36), p(0, -0.056, 0.42), p(0, -0.058, 0.47), p(0, -0.064, 0.5)],
+      widths: [0.05, 0.058, 0.053, 0.046, 0.042, 0.039, 0.034].map((v) => v * w), thickness: 0.028 * w,
+    },
+    noseAnchor: { bone: 'snout', at: p(0, 0.06 * high + 0.04, 0.6) },
+  };
+}
+
 export interface BeakOptions {
   surface: SurfaceId;
   length: number;
@@ -153,11 +313,13 @@ export interface BeakOptions {
   form: string;
   coat?: string;
   open?: number;
+  /** Moves the hinge forwards: the cleft then stays in the beak instead of crossing a flat face. */
+  hinge?: number;
   /** Surface of the lower beak, if it should vanish in the face. */
   chin?: SurfaceId;
 }
 
-export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, coat = 'Glattes Horn', open = 5 }: BeakOptions): PartDef {
+export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, coat = 'Glattes Horn', open = 5, hinge = 0 }: BeakOptions): PartDef {
   // The first part of the beak is hidden inside of the head.
   const [l, w] = [length * 1.3 + 0.06, width * 1.1];
   const hooked = hook >= 0.12;
@@ -175,24 +337,24 @@ export function beak({ surface, chin, length, width, hook, deep = 1, tip, form, 
     blend: 0.05,
     surface,
     motion: { frequency: 0.5, amplitude: open * 0.8, open },
-    jaw: { bone: 'jaw', hinge: [0, -0.02, 0], restAngle: 34 },
+    jaw: { bone: 'jaw', hinge: [0, -0.02, hinge], restAngle: 34 },
     bones: [
       { name: 'snout', at: [0, 0.04, 0] },
-      { name: 'jaw', at: [0, -0.02, 0] },
+      { name: 'jaw', at: [0, -0.02, hinge] },
     ],
     shapes: hooked
       ? [
           { kind: 'capsule', bone: 'snout', from: [0, high * 0.55 - 0.02, -0.06], to: [0, high * 0.5 - 0.02, l * 0.5], radii: [high, high * 0.82] },
           { kind: 'capsule', bone: 'snout', from: [0, high * 0.5 - 0.02, l * 0.5], to: [0, high * 0.2, l * 0.9], radii: [high * 0.82, high * 0.42] },
-          { kind: 'capsule', bone: 'jaw', from: [0, -0.07, -0.05], to: [0, -0.05, l * 0.74], radii: [w * 0.7, w * 0.24], surface: chin },
+          { kind: 'capsule', bone: 'jaw', from: [0, -0.07, hinge - 0.05], to: [0, -0.05, l * 0.74], radii: [w * 0.7, w * 0.24], surface: chin },
         ]
       : [
           { kind: 'capsule', bone: 'snout', from: [0, 0.03 + (deep - 1) * w * 0.5, -0.06], to: [0, 0.03 - hook * 0.3, l * 0.7], radii: [high, w * 0.55] },
           { kind: 'capsule', bone: 'snout', from: [0, 0.03 - hook * 0.3, l * 0.7], to: [0, -hook, l], radii: [w * 0.55, w * 0.16] },
-          { kind: 'capsule', bone: 'jaw', from: [0, -0.06, -0.05], to: [0, -0.05, l * 0.72], radii: [w * 0.8, w * 0.28] },
+          { kind: 'capsule', bone: 'jaw', from: [0, -0.06, hinge - 0.05], to: [0, -0.05, l * 0.72], radii: [w * 0.8, w * 0.28] },
         ],
     details: claw,
-    bed: { points: [[0, -0.045, 0.02], [0, -0.035, l * 0.3], [0, -0.034, l * 0.62]], widths: [w * 0.5, w * 0.36, w * 0.16], thickness: w * 0.14 },
+    bed: { points: [[0, -0.045, hinge + 0.02], [0, -0.035, Math.max(hinge + 0.03, l * 0.3)], [0, -0.034, Math.max(hinge + 0.05, l * 0.62)]], widths: [w * 0.5, w * 0.36, w * 0.16], thickness: w * 0.14 },
     noseAnchor: { bone: 'snout', at: [0, 0.03 + high * 0.7, l * 0.25] },
   };
 }
@@ -360,7 +522,7 @@ export function underMouth({ surface, width: w, length: l, teeth, open, amplitud
 const shade = (surface: SurfaceId, by: number): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.min(255, Math.round(((surfaceOf(surface).color >> shift) & 255) * by)) << shift), 0);
 const drumColor = (surface: SurfaceId): number => shade(surface, 0.62);
 
-export type NoseStyle = 'leather' | 'disc' | 'nostrils' | 'human' | 'button' | 'broad';
+export type NoseStyle = 'leather' | 'disc' | 'nostrils' | 'human' | 'button' | 'broad' | 'flared';
 
 export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: string, coat: string): PartDef {
   const hole = (x: number, y: number, z: number, r = 0.022): DetailDef[] =>
@@ -377,6 +539,11 @@ export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: s
     button: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0.0, -0.035 * size], radii: [0.105 * size, 0.07 * size, 0.07 * size] }], details: hole(0.04, -0.015, 0.0, 0.016) },
     // Wide, flat and bare across the whole front of a blunt snout, like that of a cow.
     broad: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.1 * size, -0.06 * size], radii: [0.2 * size, 0.125 * size, 0.09 * size] }], details: hole(0.095, -0.07, 0.0, 0.032) },
+    // Large nostrils at the sides of a soft mouth, which brings its own bulges for them: only the holes and a low bridge between them.
+    flared: {
+      shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.02 * size, -0.1 * size], radii: [0.09 * size, 0.07 * size, 0.09 * size] }],
+      details: [1, -1].map((side): DetailDef => ({ kind: 'stud', bone: 'tip', color: shade(surface, 0.3), from: [0.07 * side * size, 0.005 * size, -0.1 * size], yaw: 50 * side, radii: [0.022 * size, 0.036 * size, 0.012] })),
+    },
     nostrils: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.07, 0], radii: [0.14 * size, 0.1 * size, 0.1 * size] }], details: hole(0.075, -0.05, 0.02, 0.03) },
     human: {
       shapes: [
@@ -392,7 +559,7 @@ export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: s
     surface,
     motion: { frequency: 1.5, amplitude: 4 },
     bones: [{ name: 'tip', at: [0, 0, 0] }],
-    blend: style === 'human' || style === 'disc' || style === 'button' || style === 'broad' ? 0.05 : undefined,
+    blend: style === 'human' || style === 'disc' || style === 'button' || style === 'broad' || style === 'flared' ? 0.05 : undefined,
     ...styles[style],
   };
 }
@@ -405,7 +572,7 @@ const LINED: Partial<Record<EarStyle, readonly [Vec3, Vec3]>> = {
   pointed: [[0.055, 0.2, 0.085], [0.06, 0.14, 0.03]],
 };
 
-export type EarStyle = 'round' | 'pointed' | 'cat' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'flop' | 'spoon' | 'none';
+export type EarStyle = 'round' | 'pointed' | 'cat' | 'triangle' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'flop' | 'spoon' | 'none';
 
 /** Colour of the inner side and of a spot on the back of an ear; both are flat details on it. */
 export interface EarLining { front?: number; back?: number }
@@ -418,6 +585,8 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
     pointed: { tip: v(0.05, 0.16, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.02, 0.02, 0), to: v(0.05, 0.18, 0), radii: [0.13 * size, 0.1 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.05, 0.18, 0), to: v(0.09, 0.4, 0.02), radii: [0.1 * size, 0.02 * size] }] },
     // Short, wide triangle that opens to the front.
     cat: { tip: v(0.03, 0.14, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.02, 0.02, 0), to: v(0.03, 0.15, 0), radii: [0.17 * size, 0.13 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.03, 0.15, 0), to: v(0.05, 0.33, 0.01), radii: [0.13 * size, 0.022 * size] }] },
+    // Thin, wide triangle that opens to the front, like that of a house cat. Only its root is skin, the blade is a detail.
+    triangle: { tip: v(0.03, 0.1, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.03, 0.0, 0), to: v(0.04, 0.07, 0), radii: [0.12 * size, 0.1 * size] }] },
     long: { tip: v(0.03, 0.4, -0.05), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.01, 0, 0), to: v(0.04, 0.42, -0.06), radii: [0.07 * size, 0.1 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.04, 0.42, -0.06), to: v(0.07, 0.86, -0.14), radii: [0.1 * size, 0.045 * size] }] },
     hanging: { tip: v(0.22, -0.12, 0.03), shapes: [{ kind: 'ellipsoid', bone: 'base', center: v(0.11, 0, 0.02), radii: v(0.16, 0.2, 0.24) }, { kind: 'capsule', bone: 'tip', from: v(0.22, -0.08, 0.03), to: v(0.27, -0.55, 0.08), radii: [0.15 * size, 0.06 * size] }] },
     sideways: { tip: v(0.2, 0.03, -0.03), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0, 0, 0), to: v(0.2, 0.04, -0.03), radii: [0.06 * size, 0.1 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.2, 0.04, -0.03), to: v(0.42, 0.03, -0.06), radii: [0.1 * size, 0.03 * size] }] },
@@ -449,6 +618,21 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
       ? [{ kind: 'ball', bone: 'base', color: shade(surface, 0.78), center: [0.008, 0, 0], radii: [0.006, 0.018, 0.018] }]
       // Eardrum of a frog: a flat disc on the skin behind the eye.
       : style === 'drum' ? [{ kind: 'ball', bone: 'base', color: drumColor(surface), center: [0.03, 0, 0], radii: [0.014, 0.085 * size, 0.085 * size] }]
+      : style === 'triangle' ? [
+          {
+            kind: 'limb', bone: 'tip', color: surfaceOf(surface).color, gloss: 0.05,
+            points: [v(0.0, -0.02, -0.01), v(0.015, 0.08, -0.012), v(0.035, 0.2, -0.016), v(0.055, 0.3, -0.022), v(0.065, 0.36, -0.026)],
+            radii: [0.03, 0.028, 0.022, 0.014, 0.006].map((r) => r * size), widths: [0.17, 0.165, 0.115, 0.055, 0.008].map((w) => w * size),
+            across: [[0.92, 0, -0.39], [0.39, 0, 0.92]],
+          },
+          // The inner side: a smaller blade just in front of the first one.
+          ...(lining.front !== undefined ? [{
+            kind: 'limb' as const, bone: 'tip', color: lining.front, gloss: 0.05,
+            points: [v(0.012, 0.0, 0.018), v(0.025, 0.08, 0.016), v(0.042, 0.18, 0.01), v(0.056, 0.27, 0.002)],
+            radii: [0.012, 0.012, 0.01, 0.004].map((r) => r * size), widths: [0.11, 0.115, 0.075, 0.012].map((w) => w * size),
+            across: [[0.92, 0, -0.39], [0.39, 0, 0.92]] as [Vec3, Vec3],
+          }] : []),
+        ]
       : style === 'flop' ? [{
           kind: 'limb', bone: 'base', color: shade(surface, 1.1), gloss: 0.1,
 points: [v(0.0, 0.02, 0), v(0.05, 0.16, 0.03), v(0.09, 0.28, 0.1), v(0.12, 0.34, 0.2), v(0.13, 0.35, 0.3), v(0.13, 0.32, 0.37)],

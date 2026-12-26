@@ -38,6 +38,9 @@ export function applyPattern(shader: Shader): void {
         }
         if (kinds.y > 0.0) {
           share += kinds.y * smoothstep(0.3, 0.42, sin(p.x * 15.0 + wave) * sin(p.y * 15.0 - wave * 1.3) * sin(p.z * 15.0 + wave * 0.9) + 0.1 * wave);
+        } else if (kinds.y < 0.0) {
+          // A negative share of the spots carries the bars, see patternChannel in catalog/surfaces.ts.
+          share -= kinds.y * smoothstep(-0.05, 0.3, sin((p.z * 0.82 - p.y * 0.57) * 58.0 + abs(p.x) * 9.0 + 0.6 * wave));
         }
         if (kinds.z > 0.0) {
           float a = abs(sin(p.y * 7.5 + 1.1 * wave));

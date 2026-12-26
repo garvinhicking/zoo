@@ -106,7 +106,7 @@ describe('stance', () => {
 });
 
 test('patterns cover a sensible part of the skin', () => {
-  for (const kind of ['stripes', 'spots', 'net', 'patches'] as const) {
+  for (const kind of ['stripes', 'spots', 'net', 'patches', 'bars'] as const) {
     let sum = 0;
     let count = 0;
     for (let y = 1.2; y < 2.8; y += 0.07) for (let z = -1.5; z < 1.5; z += 0.06) for (const x of [-0.5, 0.5]) {

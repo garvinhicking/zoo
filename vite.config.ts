@@ -12,5 +12,6 @@ export default defineConfig({
     rolldownOptions: { input: ['index.html', 'probe.html'] },
   },
   worker: { format: 'iife' },
-  test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+  // Long calculations share the machine with other work; the limit only catches endless loops.
+  test: { include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 20_000 },
 });

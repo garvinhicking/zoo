@@ -100,7 +100,8 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
       continue;
     }
     const radius = thick(detail.radius);
-    const center: Vec3 = [skin[0] - Math.sin(yaw) * radius * EYE_DEPTH, skin[1], skin[2] - Math.cos(yaw) * radius * EYE_DEPTH];
+    const depth = radius * (EYE_DEPTH + (detail.sunk ?? 0));
+    const center: Vec3 = [skin[0] - Math.sin(yaw) * depth, skin[1], skin[2] - Math.cos(yaw) * depth];
     const iris = linearRgb(detail.color);
     const pupil = linearRgb(PUPIL);
     const sclera = linearRgb(SCLERA);

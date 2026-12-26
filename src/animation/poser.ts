@@ -335,7 +335,7 @@ export class Poser {
       if (this.tongueBones.includes(i)) {
         // The rest pose shows the jaw opened, so "forward" follows its slope. All bones share the way, which stretches the tongue.
         const reach = (this.skeleton.tongue!.reach * this.tongueMove.out) / this.tongueBones.length;
-        const slope = this.skeleton.jaw?.angle ?? 0;
+        const slope = (this.skeleton.jaw?.angle ?? 0) - (this.skeleton.jaw?.tilt ?? 0);
         this.push[i] = reach * Math.cos(slope);
         this.slide[i] = -reach * Math.sin(slope);
         offset = this.tongueOffset.copy(offset);

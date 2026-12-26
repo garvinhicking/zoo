@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { SPECIES_IDS, uniformSelection } from '../src/catalog';
-import { CHANNELS, packInk } from '../src/render/flatInk';
+import { CHANNELS, PALETTE_WIDTH, packInk, paletteOf } from '../src/render/flatInk';
 import { patternFunction } from '../src/render/pattern';
 import { runMeshJob } from '../src/worker/meshJob';
 import { manySelections } from './helpers';
@@ -49,4 +49,9 @@ test('the pattern function stands alone', () => {
   const code = patternFunction();
   expect(code).toMatch(/^float patternShare\(vec3 p, vec4 kinds\) \{[^]*return share;\s*\}\s*$/);
   expect(code).not.toContain('varying');
+});
+
+test('the 2D mode tells the stripes of the zebra from the bars of its face', () => {
+  const kinds = paletteOf(['zebra', 'zebraFace', 'zebraMuzzle']).filter((_, i) => i % (PALETTE_WIDTH * 4) === 3);
+  expect([...kinds]).toEqual([1, 6, 0]);
 });

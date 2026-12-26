@@ -283,9 +283,12 @@ describe('tongue', () => {
       poser.update(motionState('stand', { time: 1 }));
       const bones = boneTransforms(skeleton, poser);
       let [tongue, jaw] = [-Infinity, -Infinity];
+      // Measured along the mouth: that of a horse points down with its head.
+      const tilt = skeleton.jaw?.tilt ?? 0;
       details.bones.forEach((bone, v) => {
         const { name } = skeleton.bones[bone];
-        const { z } = new Vector3(...bones.blend(details, v, [...details.positions.subarray(v * 3, v * 3 + 3)] as Point, 1));
+        const at = new Vector3(...bones.blend(details, v, [...details.positions.subarray(v * 3, v * 3 + 3)] as Point, 1));
+        const z = at.z * Math.cos(tilt) + at.y * Math.sin(tilt);
         if (name.startsWith('tongue.')) tongue = Math.max(tongue, z);
         else if (name === 'mouth.jaw' && details.gloss[v] >= 0) jaw = Math.max(jaw, z);
       });

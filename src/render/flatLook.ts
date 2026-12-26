@@ -219,7 +219,7 @@ function skinMaterial(): ShaderMaterial {
           shade = plain.rgb;
           if (next > 0.4) shade = 0.5 * (shade + texelFetch(palette, ivec2(side, int(vInkSlot[second] + 0.5)), 0).rgb);
           int kind = int(plain.a * 255.0 + 0.5);
-          if (kind > 0 && back > -0.3 && patternShare(vRest, vec4(kind == 1, kind == 2, kind == 3, kind == 4)) > 0.5) shade = texelFetch(palette, ivec2(2, row), 0).rgb;
+          if (kind > 0 && back > -0.3 && patternShare(vRest, (kind > 4 ? -1.0 : 1.0) * vec4(equal(ivec4(kind > 4 ? kind - 4 : kind), ivec4(1, 2, 3, 4)))) > 0.5) shade = texelFetch(palette, ivec2(2, row), 0).rgb;
         } else {
           shade = vInk.rgb;
           // Locks of many shades become a few flat tones.
