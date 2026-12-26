@@ -1,0 +1,1544 @@
+import { Quaternion, Vector3 } from 'three';
+import { advanceMotion, motionState, type Motion, type MotionState } from '../animation/motion';
+import { SPECIES_IDS, catalog, type SpeciesId, type Vec3 } from '../catalog';
+import type { DetailLevel, RenderMode } from '../mesh/quality';
+import { GROUPS } from '../pictures/groups';
+import { KIND_LABELS, clearPieceCache, pieceDef } from '../potato/donor';
+import { axisAngle, mirrorX } from '../potato/math';
+import { MAX_SCALE, MIN_SCALE, PART_HINT, mirrorsApart, type Hole, type PotatoKind } from '../potato/plan';
+import { bestSnap, holeFor, partAt, pick, piecesOf, type Ray, type Snap } from '../potato/query';
+import { PotatoActor, potatoGeometry } from '../potato/render';
+import { seat, type Piece } from '../potato/skeleton';
+import { buildPotato, type Joint, type PotatoBuild } from '../potato/skin';
+import { SkinClient, type SkinWorker } from '../potato/skinClient';
+import { adoptSkin } from '../potato/skinJob';
+import { loadJoint, loadOpen, loadSound, loadWorkshop, saveJoint, saveOpen, saveSound, saveWorkshop } from '../potato/store';
+import { SIZE_STEP, TURN_STEP, Workshop, heldPlan, isHanded, landsRight, resized, turned, type Held } from '../potato/workshop';
+import type { CreatureGeometry } from '../render/creature';
+import type { Stage } from '../render/stage';
+import { fitDistance, type CameraRig, type View } from '../view/camera';
+import type { FairyDust } from '../view/fairyDust';
+import { faceOf } from './partPictures';
+import { PotatoList, type Pull } from './potatoList';
+import { potatoPicture, potatoPictureNow } from './potatoPictures';
+import { PotatoSound } from './potatoSound';
+import { sectionsOf } from './sections';
+import './potato.css';
+
+/** What the potato mode needs from the game around it. */
+export interface PotatoHost {
+  storage: Pick<Storage, 'getItem' | 'setItem'>;
+  dust: FairyDust;
+  createWorker(): SkinWorker;
+  stage(): Stage;
+  rig(): CameraRig | null;
+  aspect(): number;
+  quality(): { mode: RenderMode; level: DetailLevel };
+  /** Closes whatever else is open and empties the stage. */
+  enter(): void;
+  /** Puts the animal of the game back onto the stage. */
+  restore(): void;
+  /** Bars have appeared or gone: the page measures itself again. */
+  changed(): void;
+  /** The last picture disappears softly instead of at once. */
+  fade(): void;
+}
+
+/** Kinds in the order of their tabs: what a creature needs first comes first. */
+const ORDER: readonly PotatoKind[] = ['body', 'head', 'legFront', 'legHind', 'tail', 'wing', 'ear', 'eye', 'nose', 'mouth', 'horns', 'skull', 'footFront', 'footHind'];
+/** Every species has these; the others are asked, which builds their animal. */
+const ALWAYS: readonly PotatoKind[] = ['body', 'head', 'skull', 'mouth', 'nose', 'eye', 'ear'];
+/** Short names for the tabs; the pictures say the rest. */
+const TAB_LABELS: Record<PotatoKind, string> = { ...KIND_LABELS, head: 'Kopf', skull: 'Schädel', legFront: 'Vorderbein', legHind: 'Hinterbein' };
+const TRY_MOTIONS: readonly (readonly [Motion, string, string])[] = [
+  ['stand', 'Stehen', 'M12 4.500a1.800 1.800 0 1 0 .01 0M12 9v6M8.500 11h7M12 15l-2.500 5M12 15l2.500 5'],
+  ['walk', 'Gehen', 'M13 4.500a1.800 1.800 0 1 0 .01 0M12.500 9l-1 6M9 11.500l3.500-2 3 2.500M11.500 15l-3 5M11.500 15l3.500 4.500'],
+  ['gallop', 'Rennen', 'M15 4.500a1.800 1.800 0 1 0 .01 0M14 9l-3 5.500M9.500 9.500l4.500-.500 3 3M11 14.500l3.500 2-1 4M11 14.500l-4.500 1-2 3'],
+  ['jump', 'Hüpfen', 'M12 3.500a1.800 1.800 0 1 0 .01 0M12 8v5M8 6.500l4 2.500 4-2.500M12 13l-3 3.500 1 2M12 13l3 3.500-1 2M6 21.500h12'],
+  ['fly', 'Fliegen', 'M12 8.500a1.800 1.800 0 1 0 .01 0M3 9c3-3 6-1 9 4 3-5 6-7 9-4M9.500 18.500l2.500-5.500 2.500 5.500'],
+];
+/** Milliseconds without a change after which the soft skin is ordered. */
+const SOFT_AFTER = 450;
+/** Pixels a finger may move before a tap becomes a pull. */
+const SLOP = 9;
+const TAP_MILLISECONDS = 700;
+/** Pixels by which a part stands above a finger, so that the finger does not cover its plug. */
+const ABOVE_FINGER = 46;
+/** Pixels around a finger in which the skin is still found. */
+const FORGIVING = 40;
+/** Metres by which a part that would snap in stands out of its hole. */
+const PULLED_OUT = 0.16;
+/** Radius in pixels in which a free hole is caught by a finger. */
+const HOLE_REACH = 28;
+const NEARLY_NOTHING = 1e-4;
+
+interface Shown {
+  build: PotatoBuild;
+  geometry: CreatureGeometry;
+  actor: PotatoActor;
+}
+
+interface Pose {
+  position: Vector3;
+  quaternion: Quaternion;
+  size: number;
+}
+
+/** A part between list and creature. */
+interface Hand {
+  held: Held;
+  kind: PotatoKind;
+  size: number;
+  touch: boolean;
+  x: number;
+  y: number;
+  /** Pieces of the creature that are in the hand and therefore hidden. */
+  except: number[];
+  /** Whether the part shows the form of the right side. */
+  flipped: boolean;
+  shown: Shown | null;
+  twin: Shown | null;
+  snap: Snap | null;
+  /** Where plug and ring of the mirrored copy would be. */
+  twinAt: Vec3 | null;
+  overList: boolean;
+  /** Where the part sat before it was pulled off. */
+  home: Pose | null;
+  pose: Pose;
+  /** The pose has been set once, so the next ones glide. */
+  placed: boolean;
+}
+
+interface Flight {
+  shown: Shown | null;
+  twin: Shown | null;
+  from: Pose;
+  to: Pose;
+  time: number;
+  seconds: number;
+  done(): void;
+}
+
+interface Press {
+  id: number;
+  x: number;
+  y: number;
+  time: number;
+  touch: boolean;
+  part: string | null;
+  hole: string | null;
+  holing: boolean;
+}
+
+interface Pinch {
+  a: number;
+  b: number;
+  part: string;
+  spread: number;
+  angle: number;
+  factor: number;
+  degrees: number;
+}
+
+const button = (id: string, label: string, path: string, text = ''): HTMLButtonElement => {
+  const element = document.createElement('button');
+  element.id = id;
+  element.title = label;
+  element.setAttribute('aria-label', label);
+  element.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}" /></svg>${text ? `<span>${text}</span>` : ''}`;
+  return element;
+};
+const box = (id: string, className = ''): HTMLDivElement => Object.assign(document.createElement('div'), { id, className });
+const quat = (q: readonly [number, number, number, number]) => new Quaternion(q[0], q[1], q[2], q[3]);
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/**
+ * The workshop of the potato mode: a list of parts, a creature on the stage, and fingers that carry parts between them.
+ * What is built lives in `Workshop`; this class shows it and turns touches into its steps.
+ */
+export class Potato {
+  private readonly ws: Workshop;
+  private readonly sound = new PotatoSound();
+  private readonly skin: SkinClient;
+  private readonly list: PotatoList;
+  private joint: Joint;
+  private open = false;
+  private trying = false;
+  private motion: Motion = 'walk';
+  private state: MotionState | null = null;
+  private rising = 1;
+
+  /** The creature with plugs, which is always there, and the grown one once it has arrived. */
+  private main: Shown | null = null;
+  private soft: Shown | null = null;
+  private shownKey = '';
+  private softDue = 0;
+  private softKey = '';
+  private clock = 0;
+  /** Metres by which the creature is lifted so that nothing is below the ground while it is built. */
+  private lift = 0;
+
+  private hand: Hand | null = null;
+  private flights: Flight[] = [];
+  private press: Press | null = null;
+  private pinch: Pinch | null = null;
+  private readonly ignored = new Set<number>();
+  /** Fingers that move the camera, and whether the only one of them could still be a tap. */
+  private readonly passing = new Map<number, { x: number; y: number; time: number; moved: boolean; part: string | null }>();
+  private readonly quiet = new WeakSet<Event>();
+  private holing = false;
+  private holeDrag: { id: string | null; x: number; y: number; ready: boolean } | null = null;
+  private wheel: { part: string; factor: number; timer: number } | null = null;
+  private spark: { at: Vector3; until: number } | null = null;
+  private warming = 0;
+  private readonly offered = new Map<PotatoKind, SpeciesId[]>();
+  private times = { build: 0, soft: 0, snap: 0, lift: 0 };
+
+  private readonly panel = box('potato');
+  private readonly tools = box('potato-tools');
+  private readonly partTools = box('potato-part');
+  private readonly tryBar = box('potato-try');
+  private readonly glow = box('potato-glow');
+  private readonly invite = box('potato-invite');
+  private readonly note = box('potato-note');
+  private readonly status = box('potato-status');
+  private readonly rings: HTMLElement[] = [];
+  private readonly stageElement: HTMLElement;
+  private readonly v = new Vector3();
+  private readonly w = new Vector3();
+
+  constructor(private readonly host: PotatoHost) {
+    this.ws = new Workshop(loadWorkshop(host.storage));
+    this.joint = loadJoint(host.storage);
+    this.sound.on = loadSound(host.storage);
+    this.skin = new SkinClient(host.createWorker, (answer) => this.adopt(answer), () => (this.softKey = ''));
+    this.stageElement = document.getElementById('stage')!;
+    this.createControls();
+    this.list = new PotatoList(this.panel, {
+      label: (kind) => TAB_LABELS[kind as PotatoKind],
+      face: (kind) => potatoPictureNow(kind as PotatoKind, this.speciesOf(kind as PotatoKind)[0]),
+      sections: (kind) => sectionsOf(this.speciesOf(kind as PotatoKind), (id) => catalog[id].group, GROUPS).map(({ group, items }) => ({
+        group: { label: group, face: () => faceOf(group) },
+        items: items.map((id) => ({ id, name: catalog[id].label })),
+      })),
+      picture: (kind, entry) => potatoPicture(kind as PotatoKind, entry as SpeciesId),
+      pick: (kind, entry) => this.addByTap(kind as PotatoKind, entry as SpeciesId),
+      grab: (kind, entry, x, y, touch) => this.grabNew(kind as PotatoKind, entry as SpeciesId, x, y, touch),
+    });
+    this.bindPointers();
+  }
+
+  // --- what the game asks -----------------------------------------------------
+
+  get isOpen(): boolean {
+    return this.open;
+  }
+
+  /** Things that the back button closes one after the other. */
+  get openThings(): number {
+    return this.open ? 1 + (this.trying ? 1 : 0) + (!this.trying && this.ws.selected ? 1 : 0) : 0;
+  }
+
+  /** Room that the bars of the mode cover at the bottom and at the left of the picture. */
+  get insets(): { bottom: number; left: number } | null {
+    if (!this.open) return null;
+    const bar = (this.trying ? this.tryBar : this.panel).getBoundingClientRect();
+    // On a low screen the list stands at the side.
+    const side = !this.trying && bar.height > window.innerHeight * 0.8;
+    return side ? { bottom: 0, left: bar.right } : { bottom: Math.max(0, window.innerHeight - bar.top), left: 0 };
+  }
+
+  /** The motion of the creature while it is tried out, for the ground that passes below it. */
+  get motionState(): MotionState | null {
+    return this.open ? this.state ?? STILL : null;
+  }
+
+  get debug() {
+    const { ws, main, soft, hand } = this;
+    return {
+      open: this.open, trying: this.trying, motion: this.motion, joint: this.joint, parts: ws.plan.parts.length, pieces: ws.pieces, holes: ws.plan.holes?.length ?? 0,
+      selected: ws.selected, both: ws.both, held: hand ? hand.held.parts[0].id : null, snap: hand?.snap ? hand.snap.on : null, overList: hand?.overList ?? false,
+      shown: soft ? 'soft' : main ? 'plugged' : 'none', waiting: this.softDue > 0 || this.skin.busy, triangles: (soft ?? main)?.build.triangles ?? 0,
+      canUndo: ws.canUndo, canRedo: ws.canRedo, sounds: [...this.sound.played], audio: this.sound.state, times: { ...this.times }, flights: this.flights.length,
+      kind: this.list.kind, pictures: this.list.shownPictures.length, plan: ws.plan, lift: this.lift,
+      standing: this.live ? { lift: this.live.actor.poser.stand.lift, lying: this.live.actor.poser.stand.lying, tipped: this.live.actor.poser.stand.tipped, legs: this.live.actor.poser.legs.filter((leg) => leg.carries).length } : null,
+      /** Places on the screen, for tests that pull with a finger. */
+      screen: (id: string) => this.screenOf(id),
+      holeScreen: () => (main?.build.skeleton.holes ?? []).map((hole) => ({ id: hole.id, ...this.project(hole.at) })),
+    };
+  }
+
+  /** Called once the game has shown its first animal: goes on where a reload has interrupted. */
+  resume(): void {
+    if (loadOpen(this.host.storage)) this.enter();
+  }
+
+  enter(): void {
+    if (this.open) return;
+    this.host.enter();
+    this.open = true;
+    this.trying = false;
+    this.state = null;
+    this.rising = 1;
+    saveOpen(this.host.storage, true);
+    document.body.classList.add('potato');
+    this.shownKey = '';
+    this.show();
+    this.layout = '';
+    this.sync();
+    this.list.reveal();
+    const rig = this.host.rig();
+    rig?.setClearance(() => Infinity);
+    rig?.glideTo({ ...this.fit(), azimuth: 0.7, polar: 1.32 });
+    this.warm();
+  }
+
+  close(): void {
+    if (!this.open) return;
+    this.land();
+    this.dropHand();
+    this.open = false;
+    this.trying = false;
+    this.state = null;
+    this.holing = false;
+    window.clearTimeout(this.warming);
+    saveOpen(this.host.storage, false);
+    document.body.classList.remove('potato', 'potato-trying', 'potato-side');
+    this.unshow();
+    this.skin.dispose();
+    clearPieceCache();
+    this.host.restore();
+    this.layout = '';
+    this.sync();
+    document.body.style.removeProperty('--potato-bottom');
+    document.body.style.removeProperty('--potato-left');
+  }
+
+  /** What Escape and the back button do. False if nothing of the mode was open. */
+  closeTop(): boolean {
+    if (!this.open) return false;
+    if (this.trying) this.setTrying(false);
+    else if (this.ws.selected) this.select(null);
+    else this.close();
+    return true;
+  }
+
+  /** The stage is a new one: everything is shown again with its materials. */
+  restage(): boolean {
+    if (!this.open) return false;
+    this.land();
+    this.dropHand();
+    this.unshow();
+    this.show();
+    return true;
+  }
+
+  resized(): void {
+    if (!this.open) return;
+    this.sync();
+    this.list.reveal();
+  }
+
+  /** View that shows the whole creature. */
+  whole(): View | null {
+    return this.open ? this.fit() : null;
+  }
+
+  /** The camera follows a creature that flies or hops. */
+  seen(view: View): View {
+    const live = this.live;
+    if (!this.open || !this.trying || !live) return view;
+    return { ...view, target: this.w.copy(view.target).addScaledVector(live.actor.poser.carry, 0.7) };
+  }
+
+  /** Where dust appears: at the hole in which a part has just snapped. */
+  dustPoint(): { x: number; y: number; metre: number } | null {
+    return this.spark ? this.host.stage().projectWorld(this.v.copy(this.spark.at)) : null;
+  }
+
+  frame(dt: number): void {
+    if (!this.open) return;
+    this.clock += dt * 1000;
+    const { hand } = this;
+    if (this.spark && this.clock > this.spark.until) {
+      this.spark = null;
+      this.host.dust.reveal();
+    }
+    if (this.softDue > 0 && this.clock >= this.softDue && !this.busy) this.orderSoft();
+    if (this.trying && this.state) {
+      const poser = this.live?.actor.poser;
+      this.rising = Math.min(1, this.rising + dt / 0.9);
+      this.state = advanceMotion(this.state, dt, this.rising < 1 ? 'stand' : this.motion, poser?.stride ?? 1, poser?.heft.tempo ?? 1);
+    }
+    const state = this.state ?? STILL;
+    const base = this.trying ? this.lift * (1 - this.rising) : this.lift;
+    for (const shown of [this.main, this.soft]) {
+      if (!shown || !shown.actor.group.visible) continue;
+      shown.actor.poser.frozen = !this.trying;
+      shown.actor.poser.rising = this.rising;
+      shown.actor.group.position.y = base;
+      shown.actor.update(state);
+    }
+    if (hand) this.carry(hand, dt);
+    this.fly(dt);
+    this.drawRings();
+  }
+
+  // --- controls ---------------------------------------------------------------
+
+  private createControls(): void {
+    const { panel, tools, partTools, tryBar, glow, invite, note, status } = this;
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('aria-label', 'Teile zum Bauen');
+    tools.setAttribute('role', 'group');
+    tools.setAttribute('aria-label', 'Werkzeuge');
+    tools.append(
+      button('potato-undo', 'Zurück', 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5'),
+      button('potato-redo', 'Nochmal', 'M15 7l5 5-5 5M20 12H10a5 5 0 0 0-5 5'),
+      button('potato-hole', 'Loch setzen', 'M12 5.500a6.500 6.500 0 1 0 .01 0M12 9.500a2.500 2.500 0 1 0 .01 0'),
+      button('potato-both', 'Beide Seiten', 'M12 3v18M8.500 8a3.500 4 0 1 0 0 8M15.500 8a3.500 4 0 1 1 0 8'),
+      button('potato-next', 'Nächstes Teil wählen', 'M5 12h14M13 6l6 6-6 6'),
+      button('potato-clear', 'Neu anfangen', 'M5 7h14M9 7V4.500h6V7M7 7l1 12.500h8L17 7'),
+      button('potato-go', 'Ausprobieren', 'M8 5l11 7-11 7z', 'Los!'),
+    );
+    partTools.setAttribute('role', 'group');
+    partTools.setAttribute('aria-label', 'Gewähltes Teil');
+    partTools.append(
+      button('potato-smaller', 'Kleiner', 'M6 12h12'),
+      button('potato-larger', 'Größer', 'M6 12h12M12 6v12'),
+      button('potato-left', 'Nach links drehen', 'M7 5v5h5M7.500 10a7 7 0 1 1-.500 6'),
+      button('potato-right', 'Nach rechts drehen', 'M17 5v5h-5M16.500 10a7 7 0 1 0 .500 6'),
+      button('potato-away', 'Weglegen', 'M5 7h14M9 7V4.500h6V7M7 7l1 12.500h8L17 7M10 11v5M14 11v5'),
+    );
+    tryBar.setAttribute('role', 'group');
+    tryBar.setAttribute('aria-label', 'Ausprobieren');
+    const motions = box('', 'motions');
+    motions.setAttribute('role', 'radiogroup');
+    motions.setAttribute('aria-label', 'Bewegung');
+    motions.append(...TRY_MOTIONS.map(([motion, label, path]) => {
+      const choice = button('', label, path, label);
+      choice.dataset.motion = motion;
+      choice.setAttribute('role', 'radio');
+      choice.addEventListener('click', () => this.setMotion(motion));
+      return choice;
+    }));
+    tryBar.append(motions, button('potato-build', 'Weiterbauen', 'M14.500 5.500l4 4M4 20l1-4.500L15.500 5a2.100 2.100 0 0 1 3 3L8 18.500z', 'Bauen'));
+    glow.setAttribute('aria-hidden', 'true');
+    invite.innerHTML = '<span class="spot"></span><span class="arrow"></span><strong>Zieh einen Bauch hierher!</strong>';
+    note.setAttribute('role', 'status');
+    note.innerHTML = '<span class="star" aria-hidden="true">★</span><p>Wow, schon 25 Teile! Dein Wesen wird jetzt etwas gröber gezeichnet. Du kannst trotzdem weiterbauen.</p><button>Alles klar</button>';
+    note.hidden = true;
+    note.querySelector('button')!.addEventListener('click', () => (note.hidden = true));
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    for (const element of [panel, tools, partTools, tryBar, glow, invite]) element.hidden = true;
+    const anchor = document.getElementById('motion') ?? this.stageElement;
+    anchor.before(glow, invite, panel, tools, partTools, tryBar, note, status);
+
+    const on = (id: string, act: () => void) => document.getElementById(id)!.addEventListener('click', () => {
+      this.sound.unlock();
+      this.land();
+      act();
+    });
+    on('potato-undo', () => this.step(this.ws.undo(), 'Zurückgenommen'));
+    on('potato-redo', () => this.step(this.ws.redo(), 'Wiederhergestellt'));
+    on('potato-both', () => {
+      this.ws.setBoth(!this.ws.both);
+      this.changed(this.ws.both ? 'Beide Seiten an' : 'Beide Seiten aus');
+    });
+    on('potato-next', () => this.selectNext());
+    on('potato-clear', () => {
+      this.ws.clear();
+      this.changed('Alles weggeräumt. Mit Zurück kommt es wieder.');
+    });
+    on('potato-go', () => this.setTrying(true));
+    on('potato-build', () => this.setTrying(false));
+    on('potato-smaller', () => this.tweak(1 / SIZE_STEP, 0));
+    on('potato-larger', () => this.tweak(SIZE_STEP, 0));
+    on('potato-left', () => this.tweak(1, -TURN_STEP));
+    on('potato-right', () => this.tweak(1, TURN_STEP));
+    on('potato-away', () => {
+      const id = this.ws.selected;
+      if (!id) return;
+      const root = this.ws.plan.parts[0]?.id === id;
+      if (root) this.ws.clear();
+      else this.ws.remove(id);
+      this.sound.play('smack', 1);
+      this.changed('Weggelegt');
+    });
+    this.bindHoleButton(document.getElementById('potato-hole')!);
+
+    // The settings of the game get the two choices of the mode.
+    const settings = document.getElementById('settings');
+    const fieldset = document.createElement('fieldset');
+    fieldset.id = 'potato-settings';
+    fieldset.innerHTML = `<legend>Kartoffel: Verbindungen</legend><div class="segments">
+      <label><input type="radio" name="potato-joint" value="soft" /><span>Verwachsen</span></label>
+      <label><input type="radio" name="potato-joint" value="plugged" /><span>Gesteckt</span></label></div>
+      <label class="check"><input id="potato-sound" type="checkbox" /> Töne beim Stecken</label>`;
+    (settings?.querySelector('.slider') ?? settings?.lastElementChild)?.before(fieldset);
+    for (const input of fieldset.querySelectorAll<HTMLInputElement>('[name=potato-joint]')) {
+      input.checked = input.value === this.joint;
+      input.addEventListener('change', () => input.checked && this.setJoint(input.value as Joint));
+    }
+    const sound = fieldset.querySelector<HTMLInputElement>('#potato-sound')!;
+    sound.checked = this.sound.on;
+    sound.addEventListener('change', () => {
+      this.sound.on = sound.checked;
+      saveSound(this.host.storage, sound.checked);
+      if (sound.checked) {
+        this.sound.unlock();
+        this.sound.play('plop', 1);
+      }
+    });
+    window.addEventListener('keydown', (event) => {
+      if (!this.open || this.trying || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      if ((event.target as HTMLElement | null)?.closest?.('input, textarea')) return;
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) this.step(this.ws.redo(), 'Wiederhergestellt');
+      else this.step(this.ws.undo(), 'Zurückgenommen');
+    });
+  }
+
+  private setJoint(joint: Joint): void {
+    this.joint = joint;
+    saveJoint(this.host.storage, joint);
+    if (!this.open) return;
+    this.harden();
+    this.bump();
+  }
+
+  private say(text: string): void {
+    this.status.textContent = text;
+  }
+
+  private sync(): void {
+    const { ws, open, trying } = this;
+    const empty = ws.plan.parts.length === 0;
+    this.panel.hidden = !open || trying;
+    this.tools.hidden = !open || trying;
+    this.tryBar.hidden = !open || !trying;
+    this.glow.hidden = !open || trying;
+    this.invite.hidden = !open || trying || this.ws.settled.parts.length > 0;
+    this.partTools.hidden = !open || trying || !ws.selected;
+    if (!open) this.note.hidden = true;
+    document.body.classList.toggle('potato-trying', open && trying);
+    if (!open) {
+      if (this.layout !== 'closed') {
+        this.layout = 'closed';
+        this.host.changed();
+      }
+      return;
+    }
+    const set = (id: string, disabled: boolean) => ((document.getElementById(id) as HTMLButtonElement).disabled = disabled);
+    set('potato-undo', !ws.canUndo);
+    set('potato-redo', !ws.canRedo);
+    set('potato-clear', empty);
+    set('potato-go', empty);
+    set('potato-hole', empty);
+    set('potato-next', empty);
+    document.getElementById('potato-both')!.setAttribute('aria-pressed', String(this.bothShown));
+    document.getElementById('potato-hole')!.setAttribute('aria-pressed', String(this.holing));
+    const part = ws.plan.parts.find((other) => other.id === ws.selected);
+    if (part) {
+      const root = part.on === undefined;
+      const size = part.scale ?? 1;
+      set('potato-smaller', size <= MIN_SCALE + 1e-6);
+      set('potato-larger', size >= MAX_SCALE - 1e-6);
+      set('potato-left', root);
+      set('potato-right', root);
+      this.partTools.setAttribute('aria-label', `Gewählt: ${this.nameOf(part.id)}`);
+    }
+    for (const choice of this.tryBar.querySelectorAll<HTMLElement>('[data-motion]')) choice.setAttribute('aria-checked', String(choice.dataset.motion === this.motion));
+    this.list.setKinds(empty ? ['body'] : ORDER.filter((kind) => this.speciesOf(kind).length > 0));
+    // Read after the bars have their places.
+    const insets = this.insets ?? { bottom: 0, left: 0 };
+    document.body.classList.toggle('potato-side', insets.left > 0);
+    document.body.style.setProperty('--potato-bottom', `${Math.round(insets.bottom)}px`);
+    document.body.style.setProperty('--potato-left', `${Math.round(insets.left)}px`);
+    const layout = `${this.openThings} ${Math.round(insets.bottom)} ${Math.round(insets.left)}`;
+    if (layout !== this.layout) {
+      this.layout = layout;
+      this.host.changed();
+    }
+  }
+  private layout = '';
+
+  /** The switch shows what holds for the chosen part, or for the next new one. */
+  private get bothShown(): boolean {
+    const part = this.ws.plan.parts.find((other) => other.id === this.ws.selected);
+    return part && part.on !== undefined ? part.mirror === true : this.ws.both;
+  }
+
+  private nameOf(id: string): string {
+    const part = this.ws.plan.parts.find((other) => other.id === id);
+    return part ? `${KIND_LABELS[part.kind]} ${catalog[part.species].label}` : '';
+  }
+
+  /** Species that have such a part. Asking builds their animals, which `warm` does bit by bit beforehand. */
+  private speciesOf(kind: PotatoKind): SpeciesId[] {
+    let list = this.offered.get(kind);
+    if (!list) {
+      list = ALWAYS.includes(kind) ? [...SPECIES_IDS] : SPECIES_IDS.filter((id) => pieceDef(kind, id) !== null);
+      this.offered.set(kind, list);
+    }
+    return list;
+  }
+
+  /** Builds the animals whose parts the list offers, a few at a time, before anybody asks for them. */
+  private warm(): void {
+    let next = 0;
+    const some = () => {
+      if (!this.open) return;
+      const until = performance.now() + 6;
+      while (next < SPECIES_IDS.length && performance.now() < until) {
+        for (const kind of ORDER) if (!ALWAYS.includes(kind)) pieceDef(kind, SPECIES_IDS[next], false);
+        next++;
+      }
+      if (next < SPECIES_IDS.length) this.warming = window.setTimeout(some, 30);
+    };
+    this.warming = window.setTimeout(some, 200);
+  }
+
+  // --- showing ----------------------------------------------------------------
+
+  /** The creature that is visible. */
+  private get live(): Shown | null {
+    return this.soft ?? this.main;
+  }
+
+  /** Something is going on with fingers that the soft skin must not interrupt. */
+  private get busy(): boolean {
+    return this.hand !== null || this.pinch !== null || this.press !== null || this.holeDrag !== null || this.flights.length > 0 || this.wheel !== null;
+  }
+
+  private make(build: PotatoBuild): Shown {
+    const { scene, materials, shadows } = this.host.stage().workbench;
+    const geometry = potatoGeometry(build, this.host.quality().mode);
+    const actor = new PotatoActor(build, geometry, materials, shadows);
+    actor.poser.frozen = true;
+    scene.add(actor.group);
+    return { build, geometry, actor };
+  }
+
+  private free(shown: Shown | null): void {
+    shown?.actor.dispose();
+    shown?.geometry.dispose();
+  }
+
+  private unshow(): void {
+    this.free(this.main);
+    this.free(this.soft);
+    this.main = this.soft = null;
+    this.shownKey = '';
+    this.softDue = 0;
+    this.softKey = '';
+    this.skin.forget();
+  }
+
+  /** Shows the plan as it is now: with plugs at once, grown together a moment later. */
+  private show(): void {
+    const { plan } = this.ws;
+    const { mode, level } = this.host.quality();
+    const key = `${mode}${level}${JSON.stringify(plan)}`;
+    if (key === this.shownKey) {
+      this.main?.actor.settle();
+      return;
+    }
+    this.unshow();
+    this.shownKey = key;
+    if (plan.parts.length === 0) {
+      this.lift = 0;
+      return;
+    }
+    const started = performance.now();
+    this.main = this.make(buildPotato({ plan, joint: 'plugged', mode, level }));
+    this.times.build = performance.now() - started;
+    this.lift = this.liftOf(this.main.build);
+    this.bump();
+  }
+
+  /** The soft skin is wanted once nothing has changed for a moment. */
+  private bump(): void {
+    this.skin.forget();
+    this.softKey = '';
+    this.softDue = this.joint === 'soft' && this.main ? this.clock + SOFT_AFTER : 0;
+  }
+
+  private orderSoft(): void {
+    const { mode, level } = this.host.quality();
+    this.softDue = 0;
+    this.softKey = this.shownKey;
+    this.softStarted = performance.now();
+    this.skin.request({ plan: this.ws.plan, joint: 'soft', mode, level });
+  }
+  private softStarted = 0;
+
+  private adopt(answer: Parameters<typeof adoptSkin>[1]): void {
+    if (!this.open || !this.main || this.softKey !== this.shownKey || this.joint !== 'soft') return;
+    if (this.busy) {
+      // Somebody is building again; the skin comes once they have finished.
+      this.bump();
+      return;
+    }
+    const build = adoptSkin(this.ws.plan, answer);
+    if (!build) return;
+    this.times.soft = performance.now() - this.softStarted;
+    this.host.fade();
+    this.free(this.soft);
+    this.soft = this.make(build);
+    this.soft.actor.poser.frozen = !this.trying;
+    this.main.actor.group.visible = false;
+  }
+
+  /** Back to the creature with plugs, which reacts at once. */
+  private harden(): void {
+    if (this.soft) {
+      this.free(this.soft);
+      this.soft = null;
+    }
+    if (this.main) this.main.actor.group.visible = true;
+    this.softDue = 0;
+    this.skin.forget();
+  }
+
+  private liftOf(build: PotatoBuild): number {
+    let low = Infinity;
+    for (const piece of build.skeleton.pieces) low = Math.min(low, this.centreOf(piece, this.v).y - piece.def.reach * piece.scale * 0.8);
+    return Number.isFinite(low) ? Math.max(0, 0.03 - low) : 0;
+  }
+
+  private centreOf(piece: Piece, out: Vector3): Vector3 {
+    const { def } = piece;
+    return out.set(def.center[0] - def.plug[0], def.center[1] - def.plug[1], def.center[2] - def.plug[2]).multiplyScalar(piece.scale).applyQuaternion(quat(piece.turn)).add(this.w.set(...piece.origin));
+  }
+
+  private fit(): View {
+    const goal = this.host.rig()?.goal;
+    const [azimuth, polar] = [goal?.azimuth ?? 0.7, goal?.polar ?? 1.32];
+    const build = this.main?.build;
+    if (!build) return { target: new Vector3(0, 0.9, 0), distance: fitDistance(1.6, this.host.aspect()), azimuth, polar };
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = new Vector3(-Infinity, -Infinity, -Infinity);
+    const centre = new Vector3();
+    for (const piece of build.skeleton.pieces) {
+      const reach = piece.def.reach * piece.scale * 0.8;
+      this.centreOf(piece, centre);
+      min.min(this.v.copy(centre).subScalar(reach));
+      max.max(this.v.copy(centre).addScalar(reach));
+    }
+    const lift = this.trying ? this.live?.actor.poser.stand.lift ?? 0 : this.lift;
+    const target = min.clone().add(max).multiplyScalar(0.5);
+    target.y += lift;
+    // Room around the creature for the parts that are still to come.
+    const radius = Math.max(0.7, (min.distanceTo(max) / 2) * (this.trying ? 0.95 : 0.85));
+    return { target, distance: fitDistance(radius, this.host.aspect()), azimuth, polar };
+  }
+
+  /** After a change: the camera steps back if the creature has grown out of the picture. */
+  private reframe(force = false): void {
+    const rig = this.host.rig();
+    if (!rig) return;
+    const fit = this.fit();
+    const { goal } = rig;
+    if (force || fit.distance > goal.distance * 1.02 || fit.target.distanceTo(goal.target) > fit.distance * 0.18) rig.glideTo({ ...fit, distance: force ? fit.distance : Math.max(fit.distance, goal.distance) });
+  }
+
+  /** A step of the workshop is done: show, remember, tell. */
+  private changed(text = '', hint = false): void {
+    this.show();
+    saveWorkshop(this.host.storage, this.ws.memory);
+    this.sync();
+    if (text) this.say(text);
+    if (hint) this.warn();
+    this.reframe();
+  }
+
+  private step(done: boolean, text: string): void {
+    if (!done) return;
+    this.changed(text);
+  }
+
+  private warn(): void {
+    this.note.hidden = false;
+    window.clearTimeout(this.noteTimer);
+    this.noteTimer = window.setTimeout(() => (this.note.hidden = true), 9000);
+    this.say(`Schon ${PART_HINT} Teile. Das Wesen wird jetzt etwas gröber gezeichnet.`);
+  }
+  private noteTimer = 0;
+
+  private select(id: string | null): void {
+    this.ws.selected = id;
+    this.sync();
+    if (id) this.say(`Gewählt: ${this.nameOf(id)}`);
+  }
+
+  private selectNext(): void {
+    const { parts } = this.ws.plan;
+    if (parts.length === 0) return;
+    const index = parts.findIndex((part) => part.id === this.ws.selected);
+    this.select(parts[(index + 1) % parts.length].id);
+  }
+
+  private sparkle(at: Vec3): void {
+    this.spark = { at: new Vector3(at[0], at[1] + this.lift, at[2]), until: this.clock + 180 };
+    this.host.dust.cover('part');
+  }
+
+  // --- geometry ---------------------------------------------------------------
+
+  /** Line of sight below a place on the screen, in the coordinates in which the creature was built. */
+  private ray(x: number, y: number): Ray | null {
+    const stage = this.host.stage();
+    const rig = this.host.rig();
+    if (!rig) return null;
+    const { eye } = stage;
+    const point = stage.under(x, y, rig.view.target, false, this.v);
+    if (!point) return null;
+    return { from: [eye.x, eye.y - this.lift, eye.z], dir: [point.x - eye.x, point.y - eye.y, point.z - eye.z] };
+  }
+
+  /** Point below a place on the screen, as far away as the creature. */
+  private pointAt(x: number, y: number, out: Vector3): Vector3 | null {
+    const rig = this.host.rig();
+    const through = this.w.copy(rig?.view.target ?? this.w.set(0, 0.9, 0));
+    return rig ? this.host.stage().under(x, y, through, false, out) : null;
+  }
+
+  private project(at: Vec3): { x: number; y: number; metre: number } | null {
+    return this.host.stage().projectWorld(this.v.set(at[0], at[1] + this.lift, at[2]));
+  }
+
+  private screenOf(id: string): { x: number; y: number } | null {
+    const piece = this.main?.build.skeleton.pieces.find((other) => other.part.id === id);
+    if (!piece) return null;
+    const centre = this.centreOf(piece, new Vector3());
+    return this.project([centre.x, centre.y, centre.z]);
+  }
+
+  /** Where a part goes if it is let go now. Looks around the finger if there is nothing right below it. */
+  private findSnap(hand: Hand, x: number, y: number): Snap | null {
+    const build = this.main?.build;
+    const def = pieceDef(hand.kind, hand.held.parts[0].species);
+    if (!build || !def) return null;
+    for (const [dx, dy] of AROUND) {
+      const ray = this.ray(x + dx * FORGIVING, y + dy * FORGIVING);
+      const snap = ray && bestSnap(build, ray, def, hand.size, hand.except);
+      if (snap) return snap;
+    }
+    return null;
+  }
+
+  /** Turn and place of a part in a hole of the creature, for the main part or its mirrored copy. */
+  private seatOf(hand: Hand, snap: Snap, mirrored: boolean, shown: Shown): Pose | null {
+    const parent = this.main?.build.skeleton.pieces[snap.piece];
+    const first = shown.build.skeleton.pieces[0];
+    if (!parent || !first) return null;
+    const carried: Hole = parent.mirrored ? { at: mirrorX(snap.hole.at), dir: mirrorX(snap.hole.dir) } : snap.hole;
+    const hole = mirrored ? { at: mirrorX(carried.at), dir: mirrorX(carried.dir) } : carried;
+    const seated = seat(parent, first.def, hole, snap.turn, mirrored ? !parent.mirrored : parent.mirrored);
+    return this.poseFor(first, seated.turn, seated.origin, hand.size);
+  }
+
+  /** Where the group of a fragment has to be so that its first piece has the given turn and plug. */
+  private poseFor(first: Piece, turn: readonly [number, number, number, number], origin: Vec3, size: number): Pose {
+    const quaternion = quat(turn).multiply(quat(first.turn).invert());
+    const position = new Vector3(...origin).sub(new Vector3(...first.origin).applyQuaternion(quaternion));
+    position.y += this.lift;
+    return { position, quaternion, size };
+  }
+
+  // --- hands ------------------------------------------------------------------
+
+  private fragment(held: Held, flipped: boolean): Shown | null {
+    try {
+      const { mode, level } = this.host.quality();
+      return this.make(buildPotato({ plan: heldPlan(held, flipped), joint: 'plugged', mode, level, fragment: true }));
+    } catch {
+      return null;
+    }
+  }
+
+  private startHand(held: Held, x: number, y: number, touch: boolean, except: number[], home: Pose | null): Hand {
+    const [first] = held.parts;
+    const hand: Hand = {
+      held, kind: first.kind, size: first.scale ?? 1, touch, x, y, except, flipped: isHanded(first.kind) ? false : first.flip === true, shown: null, twin: null,
+      snap: null, twinAt: null, overList: false, home, pose: { position: new Vector3(), quaternion: new Quaternion(), size: 1 }, placed: false,
+    };
+    hand.shown = this.fragment(held, hand.flipped);
+    this.hand = hand;
+    this.sync();
+    return hand;
+  }
+
+  /** A new part comes out of the list. */
+  private grabNew(kind: PotatoKind, species: SpeciesId, x: number, y: number, touch: boolean): Pull | null {
+    if (!this.open || this.trying || this.hand) return null;
+    this.sound.unlock();
+    this.land();
+    this.harden();
+    const hand = this.startHand(this.ws.take(kind, species), x, y, touch, [], null);
+    return {
+      move: (px, py) => {
+        if (this.hand === hand) [hand.x, hand.y] = [px, py];
+      },
+      drop: (px, py) => this.hand === hand && this.release(px, py),
+      cancel: () => this.hand === hand && this.release(hand.x, hand.y, true),
+    };
+  }
+
+  /** A part is pulled off the creature, with everything on it. */
+  private startLift(id: string, x: number, y: number, touch: boolean): void {
+    const main = this.main;
+    if (!main) return;
+    const started = performance.now();
+    this.harden();
+    const except = piecesOf(main.build.skeleton, id);
+    const own = main.build.skeleton.pieces.filter((piece) => piece.part.id === id);
+    const held = this.ws.lift(id);
+    if (!held || own.length === 0) return;
+    for (const piece of own) main.actor.adjust(piece.index, NEARLY_NOTHING);
+    const hand = this.startHand(held, x, y, touch, except, null);
+    const first = hand.shown?.build.skeleton.pieces[0];
+    if (first) hand.home = this.poseFor(first, own[0].turn, own[0].origin, 1);
+    if (hand.home) {
+      hand.pose.position.copy(hand.home.position);
+      hand.pose.quaternion.copy(hand.home.quaternion);
+      hand.placed = true;
+    }
+    this.sound.play('smack', hand.size);
+    this.say(`${this.nameOf(id) || 'Teil'} abgenommen`);
+    this.times.lift = performance.now() - started;
+  }
+
+  /** Moves the part in a hand to where the finger is, or into the hole that would take it. */
+  private carry(hand: Hand, dt: number): void {
+    const started = performance.now();
+    const fy = hand.y - (hand.touch ? ABOVE_FINGER : 0);
+    hand.overList = this.list.covers(hand.x, hand.y);
+    this.list.setTarget(hand.overList);
+    hand.snap = hand.overList || this.ws.plan.parts.length === 0 ? null : this.findSnap(hand, hand.x, fy);
+    const first = hand.held.parts[0];
+    hand.twinAt = null;
+    const target: Pose = { position: new Vector3(), quaternion: new Quaternion(), size: hand.overList ? 0.6 : 1 };
+    let twinPose: Pose | null = null;
+    if (hand.snap) {
+      const parent = this.main!.build.skeleton.pieces[hand.snap.piece];
+      const flipped = isHanded(hand.kind) ? landsRight(hand.kind, hand.snap.hole) !== parent.mirrored : (first.flip === true) !== parent.mirrored;
+      if (flipped !== hand.flipped) {
+        // The other side has another form.
+        this.free(hand.shown);
+        hand.flipped = flipped;
+        hand.shown = this.fragment(hand.held, flipped);
+      }
+      const seated = hand.shown && this.seatOf(hand, hand.snap, false, hand.shown);
+      if (seated) {
+        const out = this.v.set(...hand.snap.dir).multiplyScalar(PULLED_OUT);
+        target.position.copy(seated.position).add(out);
+        target.quaternion.copy(seated.quaternion);
+      }
+      if (first.mirror && mirrorsApart({ mirror: true, at: hand.snap.hole.at, dir: hand.snap.hole.dir })) {
+        hand.twin ??= this.fragment(hand.held, !hand.flipped);
+        if (hand.twin && hand.twin.build.skeleton.pieces[0]?.def.flipped === hand.flipped) {
+          this.free(hand.twin);
+          hand.twin = this.fragment(hand.held, !hand.flipped);
+        }
+        twinPose = hand.twin && this.seatOf(hand, hand.snap, true, hand.twin);
+        // Carriers stand in the middle or have a copy of their own; the mirror is the plane through the first belly.
+        const middle = this.main!.build.skeleton.pieces[0].origin[0];
+        hand.twinAt = [2 * middle - hand.snap.at[0], hand.snap.at[1], hand.snap.at[2]];
+      }
+    } else {
+      const point = this.pointAt(hand.x, fy, this.v);
+      const origin = hand.shown?.build.skeleton.pieces[0]?.origin ?? [0, 0, 0];
+      if (point) target.position.copy(point).sub(this.w.set(...origin));
+      else target.position.copy(hand.pose.position);
+    }
+    const k = hand.placed ? 1 - Math.exp(-dt * 26) : 1;
+    hand.placed = true;
+    hand.pose.position.lerp(target.position, k);
+    hand.pose.quaternion.slerp(target.quaternion, k);
+    hand.pose.size += (target.size - hand.pose.size) * k;
+    this.place(hand.shown, hand.pose);
+    if (hand.twin) {
+      hand.twin.actor.group.visible = twinPose !== null;
+      if (twinPose) {
+        twinPose.position.add(this.v.set(-hand.snap!.dir[0], hand.snap!.dir[1], hand.snap!.dir[2]).multiplyScalar(PULLED_OUT));
+        this.place(hand.twin, twinPose);
+      }
+    }
+    this.times.snap = performance.now() - started;
+  }
+
+  private place(shown: Shown | null, pose: Pose): void {
+    if (!shown) return;
+    const { group } = shown.actor;
+    group.position.copy(pose.position);
+    group.quaternion.copy(pose.quaternion);
+    group.scale.setScalar(pose.size);
+    shown.actor.update(STILL);
+  }
+
+  /** The finger lets go. */
+  private release(x: number, y: number, cancelled = false): void {
+    const { hand, ws } = this;
+    if (!hand) return;
+    [hand.x, hand.y] = [x, y];
+    this.carry(hand, 0);
+    this.hand = null;
+    this.list.setTarget(false);
+    const { held, shown, twin } = hand;
+    const first = held.parts[0];
+    const name = `${KIND_LABELS[first.kind]} ${catalog[first.species].label}`;
+    const from = { position: hand.pose.position.clone(), quaternion: hand.pose.quaternion.clone(), size: hand.pose.size };
+    const fly = (to: Pose, seconds: number, done: () => void) => this.flights.push({ shown, twin, from, to, time: 0, seconds, done });
+    const toList = (done: () => void) => {
+      const middle = this.list.middle;
+      const point = this.pointAt(middle.x, middle.y, new Vector3()) ?? from.position;
+      fly({ position: point.clone(), quaternion: from.quaternion, size: 0.05 }, 0.22, done);
+    };
+    if (!cancelled && hand.overList) {
+      ws.putAway();
+      toList(() => this.changed(`${name} weggelegt`));
+    } else if (!cancelled && ws.plan.parts.length === 0 && first.kind === 'body') {
+      const hint = ws.drop({ on: '', hole: { at: [0, 0, 0], dir: [0, 1, 0] }, turn: 0 });
+      const to = { position: new Vector3(0, shown ? this.liftOf(shown.build) : from.position.y, 0), quaternion: new Quaternion(), size: 1 };
+      fly(to, 0.16, () => {
+        this.changed(`${name} steht da. Jetzt kommen die anderen Teile.`, hint);
+        this.sound.play('plop', hand.size);
+        const root = this.main?.build.skeleton.pieces[0];
+        if (root) this.sparkle(root.origin);
+        this.reframe(true);
+      });
+    } else if (!cancelled && hand.snap) {
+      const { snap } = hand;
+      const seated = shown && this.seatOf(hand, snap, false, shown);
+      const hint = ws.drop({ on: snap.on, hole: snap.hole, turn: snap.turn, viaHole: snap.viaHole });
+      fly(seated ?? from, 0.11, () => {
+        this.changed(`${name} angesteckt`, hint);
+        this.sound.play('plop', hand.size);
+        this.sparkle(snap.at);
+      });
+    } else if (held.from && hand.home) {
+      ws.putBack();
+      fly(hand.home, 0.24, () => this.changed());
+      this.say(`${name} ist wieder an seinem Platz`);
+    } else {
+      ws.putBack();
+      toList(() => this.changed());
+      this.say(`${name} ist wieder in der Liste`);
+    }
+    this.sync();
+  }
+
+  private fly(dt: number): void {
+    if (this.flights.length === 0) return;
+    for (const flight of [...this.flights]) {
+      flight.time += dt;
+      const t = Math.min(1, flight.time / flight.seconds);
+      const eased = t * t * (3 - 2 * t);
+      const pose: Pose = {
+        position: this.v.copy(flight.from.position).lerp(flight.to.position, eased).clone(),
+        quaternion: flight.from.quaternion.clone().slerp(flight.to.quaternion, eased),
+        size: flight.from.size + (flight.to.size - flight.from.size) * eased,
+      };
+      this.place(flight.shown, pose);
+      if (flight.twin) flight.twin.actor.group.visible = false;
+      if (t >= 1) this.finish(flight);
+    }
+  }
+
+  private finish(flight: Flight): void {
+    this.flights = this.flights.filter((other) => other !== flight);
+    this.free(flight.shown);
+    this.free(flight.twin);
+    flight.done();
+  }
+
+  /** Everything that still flies arrives at once, before something new begins. */
+  private land(): void {
+    for (const flight of [...this.flights]) this.finish(flight);
+  }
+
+  /** Forgets a part in a hand without any show, when the mode is left. */
+  private dropHand(): void {
+    const { hand } = this;
+    this.press = null;
+    this.pinch = null;
+    this.holeDrag = null;
+    if (!hand) return;
+    this.hand = null;
+    this.free(hand.shown);
+    this.free(hand.twin);
+    this.ws.putBack();
+    this.list.setTarget(false);
+  }
+
+  private addByTap(kind: PotatoKind, species: SpeciesId): void {
+    if (!this.open || this.trying) return;
+    this.sound.unlock();
+    this.land();
+    const added = this.ws.add(kind, species);
+    if (!added) return;
+    this.changed(`${KIND_LABELS[kind]} ${catalog[species].label} angesteckt`, added.hint);
+    this.sound.play('plop', 1);
+    const piece = this.main?.build.skeleton.pieces.find((other) => other.part.id === added.id);
+    if (piece) this.sparkle(piece.joint?.at ?? piece.origin);
+  }
+
+  // --- size and turn ----------------------------------------------------------
+
+  private tweak(factor: number, degrees: number): void {
+    const id = this.ws.selected;
+    if (!id) return;
+    const plan = turned(resized(this.ws.plan, id, factor), id, degrees);
+    this.ws.commit(plan);
+    this.changed(factor > 1 ? 'Größer' : factor < 1 ? 'Kleiner' : 'Gedreht');
+  }
+
+  /** Shows a size and a turn that are not final yet, without building anything. */
+  private preview(id: string, factor: number, degrees: number): void {
+    const main = this.main;
+    if (!main) return;
+    const { pieces } = main.build.skeleton;
+    for (const piece of pieces) {
+      if (piece.part.id === id) {
+        const twist = piece.joint && degrees !== 0 ? quat(axisAngle(piece.joint.dir, ((degrees * Math.PI) / 180) * (piece.mirrored ? -1 : 1))) : null;
+        main.actor.adjust(piece.index, factor, twist);
+      } else if (pieces[piece.parent]?.part.id === id) {
+        // What sits on it moves along but keeps its own size.
+        main.actor.adjust(piece.index, 1 / factor);
+      }
+    }
+  }
+
+  private roomFor(id: string, factor: number): number {
+    const size = this.ws.plan.parts.find((part) => part.id === id)?.scale ?? 1;
+    return clamp(size * factor, MIN_SCALE, MAX_SCALE) / size;
+  }
+
+  private commitTweak(id: string, factor: number, degrees: number): void {
+    const turn = Math.round(degrees / 15) * 15;
+    if (Math.abs(factor - 1) < 0.02 && turn === 0) {
+      this.main?.actor.settle();
+      return;
+    }
+    this.ws.commit(turned(resized(this.ws.plan, id, factor), id, turn));
+    this.changed(factor > 1.02 ? 'Größer' : factor < 0.98 ? 'Kleiner' : 'Gedreht');
+  }
+
+  /** Sign of a turn on the screen for a turn around the plug of a part. */
+  private turnSign(id: string): number {
+    const piece = this.main?.build.skeleton.pieces.find((other) => other.part.id === id);
+    if (!piece?.joint) return 0;
+    const { eye } = this.host.stage();
+    const towards = this.v.set(eye.x - piece.joint.at[0], eye.y - this.lift - piece.joint.at[1], eye.z - piece.joint.at[2]);
+    return towards.dot(this.w.set(...piece.joint.dir)) > 0 ? -1 : 1;
+  }
+
+  // --- holes ------------------------------------------------------------------
+
+  private bindHoleButton(hole: HTMLElement): void {
+    let start: { id: number; x: number; y: number } | null = null;
+    hole.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    hole.addEventListener('pointermove', (event) => {
+      if (start?.id !== event.pointerId) return;
+      if (!this.holeDrag) {
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < SLOP) return;
+        this.land();
+        this.harden();
+        this.holing = false;
+        this.holeDrag = { id: null, x: event.clientX, y: event.clientY, ready: false };
+        this.swallowClick = true;
+        try {
+          hole.setPointerCapture(event.pointerId);
+        } catch {
+          // Its end arrives anyway.
+        }
+      }
+      this.moveHole(event.clientX, event.clientY, event.pointerType !== 'mouse');
+    });
+    const end = (event: PointerEvent, dropped: boolean) => {
+      if (start?.id !== event.pointerId) return;
+      start = null;
+      if (this.holeDrag) this.endHole(dropped);
+    };
+    hole.addEventListener('pointerup', (event) => end(event, true));
+    hole.addEventListener('pointercancel', (event) => end(event, false));
+    hole.addEventListener('click', () => {
+      if (this.swallowClick) {
+        this.swallowClick = false;
+        return;
+      }
+      this.sound.unlock();
+      this.holing = !this.holing;
+      this.sync();
+      this.say(this.holing ? 'Tippe auf dein Wesen, dort entsteht ein Loch.' : '');
+    });
+    hole.addEventListener('keydown', (event) => {
+      // Without a finger the hole appears where the next part would go.
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      const build = this.main?.build;
+      const target = build?.skeleton.pieces.find((piece) => piece.part.id === (this.ws.selected ?? this.ws.plan.parts[0]?.id));
+      if (!build || !target) return;
+      const centre = this.centreOf(target, new Vector3());
+      const hit = pick(build, { from: [centre.x + 3, centre.y + 2, centre.z + 3], dir: [-3, -2, -3] }, { details: false });
+      if (!hit) return;
+      const { on, hole: made } = holeFor(build, hit);
+      this.ws.placeHole(on, made);
+      this.changed('Loch gesetzt');
+    });
+  }
+  private swallowClick = false;
+
+  private moveHole(x: number, y: number, touch: boolean): void {
+    const drag = this.holeDrag;
+    if (!drag) return;
+    [drag.x, drag.y] = [x, touch ? y - ABOVE_FINGER : y];
+    drag.ready = this.skinAt(drag.x, drag.y) !== null;
+  }
+
+  private skinAt(x: number, y: number) {
+    const build = this.main?.build;
+    if (!build) return null;
+    for (const [dx, dy] of AROUND) {
+      const ray = this.ray(x + dx * FORGIVING * 0.6, y + dy * FORGIVING * 0.6);
+      const hit = ray && pick(build, ray, { details: false });
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  private endHole(dropped: boolean): void {
+    const drag = this.holeDrag;
+    const build = this.main?.build;
+    this.holeDrag = null;
+    if (!drag || !build || !dropped) return;
+    const hit = this.skinAt(drag.x, drag.y);
+    if (hit) {
+      const { on, hole } = holeFor(build, hit);
+      if (drag.id) this.ws.shiftHole(drag.id, on, hole);
+      else this.ws.placeHole(on, hole);
+      this.sound.play('plop', 0.5);
+      this.changed(drag.id ? 'Loch versetzt' : 'Loch gesetzt');
+    } else if (drag.id && this.list.covers(drag.x, drag.y + ABOVE_FINGER)) {
+      this.ws.dropHole(drag.id);
+      this.changed('Loch entfernt');
+    }
+  }
+
+  private holeNear(x: number, y: number): string | null {
+    let best: string | null = null;
+    let nearest = HOLE_REACH;
+    for (const hole of this.main?.build.skeleton.holes ?? []) {
+      const at = this.project(hole.at);
+      const distance = at ? Math.hypot(at.x - x, at.y - y) : Infinity;
+      if (distance < nearest) [best, nearest] = [hole.id, distance];
+    }
+    return best;
+  }
+
+  // --- fingers ----------------------------------------------------------------
+
+  private bindPointers(): void {
+    const stage = this.stageElement;
+    const mine = (event: PointerEvent) => this.open && !this.trying && !this.quiet.has(event);
+    const swallow = (event: Event) => {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    };
+    window.addEventListener('pointerdown', (event) => {
+      if (!mine(event) || event.button !== 0 || !stage.contains(event.target as Node)) return;
+      this.sound.unlock();
+      this.land();
+      const { clientX: x, clientY: y, pointerId: id } = event;
+      const touch = event.pointerType !== 'mouse';
+      if (this.hand || this.holeDrag || this.pinch) {
+        // A part is on its way already; another finger changes nothing.
+        this.ignored.add(id);
+        return swallow(event);
+      }
+      if (this.press) {
+        if (this.press.part) {
+          // A second finger on a part: both change its size and turn it.
+          this.beginPinch(this.press.id, id, this.press.part, this.press, { x, y });
+          this.press = null;
+        } else this.ignored.add(id);
+        return swallow(event);
+      }
+      if (this.passing.size === 1) {
+        const [[first, held]] = [...this.passing];
+        const part = this.partUnder(x, y);
+        if (held.part && part === held.part && !held.moved) {
+          // Two fingers on the belly: the camera lets go of the first one.
+          const cancel = new PointerEvent('pointercancel', { pointerId: first, bubbles: true });
+          this.quiet.add(cancel);
+          stage.dispatchEvent(cancel);
+          this.passing.delete(first);
+          this.beginPinch(first, id, part, held, { x, y });
+          return swallow(event);
+        }
+      }
+      if (this.passing.size > 0) {
+        this.passing.set(id, { x, y, time: event.timeStamp, moved: true, part: null });
+        for (const other of this.passing.values()) other.moved = true;
+        return;
+      }
+      const hole = this.holing ? null : this.holeNear(x, y);
+      const part = hole ? null : this.partUnder(x, y);
+      const root = this.ws.plan.parts[0]?.id;
+      if (this.holing || hole || (part && part !== root)) {
+        this.press = { id, x, y, time: event.timeStamp, touch, part: this.holing ? null : part, hole, holing: this.holing };
+        try {
+          stage.setPointerCapture(id);
+        } catch {
+          // Its end arrives anyway.
+        }
+        return swallow(event);
+      }
+      // The belly and the free room belong to the camera.
+      this.passing.set(id, { x, y, time: event.timeStamp, moved: false, part });
+    }, true);
+    window.addEventListener('pointermove', (event) => {
+      if (!this.open || this.quiet.has(event)) return;
+      const { clientX: x, clientY: y, pointerId: id } = event;
+      const { press, pinch, hand } = this;
+      if (pinch && (id === pinch.a || id === pinch.b)) {
+        this.movePinch(id, x, y);
+        return swallow(event);
+      }
+      if (this.ignored.has(id)) return swallow(event);
+      if (press?.id === id) {
+        swallow(event);
+        if (Math.hypot(x - press.x, y - press.y) < SLOP) return;
+        this.press = null;
+        if (press.hole) {
+          this.harden();
+          this.holeDrag = { id: press.hole, x, y, ready: false };
+          this.pointerOfDrag = id;
+        } else if (press.part) {
+          this.startLift(press.part, x, y, press.touch);
+          this.pointerOfDrag = id;
+        } else this.ignored.add(id);
+        return;
+      }
+      if (this.pointerOfDrag === id) {
+        if (hand) [hand.x, hand.y] = [x, y];
+        else if (this.holeDrag) this.moveHole(x, y, event.pointerType !== 'mouse');
+        return swallow(event);
+      }
+      const passing = this.passing.get(id);
+      if (passing && Math.hypot(x - passing.x, y - passing.y) >= SLOP) passing.moved = true;
+    }, true);
+    const end = (event: PointerEvent, cancelled: boolean) => {
+      if (!this.open || this.quiet.has(event)) return;
+      const { clientX: x, clientY: y, pointerId: id } = event;
+      const { press, pinch } = this;
+      if (pinch && (id === pinch.a || id === pinch.b)) {
+        this.endPinch(cancelled);
+        // The finger that stays does nothing any more.
+        this.ignored.add(id === pinch.a ? pinch.b : pinch.a);
+        return swallow(event);
+      }
+      if (this.ignored.delete(id)) return swallow(event);
+      if (press?.id === id) {
+        this.press = null;
+        swallow(event);
+        if (cancelled || event.timeStamp - press.time > TAP_MILLISECONDS) return;
+        if (press.holing) this.tapHole(press.x, press.y);
+        else if (press.part) this.select(this.ws.selected === press.part ? null : press.part);
+        return;
+      }
+      if (this.pointerOfDrag === id) {
+        this.pointerOfDrag = null;
+        swallow(event);
+        if (this.hand) this.release(x, y, cancelled);
+        else if (this.holeDrag) this.endHole(!cancelled);
+        return;
+      }
+      const passing = this.passing.get(id);
+      if (!passing) return;
+      this.passing.delete(id);
+      if (cancelled || passing.moved || this.passing.size > 0 || event.timeStamp - passing.time > TAP_MILLISECONDS || this.trying) return;
+      // A tap on the belly chooses it, one beside the creature lets go of the choice.
+      this.select(passing.part && this.ws.selected !== passing.part ? passing.part : null);
+    };
+    window.addEventListener('pointerup', (event) => end(event, false), true);
+    window.addEventListener('pointercancel', (event) => end(event, true), true);
+    window.addEventListener('wheel', (event) => {
+      if (!this.open || this.trying || !stage.contains(event.target as Node)) return;
+      const id = this.ws.selected;
+      if (!id || this.partUnder(event.clientX, event.clientY) !== id) return;
+      // The wheel on the chosen part changes its size, everywhere else it moves the camera.
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      this.harden();
+      const wheel = this.wheel?.part === id ? this.wheel : { part: id, factor: 1, timer: 0 };
+      wheel.factor = this.roomFor(id, wheel.factor * Math.exp(-clamp(event.deltaY, -60, 60) * 0.004));
+      window.clearTimeout(wheel.timer);
+      wheel.timer = window.setTimeout(() => {
+        this.wheel = null;
+        this.commitTweak(id, wheel.factor, 0);
+      }, 260);
+      this.wheel = wheel;
+      this.preview(id, wheel.factor, 0);
+    }, { capture: true, passive: false });
+    // A window that loses the fingers gets no end for them.
+    window.addEventListener('blur', () => {
+      if (!this.open) return;
+      if (this.pinch) this.endPinch(true);
+      if (this.hand) this.release(this.hand.x, this.hand.y, true);
+      this.holeDrag = null;
+      this.press = null;
+      this.pointerOfDrag = null;
+      this.ignored.clear();
+      this.passing.clear();
+    });
+  }
+  private pointerOfDrag: number | null = null;
+
+  private partUnder(x: number, y: number): string | null {
+    const build = this.main?.build;
+    const ray = build && this.ray(x, y);
+    return build && ray ? partAt(build, ray) : null;
+  }
+
+  private tapHole(x: number, y: number): void {
+    const build = this.main?.build;
+    const hit = this.skinAt(x, y);
+    this.holing = false;
+    if (build && hit) {
+      const { on, hole } = holeFor(build, hit);
+      this.ws.placeHole(on, hole);
+      this.sound.play('plop', 0.5);
+      this.changed('Loch gesetzt');
+    } else this.sync();
+  }
+
+  private readonly fingers = new Map<number, { x: number; y: number }>();
+
+  private beginPinch(a: number, b: number, part: string, first: { x: number; y: number }, second: { x: number; y: number }): void {
+    this.harden();
+    this.ws.selected = part;
+    this.fingers.clear();
+    this.fingers.set(a, { x: first.x, y: first.y });
+    this.fingers.set(b, { x: second.x, y: second.y });
+    this.pinch = { a, b, part, spread: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y)), angle: Math.atan2(second.y - first.y, second.x - first.x), factor: 1, degrees: 0 };
+    this.sync();
+  }
+
+  private movePinch(id: number, x: number, y: number): void {
+    const { pinch } = this;
+    if (!pinch) return;
+    this.fingers.set(id, { x, y });
+    const [p, q] = [this.fingers.get(pinch.a)!, this.fingers.get(pinch.b)!];
+    pinch.factor = this.roomFor(pinch.part, Math.hypot(p.x - q.x, p.y - q.y) / pinch.spread);
+    let turn = ((Math.atan2(q.y - p.y, q.x - p.x) - pinch.angle) * 180) / Math.PI;
+    turn = ((((turn + 180) % 360) + 360) % 360) - 180;
+    // Fingers that only spread never keep quite the same direction.
+    const free = Math.abs(turn) < 12 ? 0 : turn - Math.sign(turn) * 12;
+    pinch.degrees = free * this.turnSign(pinch.part);
+    this.preview(pinch.part, pinch.factor, pinch.degrees);
+  }
+
+  private endPinch(cancelled: boolean): void {
+    const { pinch } = this;
+    this.pinch = null;
+    if (!pinch) return;
+    if (cancelled) this.main?.actor.settle();
+    else this.commitTweak(pinch.part, pinch.factor, pinch.degrees);
+  }
+
+  // --- trying out -------------------------------------------------------------
+
+  private setTrying(on: boolean): void {
+    if (on === this.trying || (on && this.ws.plan.parts.length === 0)) return;
+    this.land();
+    this.dropHand();
+    this.main?.actor.settle();
+    this.trying = on;
+    this.holing = false;
+    this.rising = on ? 0 : 1;
+    // The ground stays where the creature has walked to.
+    if (on) this.state ??= motionState('stand');
+    this.note.hidden = true;
+    this.sync();
+    this.reframe(true);
+    this.say(on ? 'Dein Wesen steht auf.' : 'Weiterbauen');
+    (document.getElementById(on ? 'potato-build' : 'potato-go') as HTMLElement | null)?.focus({ preventScroll: true });
+    if (!on) this.list.reveal();
+  }
+
+  private setMotion(motion: Motion): void {
+    this.motion = motion;
+    this.sync();
+  }
+
+  // --- rings ------------------------------------------------------------------
+
+  private ring(index: number): HTMLElement {
+    let ring = this.rings[index];
+    if (!ring) {
+      ring = document.createElement('span');
+      this.rings[index] = ring;
+      this.glow.append(ring);
+    }
+    return ring;
+  }
+
+  /** Lights up holes, plugs and what is chosen, as rings above the picture. */
+  private drawRings(): void {
+    let used = 0;
+    const draw = (kind: string, at: { x: number; y: number } | null, size: number) => {
+      if (!at) return;
+      const ring = this.ring(used++);
+      ring.className = kind;
+      ring.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+      ring.style.setProperty('--size', `${Math.round(size)}px`);
+      ring.hidden = false;
+    };
+    const { hand, main } = this;
+    if (!this.trying && main) {
+      const sized = (radius: number, at: { metre: number } | null) => clamp(2 * radius * (at?.metre ?? 0), 30, 110);
+      for (const hole of main.build.skeleton.holes) {
+        if (this.holeDrag?.id === hole.id) continue;
+        const at = this.project(hole.at);
+        draw(hand?.snap?.viaHole === hole.id ? 'socket ready' : hand ? 'socket open' : 'socket', at, sized(0.085, at));
+      }
+      if (hand?.snap) {
+        const at = this.project(hand.snap.at);
+        if (!hand.snap.viaHole) draw('socket ready', at, sized(hand.size * 0.12, at));
+        if (hand.twinAt) {
+          const twin = this.project(hand.twinAt);
+          draw('socket twin', twin, sized(hand.size * 0.12, twin));
+        }
+      }
+      const chosen = this.busy ? null : main.build.skeleton.pieces.filter((piece) => piece.part.id === this.ws.selected);
+      for (const piece of chosen ?? []) {
+        const centre = this.centreOf(piece, new Vector3());
+        const at = this.project([centre.x, centre.y, centre.z]);
+        draw('chosen', at, clamp(piece.def.reach * piece.scale * 1.5 * (at?.metre ?? 0), 44, 320));
+      }
+    }
+    if (this.hand?.shown && !this.hand.overList) {
+      // The plug of the part in the hand.
+      const { position, quaternion } = this.hand.pose;
+      const first = this.hand.shown.build.skeleton.pieces[0];
+      const plug = this.v.set(...first.origin).applyQuaternion(quaternion).add(position);
+      const at = this.host.stage().projectWorld(plug);
+      draw(this.hand.snap ? 'plug ready' : 'plug', at, clamp(2 * first.def.radius * first.scale * (at?.metre ?? 0), 24, 90));
+    }
+    if (this.holeDrag) draw(this.holeDrag.ready ? 'socket free ready' : 'socket free', this.holeDrag, 44);
+    for (let i = used; i < this.rings.length; i++) this.rings[i].hidden = true;
+    this.invite.classList.toggle('ready', this.hand !== null && !this.hand.overList);
+  }
+}
+
+const STILL = motionState('stand');
+/** Places around a finger that are tried one after the other, in shares of the forgiving radius. */
+const AROUND: readonly (readonly [number, number])[] = [[0, 0], [0, 0.5], [0.5, 0], [-0.5, 0], [0, -0.5], [0, 1], [0.7, 0.7], [-0.7, 0.7], [1, 0], [-1, 0], [0.7, -0.7], [-0.7, -0.7], [0, -1]];

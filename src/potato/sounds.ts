@@ -111,16 +111,16 @@ export function smack(size = 1): Float32Array {
       const part = Math.min(1, t / suck);
       // Louder and higher until the skin lets go.
       const envelope = fadeIn(t, 0.012) * (0.35 + 0.65 * part * part) * fadeIn(suck + gap - t, gap + 0.006);
-      value += hiss.next(grain, tune * (900 + 2300 * part * part)) * envelope * 0.9;
+      value += hiss.next(grain, tune * (700 + 1500 * part * part)) * envelope * 0.9;
       // The wet part: the hiss flutters a little.
       value *= 1 + 0.35 * Math.sin(2 * Math.PI * 95 * t);
     }
     const after = t - suck - gap * 0.5;
     if (after > 0) {
-      const pitch = tune * (700 + 1500 * Math.min(1, after / 0.018));
+      const pitch = tune * (500 + 600 * Math.min(1, after / 0.018));
       phase += (2 * Math.PI * pitch) / SAMPLE_RATE;
       const envelope = fadeIn(after, 0.0025) * Math.exp(-after / (0.013 * stretch)) * fadeIn(length - t, 0.012);
-      value += (0.8 * Math.sin(phase) + 0.9 * click.next(grain, tune * 3400)) * envelope;
+      value += (0.9 * Math.sin(phase) + 0.7 * click.next(grain, tune * 2400)) * envelope;
     }
     out[i] = value;
   }

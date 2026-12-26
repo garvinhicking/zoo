@@ -30,6 +30,8 @@ import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
 import { AnimalList } from './animalList';
+import PotatoWorker from '../potato/potato.worker?worker';
+import type { SkinWorker } from '../potato/skinClient';
 import { Breeding } from './breeding';
 import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, saveMotion, suggestMode } from './device';
 import { copyField } from './copy';
@@ -39,6 +41,7 @@ import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, shortLabel, sizeLabels, titleOf } from './labels';
 import { GroupedList } from './groupedList';
 import { ModePanel, type GameMode } from './modes';
+import { Potato } from './potato';
 import { MotionPanel } from './motionPanel';
 import { chosenSymbol, faceOf, pictureOf, symbolOf } from './partPictures';
 import { reportRows, reportText } from './report';
@@ -101,6 +104,9 @@ export class App {
   private readonly share: SharePanel;
   private readonly tree: FamilyTree;
   private readonly breeding: Breeding;
+  private readonly potato: Potato;
+  /** A mesh that arrived while the potato mode had the stage. */
+  private heldBack: MeshSuccess | null = null;
   private readonly modes: ModePanel;
   private readonly trail: Trail;
   /** Own animals that something else has replaced. */
@@ -190,6 +196,7 @@ export class App {
     }, window);
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.breeding = this.createBreeding(createWorker);
+    this.potato = this.createPotato();
     this.modes = new ModePanel(element('modes'), (mode) => this.chooseMode(mode));
     this.bindControls();
     this.bindShapeControls();
@@ -270,6 +277,7 @@ export class App {
     window.addEventListener('resize', () => {
       this.layout();
       this.breeding.resized();
+      this.potato.resized();
       if (!this.resting) return;
       // Rotating a device fires several events; the picture stretches until the last one.
       clearTimeout(this.redraw);
@@ -309,6 +317,7 @@ export class App {
       gallery: this.gallery.debug,
       skeleton: this.editor.debug,
       breeding: this.breeding.debug,
+      potato: this.potato.debug,
       tree: this.tree.debug,
       pictures: { parts: this.options.shownPictures, animals: this.animals.shownPictures },
       name: this.savedName,
@@ -323,12 +332,14 @@ export class App {
       this.breeding.rebuild();
       return;
     }
+    // The creature of the potato mode follows the quality as well; the animal waits behind it.
+    if (this.potato.isOpen) this.potato.restage();
     // Several quick changes in different places cover the whole animal.
     this.changing = this.dust.covering && this.changing !== changing ? null : changing;
     element('busy').hidden = false;
     // The dust shows the progress as soon as there is an animal to cover.
     element('busy').classList.toggle('spoken', this.build !== null && !this.resting);
-    if (dust && this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null ? 'animal' : 'part');
+    if (dust && this.build && !this.benchmark && !this.resting && !this.potato.isOpen) this.dust.cover(this.changing === null ? 'animal' : 'part');
     this.builder.request({ selection: this.selection, shaping: this.shaping, mode: this.mode, level: this.level });
   }
 
@@ -340,6 +351,14 @@ export class App {
   private showBuild(data: MeshSuccess): void {
     // Ordered before two animals took the stage.
     if (this.breeding.holdsStage) return;
+    if (this.potato.isOpen) {
+      // It is shown once the mode is left.
+      if (!data.preview) {
+        this.heldBack = data;
+        element('busy').hidden = true;
+      }
+      return;
+    }
     const first = this.build === null;
     this.build = { data };
     if (!data.preview) {
@@ -391,12 +410,15 @@ export class App {
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
     // A reload has interrupted the breeding mode. An animal out of a link comes first.
-    if (first && !this.linked) this.breeding.resume();
+    if (first && !this.linked) {
+      this.breeding.resume();
+      this.potato.resume();
+    }
   }
 
   /** View of everything that is on the stage: one animal, or two in the breeding mode. */
   private whole(): View {
-    return this.breeding.whole() ?? overview(inPose(this.build!.data.skeleton), this.aspect());
+    return this.potato.whole() ?? this.breeding.whole() ?? overview(inPose(this.build!.data.skeleton), this.aspect());
   }
 
   /** Remembers how the whole animal is seen. */
@@ -417,7 +439,10 @@ export class App {
 
   private chooseMode(mode: GameMode): void {
     this.togglePanel(null);
-    if (mode === 'breed' && !this.breeding.isOpen) {
+    if (mode !== 'potato') this.potato.close();
+    if (mode === 'potato') {
+      if (this.build && !this.benchmark) this.potato.enter();
+    } else if (mode === 'breed' && !this.breeding.isOpen) {
       this.select(null);
       this.resume();
       // Whatever the animal was doing, now it stands still at its place.
@@ -426,6 +451,47 @@ export class App {
     } else if (mode === 'build') {
       this.breeding.close();
     }
+  }
+
+  private syncMode(): void {
+    this.modes.sync(this.potato.isOpen ? 'potato' : this.breeding.isOpen ? 'breed' : 'build');
+  }
+
+  private createPotato(): Potato {
+    return new Potato({
+      storage: localStorageOrStub(), dust: this.dust,
+      createWorker: () => new PotatoWorker() as unknown as SkinWorker,
+      stage: () => this.stage,
+      rig: () => this.rig,
+      aspect: () => this.aspect(),
+      quality: () => ({ mode: this.mode, level: this.level }),
+      enter: () => {
+        this.togglePanel(null);
+        this.breeding.close();
+        this.select(null);
+        this.resume();
+        this.dust.clear();
+        // The workshop stands on the plain meadow, in 3D.
+        this.stage.clear();
+        this.stage.setScenery(null);
+        this.switchLook();
+      },
+      restore: () => {
+        this.stage.setScenery(this.scenery);
+        const data = this.heldBack ?? this.build?.data;
+        this.heldBack = null;
+        if (!data) return;
+        this.reframe = true;
+        this.showBuild(data);
+      },
+      changed: () => {
+        this.syncMode();
+        this.syncControls();
+        this.layout();
+        this.trail.changed();
+      },
+      fade: () => this.fadeOut(),
+    });
   }
 
   private createBreeding(createWorker: () => StoppableWorker): Breeding {
@@ -454,7 +520,7 @@ export class App {
       save: (name) => this.saved.saveAs(name),
       showTree: () => this.showTree(),
       changed: () => {
-        this.modes.sync(this.breeding.isOpen ? 'breed' : 'build');
+        this.syncMode();
         this.syncControls();
         this.layout();
         this.trail.changed();
@@ -640,10 +706,10 @@ export class App {
     this.stage.showTongue = this.active === 'tongue';
     this.stage.idle = this.editor.isOpen && !this.editor.isTrying ? EDIT_IDLE : 1;
     // Every measurement uses the same plain meadow.
-    if (!this.benchmark) this.stage.setScenery(this.scenery);
+    if (!this.benchmark) this.stage.setScenery(this.potato.isOpen ? null : this.scenery);
     this.stage.setFlat(this.wantsFlat && wasFlat);
     // Keep the current animal visible until the new one is ready.
-    if (!this.breeding.restage() && this.build) this.stage.setAnimal(this.build.data);
+    if (!this.potato.restage() && !this.breeding.restage() && this.build) this.stage.setAnimal(this.build.data);
     this.layout();
     this.statsSince = 0;
   }
@@ -777,7 +843,7 @@ export class App {
   /** Things that lie on top of each other right now, for the back button of the browser. */
   private get openThings(): number {
     const { active, editor, gallery, share, tree, panelOpen } = this;
-    return this.breeding.openThings + [active !== null || editor.isOpen, gallery.isOpen, tree.isOpen, panelOpen, share.isOpen, !element('benchmark').hidden].filter(Boolean).length;
+    return this.potato.openThings + this.breeding.openThings + [active !== null || editor.isOpen, gallery.isOpen, tree.isOpen, panelOpen, share.isOpen, !element('benchmark').hidden].filter(Boolean).length;
   }
 
   /** What the Escape key and the back button do. */
@@ -789,7 +855,7 @@ export class App {
     else if (this.panelOpen) this.togglePanel(null);
     else if (this.editor.isOpen) this.editor.close();
     else if (this.active) this.select(null);
-    else this.breeding.closeTop();
+    else if (!this.potato.closeTop()) this.breeding.closeTop();
   }
 
   private togglePanel(name: (typeof PANELS)[number] | null, keepMotions = false): void {
@@ -1017,7 +1083,7 @@ export class App {
     const slot = this.active;
     const opened = element('part').hidden === true;
     element('part').hidden = !slot;
-    element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null;
+    element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null || this.potato.isOpen;
     document.body.classList.toggle('editing', this.editor.isOpen);
     document.body.classList.toggle('choosing', slot !== null);
     if (!slot) return;
@@ -1074,7 +1140,7 @@ export class App {
         if (slot) this.select(slot);
         else if (this.panelOpen || !this.breeding.tap(gesture.x, gesture.y)) this.togglePanel(null);
       } else if (gesture.kind === 'drag') {
-        if (!this.flatMode) this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
+        if (!this.wantsFlat) this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
       } else {
         this.zoom(gesture.factor);
       }
@@ -1120,7 +1186,7 @@ export class App {
 
   private zoom(factor: number): void {
     // While the camera still turns to the side, a pinch would stop it halfway.
-    if (this.flatMode && !this.stage.isFlat) return;
+    if (this.wantsFlat && !this.stage.isFlat) return;
     this.rig?.zoom(factor);
   }
 
@@ -1128,7 +1194,7 @@ export class App {
 
   /** Measurements always show the 3D picture. */
   private get wantsFlat(): boolean {
-    return this.flatMode && !this.benchmark;
+    return this.flatMode && !this.benchmark && !this.potato.isOpen;
   }
 
   private setFlatMode(on: boolean): void {
@@ -1218,6 +1284,8 @@ export class App {
   /** Height at the bottom covered by the controls that are visible right now. */
   private inset(): number {
     if (this.benchmark) return 0;
+    const workshop = this.potato.insets;
+    if (workshop) return workshop.bottom;
     const above = (id: string) => window.innerHeight - element(id).getBoundingClientRect().top;
     // The motions stand above the bar of the skeleton, however high it is.
     if (this.editor.isOpen) document.body.style.setProperty('--bar', `${above('skeleton')}px`);
@@ -1228,7 +1296,7 @@ export class App {
   }
 
   private aspect(): number {
-    return window.innerWidth / Math.max(1, window.innerHeight - this.bottomInset);
+    return Math.max(1, window.innerWidth - (this.potato.insets?.left ?? 0)) / Math.max(1, window.innerHeight - this.bottomInset);
   }
 
   /** Reads the page layout, so it only runs when something has changed. */
@@ -1238,7 +1306,7 @@ export class App {
     const aspect = this.aspect();
     this.rig?.refit(this.framed, aspect);
     this.framed = aspect;
-    this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset);
+    this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset, this.potato.insets?.left ?? 0);
     if (this.build) this.measureWhole();
   }
 
@@ -1326,10 +1394,11 @@ export class App {
       const still = this.editor.dragging && this.motion.progress >= 1;
       this.motion = advanceMotion(this.motion, still ? 0 : dt, this.currentMotion, this.stage.stride, this.stage.tempo);
       this.breeding.frame(dt);
-      this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
+      this.potato.frame(dt);
+      this.stage.render(this.benchmarkView ?? this.potato.seen(this.rig.view), this.potato.motionState ?? this.motion);
       this.placeMarkers(time);
       this.editor.draw();
-      this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.breeding.dustPoint() ?? this.dustPoint());
+      this.dust.frame(dt, window.innerWidth, window.innerHeight, () => (this.potato.isOpen ? this.potato.dustPoint() : this.breeding.dustPoint() ?? this.dustPoint()));
       this.updateStats(time);
     }
     const waiters = this.frameWaiters;
@@ -1344,7 +1413,7 @@ export class App {
   }
 
   private placeMarkers(time: number): void {
-    if (this.benchmark || this.pausedFrom || this.editor.isOpen || this.breeding.bar || !this.showMarkers) {
+    if (this.benchmark || this.pausedFrom || this.editor.isOpen || this.breeding.bar || this.potato.isOpen || !this.showMarkers) {
       element('markers').hidden = true;
       this.spots = [];
       return;
@@ -1419,6 +1488,7 @@ export class App {
     if (this.benchmark || !this.build) return;
     this.editor.close();
     this.breeding.close();
+    this.potato.close();
     this.resume();
     this.syncControls();
     const controller = (this.benchmark = new AbortController());
@@ -1504,7 +1574,7 @@ export class App {
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
     this.trail.changed();
-    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'toolbar', 'saved', 'notice', 'breeding', 'born', 'breeding-note', 'mates']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'toolbar', 'saved', 'notice', 'breeding', 'born', 'breeding-note', 'mates', 'potato', 'potato-tools', 'potato-part', 'potato-try']) element(id).inert = blocked;
   }
 
   private closeBenchmark(): void {

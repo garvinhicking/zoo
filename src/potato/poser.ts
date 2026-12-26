@@ -123,6 +123,8 @@ export class PotatoPoser {
   ease = 1;
   /** Shows the creature exactly as it was put together, for building. */
   frozen = false;
+  /** From the pose in which the creature was put together (0) to the one in which it moves (1): a creature that gets up. */
+  rising = 1;
   readonly legs: LegRig[];
   /** Height and lean with which the creature stands, and whether it lies on its belly. */
   readonly stand: { lift: number; turn: Quaternion; lying: boolean; tipped: number };
@@ -677,6 +679,25 @@ export class PotatoPoser {
       const world = i === leg.upper ? this.ikUpper : i === leg.lower ? this.ikLower : this.ikFoot;
       this.worldRotation[i].copy(world);
       this.local[i].copy(this.inverse.copy(parentTurn).invert()).multiply(world);
+    }
+    if (this.rising < 1) this.getUp(Math.max(0, this.rising));
+  }
+
+  /** Leads every bone from where it was built to where the pose wants it. */
+  private getUp(share: number): void {
+    const { bones } = this.skeleton;
+    const t = share * share * (3 - 2 * share);
+    this.worldPosition[0].lerpVectors(this.rest[0], this.worldPosition[0], t);
+    this.carry.multiplyScalar(t);
+    for (let i = 0; i < bones.length; i++) {
+      this.local[i].copy(this.q.identity().slerp(this.local[i], t));
+      const parent = bones[i].parent;
+      if (parent < 0) {
+        this.worldRotation[i].copy(this.local[i]);
+        continue;
+      }
+      this.worldRotation[i].multiplyQuaternions(this.worldRotation[parent], this.local[i]);
+      this.worldPosition[i].copy(this.offsets[i]).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
     }
   }
 

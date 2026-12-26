@@ -1,4 +1,4 @@
-import type { Group } from 'three';
+import { Quaternion, type Group, type Object3D } from 'three';
 import type { MotionState } from '../animation/motion';
 import type { Poser } from '../animation/poser';
 import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
@@ -36,9 +36,38 @@ export class PotatoActor {
     return this.instance.group;
   }
 
+  /** Sizes and turns that lie on top of the pose until the next build, by the bone at the plug of a piece. */
+  private readonly adjusted = new Map<number, { bone: Object3D; size: number; turn: Quaternion | null }>();
+
+  /**
+   * Shows a piece and everything on it in another size or turned around its plug without building anything:
+   * what a pinch looks like while it lasts. Size 1 without a turn takes the change back.
+   */
+  adjust(piece: number, size: number, turn: Quaternion | null = null): void {
+    const core = this.build.skeleton.pieces[piece]?.core ?? -1;
+    const known = this.adjusted.get(piece);
+    const bone = known?.bone ?? this.instance.group.getObjectByName(this.build.skeleton.bones[core]?.name ?? '');
+    if (!bone) return;
+    if (size === 1 && !turn) {
+      bone.scale.setScalar(1);
+      this.adjusted.delete(piece);
+    } else {
+      this.adjusted.set(piece, { bone, size, turn: turn ? (known?.turn ?? new Quaternion()).copy(turn) : null });
+    }
+  }
+
+  /** Takes all such changes back. */
+  settle(): void {
+    for (const piece of [...this.adjusted.keys()]) this.adjust(piece, 1);
+  }
+
   update(state: MotionState): void {
     this.poser.update(state);
     this.instance.apply(this.poser as unknown as Poser, null);
+    for (const { bone, size, turn } of this.adjusted.values()) {
+      bone.scale.setScalar(size);
+      if (turn) bone.quaternion.premultiply(turn);
+    }
   }
 
   dispose(): void {

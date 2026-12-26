@@ -37,9 +37,12 @@ export interface Held {
   from: Place | null;
 }
 
-/** A new part as the list hands it out. `id` is free in the given plan. */
+/**
+ * A new part as the list hands it out. `id` is free in the given plan. Only what an animal has twice gets a twin by itself:
+ * a head that lands a little beside the middle should not become two heads.
+ */
 export function freshPart(plan: PotatoPlan, kind: PotatoKind, species: SpeciesId, both: boolean): Held {
-  const part: PotatoPart = { id: nextId(plan), kind, species, ...(both && kind !== 'body' ? { mirror: true as const } : {}) };
+  const part: PotatoPart = { id: nextId(plan), kind, species, ...(both && isHanded(kind) ? { mirror: true as const } : {}) };
   return { parts: [part], holes: [], from: null };
 }
 
@@ -229,6 +232,8 @@ export class Workshop {
 
   private keepSelection(): void {
     if (this.selected && !this.plan.parts.some((part) => part.id === this.selected)) this.selected = null;
+    // A creature that is small again is told anew when it grows.
+    if (!needsHint(this.plan)) this.hinted = false;
   }
 
   // --- hands ----------------------------------------------------------------

@@ -565,11 +565,6 @@ Das Projektwissen MUST festhalten, wie frei gebaute Wesen entstehen und was Änd
 
 #### Scenario: Regeln nachschlagen
 - **WHEN** ein Change den Kartoffel-Modus, den Katalog oder Bauformen ändert
-### Requirement: Regeln für lange Listen
-Das Projektwissen MUST festhalten, wie Listen vieler Arten gebaut sind und was Änderungen und neue Listen dabei beachten.
-
-#### Scenario: Regeln nachschlagen
-- **WHEN** ein Change die Teileauswahl, eine Tierliste oder eine neue Liste baut oder ändert
 - **THEN** gelten diese Regeln:
 
 | Thema | Regel |
@@ -586,6 +581,16 @@ Das Projektwissen MUST festhalten, wie Listen vieler Arten gebaut sind und was �
 | Stand | Wunschhöhe eines Beins ist seine gebaute Länge; nur über 52° Spreizung wird gekürzt. Sonst neigen sich nachgebaute Tiere |
 | Werkzeug | `node tools/agent/potato.mjs <Wesen, Art oder plan.json> --joint= --look= --motion= --times= --frozen --sheet=`; Arten werden aus eigenen Teilen nachgebaut |
 | Unverändert | Kein vorhandener Quelltext wurde geändert; der Fingerabdruck aller Netze ist gleich |
+
+### Requirement: Regeln für lange Listen
+Das Projektwissen MUST festhalten, wie Listen vieler Arten gebaut sind und was Änderungen und neue Listen dabei beachten.
+
+#### Scenario: Regeln nachschlagen
+- **WHEN** ein Change die Teileauswahl, eine Tierliste oder eine neue Liste baut oder ändert
+- **THEN** gelten diese Regeln:
+
+| Thema | Regel |
+|---|---|
 | Neue Art | Erscheint von selbst in allen Listen, am Ende ihrer Gruppe. Dafür genügt `group` in ihrer Beschreibung; in `src/app/` ist nichts zu tun |
 | Beschreibung `traits.form` | Drei Zeilen zu etwa 20 Zeichen sind zu sehen, der Rest endet mit Punkten. Das Wichtigste zuerst nennen |
 | Neue Liste | `GroupedList(Reihe, Liste, 'x' oder 'y')`, dann `fill(Name, Abschnitte, Überschriften)`, `choose(Kennung)` und `reveal()`, sobald die Liste sichtbar ist. `reveal` stellt den gemerkten Ort her. Abschnitte liefert `sectionsOf`, Kacheln `symbolOf` und `pictureOf` |
