@@ -30,5 +30,5 @@
 
 ## 5. Abschluss
 
-- [ ] 5.1 Unabhängiges Review
-- [ ] 5.2 Committen, veröffentlichen, archivieren
+- [x] 5.1 Unabhängiges Review
+- [x] 5.2 Committen, veröffentlichen, archivieren
