@@ -33,7 +33,7 @@ async function selectionAndPause({ page, debug, until }) {
 
   await page.getByRole('button', { name: /^Hund/ }).click();
   const swapped = await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'swap');
-  assert.deepEqual(Object.keys(swapped.selection).filter((slot) => swapped.selection[slot] === 'dog'), ['legFrontLeft', 'footFrontLeft'], 'the foot follows its leg');
+  assert.deepEqual(Object.keys(swapped.selection).filter((slot) => swapped.selection[slot] === 'dog'), ['legFrontLeft', 'footFrontLeft', 'hairArms'], 'foot and hair follow their leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await until((s) => s.active === null, 'OK');
 
@@ -63,7 +63,7 @@ async function selectionAndPause({ page, debug, until }) {
   assert.ok(Math.abs(resumed.view.azimuth - moving.view.azimuth) < 0.01, 'camera returns');
 }
 
-async function shapeAndSpecies({ page, until }) {
+async function shapeAndSpecies({ page, debug, until }) {
   await until((s) => s.ready, 'start');
   // Shape: longer leg, removed tail, then back to a natural animal.
   await move(page, 'Normal');
@@ -75,7 +75,7 @@ async function shapeAndSpecies({ page, until }) {
   await until((s) => s.ready && !s.shaping.sizes.legHindLeft, 'reset');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz\b/ }).click();
   await page.getByRole('button', { name: 'Entfernen' }).click();
   await until((s) => s.ready && s.shaping.removed.includes('tail'), 'removed tail');
   await page.getByRole('button', { name: 'Einsetzen' }).click();
@@ -104,13 +104,25 @@ async function shapeAndSpecies({ page, until }) {
   await until((s) => s.ready && s.selection.footHindLeft === 'human' && s.shaping.swapped?.[0] === 'footHindLeft' && s.selection.legHindLeft === 'elephant', 'hand on a hind leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.waitForTimeout(900);
+  // Hair has points in close views only. An animal without a mane gets one from the head, a tongue is one tap away from the mouth.
+  const far = await debug();
+  assert.ok(far.spots.length > 5 && !far.spots.some(({ id }) => /^hair|^tongue/.test(id)), 'no points of hair from afar');
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Kopf und Hals/ }).click();
+  await until((s) => s.active === 'head' && ['hairHead', 'hairBrows', 'hairFace', 'tongue'].every((id) => s.spots.some((spot) => spot.id === id)), 'points of hair from close by');
+  await page.getByRole('button', { name: '+ Kopfhaare' }).click();
+  await page.locator('#part-options').getByRole('button', { name: /^Löwe/ }).click();
+  await until((s) => s.ready && s.active === 'hairHead' && s.selection.hairHead === 'lion' && s.selection.head === 'elephant', 'mane on an elephant');
+  await page.getByRole('button', { name: 'Entfernen' }).click();
+  await until((s) => s.ready && s.shaping.removed.includes('hairHead'), 'mane removed');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
 }
 
 async function pauseDuringMove({ page, debug, until }) {
   const start = await until((s) => s.ready, 'start');
   // Pausing in the middle of a camera move must not keep the close-up.
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Augen\b/ }).click();
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
@@ -126,7 +138,7 @@ async function pauseDuringMove({ page, debug, until }) {
   await page.getByRole('radio', { name: 'Performance' }).check();
   await until((s) => s.ready && s.mode === 'performance' && s.resting, 'mode change back');
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Augen\b/ }).click();
   await until((s) => !s.resting && s.active === 'eyes', 'part ends the pause');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
 }
@@ -178,7 +190,7 @@ async function savedAnimals({ page, debug, until }) {
   assert.equal((await debug()).spots.length, 0, 'points stay hidden');
   assert.equal(restored.motion, 'fly', 'chosen motion is kept');
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz\b/ }).click();
   await until((s) => s.active === 'tail', 'selection by list');
 }
 
@@ -195,7 +207,7 @@ async function sharedAnimals({ page, debug, until }) {
 
   // An own animal that is not saved, then the link arrives while the game runs.
   await page.getByRole('button', { name: 'Körperteile' }).click();
-  await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz\b/ }).click();
   await page.getByRole('button', { name: 'Entfernen' }).click();
   await until((s) => s.ready && s.shaping.removed.length === 1, 'own animal');
   await page.evaluate((url) => (location.href = url), link);
@@ -226,14 +238,14 @@ async function gallery({ page, debug, until }) {
   const { frames } = await debug();
   await page.goBack();
   const left = await until((s) => !s.gallery.open && !s.gallery.busy, 'back button');
-  assert.ok(left.gallery.done < 41, 'rendering stopped early');
+  assert.ok(left.gallery.done < 42, 'rendering stopped early');
   await until((s) => s.frames > frames, 'main view continues');
   await page.evaluate(() => (location.hash = '#modelle'));
   const covered = await until((s) => s.gallery.open, 'opened by address');
-  await until((s) => s.gallery.done === 41 && !s.gallery.busy, 'all pictures', 40000);
+  await until((s) => s.gallery.done === 42 && !s.gallery.busy, 'all pictures', 40000);
   await page.getByLabel('Reihenfolge').selectOption('Alphabetisch');
   const all = await debug();
-  assert.deepEqual([all.gallery.frames, all.gallery.failed], [41, 0], 'one frame each');
+  assert.deepEqual([all.gallery.frames, all.gallery.failed], [42, 0], 'one frame each');
   assert.ok(all.frames <= covered.frames + 1, 'no frames of the main view');
   await page.locator('.model').filter({ hasText: 'Giraffe' }).click();
   await until((s) => s.ready && s.selection.head === 'giraffe' && !s.gallery.open, 'giraffe from the overview');

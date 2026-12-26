@@ -4,7 +4,7 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `haare-und-zunge` |
+| 1 | `bilder-in-der-teileauswahl` |
 | 2 | `skelett-bearbeiten` |
-| 3 | `modell-qualitaet` (nach den Haaren, weil sie das Aussehen aller Arten verändern) |
+| 3 | `modell-qualitaet` |
 | danach | zusätzliche Tierelemente |

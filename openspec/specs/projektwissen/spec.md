@@ -92,12 +92,12 @@ Jede Änderung am Körperbau MUST die folgenden Zusammenhänge einhalten.
 Änderungen an der Darstellung MUST in beiden Modi, im Schattenwurf und im 2D-Bild übereinstimmen.
 
 #### Scenario: Weiche Haut und Muster
-- **WHEN** Verformung oder Muster geändert werden
+- **WHEN** Verformung, Haare oder Muster geändert werden
 - **THEN** werden Shader (`render/softSkin.ts`, `render/pattern.ts`) und Referenz (`mesh/deform.ts`, `patternAt`) gemeinsam geändert und `npm run test:shader` besteht
 
 #### Scenario: Daten je Tier
 - **WHEN** ein Shader Werte braucht, die je Tier verschieden sind
-- **THEN** stehen sie in den ersten Matrizen der Knochentextur (`AnimalBones`), weil Tiere sich Materialien teilen; ein Material nutzt höchstens 16 Vertex-Attribute, High Quality verwendet derzeit 15
+- **THEN** stehen sie in den ersten Matrizen der Knochentextur (`AnimalBones`), weil Tiere sich Materialien teilen; ein Material nutzt höchstens 16 Vertex-Attribute. Derzeit: Haut in High Quality 15, Details mit Haaren dort 12, das gemeinsame Mesh in „Performance“ 13. Haare gibt es deshalb nur im Material ohne `FINE_TISSUE`
 
 ### Requirement: Bekannte Fallstricke
 Der Agent MUST die folgenden Erfahrungen berücksichtigen.
@@ -125,6 +125,8 @@ Der Agent MUST die folgenden Erfahrungen berücksichtigen.
 | Nahaufnahme eines Fußes | `photo.mjs` nimmt als Zoom auch eine Körperstelle wie `footFrontLeft`; `moves.mjs` und `photo.mjs` kennen Umgebungen nur unter den Kennungen aus `BACKDROPS`, zum Beispiel `underwater` |
 | Tempo des Distanzfelds | Formen des Skeletts immer über `capsule` oder `placeShape` erzeugen. Schon ein weiteres Objektliteral mit denselben Feldern machte die Vermaschung 40 % langsamer (mehr als vier Objekttypen in `shapeDistance`). Nach Änderungen am Skelett die Zeit von `meshCreature` mit dem alten Stand vergleichen, Kopie des alten `src/` außerhalb des Projekts genügt |
 | Zufällige Mischungen in Tests | `manySelections` ändert sich, sobald `SLOT_IDS` wächst. Knappe Grenzwerte können dann an einer neuen Mischung scheitern, ohne dass etwas kaputt ist |
+| Namen in der Teileliste | „Schwanz“ steckt auch in „Schwanzhaare“, „Augen“ in „Augenbrauen“: in Browser-Tests `/^Schwanz\b/` |
+| Eigene Messungen | `console.log` erscheint nicht in der Ausgabe von Vitest; eigene Messungen als `*.test.ts` außerhalb des Projekts schreiben ihr Ergebnis in eine Datei (`npx vitest run --root / --dir <Ordner>`) |
 | Python-Bilder | `uv run --no-project --with pillow python …` |
 
 ### Requirement: Speicherformat erweitern
@@ -136,7 +138,7 @@ Jede Änderung an den Angaben eines Tieres MUST bereits gespeicherte Tiere lesba
 
 #### Scenario: Neue Körperstelle
 - **WHEN** `SLOT_IDS` wächst
-- **THEN** legt `readAnimal` fest, welche Art alte Tiere dort bekommen, wie den Fuß die Art seines Beins; ohne eigene Regel gilt die häufigste Art des Tieres
+- **THEN** legt `readAnimal` fest, welche Art alte Tiere dort bekommen, über den Eintrag in `CARRIER`, wie den Fuß die Art seines Beins und die Mähne die des Kopfes; ohne eigene Regel gilt die häufigste Art des Tieres
 
 #### Scenario: Unverträgliche Änderung
 - **WHEN** alter Code die neuen Daten falsch verstehen würde
@@ -224,3 +226,23 @@ Jede Änderung an den Angaben eines Tieres MUST auch das Linkformat in `src/shar
 | Boden | `soleOf` misst Formen und `limb`-Details; die Auftrittsstelle bleibt unter dem Knöchel |
 | Punkte | `footMiddle` legt den Punkt auf den Fuß, `pushApart` schiebt nur Punkte von Füßen |
 | Prüfen | `tests/feet.test.ts` baut alle Formen an acht Beinarten |
+
+### Requirement: Regeln für Haare und Zunge
+Änderungen an Haaren und Zungen MUST jede Form auf jedem Körper möglich halten.
+
+#### Scenario: Haare ändern oder ergänzen
+- **WHEN** eine Haarform, Zunge oder Art geändert oder ergänzt wird
+- **THEN** gilt:
+
+| Thema | Regel |
+|---|---|
+| Daten | `src/catalog/extras.ts` nennt Haare und Zunge jeder Art, die Bauformen stehen in `src/catalog/build/hair.ts`. Eine Art ohne Eintrag wird dort nicht angeboten (`choicesFor`, `isBare`) |
+| Wuchs | `HairDef` beschreibt nur Ort, Richtung und Länge. `src/mesh/hair.ts` schickt Strahlen aus dem Körper bis zur Haut und lässt jede Strähne von dort schrittweise am Distanzfeld entlangfallen. Nie feste Koordinaten verwenden, sie passen nur auf einen Körper |
+| Richtungen | gelten für das stehende Tier mit geschlossenem Maul und hängenden Armen; `onJaw` und `onArm` rechnen sie in die gebaute Form um |
+| Aussehen | Strähnen höchstens etwa ein Drittel so breit wie lang, sonst sehen sie wie Schuppen aus. Normalen folgen vor allem der Haut darunter. Die Haut an den Wurzeln bekommt die Oberfläche des Haars, das deckt Lücken ohne Dreiecke |
+| Budget | `growHair` läuft zuletzt und verringert die Zahl der Strähnen, bis alles unter 15.000 Dreiecken bleibt |
+| Bewegung | `SoftBody` rechnet je Region (`hairAnchors`) ein Pendel aus Schwerkraft, Ruck, Fahrtwind und Wasser und gibt den Zug in Ruhekoordinaten des Knochens weiter. Der Shader verschiebt damit vor den Knochen; `hairGuard` und der Abstand zur Haut verhindern das Eindringen. Referenz ist `pullHair` in `mesh/deform.ts` |
+| Folgen | `CARRIER` nennt den Träger jeder Stelle, auch für Füße. Neue abhängige Stellen nur dort eintragen: `choosePart`, `readAnimal` und die Namensvorschläge nutzen es |
+| Punkte | `src/skeleton/spots.ts` liefert die Punkte auch dort, wo nichts wächst |
+| Zunge | Das Maul gibt mit `bed` den Platz vor, die Art der Zunge Form und Gewohnheit. `src/animation/tongue.ts` bestimmt, wann sie herauskommt; `Poser.showTongue` hält sie während der Auswahl draußen |
+| Prüfen | `tests/hair.test.ts` lässt jede Haarform auf mehreren Körpern wachsen; `npm run test:shader` vergleicht auch bewegte Haare. Zungen zeigt `PART=tongue STEP=0.35 node tools/agent/moves.mjs …` |

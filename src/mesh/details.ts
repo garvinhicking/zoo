@@ -2,16 +2,27 @@ import type { DetailDef, TeethDef, Vec3 } from '../catalog';
 import { boneName, placeOnPart, type Skeleton } from '../skeleton/build';
 import { toRadius } from '../skeleton/frame';
 import { linearRgb } from './colors';
+import type { Lock } from './hair';
 import { faceFactor, type CreatureMesh } from './surfaceNets';
 
-/** Eyes, tusks, nails and hair: rigid pieces, each vertex follows one bone. */
+/** Eyes, tusks, nails, tongue and hair. */
 export interface DetailMesh {
   positions: Float32Array;
   normals: Float32Array;
   colors: Float32Array;
-  /** 0 matte like skin or hair, 1 wet like an eye. */
+  /** 0 matte like skin, 1 wet like an eye; hair: -1 to -2 from one side of a lock to the other. */
   gloss: Float32Array;
+  /** Bone that each vertex follows most. */
   bones: Uint8Array;
+  /** All bones, four per vertex. */
+  boneIndices: Uint8Array;
+  boneWeights: Float32Array;
+  /** Hair only: metres by which a pull of 1 moves it, region that pulls, phase of its drifting, distance to the skin. */
+  hair: Float32Array;
+  /** Direction away from the skin below the hair. */
+  guard: Float32Array;
+  /** Share that follows the springs of belly and loose skin, like the skin at the root of the hair. */
+  sway: Float32Array;
   indices: Uint32Array;
 }
 
@@ -24,8 +35,9 @@ const SCLERA = 0xd9cfc0;
 /**
  * Builds all details and moves the eyelid bones into the centre of their
  * eyeballs, because the position on the skin depends on the mesh resolution.
+ * `grow` provides the hair, knowing how many triangles everything else has.
  */
-export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: number, cell = 0): DetailMesh {
+export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: number, cell = 0, grow?: (triangles: number) => readonly Lock[]): DetailMesh {
   // A coarse muzzle is slightly slimmer than its shapes, so the teeth move inwards.
   const inset = 0.004 + Math.max(0, cell * faceFactor(skeleton, cell) - 0.03) * 0.7;
   const out = new Writer();
@@ -55,8 +67,12 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     if (detail.kind === 'tongue') {
       const chain = detail.bones.map((name) => skeleton.bones.findIndex((b) => b.name === `${slot}.${name}`));
       const rings = detail.points.map(place);
-      const ringBones = rings.map(([, , z]) => chain.reduce((best, b) => (skeleton.bones[b].rest[2] <= z + 1e-6 ? b : best), chain[0]));
-      out.tongue(rings, detail.widths.map(thick), thick(detail.thickness), segments, linearRgb(detail.color), ringBones);
+      // Rings between two bones follow both, so that the tongue stretches evenly.
+      const spread = rings.map((_, i): [number, number, number] => {
+        const at = Math.min(chain.length - 1, i / 2);
+        return [chain[Math.floor(at)], chain[Math.ceil(at)], at % 1];
+      });
+      out.tongue(rings, detail.widths.map(thick), thick(detail.thickness), segments, linearRgb(detail.color), spread, detail.forkAt);
       continue;
     }
     if (detail.kind === 'ball') {
@@ -87,6 +103,7 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     out.ellipsoid(center, [r, r, r], yaw, Math.max(segments, 12), () => lidColor, lid, GLOSS.lid, Math.PI / 2);
     skeleton.bones[lid].rest = center;
   }
+  for (const lock of grow?.(out.triangles) ?? []) out.lock(lock, segments > 12 ? 5 : 3);
   return out.finish();
 }
 
@@ -141,6 +158,11 @@ class Writer {
   private readonly normals: number[] = [];
   private readonly colors: number[] = [];
   private readonly bones: number[] = [];
+  private readonly boneIndices: number[] = [];
+  private readonly boneWeights: number[] = [];
+  private readonly hair: number[] = [];
+  private readonly guard: number[] = [];
+  private readonly sway: number[] = [];
   private readonly gloss: number[] = [];
   private readonly indices: number[] = [];
 
@@ -281,8 +303,16 @@ class Writer {
     }
   }
 
-  tongue(rings: Vec3[], widths: number[], thickness: number, segments: number, color: readonly number[], bones: number[]): void {
+  tongue(rings: Vec3[], widths: number[], thickness: number, segments: number, color: readonly number[], bones: [number, number, number][], forkAt?: number): void {
     const around = Math.max(8, Math.round(segments * 0.8));
+    if (forkAt !== undefined) {
+      this.tongue(rings.slice(0, forkAt + 1), widths.slice(0, forkAt + 1), thickness, segments, color, bones.slice(0, forkAt + 1));
+      for (const side of [1, -1]) {
+        const prong = rings.slice(forkAt).map(([x, y, z], i): Vec3 => [x + side * widths[forkAt] * (0.42 + 0.28 * i), y, z]);
+        this.tongue(prong, widths.slice(forkAt).map((w) => Math.max(0.003, w * 0.52)), thickness * 0.8, segments, color, bones.slice(forkAt));
+      }
+      return;
+    }
     const start = this.bones.length;
     rings.forEach((p, i) => {
       const a = rings[Math.max(0, i - 1)];
@@ -297,28 +327,86 @@ class Writer {
         // A groove runs along the middle of the upper side.
         const lift = s > 0 ? s * thin * (1 - 0.45 * (1 - c * c) ** 4) : s * thin;
         const n = unit([c / widths[i], (s / thin) * up[1], (s / thin) * up[2]]);
-        this.vertex([p[0] + c * widths[i], p[1] + lift * up[1], p[2] + lift * up[2]], n, color, bones[i], GLOSS.tongue);
+        this.vertex([p[0] + c * widths[i], p[1] + lift * up[1], p[2] + lift * up[2]], n, color, bones[i][0], GLOSS.tongue, bones[i]);
       }
     });
     this.grid(start, rings.length - 1, around);
   }
 
+  get triangles(): number {
+    return this.indices.length / 3;
+  }
+
+  /**
+   * Flat, slightly arched strip that ends in a point. Its normals mostly follow
+   * the body below, so that many locks look like one soft coat.
+   */
+  lock({ rings, color, tip, shade, anchor, phase, bones, weights, sway }: Lock, corners: number): void {
+    const start = this.bones.length;
+    const [root, end] = [linearRgb(color), linearRgb(tip)];
+    const last = rings.length - 1;
+    rings.forEach(({ at, out, across, halfWidth, thickness, reach, gap }, i) => {
+      const s = i / last;
+      const light = shade * (0.62 + 0.38 * Math.min(1, 2.2 * s)) * (0.9 + 0.1 * out[1]);
+      const mixed = root.map((c, k) => (c + (end[k] - c) * s * s) * light);
+      for (let k = 0; k < (i === last ? 1 : corners); k++) {
+        const u = i === last ? 0.5 : k / (corners - 1);
+        const [x, h] = [-Math.cos(u * Math.PI), Math.sin(u * Math.PI)];
+        const p = at.map((v, a) => v + across[a] * x * halfWidth + out[a] * h * thickness);
+        this.vertex(p, unit(out.map((v, a) => v + across[a] * x * 0.75)), mixed, bones[0], -1 - u);
+        const v = this.bones.length - 1;
+        for (let b = 0; b < 4; b++) {
+          this.boneIndices[v * 4 + b] = bones[b] ?? 0;
+          this.boneWeights[v * 4 + b] = weights[b] ?? 0;
+        }
+        this.hair.push(reach, anchor, phase, gap);
+        this.guard.push(...out);
+        this.sway.push(...sway);
+      }
+    });
+    // Mirrored locks turn their other side outwards.
+    const [a, b] = [rings[0], rings[1]];
+    const along = [0, 1, 2].map((k) => b.at[k] - a.at[k]);
+    const facing = [0, 1, 2].reduce((sum, k) => sum + (a.across[(k + 1) % 3] * along[(k + 2) % 3] - a.across[(k + 2) % 3] * along[(k + 1) % 3]) * a.out[k], 0);
+    const triangle = (x: number, y: number, z: number) => (facing > 0 ? this.indices.push(x, y, z) : this.indices.push(x, z, y));
+    for (let i = 0; i < last; i++) {
+      for (let k = 0; k < corners; k++) {
+        const [p, q] = [start + i * corners + k, start + i * corners + ((k + 1) % corners)];
+        if (i === last - 1) triangle(p, q, start + last * corners);
+        else {
+          triangle(p, q, p + corners);
+          triangle(q, q + corners, p + corners);
+        }
+      }
+    }
+  }
+
   finish(): DetailMesh {
+    const count = this.bones.length;
+    const hairless = count - this.hair.length / 4;
     return {
       positions: new Float32Array(this.positions),
       normals: new Float32Array(this.normals),
       colors: new Float32Array(this.colors),
       gloss: new Float32Array(this.gloss),
       bones: new Uint8Array(this.bones),
+      boneIndices: new Uint8Array(this.boneIndices),
+      boneWeights: new Float32Array(this.boneWeights),
+      // Hair comes last, everything before it is rigid.
+      hair: behind(this.hair, hairless * 4),
+      guard: behind(this.guard, hairless * 3),
+      sway: behind(this.sway, hairless * 2),
       indices: new Uint32Array(this.indices),
     };
   }
 
-  private vertex(p: readonly number[], n: readonly number[], color: readonly number[], bone: number, gloss: number): void {
+  private vertex(p: readonly number[], n: readonly number[], color: readonly number[], bone: number, gloss: number, blend?: readonly [number, number, number]): void {
     this.positions.push(p[0], p[1], p[2]);
     this.normals.push(n[0], n[1], n[2]);
     this.colors.push(color[0], color[1], color[2]);
     this.bones.push(bone);
+    this.boneIndices.push(bone, blend ? blend[1] : 0, 0, 0);
+    this.boneWeights.push(blend ? 1 - blend[2] : 1, blend ? blend[2] : 0, 0, 0);
     this.gloss.push(gloss);
   }
 
@@ -332,6 +420,12 @@ class Writer {
       }
     }
   }
+}
+
+function behind(values: readonly number[], offset: number): Float32Array {
+  const all = new Float32Array(offset + values.length);
+  all.set(values, offset);
+  return all;
 }
 
 /** Teeth of the upper jaw face the ground; tilting them up keeps them bright. */

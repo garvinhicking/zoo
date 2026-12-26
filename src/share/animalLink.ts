@@ -27,12 +27,13 @@ export const SPECIES_CODES: Record<SpeciesId, number> = {
   horse: 10, zebra: 11, cow: 12, pig: 13, sheep: 14, goat: 15, deer: 16, giraffe: 17, camel: 18, rhino: 19, hippo: 20,
   monkey: 21, human: 22, chicken: 23, eagle: 24, penguin: 25, ostrich: 26, crocodile: 27, turtle: 28, frog: 29,
   goldfish: 30, shark: 31, dolphin: 32, trex: 33, triceratops: 34, brachiosaurus: 35, stegosaurus: 36,
-  dragon: 37, unicorn: 38, pegasus: 39, griffin: 40,
+  dragon: 37, unicorn: 38, pegasus: 39, griffin: 40, mammoth: 41,
 };
 export const SLOT_CODES: Record<SlotId, number> = {
   legFrontLeft: 0, legFrontRight: 1, legHindLeft: 2, legHindRight: 3, tail: 4, nose: 5, mouth: 6, eyes: 7,
   earLeft: 8, earRight: 9, chest: 10, belly: 11, rump: 12, head: 13, horns: 14, wings: 15,
   footFrontLeft: 16, footFrontRight: 17, footHindLeft: 18, footHindRight: 19,
+  hairHead: 20, hairFace: 21, hairBrows: 22, hairArms: 23, hairLegs: 24, hairBelly: 25, hairRump: 26, hairTail: 27, tongue: 28,
 };
 const SLOT_COUNT = Math.max(...Object.values(SLOT_CODES)) + 1;
 

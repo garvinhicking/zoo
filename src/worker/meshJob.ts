@@ -1,7 +1,8 @@
 import type { Selection, Shaping } from '../catalog';
 import { paintBody, type Paint } from '../mesh/colors';
 import { buildDetails, type DetailMesh } from '../mesh/details';
-import { cellSize, type DetailLevel, type RenderMode } from '../mesh/quality';
+import { growHair } from '../mesh/hair';
+import { PERFORMANCE_TRIANGLE_LIMIT, cellSize, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { meshCreature, type CreatureMesh } from '../mesh/surfaceNets';
 import { buildTissue, type Tissue } from '../mesh/tissue';
 import { buildSkeleton, type Skeleton } from '../skeleton/build';
@@ -37,8 +38,14 @@ export function runMeshJob(request: MeshRequest): MeshResponse {
     const cell = cellSize(request.mode, request.level);
     const mesh = meshCreature(skeleton, cell);
     const tissue = buildTissue(skeleton, mesh, cell);
+    const high = request.mode === 'highQuality';
+    const details = buildDetails(skeleton, mesh, high ? 20 : 8, cell, (triangles) =>
+      growHair(skeleton, mesh, tissue, cell, {
+        density: high ? 1.45 : 1, corners: high ? 5 : 3,
+        budget: high ? Infinity : PERFORMANCE_TRIANGLE_LIMIT - mesh.indices.length / 3 - triangles,
+      }));
+    // The hair has dyed the skin at its roots.
     const paint = paintBody(mesh, skeleton.surfaces, skeleton.pitch);
-    const details = buildDetails(skeleton, mesh, request.mode === 'highQuality' ? 20 : 8, cell);
     return { id: request.id, preview: request.preview === true, skeleton, mesh, tissue, paint, details, duration: performance.now() - start };
   } catch (error) {
     return { id: request.id, error: error instanceof Error ? error.message : String(error) };

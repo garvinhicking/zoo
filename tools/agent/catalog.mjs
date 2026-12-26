@@ -2,7 +2,7 @@
 // node tools/agent/catalog.mjs <change>   (overwrites everything from the first "Merkmale" on, keeps what stands before it)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
-const ROWS = [['Vorderbeine', 'legFrontLeft'], ['Hinterbeine', 'legHindLeft'], ['Vorderfüße', 'footFrontLeft'], ['Hinterfüße', 'footHindLeft'], ['Schwanz', 'tail'], ['Rüssel/Nase', 'nose'], ['Schnauze/Mund', 'mouth'], ['Augen', 'eyes'], ['Ohren', 'earLeft'], ['Brust', 'chest'], ['Bauch', 'belly'], ['Po', 'rump'], ['Kopf', 'head'], ['Hörner', 'horns'], ['Flügel', 'wings']];
+const ROWS = [['Vorderbeine', 'legFrontLeft'], ['Hinterbeine', 'legHindLeft'], ['Vorderfüße', 'footFrontLeft'], ['Hinterfüße', 'footHindLeft'], ['Schwanz', 'tail'], ['Rüssel/Nase', 'nose'], ['Schnauze/Mund', 'mouth'], ['Augen', 'eyes'], ['Ohren', 'earLeft'], ['Brust', 'chest'], ['Bauch', 'belly'], ['Po', 'rump'], ['Kopf', 'head'], ['Hörner', 'horns'], ['Flügel', 'wings'], ['Kopfhaare', 'hairHead'], ['Gesichtshaare', 'hairFace'], ['Augenbrauen', 'hairBrows'], ['Armhaare', 'hairArms'], ['Beinhaare', 'hairLegs'], ['Bauchhaare', 'hairBelly'], ['Po-Haare', 'hairRump'], ['Schwanzhaare', 'hairTail'], ['Zunge', 'tongue']];
 const blocks = (text) => text.split(/^(?=### Requirement: )/m).slice(1).map((b) => b.trim());
 const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 const { catalog } = await server.ssrLoadModule('/src/catalog/index.ts');

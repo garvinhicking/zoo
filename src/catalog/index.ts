@@ -1,15 +1,16 @@
 import { dog } from './dog';
 import { elephant } from './elephant';
+import { mammoth } from './mammoth';
 import { moreSpecies } from './species';
 import {
-  FOOT_SLOTS, SLOT_IDS, SPECIES_IDS, footOf, isFootSlot, isLegSlot, legOf,
-  type Catalog, type FootSlot, type PartDef, type Selection, type Shaping, type SlotId, type SpeciesId,
+  CARRIER, FOOT_SLOTS, SLOT_IDS, SPECIES_IDS, followersOf, isExtraSlot, isFootSlot, legOf,
+  type Catalog, type FootSlot, type LegSlot, type PartDef, type Selection, type Shaping, type SlotId, type SpeciesId,
 } from './types';
 
 export * from './surfaces';
 export * from './types';
 
-export const catalog: Catalog = { elephant, dog, ...moreSpecies };
+export const catalog: Catalog = { elephant, dog, mammoth, ...moreSpecies };
 
 export function uniformSelection(species: SpeciesId): Selection {
   return Object.fromEntries(SLOT_IDS.map((slot) => [slot, species])) as Selection;
@@ -27,18 +28,32 @@ export function partAt(slot: SlotId, selection: Selection, shaping: Shaping, dat
   return data[selection[slot]].parts[other ? otherEnd(slot) : slot];
 }
 
-/** Whether a foot is simply the one that belongs to its leg. */
-export const followsLeg = (slot: FootSlot, selection: Selection, { swapped }: Shaping): boolean => selection[slot] === selection[legOf(slot)] && !swapped?.includes(slot);
+/** Whether a foot, hair or tongue is simply the one that belongs to the part on which it sits. */
+export function followsCarrier(slot: SlotId, selection: Selection, { swapped }: Shaping): boolean {
+  const carrier = CARRIER[slot];
+  return carrier !== undefined && selection[slot] === selection[carrier] && !swapped?.includes(slot as FootSlot);
+}
 
-/** Whether there is a leg that can carry this foot. */
-export const canCarry = (slot: FootSlot, selection: Selection, { removed }: Shaping, data: Catalog = catalog): boolean =>
-  !removed.includes(legOf(slot)) && data[selection[legOf(slot)]].parts[legOf(slot)].end !== undefined;
+/** Whether a species has nothing at a slot, such as an elephant without a beard. */
+export const isBare = ({ shapes, details, hair, tongue, eye }: PartDef): boolean => shapes.length === 0 && !details?.length && !hair && !tongue && !eye;
 
-/** Exchanges one part. A foot follows its leg until it gets a form of its own. */
+/** Species to choose from; hair and tongues are only offered by those that have some. */
+export const choicesFor = (slot: SlotId, data: Catalog = catalog): SpeciesId[] => SPECIES_IDS.filter((species) => !isExtraSlot(slot) || !isBare(data[species].parts[slot]));
+
+/** Whether the body offers a place for this part: feet need a leg, a tongue needs a mouth. */
+export function canCarry(slot: SlotId, selection: Selection, { removed }: Shaping, data: Catalog = catalog): boolean {
+  const ends = (leg: LegSlot) => !removed.includes(leg) && data[selection[leg]].parts[leg].end !== undefined;
+  if (isFootSlot(slot)) return ends(legOf(slot));
+  if (slot === 'hairArms') return ends('legFrontLeft') || ends('legFrontRight');
+  if (slot === 'hairLegs') return ends('legHindLeft') || ends('legHindRight');
+  return !(slot === 'tongue' || slot === 'hairFace') || !removed.includes('mouth');
+}
+
+/** Exchanges one part. Feet, hair and tongue follow the part below them until they get a form of their own. */
 export function choosePart<A extends { selection: Selection; shaping: Shaping }>(animal: A, slot: SlotId, species: SpeciesId, swapped = false): { selection: Selection; shaping: Shaping } {
   const { shaping } = animal;
   const selection = { ...animal.selection, [slot]: species };
-  if (isLegSlot(slot) && followsLeg(footOf(slot), animal.selection, shaping)) selection[footOf(slot)] = species;
+  for (const follower of followersOf(slot)) if (followsCarrier(follower, animal.selection, shaping)) selection[follower] = species;
   if (!isFootSlot(slot)) return { selection, shaping };
   const { swapped: before = [], ...rest } = shaping;
   const list = FOOT_SLOTS.filter((other) => (other === slot ? swapped && hasTwoForms(species) : before.includes(other)));

@@ -103,6 +103,13 @@ export function blendGaits(mix: Float32Array, out: BlendedGait): BlendedGait {
 
 const gait: BlendedGait = { share: 0, cadence: 0, duty: 0, stride: 0, reach: 0, rise: 0 };
 
+/** Metres per second at which an animal moves forward, for pictures of a single moment. */
+export function speedOf(mix: Float32Array, stride = 1): number {
+  blendGaits(mix, gait);
+  const steps = gait.share > 0 ? (gait.stride * gait.cadence * stride) / gait.duty : 0;
+  return mix.reduce((sum, share, i) => sum + share * SPEEDS[i], steps);
+}
+
 /** Moves on by `dt` seconds towards the wanted motion. Changes and returns the given state. */
 export function advanceMotion(state: MotionState, dt: number, motion: Motion, stride = 1): MotionState {
   const { mix, from, calm } = state;

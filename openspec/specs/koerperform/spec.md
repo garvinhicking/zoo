@@ -81,3 +81,14 @@ Das System MUST Länge und Breite jedes Fußes einzeln ändern, zusätzlich zur 
 #### Scenario: Langer Fuß
 - **WHEN** nur ein Fuß verlängert wird
 - **THEN** werden seine Zehen und seine Sohle länger, Bein und Körper bleiben unverändert und der Fuß steht auf dem Boden
+
+### Requirement: Länge und Fülle der Haare
+Das System MUST Haare in Länge und Fülle und die Zunge in Länge und Breite einzeln ändern.
+
+#### Scenario: Langer Schweif
+- **WHEN** die Länge der Schwanzhaare erhöht wird
+- **THEN** werden nur sie länger und enden spätestens am Boden
+
+#### Scenario: Lange Zunge
+- **WHEN** die Zunge verlängert wird
+- **THEN** passt sie in Ruhe weiter ins Maul und reicht beim Herausstrecken weiter hinaus

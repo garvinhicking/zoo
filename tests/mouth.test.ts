@@ -4,6 +4,7 @@ import { catalog, uniformSelection, type Selection, type SpeciesId } from '../sr
 import { initialMotion } from '../src/animation/motion';
 import { Poser, mouthOpening } from '../src/animation/poser';
 import type { DetailLevel, RenderMode } from '../src/mesh/quality';
+import { buildSkeleton } from '../src/skeleton/build';
 import { runMeshJob, type MeshSuccess } from '../src/worker/meshJob';
 import { SAMPLES, elephantWith } from './helpers';
 
@@ -69,7 +70,7 @@ function crossings(p: Float32Array, indices: Uint32Array, x: number, z: number):
 }
 
 /** Share of teeth, gums and tongue that a viewer in front, beside or below can see. */
-function visibleShare(data: MeshSuccess, selection: Selection, time: number, pieces = /^mouth\.(jaw|snout|skull|tongue)/): number {
+function visibleShare(data: MeshSuccess, selection: Selection, time: number, pieces = /^(mouth\.(jaw|snout|skull)|tongue)/): number {
   const skin = posedSkin(data, selection, time);
   const { indices } = data.mesh;
   const move = pose(data, selection, time);
@@ -144,11 +145,11 @@ describe.each(GRIDS)('dog mouth in %s, level %i', (mode, level) => {
   });
 
   test('the tongue is clearly visible and rests on the lower jaw', () => {
-    expect(visibleShare(data, selection, panting, /tongue[12]/)).toBeGreaterThan(0.35);
+    expect(visibleShare(data, selection, panting, /tongue\.t[12]/)).toBeGreaterThan(0.35);
     const skin = posedSkin(data, selection, panting);
     const move = pose(data, selection, panting);
     const { positions, bones } = data.details;
-    const root = skeleton.bones.findIndex((b) => b.name === 'mouth.tongue1');
+    const root = skeleton.bones.findIndex((b) => b.name === 'tongue.t1');
     let lowest = new Vector3(0, Infinity, 0);
     bones.forEach((bone, v) => {
       if (bone !== root) return;
@@ -206,7 +207,7 @@ test('a few striking teeth stand out from a coarse row', () => {
 
 test.each(['dog', 'elephant'] as const)('the tongue of the %s lies between the lower teeth', (species) => {
   const details = catalog[species].parts.mouth.details!;
-  const tongue = details.find((d) => d.kind === 'tongue')!;
+  const tongue = buildSkeleton(uniformSelection(species)).details.find((d) => d.slot === 'tongue')!.detail;
   const row = details.find((d) => d.kind === 'teeth' && d.shape === 'row' && d.bone === 'jaw')!;
   if (tongue.kind !== 'tongue' || row.kind !== 'teeth') throw new Error('unexpected detail');
   const [back, front] = row.points;
@@ -227,7 +228,7 @@ test('a panting tongue reaches over the lower front teeth and rests inside other
     let teeth = -Infinity;
     details.bones.forEach((bone, v) => {
       const { name } = skeleton.bones[bone];
-      if (name.startsWith('mouth.tongue')) tongue = Math.max(tongue, move(details.positions, v, [bone], [1]).z);
+      if (name.startsWith('tongue.')) tongue = Math.max(tongue, move(details.positions, v, [bone], [1]).z);
       if (name === 'mouth.jaw') teeth = Math.max(teeth, move(details.positions, v, [bone], [1]).z);
     });
     return tongue - teeth;

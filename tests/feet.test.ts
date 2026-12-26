@@ -181,7 +181,7 @@ describe('points on the screen', () => {
       const at = (name: string) => new Vector3(...skeleton.bones.find((b) => b.name === name)!.rest);
       // The side that faces the camera; what lies behind the body is hidden anyway.
       const others = (['legFrontLeft', 'legHindLeft', 'mouth', 'tail', 'chest', 'rump', 'head'] as const).flatMap((slot) => {
-        const bone = MARKER_BONES[slot].map((name) => boneName(slot, name)).find((name) => skeleton.bones.some((b) => b.name === name));
+        const bone = MARKER_BONES[slot]!.map((name) => boneName(slot, name)).find((name) => skeleton.bones.some((b) => b.name === name));
         return bone ? [project(slot, at(bone))] : [];
       });
       const feet = FOOT_SLOTS.filter((slot) => skeleton.frames[slot]).map((slot: FootSlot) =>

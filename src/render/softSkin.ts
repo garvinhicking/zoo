@@ -1,5 +1,5 @@
 import { Bone, Skeleton, type WebGLProgramParametersWithUniforms } from 'three';
-import { DATA_MATRICES, JOINT_TEXELS, SWAY_TEXEL, type SoftBody } from '../animation/softBody';
+import { DATA_MATRICES, DRIFT_TEXEL, HAIR_TEXEL, JOINT_TEXELS, SWAY_TEXEL, type SoftBody } from '../animation/softBody';
 import { FLATTENING, MAX_SQUEEZE, SIDEWAYS } from '../mesh/deform';
 
 /** How much darker the flanks of muscles and the bottom of folds are. */
@@ -16,6 +16,9 @@ const DECLARATIONS = /* glsl */ `
   #ifdef FINE_TISSUE
     attribute vec3 foldSlope;
     attribute vec3 muscleSlopeB;
+  #else
+    attribute vec4 hair;
+    attribute vec3 hairGuard;
   #endif
   vec4 animalData(int i) {
     int size = textureSize(boneTexture, 0).x;
@@ -46,6 +49,16 @@ const NORMAL = /* glsl */ `
   #endif`;
 
 const POSITION = /* glsl */ `
+  #ifndef FINE_TISSUE
+  if (hair.x > 0.0) {
+    vec4 drift = animalData(${DRIFT_TEXEL});
+    vec3 pull = animalData(${HAIR_TEXEL} + int(hair.y + 0.5)).xyz;
+    pull += drift.y * vec3(sin(drift.x + hair.z), 0.6 * sin(drift.x * 0.83 + hair.z * 1.7), cos(drift.x * 0.71 + hair.z));
+    pull *= hair.x;
+    // Locks slide along the skin instead of into it.
+    transformed += pull - hairGuard * min(0.0, dot(pull, hairGuard) + hair.w);
+  }
+  #endif
   transformed += normal * (tensionA * muscles.y + tensionB * muscles.w);
   vec4 skinVertex = bindMatrix * vec4(transformed, 1.0);
   vec4 skinned = boneMatX * skinVertex * skinWeight.x + boneMatY * skinVertex * skinWeight.y
@@ -69,7 +82,10 @@ const POSITION = /* glsl */ `
     vColor.rgb *= (1.0 - ${float(FLANK_SHADE)} * flank) * (1.0 - ${float(CREASE_SHADE)} * crease) * (1.0 + 2.2 * tensionA * muscles.y);
   #endif`;
 
-/** Replaces the plain skinning of a built-in material by the soft one. */
+/**
+ * Replaces the plain skinning of a built-in material by the soft one. The fine skin has no
+ * room left for the two attributes of hair, which is a mesh of its own there.
+ */
 export function applySoftSkin(shader: Pick<WebGLProgramParametersWithUniforms, 'vertexShader'>, fine: boolean): void {
   shader.vertexShader = (fine ? '#define FINE_TISSUE\n' : '') + shader.vertexShader
     .replace('#include <skinning_pars_vertex>', `#include <skinning_pars_vertex>\n${DECLARATIONS}`)

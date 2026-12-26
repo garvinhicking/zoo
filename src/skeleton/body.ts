@@ -18,7 +18,7 @@ const hind = { fuseWith: ['pelvis', 'spine'], blend: 0.35 };
 const face = ['head'];
 /** Feet fuse with their leg as one unit. */
 const foot: SocketDef = { fuseWith: [], blend: 0.35 };
-/** Torso and head fuse with each other, not through a socket. */
+/** Torso and head fuse with each other, not through a socket. Hair and tongue never fuse. */
 const body: SocketDef = { fuseWith: [], blend: BODY_BLEND };
 
 export const sockets: Record<SlotId, SocketDef> = {
@@ -42,6 +42,15 @@ export const sockets: Record<SlotId, SocketDef> = {
   head: body,
   horns: { fuseWith: face, blend: 0.1 },
   wings: { fuseWith: ['chest'], blend: 0.1 },
+  hairHead: body,
+  hairFace: body,
+  hairBrows: body,
+  hairArms: body,
+  hairLegs: body,
+  hairBelly: body,
+  hairRump: body,
+  hairTail: body,
+  tongue: body,
 };
 
 export const isRemoved = ({ removed }: Shaping, slot: SlotId): boolean => !isBodySlot(slot) && removed.includes(slot);

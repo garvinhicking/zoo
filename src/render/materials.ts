@@ -21,6 +21,8 @@ export interface CreatureMaterials {
   details: Material;
   /** Casts the shadow of the deformed body. */
   bodyDepth: Material | null;
+  /** The same for hair. */
+  detailsDepth: Material | null;
   dispose(): void;
 }
 
@@ -31,7 +33,7 @@ export function createMaterials(mode: RenderMode): CreatureMaterials {
       applySoftSkin(shader, false);
       applyPattern(shader);
     };
-    return { body: shared, details: shared, bodyDepth: null, dispose: () => shared.dispose() };
+    return { body: shared, details: shared, bodyDepth: null, detailsDepth: null, dispose: () => shared.dispose() };
   }
   const texture = new DataTexture((cachedPixels ??= skinTexturePixels()), SKIN_TEXTURE_SIZE, SKIN_TEXTURE_SIZE);
   texture.wrapS = texture.wrapT = RepeatWrapping;
@@ -44,11 +46,17 @@ export function createMaterials(mode: RenderMode): CreatureMaterials {
   const details = detailMaterial();
   const bodyDepth = new MeshDepthMaterial();
   bodyDepth.onBeforeCompile = (shader) => applySoftSkin(shader, true);
+  const detailsDepth = new MeshDepthMaterial();
+  detailsDepth.onBeforeCompile = (shader) => applySoftSkin(shader, false);
+  // Otherwise both would share one program.
+  detailsDepth.customProgramCacheKey = () => 'details';
   return {
     body,
     details,
     bodyDepth,
+    detailsDepth,
     dispose() {
+      detailsDepth.dispose();
       bodyDepth.dispose();
       body.dispose();
       details.dispose();
@@ -57,16 +65,27 @@ export function createMaterials(mode: RenderMode): CreatureMaterials {
   };
 }
 
-/** Eyes shine, lids and hair do not: each vertex carries its own gloss. */
+/** Eyes shine, lids do not: each vertex carries its own gloss. Negative values are hair: -1 to -2 is the position across a lock. */
 function detailMaterial(): MeshStandardMaterial {
   const material = new MeshStandardMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
+    applySoftSkin(shader, false);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float gloss;\nvarying float vGloss;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = gloss;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGloss;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.9, 0.12, vGloss);');
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if (vGloss < -0.5) {
+          // Single hairs as fine lines along the lock.
+          float across = -vGloss - 1.0;
+          float strands = 0.5 * sin(across * 47.0) + 0.3 * sin(across * 83.0 + 1.3) + 0.2 * sin(across * 21.0 + 4.0);
+          diffuseColor.rgb *= 0.92 + 0.24 * strands;
+        }`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vGloss < -0.5 ? 0.62 : mix(0.9, 0.12, vGloss);');
   };
   return material;
 }

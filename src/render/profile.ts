@@ -1,9 +1,9 @@
 import { motionState, type Motion, type MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
-import { SoftBody } from '../animation/softBody';
+import { SWAY_TEXEL, SoftBody } from '../animation/softBody';
 import { boneTransforms } from '../animation/transforms';
 import { patternAt, surfaceOf } from '../catalog';
-import { deformVertex, type Point } from '../mesh/deform';
+import { deformVertex, pullHair, type Point } from '../mesh/deform';
 import { LEVEL, type Terrain } from '../scenery/terrain';
 import type { Skeleton } from '../skeleton/build';
 import type { View } from '../view/camera';
@@ -30,6 +30,8 @@ export interface Standpoint {
 const OUTLINE = [58, 48, 44] as const;
 /** Everything on the far side of the body is darker, which separates the legs. */
 const FAR_SIDE = 0.74;
+/** Difference between two tones of hair, of 255. */
+const HAIR_TONE = 22;
 /** Depth difference in metres that counts as an edge. */
 const EDGE = 0.09;
 /** Standing with legs apart, so that all four are visible; eyes and mouth are open. */
@@ -178,7 +180,10 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number, { terrain
         }
       } else {
         const v = (a - bodyCount) * 3;
-        color = [srgb(details.colors[v]), srgb(details.colors[v + 1]), srgb(details.colors[v + 2])];
+        color = [0, 1, 2].map((k) => srgb(details.colors[v + k]));
+        // Locks of many shades become a few flat tones.
+        const light = Math.max(...color, 1);
+        if (details.gloss[v / 3] < 0) color = color.map((c) => (c * Math.max(1, Math.round(light / HAIR_TONE)) * HAIR_TONE) / light);
         bone = details.bones[a - bodyCount];
       }
       if (farBones[bone]) tone *= FAR_SIDE;
@@ -224,9 +229,11 @@ function skin({ skeleton, mesh, details, tissue }: MeshSuccess, poser: Poser, so
     positions.set(result.position, v * 3);
     normals.set(result.normal, v * 3);
   }
-  details.bones.forEach((bone, i) => {
-    positions.set(bones.move(bone, read(details.positions, i), 1), (body + i) * 3);
-    normals.set(bones.move(bone, read(details.normals, i), 0), (body + i) * 3);
-  });
+  for (let i = 0; i < details.bones.length; i++) {
+    const p = bones.blend(details, i, pullHair(details, i, read(details.positions, i), soft.data), 1);
+    for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++) p[k] += soft.data[(SWAY_TEXEL + s) * 4 + k] * details.sway[i * 2 + s];
+    positions.set(p, (body + i) * 3);
+    normals.set(bones.blend(details, i, read(details.normals, i), 0), (body + i) * 3);
+  }
   return { positions, normals };
 }

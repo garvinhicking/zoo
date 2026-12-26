@@ -8,7 +8,7 @@ import { manySelections } from './helpers';
 
 const PAGE = 'https://garvinhicking.github.io/zoo/';
 const mixed: Animal = {
-  selection: { ...uniformSelection('elephant'), head: 'giraffe', wings: 'dragon', tail: 'dragon' },
+  selection: { ...uniformSelection('elephant'), head: 'giraffe', wings: 'dragon', tail: 'dragon', hairHead: 'giraffe', hairBrows: 'giraffe', hairTail: 'dragon' },
   shaping: { removed: ['nose', 'legFrontLeft'], sizes: { head: { length: 1.7, width: 0.5 } }, stance: 2 },
 };
 const elephant: Animal = { selection: uniformSelection('elephant'), shaping: NATURAL };
@@ -24,6 +24,12 @@ const largest: Animal = {
 const handHorse: Animal = {
   selection: { ...uniformSelection('horse'), footFrontLeft: 'human', footFrontRight: 'eagle', footHindLeft: 'human', footHindRight: 'frog' },
   shaping: { removed: ['footHindRight'], sizes: { footFrontLeft: { length: 1.4, width: 0.8 } }, swapped: ['footHindLeft'] },
+};
+
+/** Hair and tongue of others, some of it removed. */
+const shaggyFrog: Animal = {
+  selection: { ...uniformSelection('frog'), hairHead: 'lion', hairFace: 'goat', hairBelly: 'mammoth', tongue: 'dragon' },
+  shaping: { removed: ['hairBrows', 'hairBelly'], sizes: { hairHead: { length: 1.4, width: 0.8 }, tongue: { length: 1.7, width: 1 } } },
 };
 
 const read = (text: string) => {
@@ -49,13 +55,14 @@ describe('old links', () => {
     ['tier1-AECBAAAAADMRC', elephant, null],
     ['tier1-AEDRAAAQUASRCJICAIQQAAYDBWVDEBABAICRGR3SYO3MHH3UMVZCARTJOBZSB4E7SCMKSNA', sorted(mixed), 'Größter Fips 🐘'],
     ['tier1-AEERICQAAAHRMGAWDUBAGAAABABQGEEMKADAGAAAAQCQSSDBNZSHAZTFOJSNDXY', handHorse, 'Handpferd'],
+    ['tier1-AEFB2HIAAAYBEBAPFESQEBAAABAAEAYGCSGFAHFKMQCQYWTPOR2GK3DGOJXXGY3I3TDA', shaggyFrog, 'Zottelfrosch'],
   ])('%s', (text, animal, name) => {
     expect(read(text)).toEqual({ animal, name, replaced: [] });
   });
 
   test('numbers never change, new ones are only appended', () => {
-    const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin';
-    const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings footFrontLeft footFrontRight footHindLeft footHindRight';
+    const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin mammoth';
+    const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings footFrontLeft footFrontRight footHindLeft footHindRight hairHead hairFace hairBrows hairArms hairLegs hairBelly hairRump hairTail tongue';
     for (const [codes, first] of [[SPECIES_CODES, species], [SLOT_CODES, slots]] as [Record<string, number>, string][]) {
       const byCode = Object.entries(codes).sort((a, b) => a[1] - b[1]);
       expect(byCode.slice(0, first.split(' ').length).map(([id]) => id).join(' ')).toBe(first);
@@ -72,14 +79,14 @@ describe('old links', () => {
   test('parts that did not exist yet follow the rules for old animals', () => {
     // Made when there were only 14 slots: no horns and no wings.
     const { animal, replaced } = read(craft(1, 5, 14, 1, 1, 0, 17));
-    expect(animal.selection).toEqual({ ...uniformSelection('dog'), legFrontLeft: 'giraffe', footFrontLeft: 'giraffe' });
+    expect(animal.selection).toEqual({ ...uniformSelection('dog'), legFrontLeft: 'giraffe', footFrontLeft: 'giraffe', hairArms: 'giraffe' });
     expect(replaced).toEqual([]);
   });
 });
 
 describe('newer links', () => {
   test('unknown sections and slots are skipped, unknown species replaced', () => {
-    const { animal, replaced } = read(craft(1, 8, 26, 1, 16, 0, 0, 2, 250, 9, 99, 2, 7, 7, 3, 6, 25, 90, 90, 4, 120, 80));
+    const { animal, replaced } = read(craft(1, 9, 34, 1, 16, 0, 0, 0, 2, 250, 9, 99, 2, 7, 7, 3, 6, 33, 90, 90, 4, 120, 80));
     expect(animal.selection).toEqual(uniformSelection('dog'));
     expect(replaced).toEqual(['tail']);
     expect(animal.shaping.sizes).toEqual({ tail: { length: 1.2, width: 0.8 } });
@@ -128,7 +135,7 @@ describe('there and back', () => {
     expect(encodeAnimal(elephant).length).toBeLessThanOrEqual(24);
     const text = encodeAnimal(largest, '🐘'.repeat(40));
     expect(text).toMatch(/^tier1-[A-Z2-7]+$/);
-    expect(text.length).toBeLessThanOrEqual(460);
+    expect(text.length).toBeLessThanOrEqual(500);
     for (const changed of [`#${text}`, text.toLowerCase(), text.replace('-', '%2D'), `${text}.`, `${text})`, `${text}&utm_source=x`]) expect(read(changed).animal).toEqual(sorted(largest));
   });
 });

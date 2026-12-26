@@ -22,3 +22,5 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 02:32 | 30 | offen | Zehen, Finger und Hufe haben in „High Quality“ keine Fell- oder Schuppenstruktur, nur die passende Farbe. | Aus der Nähe ansehen und melden, ob das stört. |
 | 26.12.2026, 02:32 | 30 | offen | Vier zusätzliche Punkte sind nur in nachgestellten Bildschirmgrößen geprüft, nicht auf dem Fire-Tablet. | Dort bei Krokodil, Maus und Pferd Füße und Knie antippen. |
 | 26.12.2026, 02:32 | 30 | offen | Hände können beim Gehen und Stehen leicht in die Hüfte eintauchen, vor allem beim Menschen. | Entscheiden, ob das stört. Es betrifft auch Kollisionen zwischen Körperteilen. |
+| 26.12.2026, 03:05 | 31 | offen | Haare auf dem Fire-Tablet | Bildrate und Berechnungszeit mit Mammut, Löwe und Bär im Modus „Performance“ ansehen. In der Sandbox dauert die Berechnung höchstens 20 % länger als vorher. |
+| 26.12.2026, 03:05 | 31 | offen | Vollbart des Menschen | Gefällt der Mensch mit Bart als Vorgabe, oder soll er glatt rasiert starten? |

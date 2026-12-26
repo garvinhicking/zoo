@@ -1,5 +1,5 @@
 import {
-  FOOT_SLOTS, MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, followsLeg, hasTwoForms, isBodySlot, isFootSlot, legOf, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
+  CARRIER, FOOT_SLOTS, MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, followsCarrier, hasTwoForms, isBodySlot, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
 } from '../catalog';
 
 /**
@@ -42,8 +42,8 @@ export function readAnimal(data: unknown): ReadAnimal | null {
   const known = SLOT_IDS.map((slot) => parts[slot]).filter(isSpecies);
   if (known.length === 0) return null;
   const [fallback] = byFrequency(known);
-  // Animals from the time before feet had their own slot get those of their legs.
-  const nameAt = (slot: SlotId): unknown => (isFootSlot(slot) && parts[slot] === undefined ? parts[legOf(slot)] : parts[slot]);
+  // Older animals have the feet of their legs, the mane of their head, the beard and tongue of their mouth and so on.
+  const nameAt = (slot: SlotId): unknown => (parts[slot] === undefined && CARRIER[slot] ? parts[CARRIER[slot]] : parts[slot]);
   const selection = Object.fromEntries(SLOT_IDS.map((slot) => [slot, isSpecies(nameAt(slot)) ? nameAt(slot) : fallback])) as Selection;
   const crossed = Array.isArray(swapped) ? FOOT_SLOTS.filter((slot) => swapped.includes(slot) && hasTwoForms(selection[slot])) : [];
   const shaping: Shaping = {
@@ -57,8 +57,8 @@ export function readAnimal(data: unknown): ReadAnimal | null {
 
 /** Species of an animal, the most frequent first. */
 export function speciesOf({ selection, shaping }: Animal): SpeciesId[] {
-  // A foot that simply belongs to its leg does not count twice.
-  const own = (slot: SlotId) => !shaping.removed.includes(slot) && !(isFootSlot(slot) && followsLeg(slot, selection, shaping));
+  // A foot or a mane that simply belongs to its leg or head does not count twice.
+  const own = (slot: SlotId) => !shaping.removed.includes(slot) && !followsCarrier(slot, selection, shaping);
   return byFrequency(SLOT_IDS.filter(own).map((slot) => selection[slot]));
 }
 

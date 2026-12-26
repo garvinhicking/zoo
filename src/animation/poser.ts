@@ -5,6 +5,7 @@ import { LEVEL, restOn, soleOf, type Rest, type Sole, type Terrain } from '../sc
 import { Figure } from './figure';
 import { holdsAt, legIndex, stepAt, type Footholds } from './gait';
 import { smooth, type MotionState } from './motion';
+import { tongueAt } from './tongue';
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
@@ -78,11 +79,11 @@ export function blinkAt(time: number, frequency: number): number {
  * Opening of the mouth in degrees and how strongly the animal pants, 0 to 1.
  * Animals with an open mouth close it for a moment every now and then.
  */
-export function mouthOpening(time: number, { frequency, amplitude, open = 0 }: MotionDef): { angle: number; pant: number } {
+export function mouthOpening(time: number, { frequency, amplitude, open = 0 }: MotionDef): { angle: number; pant: number; pants: boolean } {
   const awake = smooth(Math.min(1, Math.max(0, 1.6 + 2.2 * Math.sin(time * 0.62 + 0.9))));
   const beat = Math.sin(time * frequency * Math.PI * 2);
   const pant = open >= PANTING ? awake * (0.88 + 0.12 * beat) : 0;
-  return { angle: awake * Math.max(0, open + amplitude * beat) - LIP_PRESSURE * (1 - awake), pant };
+  return { angle: awake * Math.max(0, open + amplitude * beat) - LIP_PRESSURE * (1 - awake), pant, pants: open >= PANTING };
 }
 
 /** Computes joint rotations procedurally. Each part moves the way its species does. */
@@ -105,7 +106,12 @@ export class Poser {
   /** Way by which the motion has moved the middle of the body, for the camera. */
   readonly carry = new Vector3();
 
-  private readonly tongue: number;
+  /** Holds the tongue out, so that it can be seen while somebody chooses another one. */
+  showTongue = false;
+  private shown = 0;
+  private shownAt = NaN;
+  private readonly tongueBones: number[];
+  private readonly tongueMove = { out: 0, open: 0, hang: 0, curl: 0 };
   private readonly tongueOffset = new Vector3();
 
   private readonly footWorld = new Quaternion();
@@ -137,7 +143,7 @@ export class Poser {
     this.local = bones.map(() => new Quaternion());
     this.slide = new Float32Array(bones.length);
     this.push = new Float32Array(bones.length);
-    this.tongue = bones.findIndex((b) => b.name === 'mouth.tongue0');
+    this.tongueBones = bones.flatMap((b, i) => (b.name.startsWith('tongue.') ? [i] : []));
     this.worldRotation = bones.map(() => new Quaternion());
     this.worldPosition = rest.map((p) => p.clone());
     this.offsets = bones.map((b, i) => (b.parent < 0 ? rest[i].clone() : rest[i].clone().sub(rest[b.parent])));
@@ -202,6 +208,7 @@ export class Poser {
   update(state: MotionState): void {
     const { figure, stand } = this;
     figure.compose(state, this.terrain.medium);
+    this.moveTongue(state.time);
     const breath = 0.5 + 0.5 * Math.sin(state.time * 1.5);
     this.standOn(state);
     this.rootOffset = stand.height + figure.lift + figure.bounce - 0.012 * breath;
@@ -220,9 +227,9 @@ export class Poser {
       this.local[i].identity();
       this.drivers[i]?.(state, figure, this.local[i]);
       let offset = this.offsets[i];
-      if (i === this.tongue) {
-        // The rest pose shows the jaw opened, so "forward" follows its slope.
-        const reach = 0.12 * mouthOpening(state.time, this.motionOf('mouth')).pant;
+      if (this.tongueBones.includes(i)) {
+        // The rest pose shows the jaw opened, so "forward" follows its slope. All bones share the way, which stretches the tongue.
+        const reach = (this.skeleton.tongue!.reach * this.tongueMove.out) / this.tongueBones.length;
         const slope = this.skeleton.jaw?.angle ?? 0;
         this.push[i] = reach * Math.cos(slope);
         this.slide[i] = -reach * Math.sin(slope);
@@ -238,6 +245,16 @@ export class Poser {
     this.carry.y += figure.lift + this.keepAboveGround();
     if (figure.air < 1) this.keepReachable();
     for (const leg of this.legAt.values()) this.solveLeg(leg, bones[leg.upper].parent);
+  }
+
+  private moveTongue(time: number): void {
+    const { tongue } = this.skeleton;
+    if (!tongue) return;
+    const dt = time - this.shownAt;
+    this.shownAt = time;
+    const wanted = this.showTongue ? 1 : 0;
+    this.shown += (wanted - this.shown) * (dt >= 0 && dt < 0.5 ? 1 - Math.exp(-dt * 6) : 1);
+    tongueAt(time, tongue.def, mouthOpening(time, this.motionOf('mouth')), this.shown, this.tongueMove);
   }
 
   /** Moves everything but the legs. */
@@ -592,13 +609,13 @@ export class Poser {
     if (bone === 'jaw') {
       const motion = this.motionOf('mouth');
       const rest = this.skeleton.jaw?.angle ?? 0;
-      return (s, f, q) => q.setFromAxisAngle(X, mouthOpening(s.time, motion).angle * RAD + f.gape - rest);
+      return (s, f, q) => q.setFromAxisAngle(X, (mouthOpening(s.time, motion).angle + this.tongueMove.open) * RAD + f.gape - rest);
     }
-    if (bone.startsWith('tongue')) {
-      // Rests on the jaw and hangs down over the front teeth.
-      const motion = this.motionOf('mouth');
-      const bend = [-6, 3, 30][Number(bone.slice(6))] * RAD;
-      return (s, _f, q) => q.setFromAxisAngle(X, bend * mouthOpening(s.time, motion).pant);
+    if (slot === 'tongue') {
+      // Rests on the jaw. Outside it hangs down over the front teeth or turns up.
+      const part = Number(bone.slice(1));
+      const [hang, curl] = [[-6, 3, 30][part] * RAD, [0, 0.4, 0.6][part] * RAD];
+      return (_s, _f, q) => q.setFromAxisAngle(X, hang * this.tongueMove.hang - curl * this.tongueMove.curl);
     }
     if (ears && ears !== 'still') {
       const side = slot === 'earLeft' ? 1 : -1;

@@ -11,7 +11,7 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 
 #### Scenario: Körperstellen des Prototyps
 - **WHEN** die Körperstellen abgefragt werden
-- **THEN** enthält der Katalog mindestens diese zwanzig Einträge:
+- **THEN** enthält der Katalog mindestens diese 29 Einträge:
 
 | Kennung | Körperstelle |
 |---|---|
@@ -35,6 +35,15 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 | `head` | Kopf mit Hals |
 | `horns` | Hörner, Nasenhorn oder Geweih |
 | `wings` | Flügel (Paar) |
+| `hairHead` | Kopfhaare und Mähne |
+| `hairFace` | Gesichtshaare: Bart, Backenbart, Schnurrhaare |
+| `hairBrows` | Augenbrauen und Wimpern (Paar) |
+| `hairArms` | Haare beider Vorderbeine oder Arme |
+| `hairLegs` | Haare beider Hinterbeine |
+| `hairBelly` | Bauchhaare |
+| `hairRump` | Po-Haare |
+| `hairTail` | Schwanzhaare |
+| `tongue` | Zunge |
 
 ### Requirement: Merkmale des Elefanten
 Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und Bewegungseigenschaft beschreiben.
@@ -49,7 +58,7 @@ Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und
 | Hinterbeine | Säulenförmig, ovaler Fuß mit Nägeln | Graue, faltige Haut | Steif, leichte Kniebeugung |
 | Vorderfüße | Runder Säulenfuß mit Nägeln | Graue, faltige Haut | Folgt dem Bein |
 | Hinterfüße | Runder Säulenfuß mit Nägeln | Graue, faltige Haut | Folgt dem Bein |
-| Schwanz | Lang, dünn, mit Quaste | Graue Haut, dunkle Quaste | Pendelt langsam |
+| Schwanz | Lang und dünn | Graue, faltige Haut | Pendelt langsam |
 | Rüssel/Nase | Langer, sich verjüngender Rüssel | Haut mit Querfalten | Schlackert, mehrgliedrig |
 | Schnauze/Mund | Kurzer Unterkiefer, zwei Stoßzähne | Haut, Elfenbein | Kaum bewegt |
 | Augen | Klein, seitlich | Braun, runde Pupille | Blinzeln selten |
@@ -60,6 +69,15 @@ Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und
 | Kopf | Hoch, zwei Stirnbeulen, kurzer Hals | Graue, faltige Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Lange Wimpern | Feine dunkle Haare | Folgen dem Lid nicht, federn kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Dunkle Quaste | Drahtige Haare | Schwingt weich mit |
+| Zunge | Dick und kurz | Rosa, feucht | Kommt selten hervor |
 
 ### Requirement: Merkmale des Hundes
 Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewegungseigenschaft beschreiben.
@@ -85,6 +103,15 @@ Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewe
 | Kopf | Rund mit flacher Stirn, aufrechter Hals | Braunes Kurzfell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Kurze Tasthaare | Feine dunkle Haare | Federt kaum |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Lang und breit | Rosa, feucht | Hechelt, hängt dabei über die Zähne |
 
 ### Requirement: Übereinstimmung von Katalog und Auswahl
 Die im Spiel wählbaren Körperteile MUST vollständig mit dem Katalog übereinstimmen.
@@ -131,6 +158,15 @@ Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich
 | Kopf | Rund und klein | Getigertes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Schnurrhaare | Lange, feine Tasthaare | Federt kaum |
+| Augenbrauen | Tasthaare über den Augen | Lange, feine Tasthaare | Federt kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Fuchs
 Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -145,7 +181,7 @@ Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich
 | Hinterbeine | Zierlich, dunkle Pfote | Rotes Fell | Federnd |
 | Vorderfüße | Schmale dunkle Pfote | Dunkles Fell | Folgt dem Bein |
 | Hinterfüße | Schmale dunkle Pfote | Dunkles Fell | Folgt dem Bein |
-| Schwanz | Buschig, weiße Spitze | Dichtes Fell | Pendelt |
+| Schwanz | Lang und buschig | Dichtes Fell | Pendelt |
 | Rüssel/Nase | Schmaler Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
 | Schnauze/Mund | Spitz zulaufend | Helles Fell | Hechelt selten |
 | Augen | Schräg, bernsteinfarben | Runde Pupille | Blinzeln häufiger |
@@ -156,6 +192,15 @@ Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich
 | Kopf | Keilförmig | Rotes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Heller Backenbart, Tasthaare | Weiches Fell | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Buschige Hosen | Rotes Fell | Schwingt weich mit |
+| Schwanzhaare | Buschig, weiße Spitze | Dichtes Fell | Schwingt weich mit |
+| Zunge | Schmal | Rosa, feucht | Hechelt, hängt dabei über die Zähne |
 
 ### Requirement: Merkmale: Löwe
 Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -170,7 +215,7 @@ Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich
 | Hinterbeine | Stark, große Pranke | Sandfarbenes Fell | Federnd |
 | Vorderfüße | Große Pranke, vier Zehen | Sandfarbenes Fell | Folgt dem Bein |
 | Hinterfüße | Große Pranke, vier Zehen | Sandfarbenes Fell | Folgt dem Bein |
-| Schwanz | Lang, dunkle Quaste | Kurzes Fell | Pendelt |
+| Schwanz | Lang und schlank | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Breiter Nasenspiegel | Rosabraun, feucht | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul, lange Reißzähne | Helles Fell | Gähnt gelegentlich |
 | Augen | Goldgelb, ruhig | Runde Pupille | Blinzeln häufiger |
@@ -178,9 +223,18 @@ Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich
 | Brust | Mächtig | Sandfarbenes Fell | Hebt und senkt sich ruhig |
 | Bauch | Straff | Sandfarbenes Fell | Schwingt kaum nach |
 | Po | Muskulös | Sandfarbenes Fell | Wiegt sich beim Gehen |
-| Kopf | Breit, mit Mähne | Dunkle Mähne | Nickt ruhig |
+| Kopf | Breit, kräftiger Nacken | Sandfarbenes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Prächtige Mähne | Langes dunkles Haar | Schwingt weich mit |
+| Gesichtshaare | Schnurrhaare, Kinnbart | Feine Tasthaare, dunkles Haar | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Locken am Ellbogen | Dunkles Haar | Schwingt weich mit |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Mähne bis zum Bauch | Dunkles Haar | Schwingt weich mit |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Dunkle Quaste | Dunkles Haar | Schwingt weich mit |
+| Zunge | Breit und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Tiger
 Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -203,9 +257,18 @@ Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich
 | Brust | Kräftig | Schwarze Streifen auf Orange | Hebt und senkt sich ruhig |
 | Bauch | Lang gestreckt | Schwarze Streifen auf Orange | Schwingt kaum nach |
 | Po | Muskulös | Schwarze Streifen auf Orange | Wiegt sich beim Gehen |
-| Kopf | Breit, Backenbart | Gestreiftes Fell | Nickt ruhig |
+| Kopf | Breit und kräftig | Gestreiftes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Weißer Backenbart, Schnurrhaare | Dichtes Fell | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Bär
 Der Katalog MUST die Art „Bär“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -231,6 +294,15 @@ Der Katalog MUST die Art „Bär“ (Gruppe „Säugetiere“, steht natürlich 
 | Kopf | Massig, breite Stirn | Dichtes braunes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Zotteliger Nacken | Dichtes braunes Fell | Schwingt weich mit |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Zottelig | Dichtes braunes Fell | Schwingt weich mit |
+| Beinhaare | Zottelig | Dichtes braunes Fell | Schwingt weich mit |
+| Bauchhaare | Zotteliger Bauch | Dichtes braunes Fell | Schwingt weich mit |
+| Po-Haare | Zottelig | Dichtes braunes Fell | Schwingt weich mit |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Lang und beweglich | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Panda
 Der Katalog MUST die Art „Panda“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -256,6 +328,15 @@ Der Katalog MUST die Art „Panda“ (Gruppe „Säugetiere“, steht natürlich
 | Kopf | Groß und rund | Weißes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Maus
 Der Katalog MUST die Art „Maus“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -281,6 +362,15 @@ Der Katalog MUST die Art „Maus“ (Gruppe „Säugetiere“, steht natürlich 
 | Kopf | Spitz, große Ohren | Graues Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Schnurrhaare | Lange, feine Tasthaare | Federt kaum |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Winzig | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Hase
 Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -306,6 +396,15 @@ Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich 
 | Kopf | Oval | Graubraunes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Schnurrhaare | Lange, feine Tasthaare | Federt kaum |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Klein und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Pferd
 Der Katalog MUST die Art „Pferd“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -320,7 +419,7 @@ Der Katalog MUST die Art „Pferd“ (Gruppe „Huftiere“, steht natürlich au
 | Hinterbeine | Lang und sehnig, Huf | Glänzendes braunes Fell | Federnd |
 | Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
-| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Schwanz | Kurze Schweifrübe | Glänzendes braunes Fell | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Glänzendes braunes Fell | Schnaubt selten |
 | Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
@@ -328,9 +427,18 @@ Der Katalog MUST die Art „Pferd“ (Gruppe „Huftiere“, steht natürlich au
 | Brust | Tief und breit | Glänzendes braunes Fell | Hebt und senkt sich ruhig |
 | Bauch | Straff | Glänzendes braunes Fell | Schwingt kaum nach |
 | Po | Kräftige Kruppe | Glänzendes braunes Fell | Wiegt sich beim Gehen |
-| Kopf | Länglich, hoher Hals, Mähne | Glänzendes braunes Fell | Nickt ruhig |
+| Kopf | Länglich, hoher Hals | Glänzendes braunes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Lange Mähne, fällt zur Seite | Langes, glattes Haar | Schwingt weich mit |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Behang an den Fesseln | Langes Haar | Schwingt weich mit |
+| Beinhaare | Behang an den Fesseln | Langes Haar | Schwingt weich mit |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Langer Schweif | Langes, glattes Haar | Schwingt weich mit |
+| Zunge | Lang und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Zebra
 Der Katalog MUST die Art „Zebra“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -345,7 +453,7 @@ Der Katalog MUST die Art „Zebra“ (Gruppe „Huftiere“, steht natürlich au
 | Hinterbeine | Lang und sehnig, Huf | Schwarz-weiße Streifen | Federnd |
 | Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
-| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Schwanz | Kurze Schweifrübe | Schwarz-weiße Streifen | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Schwarz-weiße Streifen | Schnaubt selten |
 | Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
@@ -353,9 +461,18 @@ Der Katalog MUST die Art „Zebra“ (Gruppe „Huftiere“, steht natürlich au
 | Brust | Tief und breit | Schwarz-weiße Streifen | Hebt und senkt sich ruhig |
 | Bauch | Straff | Schwarz-weiße Streifen | Schwingt kaum nach |
 | Po | Kräftige Kruppe | Schwarz-weiße Streifen | Wiegt sich beim Gehen |
-| Kopf | Länglich, hoher Hals, Mähne | Schwarz-weiße Streifen | Nickt ruhig |
+| Kopf | Länglich, hoher Hals | Schwarz-weiße Streifen | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Stehmähne | Kurz und borstig | Federt kaum |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Langer Schweif | Festes Haar | Schwingt weich mit |
+| Zunge | Lang und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Kuh
 Der Katalog MUST die Art „Kuh“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -370,7 +487,7 @@ Der Katalog MUST die Art „Kuh“ (Gruppe „Huftiere“, steht natürlich auf 
 | Hinterbeine | Stämmig, gespaltener Huf | Geflecktes Fell | Federnd |
 | Vorderfüße | Gespaltener Huf, breit | Dunkles Horn | Folgt dem Bein |
 | Hinterfüße | Gespaltener Huf, breit | Dunkles Horn | Folgt dem Bein |
-| Schwanz | Dünn, mit Quaste | Kurzes Fell | Pendelt |
+| Schwanz | Lang und dünn | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Breites Flotzmaul | Rosa, feucht | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul | Geflecktes Fell | Kaut wieder |
 | Augen | Groß und sanft | Runde Pupille | Blinzeln häufiger |
@@ -381,6 +498,15 @@ Der Katalog MUST die Art „Kuh“ (Gruppe „Huftiere“, steht natürlich auf 
 | Kopf | Lang und breit | Geflecktes Fell | Nickt ruhig |
 | Hörner | Kurze, geschwungene Hörner | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Stirnlocken | Krauses Haar | Schwingt weich mit |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Lange Wimpern | Feine dunkle Haare | Folgen dem Lid nicht, federn kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Quaste | Dunkles Haar | Schwingt weich mit |
+| Zunge | Lang und kräftig | Rau, feucht | Greift weit heraus und rollt sich hoch |
 
 ### Requirement: Merkmale: Schwein
 Der Katalog MUST die Art „Schwein“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -406,6 +532,15 @@ Der Katalog MUST die Art „Schwein“ (Gruppe „Huftiere“, steht natürlich 
 | Kopf | Dick, kaum Hals | Rosa Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Borstenkamm | Helle Borsten | Federt kaum |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Helle Wimpern | Feine Borsten | Federt kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Schaf
 Der Katalog MUST die Art „Schaf“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -428,9 +563,18 @@ Der Katalog MUST die Art „Schaf“ (Gruppe „Huftiere“, steht natürlich au
 | Brust | Wollig | Dichte Wolle | Hebt und senkt sich ruhig |
 | Bauch | Rund und wollig | Dichte Wolle | Schwingt kaum nach |
 | Po | Wollig | Dichte Wolle | Wiegt sich beim Gehen |
-| Kopf | Schmal, Wollschopf | Dunkles Gesicht | Nickt ruhig |
+| Kopf | Schmal | Dunkles Gesicht | Nickt ruhig |
 | Hörner | Eingerollte Widderhörner | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Wollschopf | Dichte Wolle | Federt kaum |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Wollige Manschetten | Dichte Wolle | Federt kaum |
+| Beinhaare | Wollige Hosen | Dichte Wolle | Federt kaum |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Ziege
 Der Katalog MUST die Art „Ziege“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -447,15 +591,24 @@ Der Katalog MUST die Art „Ziege“ (Gruppe „Huftiere“, steht natürlich au
 | Hinterfüße | Trittsicherer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Kurz, aufgestellt | Raues Fell | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
-| Schnauze/Mund | Schmal, Ziegenbart | Raues Fell | Meckert und kaut |
+| Schnauze/Mund | Schmales Maul | Raues Fell | Meckert und kaut |
 | Augen | Gelb | Querliegende Pupille | Blinzeln häufiger |
 | Ohren | Länglich, seitlich | Raues Fell | Zucken, schwingen nach |
 | Brust | Schmal | Raues helles Fell | Hebt und senkt sich ruhig |
 | Bauch | Gewölbt | Raues helles Fell | Schwingt kaum nach |
 | Po | Eckig | Raues helles Fell | Wiegt sich beim Gehen |
-| Kopf | Schmal, mit Bart | Raues Fell | Nickt ruhig |
+| Kopf | Schmal | Raues Fell | Nickt ruhig |
 | Hörner | Nach hinten gebogen | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Struppiger Schopf | Raues Fell | Schwingt weich mit |
+| Gesichtshaare | Ziegenbart | Raues Haar | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Zottelige Hosen | Raues Fell | Schwingt weich mit |
+| Bauchhaare | Zottelige Fransen | Raues Fell | Schwingt weich mit |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und flink | Rosa, feucht | Schnellt beim Meckern hervor |
 
 ### Requirement: Merkmale: Hirsch
 Der Katalog MUST die Art „Hirsch“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -481,6 +634,15 @@ Der Katalog MUST die Art „Hirsch“ (Gruppe „Huftiere“, steht natürlich a
 | Kopf | Schmal und edel | Rotbraunes Fell | Nickt ruhig |
 | Hörner | Verzweigtes Geweih | Raues Geweih | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Halsmähne | Langes, dunkles Fell | Schwingt weich mit |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Lange Wimpern | Feine dunkle Haare | Folgen dem Lid nicht, federn kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Heller Spiegel | Weiches helles Fell | Schwingt weich mit |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Giraffe
 Der Katalog MUST die Art „Giraffe“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -495,10 +657,10 @@ Der Katalog MUST die Art „Giraffe“ (Gruppe „Huftiere“, steht natürlich 
 | Hinterbeine | Sehr lang | Netzmuster | Federnd |
 | Vorderfüße | Großer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
 | Hinterfüße | Großer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
-| Schwanz | Dünn, lange Quaste | Kurzes Fell | Pendelt |
+| Schwanz | Lang und dünn | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Lang, bewegliche Lippen | Helles Fell | Kaut langsam |
-| Augen | Groß, lange Wimpern | Runde Pupille | Blinzeln häufiger |
+| Augen | Groß und dunkel | Runde Pupille | Blinzeln häufiger |
 | Ohren | Schmal, seitlich | Netzmuster | Zucken, schwingen nach |
 | Brust | Hoch und schmal | Braune Flecken mit hellem Netz | Hebt und senkt sich ruhig |
 | Bauch | Kurz | Braune Flecken mit hellem Netz | Schwingt kaum nach |
@@ -506,6 +668,15 @@ Der Katalog MUST die Art „Giraffe“ (Gruppe „Huftiere“, steht natürlich 
 | Kopf | Klein auf sehr langem Hals | Netzmuster | Nickt ruhig |
 | Hörner | Zwei Knochenzapfen | Mit Fell überzogen | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Kurze Stehmähne | Borstig, rotbraun | Federt kaum |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Sehr lange Wimpern | Feine dunkle Haare | Folgen dem Lid nicht, federn kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Lange schwarze Quaste | Langes Haar | Schwingt weich mit |
+| Zunge | Sehr lange Greifzunge | Blauschwarz, feucht | Greift weit heraus und rollt sich hoch |
 
 ### Requirement: Merkmale: Kamel
 Der Katalog MUST die Art „Kamel“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -520,10 +691,10 @@ Der Katalog MUST die Art „Kamel“ (Gruppe „Huftiere“, steht natürlich au
 | Hinterbeine | Lang, breite Schwielensohle | Sandfarbene Wolle | Federnd |
 | Vorderfüße | Breite Schwielensohle, zwei Zehen | Sandfarbene Wolle | Folgt dem Bein |
 | Hinterfüße | Breite Schwielensohle, zwei Zehen | Sandfarbene Wolle | Folgt dem Bein |
-| Schwanz | Dünn, kleine Quaste | Kurzes Haar | Pendelt |
+| Schwanz | Dünn | Kurzes Haar | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Hängende, gespaltene Lippe | Helle Wolle | Mahlt seitlich |
-| Augen | Halb geschlossen, lange Wimpern | Runde Pupille | Blinzeln selten |
+| Augen | Halb geschlossen | Runde Pupille | Blinzeln selten |
 | Ohren | Klein und rund | Sandfarbene Wolle | Zucken, schwingen nach |
 | Brust | Tief | Sandfarbene Wolle | Hebt und senkt sich ruhig |
 | Bauch | Mit zwei Höckern | Sandfarbene Wolle | Schwingt kaum nach |
@@ -531,6 +702,15 @@ Der Katalog MUST die Art „Kamel“ (Gruppe „Huftiere“, steht natürlich au
 | Kopf | Flach, gebogener Hals | Sandfarbene Wolle | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Schopf | Krause Wolle | Schwingt weich mit |
+| Gesichtshaare | Kehlmähne | Lange Wolle | Schwingt weich mit |
+| Augenbrauen | Buschig, lange Wimpern | Krauses Haar | Federt kaum |
+| Armhaare | Zottelige Oberarme | Lange Wolle | Schwingt weich mit |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Kleine Quaste | Langes Haar | Schwingt weich mit |
+| Zunge | Breit | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Nashorn
 Der Katalog MUST die Art „Nashorn“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -545,7 +725,7 @@ Der Katalog MUST die Art „Nashorn“ (Gruppe „Huftiere“, steht natürlich 
 | Hinterbeine | Säulenförmig, drei Zehen | Panzerartige Haut | Federnd |
 | Vorderfüße | Rund, drei breite Zehen | Panzerartige Haut | Folgt dem Bein |
 | Hinterfüße | Rund, drei breite Zehen | Panzerartige Haut | Folgt dem Bein |
-| Schwanz | Kurz, kleine Quaste | Dicke Haut | Pendelt |
+| Schwanz | Kurz und dünn | Dicke Haut | Pendelt |
 | Rüssel/Nase | Breite Nüstern | Dicke graue Haut | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul | Dicke graue Haut | Kaum bewegt |
 | Augen | Klein, seitlich | Runde Pupille | Blinzeln selten |
@@ -556,6 +736,15 @@ Der Katalog MUST die Art „Nashorn“ (Gruppe „Huftiere“, steht natürlich 
 | Kopf | Lang, tief getragen | Dicke graue Haut | Nickt ruhig |
 | Hörner | Zwei Nasenhörner | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Kleine Quaste | Drahtige Haare | Schwingt weich mit |
+| Zunge | Breit und kurz | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Nilpferd
 Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -581,6 +770,15 @@ Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich
 | Kopf | Riesig, Augen oben | Glatte dicke Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Einzelne Borsten | Dicke Borsten | Federt kaum |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit und dick | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Affe
 Der Katalog MUST die Art „Affe“ (Gruppe „Menschen und Affen“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -606,6 +804,15 @@ Der Katalog MUST die Art „Affe“ (Gruppe „Menschen und Affen“, steht nat�
 | Kopf | Rund, nacktes Gesicht | Fell und helle Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Struppiger Haarschopf | Dunkelbraunes Fell | Schwingt weich mit |
+| Gesichtshaare | Backenbart | Dunkelbraunes Fell | Schwingt weich mit |
+| Augenbrauen | Dicht und dunkel | Kurzes Haar | Federt kaum |
+| Armhaare | Lang behaart | Dunkelbraunes Fell | Schwingt weich mit |
+| Beinhaare | Behaart | Dunkelbraunes Fell | Schwingt weich mit |
+| Bauchhaare | Weiches Brusthaar | Dunkelbraunes Fell | Schwingt weich mit |
+| Po-Haare | Struppig | Dunkelbraunes Fell | Schwingt weich mit |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Mensch
 Der Katalog MUST die Art „Mensch“ (Gruppe „Menschen und Affen“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -628,9 +835,18 @@ Der Katalog MUST die Art „Mensch“ (Gruppe „Menschen und Affen“, steht na
 | Brust | Aufrecht, breite Schultern | Blaues Hemd | Hebt und senkt sich ruhig |
 | Bauch | Flach | Blaues Hemd | Schwingt kaum nach |
 | Po | Schmal | Dunkle Hose | Wiegt sich beim Gehen |
-| Kopf | Oval, kurzes Haar | Haut | Nickt ruhig |
+| Kopf | Oval | Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Kurzhaarfrisur | Dunkelbraunes Haar | Schwingt weich mit |
+| Gesichtshaare | Vollbart | Dunkelbraunes Haar | Federt kaum |
+| Augenbrauen | Geschwungen | Kurzes Haar | Federt kaum |
+| Armhaare | Leichter Flaum | Feine Härchen | Federt kaum |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Kurz und rund | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Huhn
 Der Katalog MUST die Art „Huhn“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -656,6 +872,15 @@ Der Katalog MUST die Art „Huhn“ (Gruppe „Vögel“, steht natürlich auf z
 | Kopf | Klein, roter Kamm | Federn | Ruckt beim Gehen |
 | Hörner | Keine | – | – |
 | Flügel | Kurze Flügel | Braune Federn | Flattern leicht |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und spitz | Rosa, feucht | Schnellt selten kurz hervor |
 
 ### Requirement: Merkmale: Adler
 Der Katalog MUST die Art „Adler“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -681,6 +906,15 @@ Der Katalog MUST die Art „Adler“ (Gruppe „Vögel“, steht natürlich auf 
 | Kopf | Weiß, flache Stirn | Weiße Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Riesige Schwingen | Dunkle Schwungfedern | Flattern leicht |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und spitz | Rosa, feucht | Schnellt selten kurz hervor |
 
 ### Requirement: Merkmale: Pinguin
 Der Katalog MUST die Art „Pinguin“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -706,6 +940,15 @@ Der Katalog MUST die Art „Pinguin“ (Gruppe „Vögel“, steht natürlich au
 | Kopf | Rund, gelber Fleck | Schwarze Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Steife Flossenflügel | Dichte kurze Federn | Flattern leicht |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und spitz | Rosa, feucht | Schnellt selten kurz hervor |
 
 ### Requirement: Merkmale: Strauß
 Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -723,7 +966,7 @@ Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich au
 | Schwanz | Weiße Schmuckfedern | Lockere Federn | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Flacher, breiter Schnabel | Glattes Horn | Klappert gelegentlich |
-| Augen | Riesig, lange Wimpern | Runde Pupille | Blinzeln häufiger |
+| Augen | Riesig | Runde Pupille | Blinzeln häufiger |
 | Ohren | Kleine Öffnungen | Lockere Federn | Unbewegt |
 | Brust | Rund | Schwarze lockere Federn | Hebt und senkt sich ruhig |
 | Bauch | Rund und flauschig | Schwarze lockere Federn | Schwingt kaum nach |
@@ -731,6 +974,15 @@ Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich au
 | Kopf | Winzig auf langem Hals | Fast nackte Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Kurz, zum Balancieren | Schwarz-weiße Federn | Flattern leicht |
+| Kopfhaare | Flaum | Feine Borsten | Federt kaum |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Sehr lange Wimpern | Feine dunkle Haare | Folgen dem Lid nicht, federn kaum |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und spitz | Rosa, feucht | Schnellt selten kurz hervor |
 
 ### Requirement: Merkmale: Krokodil
 Der Katalog MUST die Art „Krokodil“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -756,6 +1008,15 @@ Der Katalog MUST die Art „Krokodil“ (Gruppe „Reptilien und Frösche“, st
 | Kopf | Flach, Augenhöcker | Gepanzerte Schuppen | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit, am Boden festgewachsen | Rosa, feucht | Kaum beweglich |
 
 ### Requirement: Merkmale: Schildkröte
 Der Katalog MUST die Art „Schildkröte“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -781,6 +1042,15 @@ Der Katalog MUST die Art „Schildkröte“ (Gruppe „Reptilien und Frösche“
 | Kopf | Klein, faltiger Hals | Schuppige Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Dick und kurz | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Frosch
 Der Katalog MUST die Art „Frosch“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -806,6 +1076,15 @@ Der Katalog MUST die Art „Frosch“ (Gruppe „Reptilien und Frösche“, steh
 | Kopf | Breit und flach | Feuchte grüne Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Lange Klebezunge | Rosa, klebrig | Schnellt blitzartig heraus |
 
 ### Requirement: Merkmale: Goldfisch
 Der Katalog MUST die Art „Goldfisch“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -831,6 +1110,15 @@ Der Katalog MUST die Art „Goldfisch“ (Gruppe „Wassertiere“, steht natür
 | Kopf | Stumpf | Goldene Schuppen | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Keine | – | – |
 
 ### Requirement: Merkmale: Hai
 Der Katalog MUST die Art „Hai“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -856,6 +1144,15 @@ Der Katalog MUST die Art „Hai“ (Gruppe „Wassertiere“, steht natürlich a
 | Kopf | Spitz zulaufend | Raue graue Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Keine | – | – |
 
 ### Requirement: Merkmale: Delfin
 Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -881,6 +1178,15 @@ Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlic
 | Kopf | Gewölbte Melone | Glatte Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Kurz | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Tyrannosaurus Rex
 Der Katalog MUST die Art „Tyrannosaurus Rex“ (Gruppe „Dinosaurier“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
@@ -906,6 +1212,15 @@ Der Katalog MUST die Art „Tyrannosaurus Rex“ (Gruppe „Dinosaurier“, steh
 | Kopf | Riesig, S-förmiger Hals | Schuppige Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Kräftig, spitz | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Triceratops
 Der Katalog MUST die Art „Triceratops“ (Gruppe „Dinosaurier“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -931,6 +1246,15 @@ Der Katalog MUST die Art „Triceratops“ (Gruppe „Dinosaurier“, steht nat�
 | Kopf | Großer Nackenschild | Dicke Schuppenhaut | Nickt ruhig |
 | Hörner | Drei Hörner | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Dick | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Brachiosaurus
 Der Katalog MUST die Art „Brachiosaurus“ (Gruppe „Dinosaurier“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -956,6 +1280,15 @@ Der Katalog MUST die Art „Brachiosaurus“ (Gruppe „Dinosaurier“, steht na
 | Kopf | Winzig auf riesigem Hals | Faltige Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Lang, zum Blätterpflücken | Rau, feucht | Greift weit heraus und rollt sich hoch |
 
 ### Requirement: Merkmale: Stegosaurus
 Der Katalog MUST die Art „Stegosaurus“ (Gruppe „Dinosaurier“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -981,6 +1314,15 @@ Der Katalog MUST die Art „Stegosaurus“ (Gruppe „Dinosaurier“, steht nat�
 | Kopf | Winzig, tief getragen | Grüne Schuppen | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Drache
 Der Katalog MUST die Art „Drache“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -1006,6 +1348,15 @@ Der Katalog MUST die Art „Drache“ (Gruppe „Fabelwesen“, steht natürlich
 | Kopf | Gehörnt, langer Hals | Rote Schuppen | Nickt ruhig |
 | Hörner | Lang, nach hinten geschwungen | Hartes Horn | Unbewegt |
 | Flügel | Gewaltige Lederschwingen | Dünne Flughaut | Flattern leicht |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Lange Bartfäden, Kinnbart | Goldglänzend | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Lang und gespalten | Dunkelrot, feucht | Züngelt |
 
 ### Requirement: Merkmale: Einhorn
 Der Katalog MUST die Art „Einhorn“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -1020,7 +1371,7 @@ Der Katalog MUST die Art „Einhorn“ (Gruppe „Fabelwesen“, steht natürlic
 | Hinterbeine | Lang und sehnig, Huf | Schimmernd weißes Fell | Federnd |
 | Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
-| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Schwanz | Kurze Schweifrübe | Schimmernd weißes Fell | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Schimmernd weißes Fell | Schnaubt selten |
 | Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
@@ -1028,9 +1379,18 @@ Der Katalog MUST die Art „Einhorn“ (Gruppe „Fabelwesen“, steht natürlic
 | Brust | Tief und breit | Schimmernd weißes Fell | Hebt und senkt sich ruhig |
 | Bauch | Straff | Schimmernd weißes Fell | Schwingt kaum nach |
 | Po | Kräftige Kruppe | Schimmernd weißes Fell | Wiegt sich beim Gehen |
-| Kopf | Länglich, hoher Hals, Mähne | Schimmernd weißes Fell | Nickt ruhig |
+| Kopf | Länglich, hoher Hals | Schimmernd weißes Fell | Nickt ruhig |
 | Hörner | Ein langes Horn | Goldglänzend | Unbewegt |
 | Flügel | Keine | – | – |
+| Kopfhaare | Lange, wellige Mähne | Langes rosa Haar | Schwingt weich mit |
+| Gesichtshaare | Zarter Kinnbart | Rosa Haar | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Langer Behang an den Fesseln | Rosa Haar | Schwingt weich mit |
+| Beinhaare | Langer Behang an den Fesseln | Rosa Haar | Schwingt weich mit |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Langer Schweif | Langes rosa Haar | Schwingt weich mit |
+| Zunge | Lang und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Pegasus
 Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -1045,7 +1405,7 @@ Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlic
 | Hinterbeine | Lang und sehnig, Huf | Silberweißes Fell | Federnd |
 | Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
-| Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
+| Schwanz | Kurze Schweifrübe | Silberweißes Fell | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Silberweißes Fell | Schnaubt selten |
 | Augen | Groß, seitlich | Dunkel, sanft | Blinzeln häufiger |
@@ -1053,9 +1413,18 @@ Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlic
 | Brust | Tief und breit | Silberweißes Fell | Hebt und senkt sich ruhig |
 | Bauch | Straff | Silberweißes Fell | Schwingt kaum nach |
 | Po | Kräftige Kruppe | Silberweißes Fell | Wiegt sich beim Gehen |
-| Kopf | Länglich, hoher Hals, Mähne | Silberweißes Fell | Nickt ruhig |
+| Kopf | Länglich, hoher Hals | Silberweißes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Große weiße Schwingen | Weiße Federn | Flattern leicht |
+| Kopfhaare | Lange Mähne, fällt zur Seite | Langes silbernes Haar | Schwingt weich mit |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Langer Schweif | Langes silbernes Haar | Schwingt weich mit |
+| Zunge | Lang und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Greif
 Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -1070,7 +1439,7 @@ Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich 
 | Hinterbeine | Löwenpranken | Löwenfell und Federn | Federnd |
 | Vorderfüße | Adlerfänge | Gelbe Schuppen | Folgt dem Bein |
 | Hinterfüße | Löwenpranke | Löwenfell und Federn | Folgt dem Bein |
-| Schwanz | Löwenschwanz mit Quaste | Kurzes Fell | Pendelt |
+| Schwanz | Löwenschwanz | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Großer Hakenschnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Goldgelb, scharf | Runde Pupille | Blinzeln häufiger |
@@ -1081,6 +1450,15 @@ Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich 
 | Kopf | Adlerkopf | Braune Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Große Adlerschwingen | Braune Schwungfedern | Flattern leicht |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Löwenquaste | Dunkles Haar | Schwingt weich mit |
+| Zunge | Schmal und spitz | Rosa, feucht | Schnellt selten kurz hervor |
 
 ### Requirement: Aufnahmedatum der Arten
 Der Katalog MUST für jede Art den Tag angeben, an dem sie ins Spiel kam, in der Zeitzone Europe/Berlin.
@@ -1107,3 +1485,44 @@ Der Katalog MUST für jede Art die Füße oder Hände vorn und hinten unabhängi
 #### Scenario: Zwei Formen
 - **WHEN** sich Vorder- und Hinterfuß einer Art unterscheiden, zum Beispiel Hand und Fuß des Menschen
 - **THEN** stehen an jedem Bein beide Formen zur Wahl
+
+### Requirement: Haare und Zunge je Art
+Der Katalog MUST Haare, Augenbrauen und Zunge jeder Art mit eigener Form beschreiben und fehlende Merkmale mit „Keine“ führen.
+
+#### Scenario: Eigene Formen
+- **WHEN** die Haare und Zungen aller Arten verglichen werden
+- **THEN** gibt es unter anderem Löwenmähne, fallende und stehende Pferdemähne, Schweif, Quaste, Ziegenbart, Vollbart, Schnurrhaare, Bartfäden, Mammutzotteln, Behang an den Fesseln, Frisur, gespaltene Zunge, Greifzunge und Klebezunge
+
+### Requirement: Merkmale: Mammut
+Der Katalog MUST die Art „Mammut“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Mammut vollständig beschrieben
+- **WHEN** die Merkmale von „Mammut“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Säulenförmig, runder Fuß mit Nägeln | Dichtes braunes Fell | Steif, geringe Beugung |
+| Hinterbeine | Säulenförmig, ovaler Fuß mit Nägeln | Dichtes braunes Fell | Steif, leichte Kniebeugung |
+| Vorderfüße | Runder Säulenfuß mit Nägeln | Dichtes braunes Fell | Folgt dem Bein |
+| Hinterfüße | Runder Säulenfuß mit Nägeln | Dichtes braunes Fell | Folgt dem Bein |
+| Schwanz | Kurz und dünn | Dichtes braunes Fell | Pendelt langsam |
+| Rüssel/Nase | Langer, behaarter Rüssel | Dichtes braunes Fell | Schlackert, mehrgliedrig |
+| Schnauze/Mund | Kurzer Unterkiefer, zwei gewundene Stoßzähne | Dichtes braunes Fell | Kaum bewegt |
+| Augen | Klein, seitlich | Braun, runde Pupille | Blinzeln selten |
+| Ohren | Klein, dicht behaart | Dichtes braunes Fell | Fächern langsam |
+| Brust | Breit und tief | Dichtes braunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Rund und schwer | Dichtes braunes Fell | Schwingt weit nach |
+| Po | Breit und rund | Dichtes braunes Fell | Wiegt sich beim Gehen |
+| Kopf | Hoher Schädel, zwei Stirnbeulen | Dichtes braunes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Zottiger Schopf | Langes, grobes Haar | Schwingt weich mit |
+| Gesichtshaare | Zottiger Kinnbart | Langes, grobes Haar | Schwingt weich mit |
+| Augenbrauen | Buschig | Grobes Haar | Federt kaum |
+| Armhaare | Zotteln bis zum Fuß | Langes, grobes Haar | Schwingt weich mit |
+| Beinhaare | Zotteln bis zum Fuß | Langes, grobes Haar | Schwingt weich mit |
+| Bauchhaare | Bodenlanger Behang | Langes, grobes Haar | Schwingt weich mit |
+| Po-Haare | Zottige Hosen | Langes, grobes Haar | Schwingt weich mit |
+| Schwanzhaare | Zottige Quaste | Langes, grobes Haar | Schwingt weich mit |
+| Zunge | Dick und kurz | Rosa, feucht | Kommt selten hervor |

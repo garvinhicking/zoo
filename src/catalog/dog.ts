@@ -1,5 +1,6 @@
 import { chain } from './chain';
 import { nothing } from './build/body';
+import { EXTRAS } from './extras';
 import { foot } from './build/feet';
 import { surface } from './surfaces';
 import { dentition } from './teeth';
@@ -131,9 +132,6 @@ export const dog: SpeciesDef = {
       bones: [
         { name: 'snout', at: [0, 0.1, 0] },
         { name: 'jaw', at: [0, -0.06, 0.04] },
-        { name: 'tongue0', parent: 'jaw', at: [0, -0.06, 0.12] },
-        { name: 'tongue1', parent: 'tongue0', at: [0, -0.055, 0.3] },
-        { name: 'tongue2', parent: 'tongue1', at: [0, -0.05, 0.45] },
       ],
       shapes: [
         { kind: 'capsule', bone: 'snout', from: [0, 0.1, 0], to: [0, 0.06, 0.6], radii: [0.27, 0.17] },
@@ -152,12 +150,11 @@ export const dog: SpeciesDef = {
           back: [0.1, 0.14], corner: [0.058, 0.49], front: { radius: 0.044, z: 0.54 },
           canine: { x: 0.048, z: 0.55, length: 0.074, width: 0.018 },
         }),
-        {
-          kind: 'tongue', bone: 'tongue0', bones: ['tongue0', 'tongue1', 'tongue2'], color: 0xd8525f, thickness: 0.032,
-          points: [[0, -0.07, 0.1], [0, -0.05, 0.2], [0, -0.042, 0.3], [0, -0.038, 0.38], [0, -0.036, 0.46], [0, -0.038, 0.52], [0, -0.044, 0.56]],
-          widths: [0.05, 0.06, 0.055, 0.048, 0.044, 0.038, 0.012],
-        },
       ],
+      bed: {
+        points: [[0, -0.07, 0.1], [0, -0.05, 0.2], [0, -0.042, 0.3], [0, -0.038, 0.38], [0, -0.036, 0.46], [0, -0.038, 0.52], [0, -0.044, 0.56]],
+        widths: [0.05, 0.06, 0.055, 0.048, 0.044, 0.041, 0.036], thickness: 0.032,
+      },
       noseAnchor: { bone: 'snout', at: [0, 0.16, 0.74] },
     },
     eyes: {
@@ -216,5 +213,6 @@ export const dog: SpeciesDef = {
     },
     horns: nothing(),
     wings: nothing(),
+    ...EXTRAS.dog,
   },
 };

@@ -1,5 +1,6 @@
 import { chain } from './chain';
 import { nothing } from './build/body';
+import { EXTRAS } from './extras';
 import { foot } from './build/feet';
 import { surface } from './surfaces';
 import { dentition } from './teeth';
@@ -21,14 +22,6 @@ const tusk = (side: number): DetailDef => ({
   ),
   radii: [0.07, 0.066, 0.055, 0.038, 0.012],
 });
-
-const tuft: DetailDef[] = [[0, 0], [0.05, 0.02], [-0.05, 0.02], [0.03, -0.05], [-0.03, -0.05], [0, 0.06]].map(([x, z]) => ({
-  kind: 'tube',
-  bone: 'seg3',
-  color: 0x2a2523,
-  points: [[0, -1.18, -0.18], [x * 0.8, -1.32, -0.18 + z * 0.8], [x * 1.3, -1.48, -0.18 + z * 1.3], [x, -1.62, -0.18 + z]],
-  radii: [0.03, 0.035, 0.026, 0.004],
-}));
 
 const SKIN = 'Graue, faltige Haut';
 
@@ -124,11 +117,10 @@ export const elephant: SpeciesDef = {
     earLeft: ear,
     earRight: ear,
     tail: {
-      traits: { form: 'Lang, dünn, mit Quaste', surface: 'Graue Haut, dunkle Quaste', motion: 'Pendelt langsam' },
+      traits: { form: 'Lang und dünn', surface: SKIN, motion: 'Pendelt langsam' },
       surface: 'elephantSkin',
       motion: { frequency: 0.35, amplitude: 14 },
       ...tail,
-      details: tuft,
     },
     nose: {
       traits: {
@@ -148,22 +140,18 @@ export const elephant: SpeciesDef = {
       bones: [
         { name: 'jaw', at: [0, -0.06, -0.12] },
         { name: 'skull', at: [0, 0.1, 0] },
-        { name: 'tongue0', parent: 'jaw', at: [0, -0.07, -0.05] },
-        { name: 'tongue1', parent: 'tongue0', at: [0, -0.06, 0.02] },
-        { name: 'tongue2', parent: 'tongue1', at: [0, -0.06, 0.07] },
       ],
       details: [
         tusk(1),
         tusk(-1),
         ...dentition({ bone: 'skull', y: -0.06, up: -1, length: 0.02, notches: 3, back: [0.09, 0], corner: [0.075, 0.08] }),
         ...dentition({ bone: 'jaw', y: -0.06, up: 1, length: 0.018, notches: 3, back: [0.09, 0], corner: [0.075, 0.08] }),
-        {
-          kind: 'tongue', bone: 'tongue0', bones: ['tongue0', 'tongue1', 'tongue2'], color: 0xc9606a, thickness: 0.026,
-          points: [[0, -0.075, -0.06], [0, -0.06, 0], [0, -0.056, 0.05], [0, -0.056, 0.1], [0, -0.062, 0.14]],
-          widths: [0.045, 0.055, 0.05, 0.036, 0.01],
-        },
       ],
       shapes: [{ kind: 'capsule', bone: 'jaw', from: [0, -0.13, -0.05], to: [0, -0.13, 0.1], radii: [0.19, 0.1] }],
+      bed: {
+        points: [[0, -0.075, -0.06], [0, -0.06, 0], [0, -0.056, 0.05], [0, -0.056, 0.1], [0, -0.062, 0.14]],
+        widths: [0.045, 0.055, 0.05, 0.036, 0.03], thickness: 0.026,
+      },
       noseAnchor: { at: [0, 0.25, 0.1] },
     },
     eyes: {
@@ -215,5 +203,6 @@ export const elephant: SpeciesDef = {
     },
     horns: nothing(),
     wings: nothing(),
+    ...EXTRAS.elephant,
   },
 };

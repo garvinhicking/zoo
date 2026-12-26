@@ -1,21 +1,25 @@
-import { Quaternion } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { legMuscles, MAX_MUSCLES, type PlacedMuscle } from '../mesh/tissue';
 import { LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { angleBetween, legJoints, type Joint } from '../skeleton/joints';
+import { HAIR_ANCHORS, hairAnchors, type HairAnchor } from '../skeleton/hairAnchors';
 import { WALK, cycle, landing, legIndex } from './gait';
-import { smooth, type MotionState } from './motion';
+import { motionIndex, smooth, speedOf, type MotionState } from './motion';
 import type { Poser } from './poser';
 
 /**
  * Values that the shader reads next to the bone matrices, four per texel:
  * two texels per joint (pivot and bend, hinge axis), then the tension of all
- * muscles, then the offsets of belly and loose skin.
+ * muscles, then the offsets of belly and loose skin, then the pull on the
+ * hair of every region and its drifting.
  */
 export const JOINT_TEXELS = 16;
 export const MUSCLE_TEXELS = MAX_MUSCLES / 4;
 export const SWAY_TEXEL = JOINT_TEXELS + MUSCLE_TEXELS;
+export const HAIR_TEXEL = SWAY_TEXEL + 2;
+export const DRIFT_TEXEL = HAIR_TEXEL + HAIR_ANCHORS;
 /** Rounded up to whole matrices of four texels. */
-export const DATA_MATRICES = Math.ceil((SWAY_TEXEL + 2) / 4);
+export const DATA_MATRICES = Math.ceil((DRIFT_TEXEL + 1) / 4);
 
 /** Seconds over which muscles tense and relax. */
 const TENSING = 0.07;
@@ -46,6 +50,27 @@ export class Spring {
   reset(): void {
     this.value = this.speed = 0;
   }
+}
+
+/** Hair pulls towards the ground with length 1. How often it swings per second, and how quickly that ends. */
+const HAIR = { frequency: 1.15, damping: 0.28 };
+const HAIR_IN_WATER = { frequency: 0.4, damping: 0.8 };
+/** Hair follows a jerk as if it was this long, in metres. */
+const HAIR_LENGTH = 0.45;
+/** Headwind per metre and second, compared to gravity, and its largest value. */
+const HEADWIND = { gain: 0.13, most: 1.15 };
+/** Hair is never pulled further than this from its natural direction. */
+const FARTHEST = 1.7;
+const FALL = motionIndex('fall');
+const FLY = motionIndex('fly');
+
+/** Direction in which the hair of one region hangs, as a pendulum in the world. */
+interface HairSwing extends HairAnchor {
+  index: number;
+  pull: Vector3;
+  speed: Vector3;
+  /** Where the anchor was in the last frame. */
+  last: Vector3;
 }
 
 /** Splits a movement that is known once per frame into fixed steps. */
@@ -110,6 +135,14 @@ export class SoftBody {
     earLeft: new Spring(2.2, 0.25),
     earRight: new Spring(2.2, 0.25),
   };
+  private readonly hair: HairSwing[];
+  private readonly wind = new Vector3();
+  private readonly step = new Vector3();
+  private readonly calm = new Vector3();
+  private readonly turned = new Quaternion();
+  private hairLeft = 0;
+  private ground = NaN;
+  private readonly stride: number;
   private time = NaN;
   private left = 0;
   private readonly height = new Anchor(FASTEST.rise);
@@ -125,6 +158,8 @@ export class SoftBody {
     this.muscles = legMuscles(skeleton);
     this.looseness = 0.6 + this.joints.reduce((sum, { softness }) => sum + softness, 0) / Math.max(1, this.joints.length);
     this.chest = skeleton.bones.findIndex((b) => b.name === 'chest');
+    this.stride = skeleton.stride;
+    this.hair = hairAnchors(skeleton).flatMap((anchor, index) => (anchor ? [{ ...anchor, index, pull: new Vector3(), speed: new Vector3(), last: new Vector3() }] : []));
   }
 
   update(poser: Poser, state: MotionState): void {
@@ -134,6 +169,63 @@ export class SoftBody {
     this.updateJoints(poser);
     this.updateMuscles(poser, state, jump ? 1 : 1 - Math.exp(-dt / TENSING));
     this.updateSprings(poser, jump ? NaN : dt);
+    this.updateHair(poser, state, jump ? NaN : dt);
+  }
+
+  /**
+   * Hair hangs towards the ground, lags behind when its bone speeds up and
+   * streams in the headwind. In water it floats and drifts. The result is seen
+   * from the bone, so that hair at rest is not moved at all.
+   */
+  private updateHair(poser: Poser, state: MotionState, dt: number): void {
+    const { wind, step, turned, calm } = this;
+    const under = poser.terrain.medium === 'under';
+    const still = Number.isNaN(dt);
+    const speed = still || dt === 0 ? speedOf(state.mix, this.stride) : (state.ground - this.ground) / dt;
+    this.ground = state.ground;
+    const blow = Math.min(HEADWIND.most, Math.max(0, speed) * HEADWIND.gain) * (state.calm ? 0.6 : 1);
+    wind.set(0, -1 + 1.9 * state.mix[FALL], -blow - 0.35 * state.mix[FLY]);
+    const { frequency, damping } = under ? HAIR_IN_WATER : HAIR;
+    const omega = frequency * Math.PI * 2;
+    if (!still) this.hairLeft += dt;
+    const steps = still ? 0 : Math.floor((this.hairLeft + 1e-6) / SPRING_STEP);
+    this.hairLeft -= steps * SPRING_STEP;
+    if (still) this.hairLeft = 0;
+
+    for (const { index, bone, down, pull, speed: velocity, last } of this.hair) {
+      const at = poser.worldPosition[bone];
+      const goal = calm.copy(wind);
+      if (under) goal.set(down[0], down[1], down[2]).applyQuaternion(poser.worldRotation[bone]).multiplyScalar(0.7).add(step.set(0, 0.3, -0.35 - 0.9 * blow));
+      if (still) {
+        pull.copy(goal);
+        velocity.set(0, 0, 0);
+      } else if (steps > 0) {
+        step.copy(at).sub(last).divideScalar(-HAIR_LENGTH * steps);
+        // A leap shakes the hair, but does not tear it off.
+        const jerk = step.length();
+        if (jerk > 0.035) step.multiplyScalar(0.035 / jerk);
+        for (let i = 0; i < steps; i++) {
+          pull.add(step);
+          velocity.addScaledVector(pull, -omega * omega * SPRING_STEP).addScaledVector(goal, omega * omega * SPRING_STEP).multiplyScalar(1 - 2 * damping * omega * SPRING_STEP);
+          pull.addScaledVector(velocity, SPRING_STEP);
+        }
+      }
+      if (still || steps > 0) last.copy(at);
+      // Hair turns around its roots: on the way up it must not shrink to nothing.
+      step.copy(pull);
+      step.z -= 0.1 * Math.max(0, 0.6 - step.length());
+      const long = step.length();
+      const seen = step.multiplyScalar(Math.min(1.25, Math.max(0.8, long)) / Math.max(long, 1e-3)).applyQuaternion(turned.copy(poser.worldRotation[bone]).invert());
+      const [x, y, z] = [seen.x - down[0], seen.y - down[1], seen.z - down[2]];
+      const length = Math.hypot(x, y, z);
+      const factor = length > 1e-6 ? (FARTHEST * Math.tanh(length / FARTHEST)) / length : 0;
+      const texel = (HAIR_TEXEL + index) * 4;
+      this.data[texel] = x * factor;
+      this.data[texel + 1] = y * factor;
+      this.data[texel + 2] = z * factor;
+    }
+    this.data[DRIFT_TEXEL * 4] = state.time * (under ? 0.9 : 1.7);
+    this.data[DRIFT_TEXEL * 4 + 1] = (under ? 0.3 : 0.02 + 0.06 * blow) * (state.calm ? 0.5 : 1);
   }
 
   /** Bend of a joint relative to the rest pose, positive when it folds. */

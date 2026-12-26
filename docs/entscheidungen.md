@@ -62,3 +62,10 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 02:32 | 30 | Arten ohne Beine | Fische und Delfin bieten Flossen als Füße an, Vögel ihre Vogelfüße auch für vorn. An einer Flosse oder ohne Bein ist kein Fuß wählbar. |
 | 26.12.2026, 02:32 | 30 | Entfernter Fuß | Das Bein endet in einem runden Stumpf in der Farbe des Beins und behält seine Länge. |
 | 26.12.2026, 02:32 | 30 | Punkte der Füße | Liegen sie zu nah an anderen Punkten, rücken nur sie zur Seite. Auf sehr kleinen Bildschirmen sitzen sie dann knapp neben dem Fuß. |
+| 26.12.2026, 03:05 | 31 | Mammut | Mammutzotteln brauchen eine Art, zu der sie gehören. Statt den Elefanten zottelig zu machen, gibt es das Mammut als 42. Art. |
+| 26.12.2026, 03:05 | 31 | Haare folgen ihrem Teil | Haare, Brauen und Zunge wechseln mit Kopf, Maul, Bein, Bauch, Po oder Schwanz mit, bis sie einzeln gewählt werden. Armhaare gehören zum linken Vorderbein, Beinhaare zum linken Hinterbein, beide gelten für beide Seiten. |
+| 26.12.2026, 03:05 | 31 | Punkte erst in der Nahansicht | 29 Punkte wären in der Gesamtansicht zu eng. Haare und Zunge erscheinen nach der Wahl einer Körperstelle oder beim Heranzoomen; Schaltflächen neben dem Namen und die Teileliste führen auch ohne Punkte hin. |
+| 26.12.2026, 03:05 | 31 | Mensch | Trägt jetzt Frisur, Augenbrauen und Vollbart, alles entfernbar. Beinhaare hat er nicht, weil sie auf der Hose wachsen würden. |
+| 26.12.2026, 03:05 | 31 | Haare in Performance | Reicht das Budget von 15.000 Dreiecken nicht, werden die Strähnen überall gleichmäßig weniger statt an einzelnen Stellen zu fehlen. |
+| 26.12.2026, 03:05 | 31 | Zunge zeigen | Solange die Zunge ausgewählt ist, hält das Tier das Maul offen, sonst sähe man bei den meisten Arten nichts. |
+| 26.12.2026, 03:05 | 31 | Prüfgrenze Links | Der längste mögliche Link darf 500 statt 460 Zeichen haben, weil neun Körperstellen dazukamen. Die Grenzen für die Größe des QR-Codes gelten unverändert. |

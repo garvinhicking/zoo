@@ -116,7 +116,10 @@ legend { padding: 0 0 6px; }
   width: min(620px, calc(100vw - 2 * var(--edge))); padding: 14px;
   display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; align-items: stretch;
 }
-#part h2 { grid-column: 1 / -1; }
+#part-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+#part-head h2 { flex: none; }
+#part-related { display: flex; gap: 6px; min-width: 0; overflow-x: auto; }
+#part-related button { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 22px; background: none; font-size: 0.9rem; white-space: nowrap; }
 #part-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 8px; overflow-x: auto; min-width: 0; }
 #part-options button { min-height: 60px; padding: 8px 12px; text-align: left; border: 2px solid var(--line); border-radius: 10px; background: none; }
 #part-options button[aria-pressed='true'] { border-color: var(--ink); background: #ecebdf; }
@@ -124,6 +127,7 @@ legend { padding: 0 0 6px; }
 .size { display: grid; grid-template-columns: 1fr auto; font-size: 0.9rem; }
 .size input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: var(--ink); }
 #part-shape button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; }
+#parts h3 { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 0.95rem; }
 #animals h3 { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 0.95rem; }
 #animals button { min-height: 46px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 #animals .all { grid-column: 1 / -1; border-color: var(--ink); }

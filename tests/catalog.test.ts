@@ -27,6 +27,15 @@ const ROWS: Record<string, SlotId[]> = {
   Kopf: ['head'],
   Hörner: ['horns'],
   Flügel: ['wings'],
+  Kopfhaare: ['hairHead'],
+  Gesichtshaare: ['hairFace'],
+  Augenbrauen: ['hairBrows'],
+  Armhaare: ['hairArms'],
+  Beinhaare: ['hairLegs'],
+  Bauchhaare: ['hairBelly'],
+  'Po-Haare': ['hairRump'],
+  Schwanzhaare: ['hairTail'],
+  Zunge: ['tongue'],
 };
 
 function specTable(heading: string): string[][] {
@@ -40,7 +49,7 @@ function specTable(heading: string): string[][] {
 }
 
 test('every species provides all slots', () => {
-  expect(SLOT_IDS).toHaveLength(20);
+  expect(SLOT_IDS).toHaveLength(29);
   expect(findMissingParts(catalog)).toEqual([]);
 });
 

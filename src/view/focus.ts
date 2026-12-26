@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { isFootSlot, legOf, type SlotId } from '../catalog';
+import { CARRIER, isExtraSlot, isFootSlot, legOf, type SlotId } from '../catalog';
 import { placeOnPart, type PlacedDetail, type PlacedShape, type Skeleton } from '../skeleton/build';
 import { hang } from '../skeleton/frame';
 import { fitDistance, type View } from './camera';
@@ -26,6 +26,15 @@ const AZIMUTH: Record<SlotId, number> = {
   head: 48,
   horns: 40,
   wings: 60,
+  hairHead: 72,
+  hairFace: 55,
+  hairBrows: 38,
+  hairArms: 60,
+  hairLegs: 110,
+  hairBelly: 80,
+  hairRump: 140,
+  hairTail: 140,
+  tongue: 48,
 };
 
 function boundingSphere(shapes: readonly PlacedShape[], details: readonly PlacedDetail[], frames: Skeleton['frames']): { center: Vector3; radius: number } {
@@ -84,21 +93,32 @@ export function sideView(skeleton: Skeleton, aspect: number): View {
   return { ...overview(skeleton, aspect), azimuth: Math.PI / 2, polar: Math.PI / 2 };
 }
 
+/** Part that fills the picture when a slot is chosen: hair is shown together with the body below it. */
+function framedPart(slot: SlotId, { frames, legs }: Skeleton): SlotId {
+  if (slot === 'hairArms') return legs.legFrontLeft ? 'legFrontLeft' : 'legFrontRight';
+  if (slot === 'hairLegs') return legs.legHindLeft ? 'legHindLeft' : 'legHindRight';
+  if (slot === 'hairBrows') return frames.eyes ? 'eyes' : 'head';
+  if (slot === 'hairTail') return frames.tail ? 'tail' : 'rump';
+  return isExtraSlot(slot) ? CARRIER[slot]! : slot;
+}
+
 export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View {
-  let shapes = skeleton.shapes.filter((s) => s.part === slot);
+  const part = framedPart(slot, skeleton);
+  let shapes = skeleton.shapes.filter((s) => s.part === part);
   // A removed foot leaves a stump that belongs to the leg.
   if (shapes.length === 0 && isFootSlot(slot)) shapes = skeleton.shapes.filter((s) => s.bone === skeleton.legs[legOf(slot)].foot);
+  if (shapes.length === 0) shapes = skeleton.shapes.filter((s) => s.part === (slot === 'hairTail' ? 'rump' : 'head'));
   const { center, radius } = boundingSphere(
     shapes,
-    skeleton.details.filter((d) => d.slot === slot),
+    skeleton.details.filter((d) => d.slot === part),
     skeleton.frames,
   );
   return {
     target: center,
     // The sphere around a long, narrow muzzle leaves much unused space.
-    distance: fitDistance(Math.max(radius, isFootSlot(slot) ? 0.28 : 0.35) * (slot === 'mouth' ? 0.92 : 1.15), aspect),
+    distance: fitDistance(Math.max(radius, isFootSlot(slot) ? 0.28 : 0.35) * (slot === 'mouth' || slot === 'tongue' ? 0.92 : 1.15), aspect),
     azimuth: (AZIMUTH[slot] * Math.PI) / 180,
-    // Mouths are best seen slightly from below.
-    polar: slot === 'mouth' ? 1.6 : isFootSlot(slot) ? 1.12 : 1.38,
+    // Tongues from above, mouths are best seen slightly from below.
+    polar: slot === 'tongue' ? 1.22 : slot === 'mouth' || slot === 'hairFace' || slot === 'hairBelly' ? 1.6 : isFootSlot(slot) ? 1.12 : 1.38,
   };
 }

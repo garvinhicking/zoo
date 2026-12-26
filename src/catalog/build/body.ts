@@ -50,12 +50,12 @@ export function torso(o: TorsoOptions): { chest: PartDef; belly: PartDef; rump: 
   };
 }
 
-export type TailStyle = 'whip' | 'tuft' | 'stub' | 'bushy' | 'hair' | 'reptile' | 'curl' | 'fan' | 'fluke' | 'fish' | 'none';
+export type TailStyle = 'whip' | 'slim' | 'stub' | 'bushy' | 'dock' | 'reptile' | 'curl' | 'fan' | 'fluke' | 'fish' | 'none';
 
 export interface TailOptions {
   surface: SurfaceId;
   size?: number;
-  /** Colour of hair, feathers or fins at the end. */
+  /** Colour of feathers or fins at the end. */
   accent?: number;
   accentTip?: number;
   form: string;
@@ -68,10 +68,10 @@ export interface TailOptions {
 
 const PATHS: Record<Exclude<TailStyle, 'none'>, { points: Vec3[]; radii: number[]; frequency: number; amplitude: number }> = {
   whip: { points: [[0, 0, 0.05], [0, -0.08, -0.35], [0, -0.3, -0.7], [0, -0.42, -1.1], [0, -0.3, -1.45]], radii: [0.12, 0.08, 0.065, 0.055, 0.04], frequency: 0.5, amplitude: 22 },
-  tuft: { points: [[0, 0, 0.05], [0, -0.2, -0.17], [0, -0.55, -0.24], [0, -0.88, -0.25], [0, -1.12, -0.24]], radii: [0.1, 0.06, 0.045, 0.04, 0.035], frequency: 0.45, amplitude: 16 },
+  slim: { points: [[0, 0, 0.05], [0, -0.2, -0.17], [0, -0.55, -0.24], [0, -0.88, -0.25], [0, -1.12, -0.24]], radii: [0.1, 0.06, 0.045, 0.04, 0.035], frequency: 0.45, amplitude: 16 },
   stub: { points: [[0, 0, 0.05], [0, 0.03, -0.08], [0, 0.07, -0.16], [0, 0.1, -0.22]], radii: [0.12, 0.15, 0.15, 0.1], frequency: 1.6, amplitude: 8 },
   bushy: { points: [[0, 0, 0.05], [0, -0.06, -0.3], [0, -0.16, -0.65], [0, -0.16, -1.02], [0, -0.05, -1.35]], radii: [0.11, 0.13, 0.2, 0.2, 0.05], frequency: 0.6, amplitude: 18 },
-  hair: { points: [[0, 0, 0.08], [0, 0.0, -0.16], [0, -0.16, -0.3]], radii: [0.1, 0.09, 0.06], frequency: 0.5, amplitude: 14 },
+  dock: { points: [[0, 0, 0.08], [0, 0.0, -0.16], [0, -0.16, -0.3]], radii: [0.1, 0.09, 0.06], frequency: 0.5, amplitude: 14 },
   reptile: { points: [[0, -0.08, 0.2], [0, -0.16, -0.4], [0, -0.26, -0.95], [0, -0.3, -1.5], [0, -0.26, -2.1]], radii: [0.36, 0.28, 0.19, 0.11, 0.03], frequency: 0.35, amplitude: 16 },
   curl: { points: [[0, 0, 0.05], [0, 0.1, -0.12], [0.1, 0.2, -0.16], [0.04, 0.27, -0.1], [-0.06, 0.2, -0.14]], radii: [0.07, 0.05, 0.045, 0.04, 0.03], frequency: 1.4, amplitude: 10 },
   fan: { points: [[0, 0, 0.1], [0, 0.03, -0.12], [0, 0.05, -0.25]], radii: [0.17, 0.12, 0.07], frequency: 0.5, amplitude: 8 },
@@ -89,20 +89,7 @@ export function tail(style: TailStyle, o: TailOptions): PartDef {
   const end = `seg${at.length - 2}`;
   const accent = o.accent ?? 0x2a2523;
   const details: DetailDef[] = [...(o.details ?? [])];
-  const strands = (count: number, length: number, spread: number, r: number, drop: number) => {
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const [dx, dz] = [Math.cos(a) * spread, Math.sin(a) * spread];
-      details.push({
-        kind: 'tube', bone: end, color: accent,
-        points: [[last[0], last[1] + 0.06 * s, last[2] + 0.02], [last[0] + dx * 0.7, last[1] - length * 0.3, last[2] - drop * 0.4 + dz * 0.7], [last[0] + dx, last[1] - length * 0.7, last[2] - drop * 0.8 + dz], [last[0] + dx * 0.7, last[1] - length, last[2] - drop + dz * 0.7]],
-        radii: [r, r * 1.2, r * 0.9, r * 0.1],
-      });
-    }
-  };
   const sheet = (rows: Vec3[][], tip?: number) => details.push({ kind: 'sheet', bone: end, color: accent, tipColor: tip, rows });
-  if (style === 'tuft') strands(6, 0.34 * s, 0.05 * s, 0.032 * s, 0);
-  if (style === 'hair') strands(9, 1.15 * s, 0.075 * s, 0.05 * s, 0.12);
   if (style === 'fan') {
     // Tail feathers side by side, seen from above and below.
     sheet([0, 0.5, 1].map((t) => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((u): Vec3 => [u * (0.07 + 0.3 * t) * s, last[1] + (0.02 + 0.14 * t) * s, last[2] - (0.62 * t * (1 - 0.18 * u * u)) * s + 0.04])), o.accentTip);

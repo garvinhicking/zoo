@@ -63,6 +63,8 @@ export class Stage {
   private followed = NaN;
   /** Farthest point of the animal from its middle. */
   private reach = 0;
+  /** Holds the tongue out while somebody chooses one. */
+  showTongue = false;
   private readonly aim = new Vector3();
   private readonly shifted = initialMotion();
 
@@ -228,6 +230,7 @@ export class Stage {
         state.beat += timeShift;
         state.phase += timeShift;
       }
+      poser.showTongue = this.showTongue;
       poser.update(state);
       soft.update(poser, state);
       instance.apply(poser, this.mode === 'highQuality' ? soft.ears : null);

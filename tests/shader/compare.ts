@@ -4,10 +4,10 @@ import {
 } from 'three';
 import { motionState, type Motion } from '../../src/animation/motion';
 import { Poser } from '../../src/animation/poser';
-import { SoftBody } from '../../src/animation/softBody';
+import { SWAY_TEXEL, SoftBody } from '../../src/animation/softBody';
 import { boneTransforms } from '../../src/animation/transforms';
 import { uniformSelection, type SpeciesId } from '../../src/catalog';
-import { deformVertex, type Point } from '../../src/mesh/deform';
+import { deformVertex, pullHair, type Point } from '../../src/mesh/deform';
 import { CreatureGeometry, CreatureInstance } from '../../src/render/creature';
 import { createMaterials } from '../../src/render/materials';
 import { applySoftSkin } from '../../src/render/softSkin';
@@ -16,11 +16,11 @@ import { runMeshJob } from '../../src/worker/meshJob';
 const SIZE = 64;
 
 /** Largest distance between shader and reference in metres, over a sample of vertices. */
-function compare(species: SpeciesId, phase: number, offset: number, motion: Motion = 'walk'): { position: number; normal: number; moved: number } {
+function compare(species: SpeciesId, phase: number, offset: number, motion: Motion = 'walk', hair = false): { position: number; normal: number; moved: number } {
   const selection = uniformSelection(species);
   const data = runMeshJob({ id: 1, selection, mode: 'highQuality', level: 1 });
   if ('error' in data) throw new Error(data.error);
-  const { mesh, tissue, skeleton } = data;
+  const { mesh, tissue, skeleton, details } = data;
   const poser = new Poser(skeleton);
   const soft = new SoftBody(skeleton);
   // Two frames, so that the springs are in motion as well.
@@ -34,13 +34,13 @@ function compare(species: SpeciesId, phase: number, offset: number, motion: Moti
   const instance = new CreatureInstance(geometry, materials, soft, false);
   instance.group.position.set(offset, 0, -offset);
   instance.apply(poser, null);
-  const skinned = instance.group.children.find((c): c is SkinnedMesh => c instanceof SkinnedMesh)!;
+  const skinned = instance.group.children.filter((c): c is SkinnedMesh => c instanceof SkinnedMesh)[hair ? 1 : 0];
 
   // Every sampled vertex becomes a triangle that covers exactly one pixel.
-  const count = mesh.positions.length / 3;
-  const interesting = Array.from({ length: count }, (_, v) => v).filter((v) => tissue.fold[v * 4] > 0 || tissue.muscles[v * 4 + 1] > 0 || tissue.sway[v * 2] > 0);
+  const count = (hair ? details : mesh).positions.length / 3;
+  const interesting = Array.from({ length: count }, (_, v) => v).filter((v) => hair ? details.hair[v * 4] > 0 : tissue.fold[v * 4] > 0 || tissue.muscles[v * 4 + 1] > 0 || tissue.sway[v * 2] > 0);
   const samples = Array.from({ length: SIZE * SIZE }, (_, i) => interesting[(i * 7) % interesting.length]);
-  const body = geometry.body;
+  const body = hair ? geometry.details! : geometry.body;
   body.setIndex(new BufferAttribute(Uint32Array.from(samples.flatMap((v) => [v, v, v])), 1));
   body.setIndex(null);
   for (const [name, attribute] of Object.entries(body.attributes)) {
@@ -56,7 +56,7 @@ function compare(species: SpeciesId, phase: number, offset: number, motion: Moti
   const read = (what: 'position' | 'normal'): Float32Array => {
     const material = new MeshLambertMaterial();
     material.onBeforeCompile = (shader) => {
-      applySoftSkin(shader, true);
+      applySoftSkin(shader, !hair);
       shader.vertexShader = shader.vertexShader
         .replace('void main() {', 'varying vec3 vResult;\nvoid main() {')
         .replace(
@@ -87,9 +87,16 @@ function compare(species: SpeciesId, phase: number, offset: number, motion: Moti
   const bones = boneTransforms(skeleton, poser);
   const point = (a: Float32Array, v: number): Point => [a[v * 3], a[v * 3 + 1], a[v * 3 + 2]];
   const worst = { position: 0, normal: 0, moved: 0 };
+  const lock = (v: number) => {
+    const position = bones.blend(details, v, pullHair(details, v, point(details.positions, v), soft.data), 1);
+    for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++) position[k] += soft.data[(SWAY_TEXEL + s) * 4 + k] * details.sway[v * 2 + s];
+    const n = bones.blend(details, v, point(details.normals, v), 0);
+    const length = Math.hypot(...n);
+    return { position, normal: n.map((e) => e / length) as Point };
+  };
   samples.forEach((v, i) => {
-    const plain = bones.blend(mesh, v, point(mesh.positions, v), 1);
-    const expected = deformVertex(tissue, v, point(mesh.positions, v), point(mesh.normals, v), soft.data, (p, w) => bones.blend(mesh, v, p, w));
+    const plain = hair ? bones.blend(details, v, point(details.positions, v), 1) : bones.blend(mesh, v, point(mesh.positions, v), 1);
+    const expected = hair ? lock(v) : deformVertex(tissue, v, point(mesh.positions, v), point(mesh.normals, v), soft.data, (p, w) => bones.blend(mesh, v, p, w));
     const place = [offset, 0, -offset];
     const away = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     worst.position = Math.max(worst.position, away(positions.subarray(i * 4), expected.position.map((x, k) => x + place[k])));
@@ -112,7 +119,7 @@ try {
     ...[0.1, 0.35, 0.6, 0.85].map((phase) => ({ name: `${species} at ${phase}`, ...compare(species, phase, phase < 0.5 ? 0 : 3) })),
     // Bodies in the air may be turned in any way.
     { name: `falling ${species}`, ...compare(species, 0.5, 3, 'fall') },
-  ]);
+  ]).concat((['gallop', 'fall'] as const).flatMap((motion) => (['horse', 'mammoth'] as const).map((species) => ({ name: `hair of ${species} in ${motion}`, ...compare(species, 0.4, 3, motion, true) }))));
 } catch (error) {
   window.failure = String(error);
 }

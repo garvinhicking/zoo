@@ -3,7 +3,7 @@
 // job: species|motion|surroundings|azimuth|selection as JSON|shaping as JSON   e.g. 'elephant|fly', 'dog|gallop|stones,dusk|1.57'
 //   motion may be a change such as walk>roll; the pictures then begin with the change
 // Variables: FRAMES=8, STEP=seconds between two pictures (default: one cycle over the row), LEAD=seconds before the first one (2),
-//   ZOOM=1 shows the picture of the game, smaller values come closer (0.72), CALM=1 (reduced motion), PART=tail (selected part), PAUSE=1 (adds the flat picture as the last column)
+//   ZOOM=1 shows the picture of the game, smaller values come closer (0.72), CALM=1 (reduced motion), PART=tongue (selected part, shown as closely as in the game), PAUSE=1 (adds the flat picture as the last column)
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +24,7 @@ await Promise.all(Array.from({ length: workers }, async (_, w) => {
     await page.evaluate((m) => { localStorage.setItem('zoo.renderMode', m); localStorage.setItem('zoo.showMarkers', 'no'); }, mode);
     await page.reload();
     await until((s) => s.ready, 'start');
-    await page.addStyleTag({ content: 'button,.panel,#motion,#dust,#stats,#replaced{visibility:hidden!important}' });
+    await page.addStyleTag({ content: 'button,.panel,#motion,#dust,#stats,#replaced{visibility:hidden!important}#part{height:8px!important;padding:0!important;overflow:hidden;bottom:0!important}' });
     for (const { job, names } of rows.filter((_, i) => i % workers === w)) {
       const [species, change, scene = '', azimuth, selection, shaping] = job.split('|');
       const [first, motion = first] = change.split('>');

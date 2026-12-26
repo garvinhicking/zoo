@@ -72,7 +72,7 @@ export interface MuzzleOptions {
   details?: readonly DetailDef[];
 }
 
-/** Snout with a lower jaw, teeth and a tongue. */
+/** Snout with a lower jaw, teeth and room for a tongue. */
 export function muzzle(o: MuzzleOptions): PartDef {
   const { width: w, length: l, surface, lips = surface, canine = 0 } = o;
   const p = (x: number, y: number, z: number): Vec3 => [x * w, y * w, z * l];
@@ -86,9 +86,6 @@ export function muzzle(o: MuzzleOptions): PartDef {
     bones: [
       { name: 'snout', at: p(0, 0.1, 0) },
       { name: 'jaw', at: p(0, -0.06, 0.04) },
-      { name: 'tongue0', parent: 'jaw', at: p(0, -0.06, 0.12) },
-      { name: 'tongue1', parent: 'tongue0', at: p(0, -0.055, 0.3) },
-      { name: 'tongue2', parent: 'tongue1', at: p(0, -0.05, 0.45) },
     ],
     shapes: [
       { kind: 'capsule', bone: 'snout', from: p(0, 0.1, 0), to: p(0, 0.06, 0.6), radii: [0.27 * w, 0.17 * w] },
@@ -105,13 +102,12 @@ export function muzzle(o: MuzzleOptions): PartDef {
         bone: 'jaw', y: -0.06 * w, up: 1, length: 0.025, notches: 13, back: [0.09 * w, 0.16 * l], corner: [0.054 * w, tip * 0.88],
         front: { radius: 0.04 * w, z: tip * 0.95 }, canine: canine > 0 ? { x: 0.045 * w, z: tip * 0.98, length: canine * 0.92, width: canine * 0.24 } : undefined,
       }),
-      {
-        kind: 'tongue', bone: 'tongue0', bones: ['tongue0', 'tongue1', 'tongue2'], color: 0xd8525f, thickness: 0.03 * w,
-        points: [p(0, -0.07, 0.1), p(0, -0.05, 0.2), p(0, -0.042, 0.3), p(0, -0.038, 0.38), p(0, -0.036, 0.46), p(0, -0.038, 0.52), p(0, -0.044, 0.55)],
-        widths: [0.05, 0.058, 0.053, 0.046, 0.042, 0.036, 0.012].map((v) => v * w),
-      },
       ...(o.details ?? []),
     ],
+    bed: {
+      points: [p(0, -0.07, 0.1), p(0, -0.05, 0.2), p(0, -0.042, 0.3), p(0, -0.038, 0.38), p(0, -0.036, 0.46), p(0, -0.038, 0.52), p(0, -0.044, 0.55)],
+      widths: [0.05, 0.058, 0.053, 0.046, 0.042, 0.039, 0.034].map((v) => v * w), thickness: 0.03 * w,
+    },
     noseAnchor: { bone: 'snout', at: p(0, 0.13, 0.72) },
   };
 }
@@ -145,6 +141,7 @@ export function beak({ surface, length, width, hook, form, coat = 'Glattes Horn'
       { kind: 'capsule', bone: 'snout', from: [0, 0.03 - hook * 0.3, l * 0.7], to: [0, -hook, l], radii: [w * 0.55, w * 0.16] },
       { kind: 'capsule', bone: 'jaw', from: [0, -0.06, -0.05], to: [0, -0.05, l * 0.72], radii: [w * 0.8, w * 0.28] },
     ],
+    bed: { points: [[0, -0.045, 0.02], [0, -0.035, l * 0.3], [0, -0.034, l * 0.62]], widths: [w * 0.5, w * 0.36, w * 0.16], thickness: w * 0.14 },
     noseAnchor: { bone: 'snout', at: [0, 0.03 + w * 0.7, l * 0.25] },
   };
 }

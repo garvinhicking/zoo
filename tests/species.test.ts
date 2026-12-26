@@ -68,7 +68,7 @@ test('mixed animals are whole and stay within the triangle budget', () => {
   let most = 0;
   for (const selection of manySelections()) {
     // All pure animals and a sample of the wild mixtures, at the finest level.
-    if (k++ >= 41 && k % 24 !== 0) continue;
+    if (k++ >= SPECIES_IDS.length && k % 24 !== 0) continue;
     const result = build(selection, 5);
     const triangles = (result.mesh.indices.length + result.details.indices.length) / 3;
     expect(problems(result), JSON.stringify(selection)).toEqual([]);

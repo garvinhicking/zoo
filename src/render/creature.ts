@@ -41,12 +41,7 @@ export class CreatureGeometry {
     const { mesh, paint, details, skeleton } = data;
     const { colors } = paint;
     const count = details.bones.length;
-    const boneIndices = new Uint8Array(count * 4);
-    const boneWeights = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) {
-      boneIndices[i * 4] = details.bones[i];
-      boneWeights[i * 4] = 1;
-    }
+    const { boneIndices, boneWeights } = details;
     this.triangles = (mesh.indices.length + details.indices.length) / 3;
 
     if (highQuality) {
@@ -59,6 +54,11 @@ export class CreatureGeometry {
       this.details = new BufferGeometry();
       fill(this.details, details.positions, details.normals, details.colors, boneIndices, boneWeights, details.indices);
       this.details.setAttribute('gloss', new BufferAttribute(details.gloss, 1));
+      this.details.setAttribute('sway', new BufferAttribute(details.sway, 2));
+      this.details.setAttribute('hair', new BufferAttribute(details.hair, 4));
+      this.details.setAttribute('hairGuard', new BufferAttribute(details.guard, 3));
+      // No folds and muscles in here.
+      for (const [name, size] of [['fold', 4], ['muscles', 4], ['muscleSlopeA', 3]] as const) this.details.setAttribute(name, new BufferAttribute(new Uint8Array(count * size), size));
       return;
     }
     this.details = null;
@@ -73,6 +73,9 @@ export class CreatureGeometry {
       Uint32Array.from([...mesh.indices, ...details.indices.map((i) => i + first)]),
     );
     addTissue(this.body, data.tissue, count, false);
+    this.body.setAttribute('sway', new BufferAttribute(joinFloats(data.tissue.sway, details.sway), 2));
+    this.body.setAttribute('hair', new BufferAttribute(joinFloats(new Float32Array(first * 4), details.hair), 4));
+    this.body.setAttribute('hairGuard', new BufferAttribute(joinFloats(new Float32Array(first * 3), details.guard), 3));
     addPattern(this.body, paint, count);
   }
 
@@ -176,7 +179,8 @@ export class CreatureInstance {
       mesh.bind(this.boneSet, this.group.matrixWorld);
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.receiveShadow = shadows;
-      if (shadows && shape === geometry.body && materials.bodyDepth) mesh.customDepthMaterial = materials.bodyDepth;
+      const depth = shape === geometry.body ? materials.bodyDepth : materials.detailsDepth;
+      if (shadows && depth) mesh.customDepthMaterial = depth;
       this.group.add(mesh);
     }
   }

@@ -21,6 +21,15 @@ export const SLOT_IDS = [
   'head',
   'horns',
   'wings',
+  'hairHead',
+  'hairFace',
+  'hairBrows',
+  'hairArms',
+  'hairLegs',
+  'hairBelly',
+  'hairRump',
+  'hairTail',
+  'tongue',
 ] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 
@@ -33,6 +42,7 @@ export const SPECIES_IDS = [
   'goldfish', 'shark', 'dolphin',
   'trex', 'triceratops', 'brachiosaurus', 'stegosaurus',
   'dragon', 'unicorn', 'pegasus', 'griffin',
+  'mammoth',
 ] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
 
@@ -94,7 +104,7 @@ export type DetailDef =
   | (DetailBase & { kind: 'ball'; center: Vec3; radii: Vec3 })
   | SheetDef
   | TeethDef
-  | TongueDef;
+  | TongueShape;
 
 /** Thin surface seen from both sides, such as a wing or a fin. Rows run from the root to the tip. */
 export interface SheetDef extends DetailBase {
@@ -120,14 +130,82 @@ export interface TeethDef extends DetailBase {
   width: number;
 }
 
-/** Flat tongue whose rings are spread over a chain of bones. */
-export interface TongueDef extends DetailBase {
+/** Flat tongue whose rings are spread over a chain of bones. Made by the skeleton, because it has to fit its mouth. */
+export interface TongueShape extends DetailBase {
   kind: 'tongue';
   bones: readonly string[];
   points: readonly Vec3[];
   /** Half width per point. */
   widths: readonly number[];
   thickness: number;
+  /** Index of the ring at which the tip splits in two. */
+  forkAt?: number;
+}
+
+/** Place for a tongue on the lower jaw, from the throat to the front teeth. */
+export interface TongueBed {
+  points: readonly Vec3[];
+  /** Half of the room between the teeth per point. */
+  widths: readonly number[];
+  thickness: number;
+}
+
+export type TongueHabit = 'pant' | 'lick' | 'flick' | 'shoot' | 'curl';
+
+export interface TongueDef {
+  color: number;
+  /** Compared to the room in the mouth. */
+  length: number;
+  width: number;
+  tip: 'round' | 'pointed' | 'forked';
+  habit: TongueHabit;
+  /** How far it comes out, in metres, and the seconds between two times. */
+  reach: number;
+  every: number;
+}
+
+/** Part of the body from which hair grows. Paths have a position along and an angle around them, balls a height and a direction. */
+export type HairPlace = 'crown' | 'neck' | 'snout' | 'lip' | 'chin' | 'brow' | 'limb' | 'torso' | 'rump' | 'tail';
+
+/**
+ * Field of locks. Each one starts on the skin, whatever body that is, and then
+ * falls along it. Directions are those of a standing animal, X is outwards.
+ */
+export interface HairDef {
+  place: HairPlace;
+  surface: SurfaceId;
+  /** Colour of the tips, if not that of the surface. */
+  tip?: number;
+  /**
+   * Range along the path from 0 to 1 (neck: head to chest, limb: shoulder to
+   * ground, torso: chest to rump, tail: root to end, snout and chin: back to
+   * front, brow: inner to outer corner), for crown, lip and rump degrees of height.
+   */
+  along: readonly [number, number];
+  rows: number;
+  /** Degrees around the path, 0 on top (limb: behind, chin: below), for crown, lip and rump from the front to the back. */
+  around: readonly [number, number];
+  columns: number;
+  /** False for hair that only grows as given instead of on both sides. */
+  mirror?: false;
+  /** Metres in the first and in the last row. */
+  length: number | readonly [number, number];
+  /** Direction in which the hair is combed; without one it lies along its place. */
+  comb: Vec3;
+  /** How far it stands off the skin, from 0 to 1. */
+  lift: number;
+  /** How quickly it falls down, 0 keeps its direction. */
+  droop: number;
+  /** How far it follows movements, from 0 (stiff) to 1 (hangs freely). */
+  soft: number;
+  /** Sideways waves: height in metres and their number. */
+  wave?: readonly [number, number];
+  /** Width of the locks compared to their distance. */
+  full?: number;
+  /** Largest half width of a lock compared to its length, more than usual for thick curls. */
+  stout?: number;
+  /** Half width in metres for single hairs, which leave the skin as it is. */
+  fine?: number;
 }
 
 /** Spindle-shaped muscle on the outer side of a leg; only height and depth of its ends matter. */
@@ -254,6 +332,10 @@ export interface PartDef {
   head?: HeadDef;
   /** Only for mouths. */
   jaw?: JawDef;
+  /** Only for mouths: room for a tongue on the jaw. */
+  bed?: TongueBed;
+  tongue?: TongueDef;
+  hair?: readonly HairDef[];
   /** Mouths carry the nose: its position and the bone it hangs on. */
   noseAnchor?: { bone?: string; at: Vec3 };
 }
@@ -288,6 +370,21 @@ export const isFootSlot = (slot: SlotId): slot is FootSlot => (FOOT_SLOTS as rea
 export const isLegSlot = (slot: SlotId): slot is LegSlot => (LEG_SLOTS as readonly SlotId[]).includes(slot);
 export const footOf = (leg: LegSlot): FootSlot => FOOT_SLOTS[LEG_SLOTS.indexOf(leg)];
 export const legOf = (foot: FootSlot): LegSlot => LEG_SLOTS[FOOT_SLOTS.indexOf(foot)];
+
+/** Hair, brows and tongue: small parts that not every species has. */
+export const HAIR_SLOTS = ['hairHead', 'hairFace', 'hairBrows', 'hairArms', 'hairLegs', 'hairBelly', 'hairRump', 'hairTail'] as const;
+export type HairSlot = (typeof HAIR_SLOTS)[number];
+export const isHairSlot = (slot: SlotId): slot is HairSlot => (HAIR_SLOTS as readonly SlotId[]).includes(slot);
+/** Slots that are only offered for species that have something there. */
+export const isExtraSlot = (slot: SlotId): boolean => isHairSlot(slot) || slot === 'tongue';
+
+/** The part on which another one sits. It follows the species of that part until it gets one of its own. */
+export const CARRIER: Partial<Record<SlotId, SlotId>> = {
+  footFrontLeft: 'legFrontLeft', footFrontRight: 'legFrontRight', footHindLeft: 'legHindLeft', footHindRight: 'legHindRight',
+  hairHead: 'head', hairBrows: 'head', hairFace: 'mouth', tongue: 'mouth',
+  hairArms: 'legFrontLeft', hairLegs: 'legHindLeft', hairBelly: 'belly', hairRump: 'rump', hairTail: 'tail',
+};
+export const followersOf = (slot: SlotId): SlotId[] => SLOT_IDS.filter((other) => CARRIER[other] === slot);
 
 export interface Size {
   length: number;

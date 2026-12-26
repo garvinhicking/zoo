@@ -2,13 +2,14 @@ import { Vector3 } from 'three';
 import { advanceMotion, initialMotion, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
 import {
-  NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choosePart, hasTwoForms, isBodySlot, isFootSlot, isLegSlot, legOf, partAt, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
+  CARRIER, NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choicesFor, choosePart, hasTwoForms, isBare, isBodySlot, isExtraSlot, isFootSlot, isLegSlot, partAt, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
 } from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { FlatView } from '../render/flatView';
 import { Stage } from '../render/stage';
-import { footMiddle } from '../skeleton/build';
+import type { Skeleton } from '../skeleton/build';
+import { spotsOf } from '../skeleton/spots';
 import { CameraRig, type Clearance, type View } from '../view/camera';
 import { FairyDust } from '../view/fairyDust';
 import { focusOn, overview, samplePoint, sideView } from '../view/focus';
@@ -26,7 +27,7 @@ import { browserName, loadMode, loadMotion, loadShowMarkers, saveMode, saveMotio
 import { copyField } from './copy';
 import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
-import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
+import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, sizeLabels } from './labels';
 import { MotionPanel } from './motionPanel';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
@@ -45,6 +46,10 @@ const PAUSED_STATS = 'Pause\nkeine 3D-Bilder';
 const OCCLUSION_INTERVAL = 200;
 /** Never change this: results would no longer be comparable with older ones. */
 const BENCHMARK_POLAR = 1.32;
+/** Hair and tongue only get their points when the camera is closer than this share of the overview, or there would be too many. */
+const CLOSE = 0.7;
+/** Points that give way to others. */
+const givesWay = (slot: SlotId) => isFootSlot(slot) || isExtraSlot(slot);
 
 const LINK_PROBLEMS = {
   damaged: 'Dieser Link ist unvollständig oder beschädigt. Lass ihn dir noch einmal schicken.',
@@ -113,6 +118,8 @@ export class App {
   /** Part that is being exchanged; null covers the whole animal. */
   private changing: SlotId | null = null;
   private bottomInset = 0;
+  /** Distance from which the whole animal is seen. */
+  private wholeDistance = Infinity;
   private occluded = new Set<SlotId>();
   private occlusionCheck = 0;
   private clearance: Clearance = () => Infinity;
@@ -232,15 +239,19 @@ export class App {
     }
     this.dust.reveal();
     this.stage.setAnimal(data);
+    const spots = spotsOf(data.skeleton);
     for (const marker of this.markers) {
-      const find = (name: string) => data.skeleton.bones.findIndex((b) => b.name === `${marker.slot}.${name}` || (isBodySlot(marker.slot) && b.name === name));
-      const found = MARKER_BONES[marker.slot].map(find).filter((i) => i >= 0);
-      marker.bones = marker.slot === 'eyes' ? found : found.slice(0, 1);
-      if (isFootSlot(marker.slot)) {
-        // Fins and missing legs have no feet.
-        marker.bones = data.skeleton.frames[marker.slot] ? [data.skeleton.legs[legOf(marker.slot)].foot] : [];
-        marker.offset.set(...footMiddle(data.skeleton, marker.slot));
+      const { slot } = marker;
+      const spot = spots[slot];
+      if (spot) marker.offset.set(...spot.offset);
+      if (spot || !MARKER_BONES[slot]) {
+        // Fins and missing legs have no feet, and without a mouth there is no beard.
+        marker.bones = spot ? [spot.bone] : [];
+        continue;
       }
+      const find = (name: string) => data.skeleton.bones.findIndex((b) => b.name === `${slot}.${name}` || (isBodySlot(slot) && b.name === name));
+      const found = MARKER_BONES[slot]!.map(find).filter((i) => i >= 0);
+      marker.bones = slot === 'eyes' ? found : found.slice(0, 1);
     }
     const field = new CreatureField(data.skeleton, 0);
     const clearance = (this.clearance = (x, y, z) => field.distance(x, y, z));
@@ -252,13 +263,14 @@ export class App {
     } else {
       this.rig.setClearance(clearance);
       // The exchanged part may be larger or sit elsewhere.
-      if (this.active && !data.preview) this.rig.glideTo({ ...(data.skeleton.frames[this.active] ? focusOn(data.skeleton, this.active, this.aspect()) : overview(data.skeleton, this.aspect())), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
+      if (this.active && !data.preview) this.rig.glideTo({ ...this.viewOf(data.skeleton, this.active), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
     }
     if (this.reframe && !data.preview) {
       this.reframe = false;
       // While pausing, the camera stays at the side and the flat picture fits the animal itself.
       if (!this.active && !this.pausedFrom) this.rig.glideTo({ ...overview(data.skeleton, this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
     }
+    this.wholeDistance = overview(data.skeleton, this.aspect()).distance;
     if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
@@ -352,6 +364,7 @@ export class App {
     this.mode = mode;
     this.stage.dispose();
     this.stage = new Stage(element('stage'), mode);
+    this.stage.showTongue = this.active === 'tongue';
     // Every measurement uses the same plain meadow.
     if (!this.benchmark) this.stage.setScenery(this.scenery);
     // Keep the current animal visible until the new one is ready.
@@ -388,12 +401,19 @@ export class App {
     if (slot === this.active) return;
     this.resume();
     this.active = slot;
+    this.stage.showTongue = slot === 'tongue';
     this.togglePanel(null);
     this.syncControls();
     this.layout();
     if (!this.rig || !this.build) return;
     const { skeleton } = this.build.data;
-    this.rig.glideTo(slot && skeleton.frames[slot] ? focusOn(skeleton, slot, this.aspect()) : overview(skeleton, this.aspect()));
+    this.rig.glideTo(this.viewOf(skeleton, slot));
+  }
+
+  /** Close view of a part. Where nothing is, the whole animal is shown. */
+  private viewOf(skeleton: Skeleton, slot: SlotId | null): View {
+    const exists = slot && (skeleton.frames[slot] || (isExtraSlot(slot) && canCarry(slot, skeleton.selection, skeleton.shaping)));
+    return exists ? focusOn(skeleton, slot, this.aspect()) : overview(skeleton, this.aspect());
   }
 
   // --- controls -----------------------------------------------------------
@@ -484,7 +504,7 @@ export class App {
   /** Second way to every part, also for those hidden behind the body or removed. */
   private createPartList(): void {
     element('parts').replaceChildren(
-      ...SLOT_IDS.map((slot) => {
+      ...SLOT_IDS.flatMap((slot) => {
         const button = document.createElement('button');
         button.dataset.slot = slot;
         button.append(SLOT_LABELS[slot], document.createElement('small'));
@@ -492,7 +512,8 @@ export class App {
           if (slot === this.active) this.togglePanel(null);
           else this.select(slot);
         });
-        return button;
+        if (slot !== 'hairHead') return [button];
+        return [Object.assign(document.createElement('h3'), { textContent: 'Haare und Zunge' }), button];
       }),
     );
   }
@@ -586,10 +607,27 @@ export class App {
   private syncPartList(): void {
     for (const button of element('parts').querySelectorAll<HTMLButtonElement>('button[data-slot]')) {
       const slot = button.dataset.slot as SlotId;
-      const missing = isFootSlot(slot) && !canCarry(slot, this.selection, this.shaping);
+      const missing = !canCarry(slot, this.selection, this.shaping);
       button.disabled = missing;
-      button.querySelector('small')!.textContent = missing ? 'ohne Bein' : this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
+      button.querySelector('small')!.textContent = missing ? missingPlace(slot) : this.isBare(slot) ? 'keine' : this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
     }
+  }
+
+  /** Whether the chosen species has no hair or tongue at this place. */
+  private isBare(slot: SlotId): boolean {
+    return isExtraSlot(slot) && isBare(partAt(slot, this.selection, this.shaping));
+  }
+
+  /** Short ways to the hair, brows or tongue next to a part and back; a plus sign marks what is still missing. */
+  private syncRelated(slot: SlotId): void {
+    element('part-related').replaceChildren(
+      ...relatedTo(slot).filter((other) => canCarry(other, this.selection, this.shaping)).map((other) => {
+        const button = document.createElement('button');
+        button.textContent = `${this.isBare(other) || this.shaping.removed.includes(other) ? '+ ' : ''}${SLOT_LABELS[other]}`;
+        button.addEventListener('click', () => this.select(other));
+        return button;
+      }),
+    );
   }
 
   // --- shape of a single part ----------------------------------------------
@@ -647,7 +685,8 @@ export class App {
   private syncShape(slot: SlotId): void {
     const labels = sizeLabels(slot);
     const size = this.sizeOf(slot);
-    const removed = this.shaping.removed.includes(slot);
+    const bare = this.isBare(slot);
+    const removed = this.shaping.removed.includes(slot) || bare;
     for (const key of ['length', 'width'] as const) {
       const row = element(`size-${key}`);
       row.hidden = labels[key] === null || removed;
@@ -658,7 +697,7 @@ export class App {
     element('part-reset').hidden = removed || (size.length === 1 && size.width === 1);
     element('part-stance').hidden = !(isLegSlot(slot) || isFootSlot(slot)) || removed;
     element('part-stance').textContent = this.stance() === 2 ? 'Auf 4 Beine stellen' : 'Auf 2 Beine stellen';
-    element('part-remove').hidden = isBodySlot(slot);
+    element('part-remove').hidden = isBodySlot(slot) || bare;
     element('part-remove').textContent = removed ? 'Einsetzen' : 'Entfernen';
   }
 
@@ -680,10 +719,11 @@ export class App {
     if (!slot) return;
     element('part-name').textContent = SLOT_LABELS[slot];
     this.syncShape(slot);
+    this.syncRelated(slot);
     const removed = this.shaping.removed.includes(slot);
     element('part-options').replaceChildren(
       // Hands and feet of a species are both offered at every leg.
-      ...SPECIES_IDS.flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
+      ...choicesFor(slot).flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
         const button = document.createElement('button');
         const name = document.createElement('strong');
         const form = document.createElement('small');
@@ -753,6 +793,7 @@ export class App {
   private layout(): void {
     this.bottomInset = this.inset();
     this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset);
+    if (this.build) this.wholeDistance = overview(this.build.data.skeleton, this.aspect()).distance;
   }
 
   /** Turns to the side, then the flat picture takes over and the loop ends. */
@@ -847,9 +888,10 @@ export class App {
       return;
     }
     element('markers').hidden = false;
+    const close = this.active !== null || (this.rig !== null && this.rig.view.distance < CLOSE * this.wholeDistance);
     const placed = this.markers.map(({ slot, button, bones, offset }) => {
       let spot: ReturnType<Stage['projectBone']> = null;
-      for (const bone of bones) {
+      for (const bone of close || !isExtraSlot(slot) ? bones : []) {
         const candidate = this.stage.projectBone(bone, offset);
         if (candidate && (!spot || candidate.distance < spot.distance)) spot = candidate;
       }
@@ -869,14 +911,15 @@ export class App {
       const far = this.occluded.has(slot);
       // A point behind the body must not cover or steal the taps of a visible one.
       const covered =
-        far && placed.some((other) => other.slot !== slot && (isFootSlot(slot) || !isFootSlot(other.slot)) && other.spot && spot && !this.occluded.has(other.slot) && Math.hypot(other.spot.x - spot.x, other.spot.y - spot.y) < 2 * HIT_RADIUS);
+        far && placed.some((other) => other.slot !== slot && (givesWay(slot) || !givesWay(other.slot)) && other.spot && spot && !this.occluded.has(other.slot) && Math.hypot(other.spot.x - spot.x, other.spot.y - spot.y) < 2 * HIT_RADIUS);
       button.hidden = !spot || covered;
       if (spot && !covered) shown.push(entry);
     }
-    const spotsOf = (feet: boolean) => shown.flatMap(({ slot, spot }) => (spot && isFootSlot(slot) === feet ? [{ id: slot, x: spot.x, y: spot.y }] : []));
-    const [feet, others] = [spotsOf(true), spotsOf(false)];
-    pushApart(feet, others);
-    this.spots = [...others, ...feet];
+    // The chosen point stays where it is.
+    const pick = (moving: boolean) => shown.flatMap(({ slot, spot }) => (spot && (givesWay(slot) && slot !== this.active) === moving ? [{ id: slot, x: spot.x, y: spot.y }] : []));
+    const [moving, others] = [pick(true), pick(false)];
+    pushApart(moving, others);
+    this.spots = [...others, ...moving];
     for (const { slot, button } of shown) {
       const spot = this.spots.find(({ id }) => id === slot)!;
       button.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
@@ -886,7 +929,7 @@ export class App {
 
   private dustPoint(): ReturnType<Stage['projectPoint']> {
     const { shapes, frames } = this.build!.data.skeleton;
-    const chosen = this.changing ? shapes.filter((shape) => shape.part === this.changing) : shapes;
+    const chosen = this.changing ? shapes.filter((shape) => shape.part === (isExtraSlot(this.changing!) ? CARRIER[this.changing!] : this.changing)) : shapes;
     // A part that is just coming back has no shape yet.
     return this.stage.projectPoint(samplePoint(chosen.length > 0 ? chosen : shapes, Math.random, frames));
   }

@@ -152,7 +152,7 @@ describe.each(SAMPLES)('%s', (name, selection) => {
         rotation[foot].copy(rotation[lower]).multiply(poser.local[foot]);
         position[foot].sub(position[lower]).applyQuaternion(rotation[lower]).add(position[lower]);
         const values = new Float32Array(soft.data.length);
-        soft.update({ worldRotation: rotation, worldPosition: position, rootOffset: 0, figure: poser.figure } as Poser, motionState('stand', { time: i * 10 }));
+        soft.update({ worldRotation: rotation, worldPosition: position, rootOffset: 0, figure: poser.figure, terrain: poser.terrain } as Poser, motionState('stand', { time: i * 10 }));
         values.set(soft.data.subarray(0, JOINT_TEXELS * 4));
         const now = volume(deformAll(data, { worldRotation: rotation, worldPosition: position }, values), mesh.indices);
         worst = Math.max(worst, Math.abs(now - before) / legVolume);

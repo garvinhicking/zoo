@@ -1,11 +1,12 @@
 import {
   BODY_SLOTS,
+  HAIR_SLOTS,
   LEG_SLOTS,
   MOUTH_INSIDE,
   NATURAL,
   canCarry,
   catalog as defaultCatalog,
-  followsLeg,
+  followsCarrier,
   footOf,
   isFootSlot,
   isBodySlot,
@@ -15,13 +16,18 @@ import {
   type Catalog,
   type DetailDef,
   type FootSlot,
+  type HairDef,
+  type HairSlot,
   type LegSlot,
   type Selection,
   type ShapeDef,
   type Shaping,
   type SlotId,
+  type SpeciesId,
   type Stance,
   type SurfaceId,
+  type TongueBed,
+  type TongueDef,
   type Vec3,
 } from '../catalog';
 import { shapeDistance } from '../mesh/shapeDistance';
@@ -76,6 +82,14 @@ export interface PlacedDetail {
   turn: JawTurn | null;
 }
 
+/** Hair of one slot. Where exactly it grows depends on the finished skin, see mesh/hair.ts. */
+export interface PlacedHair {
+  slot: HairSlot;
+  def: HairDef;
+  length: number;
+  width: number;
+}
+
 export interface JawTurn {
   y: number;
   z: number;
@@ -105,6 +119,9 @@ export interface Skeleton extends Creature {
   bones: Bone[];
   shapes: PlacedShape[];
   details: PlacedDetail[];
+  hair: PlacedHair[];
+  /** Tongue in the mouth and how far it reaches out, in metres. */
+  tongue: { def: TongueDef; reach: number } | null;
   /** Frames of all parts that are present. */
   frames: Partial<Record<SlotId, Frame>>;
   /** Holds all legs and arms that exist; check `legSlots` before using a leg. */
@@ -149,6 +166,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const legs = {} as Record<LegSlot, Leg>;
   const index = new Map<string, number>();
   let jaw: JawJoint | null = null;
+  let tongue: Skeleton['tongue'] = null;
 
   const partOf = (slot: SlotId) => partAt(slot, selection, shaping, catalog);
   const sizeOf = (slot: SlotId) => shaping.sizes[slot] ?? { length: 1, width: 1 };
@@ -281,7 +299,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const footRoom = (slot: LegSlot): number => {
     const part = footFor(slot);
     if (!part) return 0;
-    const points = [...part.shapes, ...(followsLeg(footOf(slot), selection, shaping) ? [] : part.details ?? [])].flatMap((d) =>
+    const points = [...part.shapes, ...(followsCarrier(footOf(slot), selection, shaping) ? [] : part.details ?? [])].flatMap((d) =>
       d.kind === 'capsule' ? [d.from[0], d.to[0]].map((x, i) => Math.abs(x) + d.radii[i]) : d.kind === 'limb' ? d.points.map(([x], i) => Math.abs(x) + d.radii[i]) : []);
     return Math.max(0, ...points) * sizeOf(footOf(slot)).width;
   };
@@ -291,7 +309,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     const end = leg.end!;
     const footSlot = footOf(slot);
     const part = footFor(slot);
-    const natural = followsLeg(footSlot, selection, shaping);
+    const natural = followsCarrier(footSlot, selection, shaping);
     const bone = boneIndex(`${slot}.foot`);
     const ankle = bones[bone].rest;
     const ankleRadius = toRadius(frame, end.radius);
@@ -408,6 +426,21 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const mouthAt = toWorld(headFrame, head.mouth);
   const mouthFrame: Frame = { kind: 'mouth', origin: mouthAt, scale: 1, side: 1, ...sizeOf('mouth'), blend: partOf('mouth').blend };
   if (present('mouth')) attach('mouth', 'head', mouthFrame);
+  const { bed } = partOf('mouth');
+  const tongueDef = partOf('tongue').tongue;
+  if (present('mouth') && present('tongue') && bed && tongueDef && jaw) {
+    const turn: JawTurn = jaw;
+    const size = sizeOf('tongue');
+    // At rest it has to fit behind the teeth; whatever is longer only shows when it comes out.
+    const { points, widths } = tongueShape(tongueDef, bed, Math.min(1, tongueDef.length * size.length), size.width);
+    frames.tongue = mouthFrame;
+    TONGUE_BONES.forEach(({ name, at }, i) => addBone(`tongue.${name}`, i ? `tongue.${TONGUE_BONES[i - 1].name}` : 'mouth.jaw', turnPoint(toWorld(mouthFrame, points[at]), turn)));
+    details.push({
+      detail: { kind: 'tongue', bone: 't0', bones: TONGUE_BONES.map(({ name }) => name), color: tongueDef.color, points, widths, thickness: bed.thickness, forkAt: tongueDef.tip === 'forked' ? FORK : undefined },
+      slot: 'tongue', frame: mouthFrame, turn,
+    });
+    tongue = { def: tongueDef, reach: tongueDef.reach * size.length };
+  }
   if (present('nose')) {
     const anchor = present('mouth') ? needed(partOf('mouth').noseAnchor, 'mouth') : null;
     // Short faces would swallow the nose, so it moves out to the skin.
@@ -468,10 +501,22 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     }
   }
 
+  const hair = HAIR_SLOTS.filter((slot) => present(slot) && canCarry(slot, selection, shaping, catalog)).flatMap((slot) => (partOf(slot).hair ?? []).map((def): PlacedHair => {
+    const size = sizeOf(slot);
+    // Hair of others grows or shrinks a bit towards the size of the head or torso.
+    const widthOf = (species: SpeciesId, part: 'head' | 'chest') => {
+      const [shape] = catalog[species].parts[part].shapes;
+      return shape.radii[0];
+    };
+    const at = slot === 'hairHead' || slot === 'hairFace' || slot === 'hairBrows' ? 'head' : slot === 'hairBelly' || slot === 'hairRump' ? 'chest' : null;
+    const fit = at ? Math.min(1.4, Math.max(0.6, Math.sqrt((widthOf(selection[at], at) * frames[at]!.width) / widthOf(selection[slot], at)))) : Math.min(1.3, frames[slot === 'hairTail' ? 'tail' : 'chest']?.width ?? 1);
+    return { slot, def, length: size.length * fit, width: size.width };
+  }));
+
   const steps = legSlots.map((slot) => legs[slot]).map((leg) => bones[leg.upper].rest[1] / LEG_LENGTH);
   return {
-    selection, shaping, bones, shapes, details, frames, legs, legSlots, jaw, stance, pitch,
-    surfaces: [...new Set([MOUTH_INSIDE, ...shapes.map((s) => s.surface)])],
+    selection, shaping, bones, shapes, details, hair, tongue, frames, legs, legSlots, jaw, stance, pitch,
+    surfaces: [...new Set([MOUTH_INSIDE, ...shapes.map((s) => s.surface), ...hair.flatMap(({ def }) => (def.fine ? [] : [def.surface]))])],
     stride: steps.length > 0 ? Math.min(1.35, Math.min(...steps)) : 1,
     belly: [bellyAt[1], bellyAt[2]],
     chest: [chestAt[1], chestAt[2]],
@@ -483,6 +528,27 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       max: [0.2, mouthAt[1] + 0.12, mouthAt[2] + 0.75 * mouthFrame.length],
     },
   };
+}
+
+/** Rings of a tongue at which its bones begin, and the one at which a forked tip splits. */
+const TONGUE_BONES = [{ name: 't0', at: 0 }, { name: 't1', at: 2 }, { name: 't2', at: 4 }] as const;
+const FORK = 4;
+const TONGUE_RINGS = [0, 0.2, 0.4, 0.6, 0.78, 0.92, 1];
+const TIPS: Record<TongueDef['tip'], readonly number[]> = {
+  round: [1, 1, 1, 1, 0.98, 0.85, 0.35],
+  pointed: [1, 1, 1, 0.86, 0.62, 0.36, 0.08],
+  forked: [1, 1, 0.95, 0.86, 0.76, 0.45, 0.08],
+};
+
+/** Lays a tongue into the room that a mouth offers. */
+function tongueShape({ width, tip }: TongueDef, bed: TongueBed, length: number, wide: number): { points: Vec3[]; widths: number[] } {
+  const last = bed.points.length - 1;
+  const rings = TONGUE_RINGS.map((t) => {
+    const at = t * length * last;
+    const i = Math.min(last - 1, Math.floor(at));
+    return { point: between(bed.points[i], bed.points[i + 1], at - i), room: bed.widths[i] + (bed.widths[i + 1] - bed.widths[i]) * (at - i) };
+  });
+  return { points: rings.map(({ point }) => point), widths: rings.map(({ room }, i) => room * Math.min(1.25, width * wide) * TIPS[tip][i]) };
 }
 
 /** Middle of a foot or stump relative to its bone, where its marker sits. */

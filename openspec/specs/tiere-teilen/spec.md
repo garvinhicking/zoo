@@ -18,7 +18,7 @@ Das System MUST für das gezeigte und für jedes lesbare gespeicherte Tier einen
 - **THEN** beginnt er mit der gerade aufgerufenen Adresse samt Pfad und Query, und nur der Teil nach `#` wird ersetzt
 
 #### Scenario: Lesbarer QR-Code
-- **WHEN** ein Tier mit lauter verschiedenen Teilen, 20 eigenen Größen und einem Namen aus 40 Buchstaben geteilt wird
+- **WHEN** ein Tier mit lauter verschiedenen Teilen, 29 eigenen Größen und einem Namen aus 40 Buchstaben geteilt wird
 - **THEN** passt es in einen QR-Code mit höchstens 61 Modulen je Seite, der so groß ist, wie der Bildschirm neben den Bedienelementen erlaubt
 
 #### Scenario: Link weitergeben
