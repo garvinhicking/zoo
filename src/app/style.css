@@ -13,6 +13,10 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #cfe3ee; overscroll-behavior: none; }
+/* The page behaves like an app: no zoom by pinching or tapping twice, no marked text, no menu after a long press. Lists still scroll. */
+html, body { touch-action: pan-x pan-y; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, #build { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 h1, h2, p { margin: 0; }
 h2 { font-size: 1.1rem; }
 button, input, select, textarea { font: inherit; color: inherit; }
