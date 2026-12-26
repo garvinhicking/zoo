@@ -91,7 +91,6 @@
       <label class="slider">Detailgrad <output id="level-value"></output>
         <input id="level" type="range" min="1" max="5" step="1" />
       </label>
-      <label class="check"><input id="markers-toggle" type="checkbox" /> Punkte anzeigen</label>
       <label class="check"><input id="stats-toggle" type="checkbox" /> Bildrate anzeigen</label>
       <button id="benchmark-start" class="wide">Geschwindigkeit testen</button>
       <a href="./probe.html">Gerätetest</a>
@@ -105,9 +104,11 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
       </button>
       <button id="motion-pause">Pause</button>
-      <button id="skeleton-toggle" aria-label="Skelett bearbeiten">
-        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.700 13.700l5-5a2.400 2.400 0 1 1 4.200-1.900 2.400 2.400 0 1 1-1.900 4.200l-5 5a2.400 2.400 0 1 1-4.200 1.900 2.400 2.400 0 1 1 1.900-4.200z" /></svg>
-        <span>Skelett</span>
+      <button id="skeleton-toggle" class="tool" aria-label="Skelett bearbeiten" title="Skelett bearbeiten">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="2.8" /><path d="M12 7.400v7.600M5 10.500h14M7 21.500l5-6.500 5 6.500" /></svg>
+      </button>
+      <button id="markers-toggle" class="tool" aria-label="Punkte anzeigen" title="Punkte ein/aus">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /><path class="off" d="M4 20L20 4" /></svg>
       </button>
     </div>
 

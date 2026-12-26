@@ -69,7 +69,9 @@ legend { padding: 0 0 6px; }
 .motions-toggle svg { grid-column: 2; grid-row: 1 / 3; transition: transform 0.15s; }
 .motions-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 #motion #motion-pause { min-width: 92px; background: var(--ink); color: var(--paper); }
-#motion #skeleton-toggle { display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; }
+#motion .tool { display: grid; place-items: center; min-width: 48px; padding: 0; }
+#markers-toggle[aria-pressed='true'] .off { display: none; }
+#markers-toggle[aria-pressed='false'] { color: #77766c; }
 #skeleton {
   left: 50%; bottom: calc(var(--edge) + env(safe-area-inset-bottom)); transform: translateX(-50%);
   width: min(1120px, calc(100vw - 2 * var(--edge))); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center;
@@ -292,8 +294,7 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
 @media (max-width: 480px) {
   .motions-toggle { min-width: 130px; padding: 0 10px; }
   #motion #motion-pause { min-width: 78px; padding: 0 10px; }
-  #motion #skeleton-toggle { padding: 0 11px; }
-  #skeleton-toggle span { display: none; }
+  #motion .tool { min-width: 44px; }
   #skeleton-weight { flex-basis: 100%; max-width: none; }
   #skeleton-actions button { min-height: 44px; font-size: 0.78rem; }
 }

@@ -182,8 +182,7 @@ async function savedAnimals({ page, debug, until }) {
   await page.getByRole('button', { name: /^Elefant-Hund/ }).click();
   await until((s) => s.ready && s.selection.head === 'elephant' && s.selection.legFrontLeft === 'dog', 'loaded animal');
 
-  await page.getByRole('button', { name: 'Einstellungen' }).click();
-  await page.getByRole('checkbox', { name: 'Punkte anzeigen' }).uncheck();
+  await page.getByRole('button', { name: 'Punkte anzeigen' }).click();
   await until((s) => s.spots.length === 0, 'hidden points');
   await move(page, 'Fliegend');
   await page.reload();

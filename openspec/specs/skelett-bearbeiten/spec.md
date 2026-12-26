@@ -10,7 +10,7 @@ Lässt Nutzer die Gelenke eines Tieres verschieben und Körperteilen ein Gewicht
 Das System MUST einen Modus bieten, der Knochen und Griffe deutlich über dem zurücktretenden Tier zeigt.
 
 #### Scenario: Öffnen und schließen
-- **WHEN** „Skelett“ neben der Bewegung gedrückt wird
+- **WHEN** das Strichmännchen in der unteren Leiste gedrückt wird
 - **THEN** kommt das Tier zum Stehen, Knochen und Griffe erscheinen, und „Fertig“ führt mit der gewählten Bewegungsart zurück
 
 #### Scenario: Antippbare Griffe

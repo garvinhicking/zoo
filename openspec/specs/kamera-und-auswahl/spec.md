@@ -26,7 +26,7 @@ Das System MUST für jede Körperstelle einen sichtbaren Punkt anbieten, der per
 - **THEN** rückt nur der Punkt des Fußes ein Stück zur Seite, und jeder Punkt lässt sich weiterhin antippen
 
 ### Requirement: Punkte ausblenden
-Das System MUST einen Schalter bieten, der alle Punkte am Tier ein- und ausblendet und seine Einstellung beibehält.
+Das System MUST in der unteren Leiste direkt neben dem Strichmännchen einen Schalter bieten, der alle Punkte am Tier ein- und ausblendet und seine Einstellung beibehält.
 
 #### Scenario: Punkte ausgeblendet
 - **WHEN** die Punkte ausgeblendet sind
@@ -35,6 +35,10 @@ Das System MUST einen Schalter bieten, der alle Punkte am Tier ein- und ausblend
 #### Scenario: Neu laden
 - **WHEN** die Anwendung danach neu geladen wird
 - **THEN** bleiben die Punkte ausgeblendet
+
+#### Scenario: Zustand erkennen
+- **WHEN** die Punkte ausgeblendet sind
+- **THEN** ist das Symbol des Schalters grau und durchgestrichen, und ein Tipp blendet die Punkte wieder ein
 
 ### Requirement: Vollbild
 Das System MUST einen Button bieten, der die Anwendung im Vollbild zeigt und wieder zurückkehrt.

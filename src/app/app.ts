@@ -563,10 +563,11 @@ export class App {
       this.requestBuild();
     });
     for (const id of PANELS) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
-    const markersToggle = element<HTMLInputElement>('markers-toggle');
-    markersToggle.checked = this.showMarkers;
-    markersToggle.addEventListener('change', () => {
-      this.showMarkers = markersToggle.checked;
+    const markersToggle = element('markers-toggle');
+    markersToggle.setAttribute('aria-pressed', String(this.showMarkers));
+    markersToggle.addEventListener('click', () => {
+      this.showMarkers = !this.showMarkers;
+      markersToggle.setAttribute('aria-pressed', String(this.showMarkers));
       saveShowMarkers(localStorageOrStub(), this.showMarkers);
     });
     element<HTMLInputElement>('stats-toggle').addEventListener('change', (event) => {
