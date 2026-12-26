@@ -32,4 +32,4 @@
 
 ## 6. Abschluss
 
-- [ ] 6.1 Unabhängige Neubewertung und endgültige Rangfolge
+- [x] 6.1 Unabhängige Neubewertung und endgültige Rangfolge

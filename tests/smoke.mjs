@@ -266,9 +266,15 @@ async function skeletonMode({ page, debug, until }) {
   const start = await until((s) => s.ready, 'start');
   await page.getByRole('button', { name: 'Skelett bearbeiten' }).click();
   const at = async (id) => (await until((s) => s.skeleton.points.some((p) => p.id === id), id)).skeleton.points.find((p) => p.id === id);
-  await page.waitForTimeout(1100);
+  // The camera travels first; under load it takes longer than usual, so wait until the point rests on the screen.
+  let trunk = await at('trunkTip');
+  for (let still = 0, tries = 0; still < 3 && tries < 60; tries++) {
+    await page.waitForTimeout(150);
+    const now = await at('trunkTip');
+    still = Math.hypot(now.x - trunk.x, now.y - trunk.y) < 0.5 ? still + 1 : 0;
+    trunk = now;
+  }
   // The point stays below the finger that pulls it.
-  const trunk = await at('trunkTip');
   await page.mouse.move(trunk.x, trunk.y);
   await page.mouse.down();
   await page.mouse.move(trunk.x - 50, trunk.y - 90, { steps: 8 });

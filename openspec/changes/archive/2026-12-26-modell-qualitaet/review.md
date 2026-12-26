@@ -135,3 +135,26 @@ Die 10 schlechtesten: griffin, cat, hippo, chicken, eagle, dolphin, penguin, fro
 - Hörner, Stoßzähne und Geweihe sind geknickte Stäbe.
 - Nasen sind eine Kugel vorn (rosa bei Löwe, Tiger, Katze, Maus, Hase, Kuh), die Augen klein und knopfartig.
 - performance zeigt dieselben Formfehler. Ohne Fell und Textur sehen Fische, Hippo und Schwein noch mehr nach Klumpen aus. Größere artbezogene Abweichungen zur Rangfolge sah ich dort nicht.
+
+## Endgültige Bewertung (Build 36)
+
+Unabhängiges Review durch Sonnet am 26.12.2026, ohne Kenntnis der früheren Rangfolgen. Grundlage für `src/catalog/quality.ts`:
+
+elephant, mammoth, brachiosaurus, dog, deer, fox, ostrich, trex, triceratops, horse, giraffe, zebra, dragon, camel, unicorn, penguin, bear, lion, griffin, goat, goldfish, panda, eagle, human, mouse, pegasus, chicken, shark, rhino, frog, turtle, stegosaurus, cow, crocodile, dolphin, hippo, monkey, tiger, sheep, rabbit, pig, cat
+
+Schwächste Arten und ihre wichtigsten Mängel, für eine mögliche weitere Runde:
+
+| Art | Mängel |
+|---|---|
+| cat | Gesicht von der Seite kaum vorhanden, langer Rumpf, Ringe wie Holzmaserung mit Flimmern am Bauch |
+| pig | Ohren kaum sichtbar, beuliger Rumpf, Rüsselscheibe fehlt |
+| rabbit | hochbeinig statt geduckt, Ohren wie Stäbe, langer Hals |
+| sheep | Horn quer vor dem Auge, Wolle glatt, Hals lang |
+| tiger | Hundekopf mit Kugelnase, gleichmäßige Ringe, dünne Beine |
+| monkey | menschlich aufrecht, Gesicht ohne vorspringendes Maul, Schwanz gerade |
+| hippo | Unterkiefer hängt wie ein Beutel, Rumpf wulstig |
+| dolphin | Stirn als Block, Flipper kaum sichtbar, Hinterkörper wellig |
+| crocodile | glatter Rücken ohne Schilde, Beine nicht abgespreizt, Schwanz dünn |
+| cow | schmale Schnauze, langer Hals, kein Euter |
+
+Viele Arten teilen sich: gleiches offenes Lippenmaul, Kugelnase, vorgestreckter Hals, Wellen- oder Strickmuster der Haut bei Nashorn und Brachiosaurus.

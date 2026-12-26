@@ -145,17 +145,17 @@ Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Schlank, weiche Pfote | Getigertes Fell | Federnd |
 | Hinterbeine | Sprungstark, weiche Pfote | Getigertes Fell | Federnd |
-| Vorderfüße | Weiche Pfote, feine Krallen | Getigertes Fell | Folgt dem Bein |
-| Hinterfüße | Weiche Pfote, feine Krallen | Getigertes Fell | Folgt dem Bein |
-| Schwanz | Lang und biegsam | Getigertes Fell | Schlängelt langsam |
-| Rüssel/Nase | Kleine Stupsnase | Rosa, feucht | Schnuppert leicht |
-| Schnauze/Mund | Kurze Schnauze, spitze Eckzähne | Helles Fell | Maunzt selten |
+| Vorderfüße | Runde Pfote, Krallen eingezogen | Getigertes Fell | Folgt dem Bein |
+| Hinterfüße | Runde Pfote, Krallen eingezogen | Getigertes Fell | Folgt dem Bein |
+| Schwanz | Lang, dick, aufwärts geschwungen | Getigertes Fell | Schlängelt langsam |
+| Rüssel/Nase | Kleines Dreieck | Rosa, feucht | Schnuppert leicht |
+| Schnauze/Mund | Sehr kurz, runde Schnurrhaarkissen | Helles Fell | Maunzt selten |
 | Augen | Groß, grün | Leuchtend, große Pupille | Blinzeln häufiger |
-| Ohren | Spitz und aufrecht | Getigertes Fell | Zucken, schwingen nach |
+| Ohren | Kurze breite Dreiecke | Getigertes Fell | Zucken, schwingen nach |
 | Brust | Schmal und geschmeidig | Getigertes Fell | Hebt und senkt sich ruhig |
-| Bauch | Schlank | Getigertes Fell | Schwingt kaum nach |
+| Bauch | Kompakt | Getigertes Fell | Schwingt kaum nach |
 | Po | Rund und beweglich | Getigertes Fell | Wiegt sich beim Gehen |
-| Kopf | Rund und klein | Getigertes Fell | Nickt ruhig |
+| Kopf | Rund, kurzes Gesicht | Getigertes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -755,19 +755,19 @@ Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Kurz und dick | Glatte dicke Haut | Federnd |
-| Hinterbeine | Kurz und dick | Glatte dicke Haut | Federnd |
+| Vorderbeine | Kurz und tonnig | Glatte dicke Haut | Federnd |
+| Hinterbeine | Kurz und tonnig | Glatte dicke Haut | Federnd |
 | Vorderfüße | Rund, vier Zehen | Glatte dicke Haut | Folgt dem Bein |
 | Hinterfüße | Rund, vier Zehen | Glatte dicke Haut | Folgt dem Bein |
 | Schwanz | Kurzer Stummel | Glatte Haut | Pendelt |
-| Rüssel/Nase | Verschließbare Nüstern | Glatte Haut | Schnuppert leicht |
-| Schnauze/Mund | Riesiges Maul, Hauer | Glatte Haut | Reißt es weit auf |
-| Augen | Klein, hoch sitzend | Runde Pupille | Blinzeln häufiger |
-| Ohren | Winzig, wackeln | Glatte dicke Haut | Zucken, schwingen nach |
+| Rüssel/Nase | Verschließbare Nüstern auf Höckern | Glatte Haut | Schnuppert leicht |
+| Schnauze/Mund | Breite Kastenschnauze, große Hauer unten | Glatte Haut | Reißt es weit auf |
+| Augen | Klein, auf Höckern | Runde Pupille | Blinzeln häufiger |
+| Ohren | Klein und rund, oben am Hinterkopf | Glatte dicke Haut | Zucken, schwingen nach |
 | Brust | Tonnenförmig | Glatte dicke Haut | Hebt und senkt sich ruhig |
-| Bauch | Riesig und rund | Glatte dicke Haut | Schwingt weit nach |
+| Bauch | Riesig, hängt tief | Glatte dicke Haut | Schwingt weit nach |
 | Po | Rund | Glatte dicke Haut | Wiegt sich beim Gehen |
-| Kopf | Riesig, Augen oben | Glatte dicke Haut | Nickt ruhig |
+| Kopf | Riesig, Augen und Ohren auf Höckern | Glatte dicke Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -859,19 +859,19 @@ Der Katalog MUST die Art „Huhn“ (Gruppe „Vögel“, steht natürlich auf z
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
 | Hinterbeine | Dünn, vier Zehen | Braune Federn | Federnd |
-| Vorderfüße | Vogelfuß, vier dünne Zehen | Gelbe Schuppen | Folgt dem Bein |
-| Hinterfüße | Vogelfuß, vier dünne Zehen | Gelbe Schuppen | Folgt dem Bein |
-| Schwanz | Aufgestellte Federn | Lange Federn | Pendelt |
+| Vorderfüße | Schlanker Vogelfuß, vier Zehen | Gelbe Schuppen | Folgt dem Bein |
+| Hinterfüße | Schlanker Vogelfuß, vier Zehen | Gelbe Schuppen | Folgt dem Bein |
+| Schwanz | Hochstehender Federbusch | Lange, gebogene Federn | Wippt und fächert leicht |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
-| Schnauze/Mund | Kurzer Schnabel, Kehllappen | Glattes Horn | Klappert gelegentlich |
+| Schnauze/Mund | Kurzer, spitzer Kegelschnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Klein, orange | Runde Pupille | Blinzeln häufiger |
 | Ohren | Kleine Ohrscheiben | Braune Federn | Unbewegt |
-| Brust | Gewölbt | Braune Federn | Hebt und senkt sich ruhig |
-| Bauch | Rund | Braune Federn | Schwingt kaum nach |
+| Brust | Tief und gewölbt | Braune Federn | Hebt und senkt sich ruhig |
+| Bauch | Rund und gedrungen | Braune Federn | Schwingt kaum nach |
 | Po | Aufgestellt | Braune Federn | Wiegt sich beim Gehen |
 | Kopf | Klein, roter Kamm | Federn | Ruckt beim Gehen |
 | Hörner | Keine | – | – |
-| Flügel | Kurze Flügel | Braune Federn | Flattern leicht |
+| Flügel | Kurze, ovale Flügel | Braune Federn | Schlagen beim Fliegen, liegen im Stand am Körper |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
@@ -892,20 +892,20 @@ Der Katalog MUST die Art „Adler“ (Gruppe „Vögel“, steht natürlich auf 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
-| Hinterbeine | Befiedert, scharfe Fänge | Dunkle Federn | Federnd |
+| Hinterbeine | Befiederte Hosen, scharfe Fänge | Dunkle Federn | Federnd |
 | Vorderfüße | Fänge mit Dolchkrallen | Gelbe Schuppen | Folgt dem Bein |
 | Hinterfüße | Fänge mit Dolchkrallen | Gelbe Schuppen | Folgt dem Bein |
-| Schwanz | Breiter weißer Fächer | Lange Federn | Pendelt |
+| Schwanz | Breiter weißer Fächer | Lange Federn | Wippt und fächert leicht |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
-| Schnauze/Mund | Kräftiger Hakenschnabel | Glattes Horn | Klappert gelegentlich |
+| Schnauze/Mund | Hoher Hakenschnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Gelb, scharf | Runde Pupille | Blinzeln häufiger |
 | Ohren | Unter Federn verborgen | Dunkle Federn | Unbewegt |
-| Brust | Breit | Dunkle Federn | Hebt und senkt sich ruhig |
+| Brust | Breit und kräftig | Dunkle Federn | Hebt und senkt sich ruhig |
 | Bauch | Kompakt | Dunkle Federn | Schwingt kaum nach |
 | Po | Schmal | Dunkle Federn | Wiegt sich beim Gehen |
 | Kopf | Weiß, flache Stirn | Weiße Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Riesige Schwingen | Dunkle Schwungfedern | Flattern leicht |
+| Flügel | Riesige Schwingen, gestufte Schwungfedern | Dunkle Schwungfedern | Schlagen beim Fliegen, liegen im Stand am Körper |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
@@ -926,20 +926,20 @@ Der Katalog MUST die Art „Pinguin“ (Gruppe „Vögel“, steht natürlich au
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
-| Hinterbeine | Sehr kurz, Schwimmhäute | Dichte kurze Federn | Federnd |
-| Vorderfüße | Watschelfuß, Schwimmhäute | Gelbe Haut | Folgt dem Bein |
-| Hinterfüße | Watschelfuß, Schwimmhäute | Gelbe Haut | Folgt dem Bein |
-| Schwanz | Kurzer Stützschwanz | Steife Federn | Pendelt |
+| Hinterbeine | Sehr kurz, unter dem Bauch | Dichte kurze Federn | Federnd |
+| Vorderfüße | Flacher Schwimmfuß | Dunkle, ledrige Haut | Folgt dem Bein |
+| Hinterfüße | Flacher Schwimmfuß | Dunkle, ledrige Haut | Folgt dem Bein |
+| Schwanz | Kurzer, steifer Keilschwanz | Steife Federn | Stützt beim Stehen |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Schlanker Schnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Dunkel | Runde Pupille | Blinzeln häufiger |
 | Ohren | Unter Federn verborgen | Dichte kurze Federn | Unbewegt |
-| Brust | Stromlinienförmig | Schwarz, weißer Bauch | Hebt und senkt sich ruhig |
-| Bauch | Rund und weiß | Schwarz, weißer Bauch | Schwingt kaum nach |
-| Po | Breit | Schwarz, weißer Bauch | Wiegt sich beim Gehen |
-| Kopf | Rund, gelber Fleck | Schwarze Federn | Nickt ruhig |
+| Brust | Schmale Schultern | Schwarzer Rücken, weißer Bauch | Hebt und senkt sich ruhig |
+| Bauch | Tropfenförmig, weiß | Schwarzer Rücken, weißer Bauch | Schwingt kaum nach |
+| Po | Breit und rund | Schwarzer Rücken, weißer Bauch | Wiegt sich beim Gehen |
+| Kopf | Rund und schwarz | Schwarze Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Steife Flossenflügel | Dichte kurze Federn | Flattern leicht |
+| Flügel | Schmale, anliegende Flossenflügel | Dichte kurze Federn | Rudern leicht, liegen im Stand am Körper |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
@@ -963,7 +963,7 @@ Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich au
 | Hinterbeine | Sehr lang und stark, zwei Zehen | Lockere Federn | Federnd |
 | Vorderfüße | Laufbein mit zwei Zehen | Rosa Schuppen | Folgt dem Bein |
 | Hinterfüße | Laufbein mit zwei Zehen | Rosa Schuppen | Folgt dem Bein |
-| Schwanz | Weiße Schmuckfedern | Lockere Federn | Pendelt |
+| Schwanz | Weiße Schmuckfedern | Lockere Federn | Wippt und fächert leicht |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Flacher, breiter Schnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Riesig | Runde Pupille | Blinzeln häufiger |
@@ -973,7 +973,7 @@ Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich au
 | Po | Buschig | Schwarze lockere Federn | Wiegt sich beim Gehen |
 | Kopf | Winzig auf langem Hals | Fast nackte Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Kurz, zum Balancieren | Schwarz-weiße Federn | Flattern leicht |
+| Flügel | Kurz, zum Balancieren | Schwarz-weiße Federn | Schlagen beim Fliegen, liegen im Stand am Körper |
 | Kopfhaare | Flaum | Feine Borsten | Federt kaum |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Sehr lange Wimpern | Feine dunkle Haare | Folgen dem Lid nicht, federn kaum |
@@ -1061,19 +1061,19 @@ Der Katalog MUST die Art „Frosch“ (Gruppe „Reptilien und Frösche“, steh
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Kurz, Finger ohne Krallen | Feuchte Haut | Federnd |
-| Hinterbeine | Lange Sprungbeine | Feuchte Haut | Federnd |
+| Vorderbeine | Kurze Stützbeine, Finger ohne Krallen | Feuchte Haut | Federnd |
+| Hinterbeine | Lange Sprungbeine, in der Hocke gefaltet | Feuchte Haut | Federnd |
 | Vorderfüße | Vier Finger mit Haftballen | Feuchte Haut | Folgt dem Bein |
 | Hinterfüße | Sehr lange Zehen, Schwimmhäute | Feuchte Haut | Folgt dem Bein |
 | Schwanz | Keiner | – | – |
 | Rüssel/Nase | Zwei Löcher | Feuchte Haut | Schnuppert leicht |
-| Schnauze/Mund | Sehr breit, zahnlos | Feuchte Haut | Quakt |
-| Augen | Kugelig, oben | Waagerechte Pupille | Blinzeln häufiger |
-| Ohren | Trommelfell | Feuchte Haut | Unbewegt |
-| Brust | Breit | Feuchte grüne Haut | Hebt und senkt sich ruhig |
-| Bauch | Weich und rund | Feuchte grüne Haut | Schwingt kaum nach |
-| Po | Schmal | Feuchte grüne Haut | Wiegt sich beim Gehen |
-| Kopf | Breit und flach | Feuchte grüne Haut | Nickt ruhig |
+| Schnauze/Mund | Breite Maulspalte bis hinter die Augen, zahnlos | Feuchte Haut | Quakt |
+| Augen | Große Kugeln oben auf dem Kopf | Waagerechte Pupille | Blinzeln häufiger |
+| Ohren | Rundes Trommelfell hinter dem Auge | Feuchte Haut | Unbewegt |
+| Brust | Breit, vorn hoch | Feuchte grüne Haut | Hebt und senkt sich ruhig |
+| Bauch | Kurz und rund, fällt nach hinten ab | Feuchte grüne Haut | Schwingt kaum nach |
+| Po | Schmal und tief | Feuchte grüne Haut | Wiegt sich beim Gehen |
+| Kopf | Breit und flach, Augen obenauf | Feuchte grüne Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -1095,19 +1095,19 @@ Der Katalog MUST die Art „Goldfisch“ (Gruppe „Wassertiere“, steht natür
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Brustflosse | Dünne Flossenhaut | Rudert sanft |
+| Vorderbeine | Zarte Brustflosse | Dünne Flossenhaut | Rudert sanft |
 | Hinterbeine | Bauchflosse | Dünne Flossenhaut | Rudert sanft |
 | Vorderfüße | Fächerflosse | Dünne Flossenhaut | Folgt dem Bein |
 | Hinterfüße | Fächerflosse | Dünne Flossenhaut | Folgt dem Bein |
-| Schwanz | Schleierflosse | Dünne Flossenhaut | Schlägt hin und her |
+| Schwanz | Große zweigeteilte Schleierflosse | Dünne Flossenhaut | Wedelt weich hin und her |
 | Rüssel/Nase | Kleine Gruben | Schuppen | Schnuppert leicht |
-| Schnauze/Mund | Klein und rund | Schuppen | Schnappt nach Luft |
-| Augen | Groß, lidlos | Runde Pupille | Blinzeln selten |
+| Schnauze/Mund | Kleines rundes Maul vorn | Schuppen | Schnappt nach Luft |
+| Augen | Groß, rund, lidlos | Runde Pupille | Blinzeln selten |
 | Ohren | Kiemendeckel | Goldene Schuppen | Unbewegt |
-| Brust | Seitlich abgeflacht | Goldene Schuppen | Hebt und senkt sich ruhig |
-| Bauch | Rund | Goldene Schuppen | Schwingt kaum nach |
+| Brust | Hoch und seitlich flach | Goldene Schuppen | Hebt und senkt sich ruhig |
+| Bauch | Eiförmig, hochrückig | Goldene Schuppen | Schwingt kaum nach |
 | Po | Schmal | Goldene Schuppen | Wiegt sich beim Gehen |
-| Kopf | Stumpf | Goldene Schuppen | Nickt ruhig |
+| Kopf | Kurz und hoch, Kiemendeckel | Goldene Schuppen | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -1129,19 +1129,19 @@ Der Katalog MUST die Art „Hai“ (Gruppe „Wassertiere“, steht natürlich a
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Lange Brustflosse | Dünne Flossenhaut | Rudert sanft |
-| Hinterbeine | Bauchflosse | Dünne Flossenhaut | Rudert sanft |
+| Vorderbeine | Lange, sichelförmige Brustflosse | Glatte, feste Haut | Rudert sanft |
+| Hinterbeine | Kleine Bauchflosse | Glatte, feste Haut | Rudert sanft |
 | Vorderfüße | Spitze, steife Flosse | Raue Haut | Folgt dem Bein |
 | Hinterfüße | Spitze, steife Flosse | Raue Haut | Folgt dem Bein |
-| Schwanz | Sichelförmige Flosse | Raue Haut | Schlägt kraftvoll |
+| Schwanz | Sichel, oberer Lappen länger | Raue Haut | Schlägt kraftvoll |
 | Rüssel/Nase | Empfindliche Schnauzenspitze | Raue Haut | Schnuppert leicht |
 | Schnauze/Mund | Unterständig, Zahnreihen | Raue Haut | Leicht geöffnet |
 | Augen | Schwarz und starr | Runde Pupille | Blinzeln selten |
-| Ohren | Kiemenspalten | Raue graue Haut | Unbewegt |
-| Brust | Stromlinienförmig | Raue graue Haut, weißer Bauch | Hebt und senkt sich ruhig |
-| Bauch | Lang gestreckt | Raue graue Haut, weißer Bauch | Schwingt kaum nach |
-| Po | Schmal | Raue graue Haut, weißer Bauch | Wiegt sich beim Gehen |
-| Kopf | Spitz zulaufend | Raue graue Haut | Nickt ruhig |
+| Ohren | Keine | Raue graue Haut | Unbewegt |
+| Brust | Glatter Torpedo, fünf Kiemenspalten | Raue graue Haut, weißer Bauch | Hebt und senkt sich ruhig |
+| Bauch | Lang gestreckt, hohe Rückenflosse | Raue graue Haut, weißer Bauch | Schwingt kaum nach |
+| Po | Schlank auslaufend | Raue graue Haut, weißer Bauch | Wiegt sich beim Gehen |
+| Kopf | Spitze, flache Schnauze | Raue graue Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -1163,18 +1163,18 @@ Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlic
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Brustflosse | Dünne Flossenhaut | Rudert sanft |
+| Vorderbeine | Gebogener Flipper | Glatte, feste Haut | Rudert sanft |
 | Hinterbeine | Keine | – | – |
 | Vorderfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
 | Hinterfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
-| Schwanz | Waagerechte Fluke | Glatte Haut | Schlägt auf und ab |
+| Schwanz | Schwanzstiel mit waagerechter Fluke | Glatte Haut | Schlägt auf und ab |
 | Rüssel/Nase | Blasloch auf dem Kopf | Glatte Haut | Schnuppert leicht |
-| Schnauze/Mund | Schmaler Schnabel, Dauerlächeln | Glatte Haut | Schnattert |
+| Schnauze/Mund | Schlanker Schnabel, Dauerlächeln | Glatte Haut | Schnattert |
 | Augen | Freundlich, seitlich | Runde Pupille | Blinzeln häufiger |
 | Ohren | Kaum sichtbar | Glatte Haut | Unbewegt |
-| Brust | Stromlinienförmig | Glatte blaugraue Haut | Hebt und senkt sich ruhig |
-| Bauch | Glatt und hell | Glatte blaugraue Haut | Schwingt kaum nach |
-| Po | Schmal | Glatte blaugraue Haut | Wiegt sich beim Gehen |
+| Brust | Glatte Spindel | Glatte blaugraue Haut | Hebt und senkt sich ruhig |
+| Bauch | Glatt und hell, Sichelflosse am Rücken | Glatte blaugraue Haut | Schwingt kaum nach |
+| Po | Kräftiger Schwanzstiel | Glatte blaugraue Haut | Wiegt sich beim Gehen |
 | Kopf | Gewölbte Melone | Glatte Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
@@ -1347,9 +1347,9 @@ Der Katalog MUST die Art „Drache“ (Gruppe „Fabelwesen“, steht natürlich
 | Po | Kräftig | Rote Schuppen, goldener Bauch | Wiegt sich beim Gehen |
 | Kopf | Gehörnt, langer Hals | Rote Schuppen | Nickt ruhig |
 | Hörner | Lang, nach hinten geschwungen | Hartes Horn | Unbewegt |
-| Flügel | Gewaltige Lederschwingen | Dünne Flughaut | Flattern leicht |
+| Flügel | Gewaltige Lederschwingen mit Fingerstreben | Dünne Flughaut | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Keine | – | – |
-| Gesichtshaare | Lange Bartfäden, Kinnbart | Goldglänzend | Schwingt weich mit |
+| Gesichtshaare | Kinnbart | Goldglänzend | Schwingt weich mit |
 | Augenbrauen | Keine | – | – |
 | Armhaare | Keine | – | – |
 | Beinhaare | Keine | – | – |
@@ -1415,7 +1415,7 @@ Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlic
 | Po | Kräftige Kruppe | Silberweißes Fell | Wiegt sich beim Gehen |
 | Kopf | Länglich, hoher Hals | Silberweißes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Große weiße Schwingen | Weiße Federn | Flattern leicht |
+| Flügel | Große weiße Schwingen | Weiße Federn | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Lange Mähne, fällt zur Seite | Langes silbernes Haar | Schwingt weich mit |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
@@ -1443,13 +1443,13 @@ Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich 
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Großer Hakenschnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Goldgelb, scharf | Runde Pupille | Blinzeln häufiger |
-| Ohren | Spitze Federohren | Löwenfell und Federn | Zucken, schwingen nach |
+| Ohren | Kurze Federspitzen | Löwenfell und Federn | Zucken, schwingen nach |
 | Brust | Breit, gefiedert | Braune Federn | Hebt und senkt sich ruhig |
 | Bauch | Straff | Goldenes Löwenfell | Schwingt kaum nach |
 | Po | Muskulös | Goldenes Löwenfell | Wiegt sich beim Gehen |
 | Kopf | Adlerkopf | Braune Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Große Adlerschwingen | Braune Schwungfedern | Flattern leicht |
+| Flügel | Große Adlerschwingen | Braune Schwungfedern | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
