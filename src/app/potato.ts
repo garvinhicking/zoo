@@ -4,6 +4,7 @@ import { SPECIES_IDS, catalog, type SpeciesId, type Vec3 } from '../catalog';
 import type { DetailLevel, RenderMode } from '../mesh/quality';
 import { GROUPS } from '../pictures/groups';
 import { KIND_LABELS, clearPieceCache, pieceDef } from '../potato/donor';
+import { uprightTurn } from '../potato/holes';
 import { axisAngle, mirrorX } from '../potato/math';
 import { MAX_SCALE, MIN_SCALE, PART_HINT, mirrorsApart, type Hole, type PotatoKind } from '../potato/plan';
 import { bestSnap, holeFor, partAt, pick, piecesOf, type Ray, type Snap } from '../potato/query';
@@ -49,7 +50,7 @@ const ORDER: readonly PotatoKind[] = ['body', 'head', 'legFront', 'legHind', 'ta
 /** Every species has these; the others are asked, which builds their animal. */
 const ALWAYS: readonly PotatoKind[] = ['body', 'head', 'skull', 'mouth', 'nose', 'eye', 'ear'];
 /** Short names for the tabs; the pictures say the rest. */
-const TAB_LABELS: Record<PotatoKind, string> = { ...KIND_LABELS, head: 'Kopf', skull: 'Schädel', legFront: 'Vorderbein', legHind: 'Hinterbein' };
+const TAB_LABELS: Record<PotatoKind, string> = { ...KIND_LABELS, head: 'Kopf', skull: 'Schädel', legFront: 'Bein vorn', legHind: 'Bein hinten', footFront: 'Fuß vorn', footHind: 'Fuß hinten' };
 const TRY_MOTIONS: readonly (readonly [Motion, string, string])[] = [
   ['stand', 'Stehen', 'M12 4.500a1.800 1.800 0 1 0 .01 0M12 9v6M8.500 11h7M12 15l-2.500 5M12 15l2.500 5'],
   ['walk', 'Gehen', 'M13 4.500a1.800 1.800 0 1 0 .01 0M12.500 9l-1 6M9 11.500l3.500-2 3 2.500M11.500 15l-3 5M11.500 15l3.500 4.500'],
@@ -70,7 +71,11 @@ const FORGIVING = 40;
 const PULLED_OUT = 0.16;
 /** Radius in pixels in which a free hole is caught by a finger. */
 const HOLE_REACH = 28;
+/** Radius in pixels in which a part in a hand is drawn into a free hole. */
+const HOLE_CATCH = 48;
 const NEARLY_NOTHING = 1e-4;
+/** Metres beside the middle of a carrier of size 1 within which single parts are moved into the middle. */
+const MIDDLE = 0.24;
 
 interface Shown {
   build: PotatoBuild;
@@ -257,13 +262,16 @@ export class Potato {
     const { ws, main, soft, hand } = this;
     return {
       open: this.open, trying: this.trying, motion: this.motion, joint: this.joint, parts: ws.plan.parts.length, pieces: ws.pieces, holes: ws.plan.holes?.length ?? 0,
-      selected: ws.selected, both: ws.both, held: hand ? hand.held.parts[0].id : null, snap: hand?.snap ? hand.snap.on : null, overList: hand?.overList ?? false,
+      selected: ws.selected, both: ws.both, held: hand ? hand.held.parts[0].id : null, snap: hand?.snap ? hand.snap.on : null, via: hand?.snap?.viaHole ?? null, overList: hand?.overList ?? false,
       shown: soft ? 'soft' : main ? 'plugged' : 'none', waiting: this.softDue > 0 || this.skin.busy, triangles: (soft ?? main)?.build.triangles ?? 0,
       canUndo: ws.canUndo, canRedo: ws.canRedo, sounds: [...this.sound.played], audio: this.sound.state, times: { ...this.times }, flights: this.flights.length,
       kind: this.list.kind, pictures: this.list.shownPictures.length, plan: ws.plan, lift: this.lift,
       standing: this.live ? { lift: this.live.actor.poser.stand.lift, lying: this.live.actor.poser.stand.lying, tipped: this.live.actor.poser.stand.tipped, legs: this.live.actor.poser.legs.filter((leg) => leg.carries).length } : null,
       /** Places on the screen, for tests that pull with a finger. */
+      pinching: this.pinch?.part ?? null, fingers: this.passing.size + this.ignored.size + (this.press ? 1 : 0),
       screen: (id: string) => this.screenOf(id),
+      under: (x: number, y: number) => this.partUnder(x, y),
+      choose: (id: string | null) => this.select(id),
       holeScreen: () => (main?.build.skeleton.holes ?? []).map((hole) => ({ id: hole.id, ...this.project(hole.at) })),
     };
   }
@@ -303,7 +311,7 @@ export class Potato {
     this.holing = false;
     window.clearTimeout(this.warming);
     saveOpen(this.host.storage, false);
-    document.body.classList.remove('potato', 'potato-trying', 'potato-side');
+    document.body.classList.remove('potato', 'potato-trying', 'potato-side', 'potato-narrow');
     this.unshow();
     this.skin.dispose();
     clearPieceCache();
@@ -556,6 +564,8 @@ export class Potato {
     // Read after the bars have their places.
     const insets = this.insets ?? { bottom: 0, left: 0 };
     document.body.classList.toggle('potato-side', insets.left > 0);
+    // Both rows of tools only fit beside each other on a wide picture.
+    document.body.classList.toggle('potato-narrow', window.innerWidth - insets.left < 640);
     document.body.style.setProperty('--potato-bottom', `${Math.round(insets.bottom)}px`);
     document.body.style.setProperty('--potato-left', `${Math.round(insets.left)}px`);
     const layout = `${this.openThings} ${Math.round(insets.bottom)} ${Math.round(insets.left)}`;
@@ -743,7 +753,8 @@ export class Potato {
     if (!rig) return;
     const fit = this.fit();
     const { goal } = rig;
-    if (force || fit.distance > goal.distance * 1.02 || fit.target.distanceTo(goal.target) > fit.distance * 0.18) rig.glideTo({ ...fit, distance: force ? fit.distance : Math.max(fit.distance, goal.distance) });
+    // Whoever has come closer to see better stays there as long as most of the creature is in the picture.
+    if (force || fit.distance > goal.distance * 1.25 || fit.target.distanceTo(goal.target) > goal.distance * 0.2) rig.glideTo({ ...fit, distance: force ? fit.distance : Math.max(fit.distance, goal.distance) });
   }
 
   /** A step of the workshop is done: show, remember, tell. */
@@ -823,12 +834,44 @@ export class Potato {
     const build = this.main?.build;
     const def = pieceDef(hand.kind, hand.held.parts[0].species);
     if (!build || !def) return null;
+    // A hole whose ring is near the finger is meant, whatever lies behind it.
+    let near: Snap | null = null;
+    let nearest = HOLE_CATCH;
+    for (const hole of build.skeleton.holes) {
+      const free = build.skeleton.plan.holes?.find((other) => other.id === hole.id);
+      const at = this.project(hole.at);
+      const off = at ? Math.hypot(at.x - x, at.y - y) : Infinity;
+      if (!free || off >= nearest || hand.except.includes(hole.piece)) continue;
+      const ray = this.ray(at!.x, at!.y);
+      const front = ray && pick(build, ray, { except: hand.except, details: false });
+      const away = Math.hypot(hole.at[0] - (ray?.from[0] ?? 0), hole.at[1] - (ray?.from[1] ?? 0), hole.at[2] - (ray?.from[2] ?? 0));
+      // Not a hole on the far side or behind another part.
+      if (front && front.distance < away - 0.2) continue;
+      const piece = build.skeleton.pieces[hole.piece];
+      nearest = off;
+      near = { on: piece.part.id, hole: { at: free.at, dir: free.dir }, turn: uprightTurn(piece, hole.dir, def), viaHole: hole.id, at: hole.at, dir: hole.dir, piece: piece.index };
+    }
+    if (near) return near;
     for (const [dx, dy] of AROUND) {
       const ray = this.ray(x + dx * FORGIVING, y + dy * FORGIVING);
       const snap = ray && bestSnap(build, ray, def, hand.size, hand.except);
-      if (snap) return snap;
+      if (snap) return this.centred(build, hand, snap);
     }
     return null;
+  }
+
+  /**
+   * What an animal has once belongs in the middle: a head or a tail that lands a hand's breadth beside it is moved there,
+   * if its carrier stands in the middle itself.
+   */
+  private centred(build: PotatoBuild, hand: Hand, snap: Snap): Snap {
+    const carrier = build.skeleton.pieces[snap.piece];
+    const { at, dir } = snap.hole;
+    const reach = MIDDLE * carrier.scale;
+    if (isHanded(hand.kind) || snap.viaHole || carrier.mirrored || Math.abs(carrier.origin[0]) > 0.02 || Math.abs(at[0]) > reach || Math.abs(at[0]) < 1e-6) return snap;
+    const flat = Math.hypot(dir[1], dir[2]);
+    if (flat < 0.5) return snap;
+    return { ...snap, hole: { at: [0, at[1], at[2]], dir: [0, dir[1] / flat, dir[2] / flat] }, at: [carrier.origin[0], snap.at[1], snap.at[2]], dir: [0, snap.dir[1], snap.dir[2]] };
   }
 
   /** Turn and place of a part in a hole of the creature, for the main part or its mirrored copy. */

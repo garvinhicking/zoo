@@ -458,9 +458,50 @@ async function breeding({ page, debug, until }) {
   assert.deepEqual([back.selection, back.parents], [born.selection, born.parents]);
 }
 
+async function potato({ page, debug, until }) {
+  await until((s) => s.ready, 'start');
+  const animal = (await debug()).triangles;
+  await page.locator('#modes-toggle').click();
+  await page.locator('#modes [data-mode="potato"]').click();
+  await until((s) => s.potato.open, 'workshop');
+  // Only bellies until one stands; the usual bars are gone.
+  assert.equal(await page.locator('#potato .kinds [role=tab]').count(), 1);
+  assert.equal(await page.locator('#potato-invite').isVisible(), true);
+  for (const id of ['motion', 'parts-toggle', 'flat-toggle']) assert.equal(await page.locator(`#${id}`).isVisible(), false, id);
+  const tap = (kind, species) => page.evaluate(([k, s]) => { document.querySelector(`#potato [data-kind="${k}"]`)?.click(); document.querySelector(`#potato [data-entry="${s}"]`).click(); }, [kind, species]);
+  await tap('body', 'horse');
+  await until((s) => s.potato.parts === 1 && s.potato.kind === 'body', 'belly');
+  assert.ok((await page.locator('#potato .kinds [role=tab]').count()) >= 12);
+  await tap('head', 'lion');
+  await tap('legFront', 'horse');
+  await tap('legHind', 'horse');
+  // Legs come in pairs, the head alone; the skin grows together a moment later.
+  const built = await until((s) => s.potato.parts === 4 && s.potato.shown === 'soft', 'grown together');
+  assert.equal(built.potato.pieces, 6);
+  assert.ok(built.potato.sounds.length >= 4 && built.potato.sounds.every((sound) => sound.startsWith('plop')));
+  await page.locator('#potato-undo').click();
+  await until((s) => s.potato.parts === 3 && s.potato.canRedo, 'undo');
+  await page.locator('#potato-redo').click();
+  await until((s) => s.potato.parts === 4, 'redo');
+  await page.locator('#potato-go').click();
+  const trying = await until((s) => s.potato.trying && s.potato.standing?.legs === 4 && !s.potato.standing.lying, 'stands on four legs');
+  assert.equal(trying.potato.standing.tipped, 0);
+  await page.locator('#potato-try [data-motion="gallop"]').click();
+  await page.waitForTimeout(400);
+  await page.locator('#potato-build').click();
+  await until((s) => !s.potato.trying, 'building again');
+  await page.reload();
+  const again = await until((s) => s.ready && s.potato.open && s.potato.parts === 4, 'creature after a reload');
+  assert.deepEqual(again.potato.plan, built.potato.plan);
+  await page.keyboard.press('Escape');
+  const back = await until((s) => !s.potato.open && s.ready && s.triangles > 0, 'animal again');
+  assert.equal(back.triangles, animal);
+  assert.equal(await page.locator('#motion').isVisible(), true);
+}
+
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode, breeding];
+const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode, breeding, potato];
 const only = process.argv.slice(2);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {

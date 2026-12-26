@@ -33,6 +33,7 @@ const AIRBORNE = (['fly', 'hover', 'swim', 'dive', 'fall'] as const).map(motionI
 const FLY = motionIndex('fly');
 const HOVER = motionIndex('hover');
 const STAND = motionIndex('stand');
+const GALLOP = motionIndex('gallop');
 
 type Driver = (state: MotionState, move: Move, q: Quaternion) => void;
 
@@ -329,7 +330,8 @@ export class PotatoPoser {
     const shortest = Math.min(...standing.map((leg) => leg.l1 + leg.l2));
     // Many animals carry their weight far ahead of their feet, a duck for one; only what lies beyond the belly makes a creature fall.
     const first = this.skeleton.pieces[0];
-    const stable = first.def.reach * first.scale * STEADY;
+    // Every further pair of legs is something to lean on.
+    const stable = first.def.reach * first.scale * STEADY * (1 + 0.12 * Math.max(0, standing.length - 2));
     if (off.length() > stable) {
       // Like every animal it first puts its feet below its weight, as far as its legs allow, and crouches for that.
       const step = off.clone().setLength(Math.min(off.length(), shortest * 0.55));
@@ -624,7 +626,9 @@ export class PotatoPoser {
     // --- body ---
     const breath = Math.sin(state.time * 1.5);
     const scale = Math.max(0.35, Math.min(1.3, size));
-    const hop = lowest * (0.16 + 1.25 * gait.rise) * scale;
+    // Running is no quick walk: the body leaps and rocks.
+    const rush = mix[GALLOP] * (1 - air);
+    const hop = lowest * (0.16 + 1.25 * gait.rise) * scale * (1 + 0.7 * rush);
     const leap = crawl * Math.abs(Math.sin(state.phase * Math.PI)) ** 2 * (0.05 + 1.1 * gait.rise + 0.25 * Math.max(0, gait.cadence - 0.8));
     // Without wings nothing stays up: the creature jumps as high as it can, again and again.
     const flight = this.winged
@@ -636,7 +640,8 @@ export class PotatoPoser {
     const root = this.rootTurn.copy(stand.turn);
     // In the air nothing leans on legs.
     if (air > 0) root.slerp(this.q.setFromAxisAngle(X, this.winged ? -0.12 * mix[FLY] : 0.12 * Math.sin(state.time * Math.PI * 2.5)), air);
-    root.multiply(this.q.setFromAxisAngle(Z, walking * (1 - air) * 0.035 * Math.sin(state.phase * Math.PI * 2)));
+    // A body that leans on something else wobbles along instead of gliding.
+    root.multiply(this.q.setFromAxisAngle(Z, walking * (1 - air) * (0.035 + 0.09 * Math.min(1, stand.tipped)) * Math.sin(state.phase * Math.PI * 2)));
     root.multiply(this.q.setFromAxisAngle(X, walking * (1 - air) * (0.02 + 0.25 * gait.reach) * Math.sin(state.phase * Math.PI * 2 + 1) + 0.006 * breath * this.ease - 0.5 * leap));
     this.rootAt.copy(this.rest[0]).addScaledVector(this.tipShift, 1 - air);
     this.rootAt.y += rise;
@@ -737,13 +742,18 @@ export class PotatoPoser {
     if (hanging > 0) {
       // Kicking: the whole leg swings from the hip, the knee bends in turns.
       const t = (state.time + leg.seed) * (1.7 + 0.5 * Math.sin(leg.seed)) * Math.PI * 2;
-      const lively = leg.carries ? 0.5 : 1;
-      const upper = this.hangUpper.copy(parentTurn).multiply(this.q.setFromAxisAngle(leg.restAxis, 0.3 * lively * Math.sin(t) + 0.2 * air));
+      // An arm that carries nothing swings with the steps and hangs still otherwise; only in the air everything kicks.
+      const walking = this.gait.share * (1 - air);
+      const beat = state.phase * Math.PI * 2 + (leg.hip.x < 0 ? Math.PI : 0) + leg.seed * 0.3;
+      const calm = (state.time + leg.seed) * 0.4 * Math.PI * 2;
+      const swing = leg.carries ? 0.15 * Math.sin(t) : walking * 0.42 * Math.sin(beat) + (1 - walking) * (1 - air) * 0.06 * Math.sin(calm) + air * 0.3 * Math.sin(t);
+      const bend = leg.carries ? 0.14 * Math.sin(t * 1.31 + 1) : walking * 0.3 * Math.max(0, Math.sin(beat + 0.8)) + air * 0.28 * Math.sin(t * 1.31 + 1);
+      const upper = this.hangUpper.copy(parentTurn).multiply(this.q.setFromAxisAngle(leg.restAxis, swing + 0.2 * air));
       if (leg.tuck > 0) {
         const out = this.a.copy(leg.restLine).applyQuaternion(parentTurn).cross(DOWN);
         if (out.lengthSq() > 0.0025) upper.premultiply(this.q.setFromAxisAngle(out.normalize(), -leg.tuck));
       }
-      const lower = this.hangLower.copy(upper).multiply(this.q.setFromAxisAngle(leg.restAxis, 0.3 + 0.28 * lively * Math.sin(t * 1.31 + 1) + 0.3 * air));
+      const lower = this.hangLower.copy(upper).multiply(this.q.setFromAxisAngle(leg.restAxis, 0.3 + bend + 0.3 * air));
       if (hanging >= 1) {
         this.ikUpper.copy(upper);
         this.ikLower.copy(lower);

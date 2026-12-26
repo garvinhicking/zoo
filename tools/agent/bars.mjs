@@ -1,9 +1,9 @@
 // Measures the bars at the bottom of the built game (run `npx vite build` first) in all common screen formats:
 // how high they are, whether every control is at least 44 pixels large, and whether any text is cut off.
-// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|animals|breeding|born|mates] [<width>x<height>...]
+// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|animals|breeding|born|mates|potato|potato-try] [<width>x<height>...]
 // Prints one line per bar and format; exits with 1 if something is wrong.
 import { open } from '../../tests/browser.mjs';
-const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'animals', 'breeding', 'mates', 'born'];
+const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'animals', 'breeding', 'mates', 'born', 'potato', 'potato-try'];
 const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640', '320x600', '740x340'];
 const args = process.argv.slice(2);
 const bars = args.some((a) => BARS.includes(a)) ? args.filter((a) => BARS.includes(a)) : BARS;
@@ -27,19 +27,20 @@ await Promise.all(formats.map(async (format) => {
         const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
         const heights = [];
         const bad = new Set();
-        const root = document.getElementById(bar);
+        let root = document.getElementById(bar);
         const check = (name) => {
           const box = root.getBoundingClientRect();
           heights.push([Math.round(box.height), name]);
           if (box.left < 0 || box.right > innerWidth + 0.5 || box.top < 0) bad.add(`${name}: outside of the screen`);
           for (const control of root.querySelectorAll('button, .size')) {
             const { width, height } = control.getBoundingClientRect();
-            if (height === 0) continue;
+            // Only the keyboard sees the button that steps through the parts.
+            if (height === 0 || control.id === 'potato-next') continue;
             const label = control.id || control.innerText.replace(/\s+/g, ' ');
             // Long names of animals end in three dots.
             if (control.matches('.name')) { if (height < 43.9) bad.add(`${name}: ${label} is too small`); continue; }
             // Rows of groups and lists scroll, so some of their buttons are out of sight.
-            const scrolls = control.closest('#part-options, .groups, .tiles');
+            const scrolls = control.closest('#part-options, .groups, .tiles, .kinds, .entries, .motions');
             if (!scrolls) {
               // Cut off by a box around it, or covered by something else.
               const { left, right, top, bottom } = control.getBoundingClientRect();
@@ -91,6 +92,34 @@ await Promise.all(formats.map(async (format) => {
           }
           zoo.shaping = before;
           zoo.select(null);
+        } else if (bar === 'potato' || bar === 'potato-try') {
+          // A belly and a head by taps; the belly stays chosen, so its tools are there as well.
+          zoo.chooseMode('potato');
+          await frame();
+          const click = (selector) => document.querySelector(selector).click();
+          if (zoo.debug.potato.parts === 0) click('#potato [data-entry="horse"]');
+          await frame();
+          if (zoo.debug.potato.parts === 1) { click('#potato [data-kind="head"]'); click('#potato [data-entry="lion"]'); }
+          await frame();
+          await frame();
+          if (bar === 'potato') {
+            for (const id of ['potato', 'potato-tools', 'potato-part']) { root = document.getElementById(id); check(id); }
+            const [tools, part, list] = ['potato-tools', 'potato-part', 'potato'].map((id) => document.getElementById(id).getBoundingClientRect());
+            if (tools.right > part.left && tools.left < part.right && tools.bottom > part.top && tools.top < part.bottom) bad.add('the two rows of tools cover each other');
+            const aside = list.height > innerHeight * 0.8;
+            const free = aside ? (innerWidth - list.right) * innerHeight : innerWidth * list.top;
+            if (free < innerWidth * innerHeight * 0.4) bad.add(`only ${Math.round((100 * free) / (innerWidth * innerHeight))} % of the screen left for the creature`);
+            const bar2 = document.getElementById('toolbar').getBoundingClientRect();
+            for (const [name, box] of [['tools', tools], ['part tools', part]]) if (box.top < bar2.bottom && box.right > bar2.left && box.left < bar2.right && bar2.height > 0) bad.add(`${name} cover the toolbar`);
+          } else {
+            click('#potato-go');
+            await frame();
+            root = document.getElementById('potato-try');
+            check('trying');
+            click('#potato-build');
+          }
+          zoo.chooseMode('build');
+          root = document.getElementById(bar);
         } else if (bar === 'skeleton') {
           document.getElementById('skeleton-toggle').click();
           await frame();

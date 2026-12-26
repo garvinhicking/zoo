@@ -98,8 +98,8 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
 #potato-status { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #potato-settings { display: grid; gap: 8px; }
 
+.potato-narrow #potato-part { bottom: calc(var(--potato-bottom) + 62px); }
 @media (max-width: 640px) {
-  .potato:not(.potato-side) #potato-part { bottom: calc(var(--potato-bottom) + 62px); }
   #potato .entry { width: 92px; }
   #potato .kinds button { width: 64px; }
 }
@@ -116,7 +116,9 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
   #potato .kinds[hidden] { display: none; }
   #potato .kinds[hidden] ~ .entries { grid-column: span 2; }
   #potato .kinds button { width: 56px; }
-  #potato .kinds .picture { width: 44px; height: 29px; }
+  #potato .kinds .picture { width: 46px; height: 31px; }
+  #potato .kinds small { display: none; }
+  #potato .kinds button { min-height: 44px; }
   #potato .entries { flex-direction: column; overflow: hidden auto; touch-action: pan-y; min-height: 0; padding: 0 2px 0 0; }
   #potato .entry { width: auto; touch-action: pan-y; }
   #potato .entries .starts:not(:first-child) { margin: 14px 0 0; box-shadow: 0 -11px 0 -9px var(--line); }
@@ -125,3 +127,9 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
   #potato-invite .spot { width: min(34vmin, 160px); }
 }
 @keyframes potato-right { from { transform: translateX(-14px); opacity: 0.3; } 60% { opacity: 1; } to { transform: translateX(24px); opacity: 0.2; } }
+@media (max-width: 360px) {
+  #potato-tools, #potato-part { gap: 3px; }
+  #potato-tools button, #potato-part button { min-width: 44px; padding: 0; }
+  #potato-tools #potato-go { padding: 0; }
+  #potato-tools #potato-go span { display: none; }
+}
