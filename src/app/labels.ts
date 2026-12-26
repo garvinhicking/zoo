@@ -1,4 +1,4 @@
-import { isHairSlot, type SlotId } from '../catalog';
+import { isFootSlot, isHairSlot, isLegSlot, type SlotId } from '../catalog';
 
 export const SLOT_LABELS: Record<SlotId, string> = {
   legFrontLeft: 'Linkes Vorderbein',
@@ -52,19 +52,41 @@ export const MARKER_BONES: Partial<Record<SlotId, readonly string[]>> = {
   wings: ['handL', 'handR'],
 };
 
-/** Places that lie close together; each offers a short way to the others. */
-const GROUPS: readonly (readonly SlotId[])[] = [
-  ['head', 'hairHead', 'hairBrows', 'hairFace'],
-  ['mouth', 'hairFace', 'tongue'],
-  ['legFrontLeft', 'footFrontLeft', 'hairArms'],
-  ['legFrontRight', 'footFrontRight', 'hairArms'],
-  ['legHindLeft', 'footHindLeft', 'hairLegs'],
-  ['legHindRight', 'footHindRight', 'hairLegs'],
-  ['belly', 'hairBelly'],
-  ['rump', 'hairRump'],
-  ['tail', 'hairTail'],
-];
-export const relatedTo = (slot: SlotId): SlotId[] => [...new Set(GROUPS.filter((group) => group.includes(slot)).flat())].filter((other) => other !== slot);
+/** Short ways to places close by. More than three do not fit next to the name on a small screen. */
+const RELATED: Partial<Record<SlotId, readonly SlotId[]>> = {
+  head: ['hairHead', 'hairBrows', 'hairFace'],
+  hairHead: ['head', 'hairBrows', 'hairFace'],
+  hairBrows: ['head', 'hairHead', 'hairFace'],
+  hairFace: ['head', 'mouth', 'tongue'],
+  mouth: ['hairFace', 'tongue'],
+  tongue: ['mouth', 'hairFace'],
+  legFrontLeft: ['footFrontLeft', 'hairArms'],
+  legFrontRight: ['footFrontRight', 'hairArms'],
+  legHindLeft: ['footHindLeft', 'hairLegs'],
+  legHindRight: ['footHindRight', 'hairLegs'],
+  footFrontLeft: ['legFrontLeft', 'hairArms'],
+  footFrontRight: ['legFrontRight', 'hairArms'],
+  footHindLeft: ['legHindLeft', 'hairLegs'],
+  footHindRight: ['legHindRight', 'hairLegs'],
+  hairArms: ['legFrontLeft', 'legFrontRight'],
+  hairLegs: ['legHindLeft', 'legHindRight'],
+  belly: ['hairBelly'],
+  hairBelly: ['belly'],
+  rump: ['hairRump'],
+  hairRump: ['rump'],
+  tail: ['hairTail'],
+  hairTail: ['tail'],
+};
+export const relatedTo = (slot: SlotId): readonly SlotId[] => RELATED[slot] ?? [];
+
+/** Name of a place on the short way from another one, where the side or the end is clear. Soft hyphens let it break. */
+export function shortLabel(slot: SlotId, from: SlotId): string {
+  if (isFootSlot(slot)) return 'Fuß/Hand';
+  if (isLegSlot(slot)) return isFootSlot(from) ? 'Bein' : slot.endsWith('Left') ? 'Bein links' : 'Bein rechts';
+  if (slot === 'head') return 'Kopf';
+  if (slot === 'mouth') return 'Maul';
+  return SLOT_LABELS[slot].replace(/(haare|brauen)$/, '\u00ad$1');
+}
 
 /** What the list says about a place that does not exist on this animal. */
 export const missingPlace = (slot: SlotId): string => (slot === 'tongue' || slot === 'hairFace' ? 'ohne Maul' : 'ohne Bein');

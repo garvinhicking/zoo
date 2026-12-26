@@ -1,7 +1,7 @@
 import { catalog } from '../catalog';
 import { speciesOf, suggestName, type Animal, type ReadAnimal } from '../save/animal';
 import { isSameAnimal } from '../share/animalLink';
-import { AnimalLibrary, MAX_NAME, cleanName, sameName, type AnimalStorage, type Outcome, type ReadProblem, type SavedAnimal, type Undo, type WriteProblem } from '../save/library';
+import { AnimalLibrary, MAX_NAME, cleanName, readCurrent, sameName, type CurrentAnimal, type AnimalStorage, type Outcome, type ReadProblem, type SavedAnimal, type Undo, type WriteProblem } from '../save/library';
 
 const WRITE_PROBLEMS: Record<WriteProblem, string> = {
   full: 'Der Speicher des Browsers ist voll. Lösche ein Tier und versuche es noch einmal.',
@@ -26,6 +26,11 @@ export interface SavedPanelHost {
   current(): { animal: Animal; name: string | null };
   show(animal: ReadAnimal, name: string): void;
   setName(name: string | null): void;
+  /** Animals that were replaced, overwritten or deleted, the newest first. */
+  kept(): CurrentAnimal[];
+  fetch(animal: CurrentAnimal): void;
+  /** An animal has left the list. */
+  removed(animal: CurrentAnimal): void;
   share(animal: Animal, name: string | null): void;
   close(): void;
 }
@@ -67,6 +72,24 @@ export class SavedPanel {
     const { animal, name } = this.host.current();
     this.input.value = name ?? suggestName(animal, (other) => this.isTaken(other));
     this.syncSaveButton();
+  }
+
+  /** Animals that are neither in the list nor on the stage. */
+  private refreshKept(): void {
+    const { animal: shown } = this.host.current();
+    const others = [shown, ...this.animals.flatMap(({ animal }) => animal ?? [])];
+    const kept = this.host.kept().filter(({ animal }) => !others.some((other) => isSameAnimal(other, animal)));
+    element('kept').hidden = kept.length === 0;
+    element('kept-list').replaceChildren(...kept.map((own) => {
+      const row = document.createElement('li');
+      const button = loadButton(own.name ?? suggestName(own.animal, () => false), describe(own.animal));
+      button.addEventListener('click', () => {
+        this.host.close();
+        this.host.fetch(own);
+      });
+      row.append(button);
+      return row;
+    }));
   }
 
   /** Whether the list already keeps exactly this animal. */
@@ -137,6 +160,8 @@ export class SavedPanel {
   /** Shows what a change has led to. While a rejected name is edited, the row stays as it is. */
   private report(outcome: Outcome, success: string): void {
     if (outcome.ok) {
+      const gone = outcome.undo && readCurrent(outcome.undo.entry);
+      if (gone && !this.holds(gone.animal)) this.host.removed(gone);
       this.refresh();
       this.say(success, outcome.undo);
     } else {
@@ -163,6 +188,7 @@ export class SavedPanel {
     const { name } = this.host.current();
     element('saved-empty').hidden = animals.length > 0;
     element('saved-list').replaceChildren(...animals.map((saved) => (saved.name === this.renaming ? this.renameRow(saved.name) : this.row(saved, name !== null && sameName(name, saved.name)))));
+    this.refreshKept();
     this.syncSaveButton();
     return problem;
   }
@@ -170,13 +196,8 @@ export class SavedPanel {
   private row(saved: SavedAnimal, current: boolean): HTMLElement {
     const row = document.createElement('li');
     row.dataset.name = saved.name;
-    const load = document.createElement('button');
-    const title = document.createElement('strong');
-    const about = document.createElement('small');
-    title.textContent = saved.name;
-    about.textContent = describe(saved);
-    load.className = 'load';
-    load.append(title, about);
+    const date = saved.savedAt?.toLocaleDateString('de', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric' });
+    const load = loadButton(saved.name, saved.animal ? `${describe(saved.animal)}${date ? ` · ${date}` : ''}` : 'Nicht lesbar in dieser Version');
     load.disabled = saved.animal === null;
     if (current) load.setAttribute('aria-current', 'true');
     load.addEventListener('click', () => this.load(saved));
@@ -243,12 +264,18 @@ export class SavedPanel {
   }
 }
 
-function describe({ animal, savedAt }: SavedAnimal): string {
-  if (!animal) return 'Nicht lesbar in dieser Version';
+function loadButton(name: string, about: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.className = 'load';
+  button.append(Object.assign(document.createElement('strong'), { textContent: name }), Object.assign(document.createElement('small'), { textContent: about }));
+  return button;
+}
+
+/** The species of which an animal consists. */
+function describe(animal: Animal): string {
   const species = speciesOf(animal).map((id) => catalog[id].label);
   const more = species.length > 3 ? ` und ${species.length - 3} mehr` : '';
-  const date = savedAt?.toLocaleDateString('de', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric' });
-  return `${species.slice(0, 3).join(', ')}${more}${date ? ` · ${date}` : ''}`;
+  return `${species.slice(0, 3).join(', ')}${more}`;
 }
 
 function iconButton(path: string, label: string): HTMLButtonElement {

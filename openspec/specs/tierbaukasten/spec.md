@@ -91,7 +91,7 @@ Das System MUST alle Arten nach Gruppen geordnet für ganze Tiere und je Körper
 
 #### Scenario: Eigenes Tier wird ersetzt
 - **WHEN** ein ganzes Tier gewählt wird, während ein eigenes, so nicht gespeichertes Tier zu sehen ist
-- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er geschlossen wird, auch nach dem Neuladen
+- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er geschlossen wird, auch nach dem Neuladen; danach steht es in „Meine Tiere“
 
 ### Requirement: Fell- und Hautmuster
 Das System MUST Streifen, Flecken und Netzmuster der Arten auf jeder Detailstufe scharf darstellen.
@@ -221,3 +221,11 @@ Die Leiste der Auswahl MUST in jedem Format mindestens ein Drittel der Bildschir
 #### Scenario: Hochformat
 - **WHEN** der Bildschirm nur 360 CSS-Pixel breit ist
 - **THEN** ist die nächste Box angeschnitten sichtbar, und alles bleibt erreichbar
+
+#### Scenario: Hinweis auf dem Handy
+- **WHEN** auf einem höchstens 600 CSS-Pixel breiten oder 520 hohen Bildschirm ein Körperteil gewählt ist
+- **THEN** tritt der Hinweis auf ein ersetztes oder empfangenes Tier zurück und erscheint nach „OK“ wieder
+
+#### Scenario: Name und Wert der Regler
+- **WHEN** ein Regler in einem beliebigen Format zu sehen ist
+- **THEN** stehen Bezeichnung und Wert mit Abstand nebeneinander in einer Zeile

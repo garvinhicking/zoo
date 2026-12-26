@@ -195,6 +195,11 @@ async function savedAnimals({ page, debug, until }) {
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: /^Schwanz\b/ }).click();
   await until((s) => s.active === 'tail', 'selection by list');
+  // The back button first closes what is open and only then leaves the game.
+  await page.goBack();
+  await until((s) => s.ready && s.active === null, 'back closes the choice');
+  await page.goBack();
+  assert.equal(page.url(), 'about:blank');
 }
 
 async function sharedAnimals({ page, debug, until }) {

@@ -71,6 +71,10 @@ Das System MUST Links streng prüfen, begrenzen und bei Fehlern normal weiterlau
 - **WHEN** ein Name HTML enthält
 - **THEN** erscheint er unverändert als Text
 
+#### Scenario: Beschädigter Link im Modus Skelett
+- **WHEN** ein beschädigter Link eintrifft, während das Skelett bearbeitet wird oder ein Körperteil gewählt ist
+- **THEN** erscheint die Meldung sofort, und die Bearbeitung geht weiter
+
 ### Requirement: Alte Links bleiben lesbar
 Das System MUST jeden einmal veröffentlichten Link dauerhaft lesen können.
 

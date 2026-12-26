@@ -4,7 +4,6 @@ import { PortraitStudio, type StoppableWorker } from '../render/portraits';
 import { RenderQueue } from './renderQueue';
 import { ORDERS, arrange, type Order } from './speciesOrder';
 
-const HASH = '#modelle';
 /** Size of each picture in pixels, sharp on small and large screens. */
 const WIDTH = 480;
 const HEIGHT = 360;
@@ -25,7 +24,7 @@ interface Card {
   note: HTMLElement;
 }
 
-/** Page with a side view of every species. Its address makes the back button of the browser work. */
+/** Page with a side view of every species. */
 export class Gallery {
   private readonly cards = {} as Record<SpeciesId, Card>;
   private readonly queue = new RenderQueue<SpeciesId>();
@@ -44,7 +43,6 @@ export class Gallery {
       element('gallery').scrollTop = 0;
     });
     element('gallery-close').addEventListener('click', () => this.close());
-    window.addEventListener('popstate', () => this.follow());
   }
 
   get isOpen(): boolean {
@@ -56,25 +54,11 @@ export class Gallery {
   }
 
   open(): void {
-    if (this.opened) return;
-    history.pushState({ gallery: true }, '', HASH);
-    this.follow();
+    if (!this.opened) this.show();
   }
 
   close(): void {
-    if (!this.opened) return;
-    const own = history.state?.gallery === true;
-    if (!own) history.replaceState(null, '', location.pathname + location.search);
-    this.hide();
-    // Removes the entry of this page, so that the back button leaves the game as usual.
-    if (own) history.back();
-  }
-
-  /** Shows what the address asks for. */
-  follow(): void {
-    if ((location.hash === HASH) === this.opened) return;
     if (this.opened) this.hide();
-    else this.show();
   }
 
   private show(): void {

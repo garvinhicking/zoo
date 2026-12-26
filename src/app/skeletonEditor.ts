@@ -309,18 +309,20 @@ export class SkeletonEditor {
   private sync(): void {
     const handle = this.current;
     const weight = handle ? this.weights[handle.slot] ?? 0 : 0;
-    this.find('skeleton-name').textContent = handle?.label ?? 'Skelett bearbeiten';
-    this.find('skeleton-hint').textContent = this.isTrying ? 'So bewegt sich dein Tier.' : HINT;
-    this.find('skeleton-hint').hidden = handle !== null && !this.isTrying;
+    this.find('skeleton-name').textContent = this.isTrying ? 'Ausprobieren' : handle?.label ?? 'Skelett bearbeiten';
+    this.find('skeleton-hint').textContent = HINT;
+    this.find('skeleton-hint').hidden = handle !== null || this.isTrying;
+    this.find('skeleton-motion').hidden = !this.isTrying;
     this.find('skeleton-weight').hidden = !handle || this.isTrying;
     this.find('skeleton-weight').querySelector('output')!.textContent = weightWord(weight);
     this.slider.value = String(weight);
     this.slider.setAttribute('aria-valuetext', weightWord(weight));
     const button = (id: string) => this.find(id) as HTMLButtonElement;
     const [pose, weights] = [tidyPose(this.pose), tidyWeights(this.weights)];
-    button('skeleton-undo').disabled = this.isTrying || this.history.length === 0;
-    button('skeleton-clear').disabled = this.isTrying || (!pose && !weights);
-    button('skeleton-reset').disabled = this.isTrying || !handle || !(handle.joints.some((joint) => pose?.[joint]) || weights?.[handle.slot]);
+    for (const id of ['skeleton-undo', 'skeleton-clear', 'skeleton-reset']) button(id).hidden = this.isTrying;
+    button('skeleton-undo').disabled = this.history.length === 0;
+    button('skeleton-clear').disabled = !pose && !weights;
+    button('skeleton-reset').disabled = !handle || !(handle.joints.some((joint) => pose?.[joint]) || weights?.[handle.slot]);
     button('skeleton-try').setAttribute('aria-pressed', String(this.isTrying));
     button('skeleton-try').textContent = this.isTrying ? 'Weiter bear\u00adbeiten' : 'Auspro\u00adbieren';
     for (const { handle: own, button: point } of this.points) {

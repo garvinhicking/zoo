@@ -106,6 +106,10 @@ Das System MUST die Bewegung zeigen können, ohne den Modus zu verlassen.
 - **WHEN** „Ausprobieren“ gedrückt wird
 - **THEN** verschwinden Knochen und Griffe, das Tier zeigt die gewählte Bewegungsart oder geht, falls es sonst steht, und „Weiter bearbeiten“ führt zurück
 
+#### Scenario: Bewegungsart wechseln
+- **WHEN** beim Ausprobieren über „Bewegung“ eine andere Art gewählt wird, auch „Stehend“
+- **THEN** zeigt das Tier sie sofort, und sie gilt auch nach „Fertig“
+
 ### Requirement: Haltung beim Teiletausch
 Das System MUST Haltung und Gewichte beim Tausch von Körperteilen behalten, soweit das neue Teil passende Gelenke hat.
 

@@ -28,16 +28,19 @@
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" />
       </svg>
+      <span>Einstellungen</span>
     </button>
     <button id="parts-toggle" class="round" aria-label="Körperteile" aria-expanded="false" aria-controls="parts">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
       </svg>
+      <span>Körperteile</span>
     </button>
     <button id="fullscreen" class="round" aria-label="Vollbild" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path class="enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /><path class="leave" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />
       </svg>
+      <span>Vollbild</span>
     </button>
     <p id="hint" role="status" hidden></p>
     <button id="animals-toggle" class="round" aria-label="Tiere" aria-expanded="false" aria-controls="animals">
@@ -45,16 +48,19 @@
         <ellipse cx="6" cy="11" rx="2" ry="2.7" /><ellipse cx="10" cy="6.5" rx="2" ry="2.8" /><ellipse cx="14.6" cy="6.5" rx="2" ry="2.8" /><ellipse cx="18.4" cy="11" rx="2" ry="2.7" />
         <path d="M12.2 11.2c-3 0-5.6 3.4-5.6 5.8 0 1.700 1.300 2.500 2.800 2.500 1.100 0 1.800-.5 2.800-.5s1.700.5 2.800.5c1.500 0 2.800-.8 2.800-2.500 0-2.400-2.600-5.800-5.600-5.800z" />
       </svg>
+      <span>Tiere</span>
     </button>
     <button id="saved-toggle" class="round" aria-label="Meine Tiere" aria-expanded="false" aria-controls="saved">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 19.5C7 15.8 3.5 12.7 3.5 9A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 20.5 9c0 3.7-3.5 6.8-8.5 10.5z" />
       </svg>
+      <span>Meine Tiere</span>
     </button>
     <button id="scenery-toggle" class="round" aria-label="Umgebung" aria-expanded="false" aria-controls="scenery">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2.5 19.5L9 9l4.5 7.2M11.5 13.2l3.5-4.7 6.5 11z" /><circle cx="17.5" cy="5" r="1.8" />
       </svg>
+      <span>Umgebung</span>
     </button>
     <section id="scenery" class="panel" aria-label="Umgebung" hidden></section>
     <section id="saved" class="panel" aria-label="Meine Tiere" hidden>
@@ -67,6 +73,10 @@
       <div id="saved-message" hidden><p id="saved-text" role="status"></p><button id="saved-undo" hidden>Rückgängig</button></div>
       <p id="saved-empty">Noch kein Tier gespeichert.</p>
       <ul id="saved-list" aria-label="Gespeicherte Tiere"></ul>
+      <div id="kept" hidden>
+        <h3 id="kept-title">Zuletzt ersetzt oder gelöscht</h3>
+        <ul id="kept-list" aria-labelledby="kept-title"></ul>
+      </div>
     </section>
     <section id="animals" class="panel" aria-label="Tiere" hidden></section>
     <section id="parts" class="panel" aria-label="Körperteile" hidden></section>
@@ -90,7 +100,7 @@
 
     <section id="motions" class="panel" aria-label="Bewegungen" hidden></section>
     <div id="motion" role="group" aria-label="Bewegung">
-      <button id="motions-toggle" aria-expanded="false" aria-controls="motions">
+      <button id="motions-toggle" class="motions-toggle" aria-expanded="false" aria-controls="motions">
         <small>Bewegung</small><strong></strong>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
       </button>
@@ -105,6 +115,10 @@
       <div id="skeleton-head">
         <h2 id="skeleton-name"></h2>
         <p id="skeleton-hint"></p>
+        <button id="skeleton-motion" class="motions-toggle" aria-expanded="false" aria-controls="motions" hidden>
+          <small>Bewegung</small><strong></strong>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+        </button>
         <label class="size" id="skeleton-weight">
           <span>Gewicht</span><output></output><input type="range" min="-4" max="4" step="1" />
         </label>

@@ -5,8 +5,6 @@ export type AnimalStorage = Pick<Storage, 'getItem' | 'setItem'>;
 const LIBRARY_KEY = 'zoo.animals';
 const DAMAGED_KEY = 'zoo.animals.damaged';
 const CURRENT_KEY = 'zoo.current';
-/** Own animal that a species or a shared animal has replaced. */
-const REPLACED_KEY = 'zoo.replaced';
 /** Text of the shared animal that was opened last. */
 const RECEIVED_KEY = 'zoo.received';
 const LIBRARY_VERSION = 1;
@@ -125,12 +123,16 @@ export interface CurrentAnimal {
   name: string | null;
 }
 
-export const loadCurrent = (storage: AnimalStorage): CurrentAnimal | null => loadOne(storage, CURRENT_KEY);
+export function loadCurrent(storage: AnimalStorage): CurrentAnimal | null {
+  try {
+    return readCurrent(parse(storage.getItem(CURRENT_KEY) ?? ''));
+  } catch {
+    return null;
+  }
+}
 /** Fails silently: the animal then lasts until reload. */
-export const saveCurrent = (storage: AnimalStorage, current: CurrentAnimal): void => saveOne(storage, CURRENT_KEY, current);
-
-export const loadReplaced = (storage: AnimalStorage): CurrentAnimal | null => loadOne(storage, REPLACED_KEY);
-export const saveReplaced = (storage: AnimalStorage, replaced: CurrentAnimal | null): void => saveOne(storage, REPLACED_KEY, replaced);
+export const saveCurrent = (storage: AnimalStorage, current: CurrentAnimal): void =>
+  void write(storage, CURRENT_KEY, JSON.stringify({ name: current.name, animal: writeAnimal(current.animal) }));
 
 export function loadReceived(storage: AnimalStorage): string | null {
   try {
@@ -141,20 +143,12 @@ export function loadReceived(storage: AnimalStorage): string | null {
 }
 export const saveReceived = (storage: AnimalStorage, text: string): void => void write(storage, RECEIVED_KEY, text);
 
-function loadOne(storage: AnimalStorage, key: string): CurrentAnimal | null {
-  try {
-    const data = parse(storage.getItem(key) ?? '');
-    const animal = isRecord(data) ? readAnimal(data.animal) : null;
-    if (!isRecord(data) || !animal) return null;
-    const { selection, shaping } = animal;
-    return { animal: { selection, shaping }, name: (typeof data.name === 'string' && cleanName(data.name)) || null };
-  } catch {
-    return null;
-  }
-}
-
-function saveOne(storage: AnimalStorage, key: string, current: CurrentAnimal | null): void {
-  write(storage, key, JSON.stringify(current && { name: current.name, animal: writeAnimal(current.animal) }));
+/** Reads foreign data; null if there is no animal in it that this version understands. */
+export function readCurrent(data: unknown): CurrentAnimal | null {
+  const animal = isRecord(data) ? readAnimal(data.animal) : null;
+  if (!isRecord(data) || !animal) return null;
+  const { selection, shaping } = animal;
+  return { animal: { selection, shaping }, name: (typeof data.name === 'string' && cleanName(data.name)) || null };
 }
 
 const find = (entries: readonly Entry[], name: string) => entries.findIndex((entry) => sameName(entry.name, name));

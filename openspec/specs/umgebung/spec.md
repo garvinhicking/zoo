@@ -59,8 +59,8 @@ Das System MUST alle Angaben über einen eigenen Knopf „Umgebung“ anbieten u
 - **THEN** ist jede Schaltfläche mindestens 44 × 44 CSS-Pixel groß und die Fläche ohne seitliches Scrollen bedienbar
 
 #### Scenario: Hochformat
-- **WHEN** die Fläche auf einem schmalen Bildschirm im Hochformat geöffnet ist
-- **THEN** bleibt das Tier darüber zum größten Teil sichtbar
+- **WHEN** die Fläche auf einem Handy oder Tablet im Hochformat geöffnet ist
+- **THEN** liegt sie am unteren Rand, und das ganze Tier rückt in den freien Platz darüber
 
 #### Scenario: Neu laden
 - **WHEN** die Anwendung neu geladen wird

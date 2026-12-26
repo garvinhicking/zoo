@@ -38,8 +38,9 @@ export function fitDistance(radius: number, aspect: number): number {
   return radius / Math.sin(narrow);
 }
 
+/** Fingers cannot move the camera away any further; showing a whole tall animal on a narrow screen may take more. */
 function limit(view: View): View {
-  return { ...view, distance: Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, view.distance)) };
+  return { ...view, distance: Math.max(MIN_DISTANCE, view.distance) };
 }
 
 /** Camera that orbits a target and glides between views. */
@@ -113,7 +114,14 @@ export class CameraRig {
 
   zoom(factor: number): void {
     const view = this.view;
-    this.jumpTo({ ...view, distance: view.distance * factor });
+    this.jumpTo({ ...view, distance: Math.min(Math.max(MAX_DISTANCE, view.distance), view.distance * factor) });
+  }
+
+  /** The screen has got another format: moves closer or away without disturbing a glide. */
+  refit(before: number, after: number): void {
+    const factor = fitDistance(1, after) / fitDistance(1, before);
+    const scale = (view: View) => ({ ...view, distance: view.distance * factor });
+    [this.from, this.to] = [scale(this.from), scale(this.to)];
   }
 
   /** Keeps the camera above the ground and outside of the animal. */

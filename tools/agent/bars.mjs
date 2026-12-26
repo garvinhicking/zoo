@@ -29,6 +29,19 @@ await Promise.all(formats.map(async (format) => {
             const { width, height } = control.getBoundingClientRect();
             if (height === 0) continue;
             const label = control.id || control.innerText.replace(/\s+/g, ' ');
+            if (!control.closest('#part-options')) {
+              // Cut off by a box around it, or covered by something else.
+              const { left, right, top, bottom } = control.getBoundingClientRect();
+              const middle = [(left + right) / 2, (top + bottom) / 2];
+              for (const [x, y] of [middle, [left + 6, middle[1]], [right - 6, middle[1]], [middle[0], top + 2], [middle[0], bottom - 2]]) {
+                const hit = document.elementFromPoint(x, y);
+                if (!hit || !(control.contains(hit) || hit.contains(control) && root.contains(hit) && control.matches('.size'))) { bad.add(`${name}: ${label} is not completely visible`); break; }
+              }
+              if (control.matches('.size')) {
+                const [words, value] = [control.querySelector('span'), control.querySelector('output')].map((part) => { const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect(); });
+                if (value.left - words.right < 4 || value.height > 26) bad.add(`${name}: ${label} runs together`);
+              }
+            }
             if (height < 43.9 || width < 43.9) bad.add(`${name}: ${label} ${Math.round(width)}x${Math.round(height)}`);
             if (control.closest('#part-options')) continue;
             // Unlike scrollWidth, a range also notices text that leaves its button to the left.
@@ -68,6 +81,10 @@ await Promise.all(formats.map(async (format) => {
           }
           document.getElementById('skeleton-try').click();
           check('trying');
+          document.getElementById('skeleton-motion').click();
+          check('trying, motions open');
+          const motions = document.getElementById('motions').getBoundingClientRect();
+          if (motions.bottom > root.getBoundingClientRect().top || motions.top < innerHeight * 0.2) bad.add('motions do not fit above the bar');
           document.getElementById('skeleton-try').click();
           document.getElementById('skeleton-clear').click();
           document.getElementById('skeleton-ok').click();

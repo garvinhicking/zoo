@@ -10,7 +10,8 @@ export function motionHint(motion: Motion, medium: Medium): string {
 
 /** Button that names the current motion and opens all of them. */
 export class MotionPanel {
-  private readonly toggle: HTMLButtonElement;
+  /** One next to the pause, one for trying out a changed skeleton. */
+  private readonly toggles: HTMLElement[];
   private readonly pause: HTMLButtonElement;
   private readonly panel: HTMLElement;
   private readonly hint = document.createElement('p');
@@ -19,7 +20,7 @@ export class MotionPanel {
     find: (id: string) => HTMLElement,
     private readonly on: { choose(motion: Motion): void; pause(paused: boolean): void; toggled(): void },
   ) {
-    this.toggle = find('motions-toggle') as HTMLButtonElement;
+    this.toggles = [find('motions-toggle'), find('skeleton-motion')];
     this.pause = find('motion-pause') as HTMLButtonElement;
     this.panel = find('motions');
     const grid = document.createElement('div');
@@ -37,7 +38,7 @@ export class MotionPanel {
     }
     this.hint.id = 'motions-hint';
     this.panel.replaceChildren(grid, this.hint);
-    this.toggle.addEventListener('click', () => this.show(!this.open));
+    for (const toggle of this.toggles) toggle.addEventListener('click', () => this.show(!this.open));
     this.pause.addEventListener('click', () => on.pause(!this.paused));
   }
 
@@ -50,13 +51,13 @@ export class MotionPanel {
   show(open: boolean): void {
     if (open === this.open) return;
     this.panel.hidden = !open;
-    this.toggle.setAttribute('aria-expanded', String(open));
+    for (const toggle of this.toggles) toggle.setAttribute('aria-expanded', String(open));
     this.on.toggled();
   }
 
   sync(motion: Motion, paused: boolean, medium: Medium): void {
     this.paused = paused;
-    this.toggle.querySelector('strong')!.textContent = MOTIONS.find(([id]) => id === motion)![1];
+    for (const toggle of this.toggles) toggle.querySelector('strong')!.textContent = MOTIONS.find(([id]) => id === motion)![1];
     this.pause.textContent = paused ? 'Weiter' : 'Pause';
     for (const input of this.panel.querySelectorAll('input')) input.checked = input.value === motion;
     this.hint.textContent = motionHint(motion, medium);

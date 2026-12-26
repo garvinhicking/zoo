@@ -119,6 +119,25 @@ describe('camera', () => {
     expect(rig.view.distance).toBeCloseTo(before, 5);
   });
 
+  test('turning the screen shows the same part of the animal, also during a glide and there and back', () => {
+    const giraffe = buildSkeleton(uniformSelection('giraffe'));
+    const [wide, narrow] = [1.7, 0.5];
+    const rig = new CameraRig(overview(giraffe, wide));
+    rig.refit(wide, narrow);
+    expect(rig.view.distance).toBeCloseTo(overview(giraffe, narrow).distance, 5);
+    rig.glideTo(focusOn(giraffe, 'head', narrow));
+    rig.update(FOCUS_SECONDS / 2);
+    rig.refit(narrow, wide);
+    rig.update(FOCUS_SECONDS);
+    expect(rig.view.distance).toBeCloseTo(focusOn(giraffe, 'head', wide).distance, 5);
+  });
+
+  test('fingers cannot lose the animal in the distance', () => {
+    const rig = new CameraRig(overview(skeleton, 1.6));
+    for (let i = 0; i < 40; i++) rig.zoom(1.2);
+    expect(rig.view.distance).toBe(22);
+  });
+
   test('gliding takes the short way around', () => {
     const base = overview(skeleton, 1);
     const rig = new CameraRig({ ...base, azimuth: 7 * Math.PI });

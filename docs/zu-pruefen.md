@@ -5,7 +5,7 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | Zeit | Build | Status | Punkt | Was zu tun ist |
 |---|---|---|---|---|
 | 26.12.2026, 00:20 | 21 | offen | Die Bildrate im Modus „Performance“ mit weicher Haut ist nicht gemessen. Bekannt sind nur rund 22 FPS in „High Quality“. | Auf dem Fire-Tablet den Geschwindigkeitstest starten und den QR-Text schicken. |
-| 26.12.2026, 00:20 | 21 | erledigt (Build 33) | Der angehobene Ellenbogen des Hundes kann in der Achsel 1 bis 2 cm in die Bauchhaut eintauchen. | Nachgemessen: im Gehen kein Kontakt mehr, siehe Entscheidungen. |
+| 26.12.2026, 00:20 | 21 | offen | Der angehobene Ellenbogen des Hundes kann in der Achsel 1 bis 2 cm in die Bauchhaut eintauchen. | Nachgemessen mit Build 33: im Gehen und Galopp kein Kontakt mehr, beim Rennen kurz bis 21 mm, beim Traben und Springen bis 10 mm. Entscheiden, ob das stört. |
 | 26.12.2026, 00:55 | 24 | offen | Aussehen der neuen Arten | Tierliste durchsehen. Mir aufgefallen: Affenohren sind kaum zu sehen, dünne Vogelbeine wirken in „Performance“ zu dick, kurze Flügel haben lange dunkle Flächen. |
 | 26.12.2026, 00:55 | 24 | offen | Bildrate der neuen Arten auf dem Fire-Tablet | Muster, Schuppen und Flügel sind dort noch nicht gemessen. Bitte Drache und Zebra ausprobieren. |
 | 26.12.2026, 01:02 | 25 | offen | Gespeicherte Tiere liegen nur im Browser des Geräts. Safari löscht sie womöglich nach sieben Tagen ohne Besuch, das Leeren der Browserdaten immer. | Auf iPhone und iPad Zoo zum Home-Bildschirm hinzufügen. Eine Sicherung ist später über den Change `tiere-teilen` möglich. |
@@ -29,3 +29,5 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 03:57 | 33 | offen | Der Modus „Skelett“ ist nur mit Maus und nachgestellten Größen geprüft, nicht mit Fingern auf dem Fire-Tablet. | Dort Rüssel, Kopf und Füße ziehen, mit zwei Fingern zoomen und melden, ob es ruckelt. |
 | 26.12.2026, 03:57 | 33 | offen | Stärke der Gewichte ist nach Messwerten und Bildfolgen eingestellt, nicht im flüssigen Ablauf auf einem Gerät. | Kopf und Schwanz bleischwer und federleicht stellen, „Ausprobieren“ drücken und melden, was zu schwach oder übertrieben wirkt. |
 | 26.12.2026, 03:57 | 33 | offen | Stark bewegte Knie und Arme können in Achsel und Leiste etwa 2 cm in die Rumpfhaut eintauchen. | Nichts, solange es nicht stört. |
+| 26.12.2026, 04:19 | 34 | offen | Zurück-Taste und Drehen des Bildschirms sind nur in Chromium nachgestellt, nicht auf dem Fire-Tablet und nicht in Safari. | Dort ein Teil wählen, ein Menü öffnen, zweimal „Zurück“ drücken und das Tablet drehen. |
+| 26.12.2026, 04:19 | 34 | offen | Nach langem Bauen fällt beim neunten ersetzten Tier das älteste ohne Hinweis heraus. | Nichts, solange acht genügen. |
