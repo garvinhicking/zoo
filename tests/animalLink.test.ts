@@ -1,0 +1,193 @@
+import { describe, expect, test } from 'vitest';
+import { NATURAL, SLOT_IDS, SPECIES_IDS, isBodySlot, uniformSelection, type Shaping } from '../src/catalog';
+import { writeAnimal, type Animal } from '../src/save/animal';
+import { SLOT_CODES, SPECIES_CODES, animalUrl, encodeAnimal, isLocalAddress, isSameAnimal, readLink } from '../src/share/animalLink';
+import { fromBase32, toBase32 } from '../src/share/code';
+import { qrPath } from '../src/share/qr';
+import { manySelections } from './helpers';
+
+const PAGE = 'https://garvinhicking.github.io/zoo/';
+const mixed: Animal = {
+  selection: { ...uniformSelection('elephant'), head: 'giraffe', wings: 'dragon', tail: 'dragon' },
+  shaping: { removed: ['nose', 'legFrontLeft'], sizes: { head: { length: 1.7, width: 0.5 } }, stance: 2 },
+};
+const elephant: Animal = { selection: uniformSelection('elephant'), shaping: NATURAL };
+/** Every slot differs from the others and is changed in every way. */
+const largest: Animal = {
+  selection: Object.fromEntries(SLOT_IDS.map((slot, i) => [slot, SPECIES_IDS[i + 20]])) as Animal['selection'],
+  shaping: { removed: SLOT_IDS.filter((slot) => !isBodySlot(slot)), sizes: Object.fromEntries(SLOT_IDS.map((slot, i) => [slot, { length: (170 - i) / 100, width: (50 + i) / 100 }])), stance: 2 },
+};
+
+const read = (text: string) => {
+  const link = readLink(text);
+  if (!link?.ok) throw new Error(`Not readable: ${text}`);
+  const { replaced, ...animal } = link.animal;
+  return { animal, name: link.name, replaced };
+};
+const sorted = ({ selection, shaping }: Animal): Animal => ({ selection, shaping: { ...shaping, removed: SLOT_IDS.filter((slot) => shaping.removed.includes(slot)) } });
+/** Link with the given sections and a valid checksum. */
+function craft(...bytes: number[]): string {
+  let sum = 0xffff;
+  for (const byte of bytes) {
+    sum ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) sum = sum & 0x8000 ? ((sum << 1) ^ 0x1021) & 0xffff : sum << 1;
+  }
+  return `#tier1-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
+}
+
+describe('old links', () => {
+  // Links that people have already sent. They must stay readable: never change these texts, only add new ones.
+  test.each<[string, Animal, string | null]>([
+    ['tier1-AECBAAAAADMRC', elephant, null],
+    ['tier1-AEDRAAAQUASRCJICAIQQAAYDBWVDEBABAICRGR3SYO3MHH3UMVZCARTJOBZSB4E7SCMKSNA', sorted(mixed), 'Größter Fips 🐘'],
+  ])('%s', (text, animal, name) => {
+    expect(read(text)).toEqual({ animal, name, replaced: [] });
+  });
+
+  test('numbers never change, new ones are only appended', () => {
+    const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin';
+    const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings';
+    for (const [codes, first] of [[SPECIES_CODES, species], [SLOT_CODES, slots]] as [Record<string, number>, string][]) {
+      const byCode = Object.entries(codes).sort((a, b) => a[1] - b[1]);
+      expect(byCode.slice(0, first.split(' ').length).map(([id]) => id).join(' ')).toBe(first);
+      expect(new Set(Object.values(codes)).size).toBe(byCode.length);
+      expect(byCode.every(([, code]) => Number.isInteger(code) && code >= 0 && code < 256)).toBe(true);
+    }
+  });
+
+  test('every property of a stored animal has its place in the link', () => {
+    // If this fails, add a section to animalLink.ts, a check to isSameAnimal's test and a fixture above.
+    expect(Object.keys(writeAnimal(largest)).sort()).toEqual(['parts', 'removed', 'sizes', 'stance', 'version']);
+  });
+
+  test('parts that did not exist yet follow the rules for old animals', () => {
+    // Made when there were only 14 slots: no horns and no wings.
+    const { animal, replaced } = read(craft(1, 5, 14, 1, 1, 0, 17));
+    expect(animal.selection).toEqual({ ...uniformSelection('dog'), legFrontLeft: 'giraffe' });
+    expect(replaced).toEqual([]);
+  });
+});
+
+describe('newer links', () => {
+  test('unknown sections and slots are skipped, unknown species replaced', () => {
+    const { animal, replaced } = read(craft(1, 7, 18, 1, 16, 0, 2, 250, 9, 99, 2, 7, 7, 3, 6, 17, 90, 90, 4, 120, 80));
+    expect(animal.selection).toEqual(uniformSelection('dog'));
+    expect(replaced).toEqual(['tail']);
+    expect(animal.shaping.sizes).toEqual({ tail: { length: 1.2, width: 0.8 } });
+  });
+
+  test('only a newer version is refused', () => {
+    expect(readLink('#tier2-AAAA')).toEqual({ ok: false, problem: 'newer' });
+    expect(readLink(craft(1, 4, 16, 250, 0, 0))).toEqual({ ok: false, problem: 'newer' });
+  });
+});
+
+describe('there and back', () => {
+  test('all species and wild mixtures', () => {
+    let state = 11;
+    const next = (n: number) => (state = (state * 48271) % 2147483647) % n;
+    for (const selection of manySelections()) {
+      const shaping: Shaping = {
+        removed: SLOT_IDS.filter((slot) => !isBodySlot(slot) && next(4) === 0),
+        sizes: Object.fromEntries(SLOT_IDS.filter(() => next(3) === 0).map((slot) => [slot, { length: (50 + next(121)) / 100, width: (50 + next(100)) / 100 }])),
+        ...(next(2) && { stance: next(2) ? 2 : 4 }),
+      };
+      expect(read(`#${encodeAnimal({ selection, shaping })}`)).toEqual({ animal: { selection, shaping }, name: null, replaced: [] });
+    }
+  });
+
+  test('names stay text and lose only what could garble the page', () => {
+    for (const name of ['Fips', 'Größe', '<img src=x onerror=alert(1)>', '"&%#/', '🐘'.repeat(40)]) expect(read(encodeAnimal(elephant, name)).name).toBe(name);
+    expect(read(encodeAnimal(elephant, 'a\u202eb\u0000 c\n d')).name).toBe('ab c d');
+    expect(read(encodeAnimal(elephant, 'x'.repeat(500))).name).toHaveLength(40);
+    expect(read(encodeAnimal(elephant, ' \u200e')).name).toBeNull();
+  });
+
+  test('the same animal gives the same text, however it was built', () => {
+    const { removed, sizes } = mixed.shaping;
+    expect(isSameAnimal(mixed, { ...mixed, shaping: { stance: 2, sizes: { tail: { length: 1, width: 1 }, ...sizes }, removed: [...removed].reverse() } })).toBe(true);
+    expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, stance: 4 } })).toBe(false);
+    expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, removed: ['nose'] } })).toBe(false);
+    expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, sizes: {} } })).toBe(false);
+  });
+
+  test('links are short and survive messengers', () => {
+    expect(encodeAnimal(elephant).length).toBeLessThanOrEqual(24);
+    const text = encodeAnimal(largest, '🐘'.repeat(40));
+    expect(text).toMatch(/^tier1-[A-Z2-7]+$/);
+    expect(text.length).toBeLessThanOrEqual(460);
+    for (const changed of [`#${text}`, text.toLowerCase(), text.replace('-', '%2D'), `${text}.`, `${text})`, `${text}&utm_source=x`]) expect(read(changed).animal).toEqual(sorted(largest));
+  });
+});
+
+describe('damaged links', () => {
+  test('every shortened or changed link is recognised', () => {
+    const text = encodeAnimal(mixed, 'Fips');
+    // Without the last letter only padding may be missing.
+    for (let length = 4; length < text.length - 1; length++) expect(readLink(text.slice(0, length))).toMatchObject({ ok: false });
+    for (let i = 6; i < text.length - 1; i++) expect(readLink(text.slice(0, i) + (text[i] === 'A' ? 'Q' : 'A') + text.slice(i + 1))).toEqual({ ok: false, problem: 'damaged' });
+  });
+
+  test('nonsense never throws', () => {
+    for (const text of ['#tier', '#tier1', '#tier1-', '#tier1-A', '#tier1-!!!', '#tier-ABC', '#tier99999-A', '#tier1-%', `#tier1-${'A'.repeat(100000)}`]) expect(readLink(text)).toEqual({ ok: false, problem: 'damaged' });
+    let state = 5;
+    const next = (n: number) => (state = (state * 48271) % 2147483647) % n;
+    // A valid checksum does not make the content trustworthy.
+    for (let i = 0; i < 5000; i++) {
+      const bytes = Array.from({ length: next(30) }, () => next(i % 2 ? 256 : 12));
+      const link = readLink(craft(...(i % 3 ? [1, 4, 16, 1, 0, 0] : []), ...bytes));
+      if (!link?.ok) continue;
+      for (const { length, width } of Object.values(link.animal.shaping.sizes)) for (const value of [length, width]) expect(value >= 0.5 && value <= 1.7).toBe(true);
+      expect(link.animal.shaping.removed.some(isBodySlot)).toBe(false);
+      expect(Object.values(link.animal.selection).every((id) => SPECIES_IDS.includes(id))).toBe(true);
+    }
+  });
+
+  test('strictly checked content', () => {
+    const parts = [1, 4, 16, 1, 0, 0];
+    expect(readLink(craft(...parts))).toMatchObject({ ok: true });
+    for (const bad of [[...parts, ...parts], [...parts, 3, 2, 1, 100], [...parts, 2, 2, 0, 4], [...parts, 4, 9, 2], [...parts, 5, 1, 255], [1, 3, 16, 1, 0], [1, 5, 8, 1, 0, 3, 3], [2, 1, 1], [...parts, 5, 255, 255, 255, 255]]) {
+      expect(readLink(craft(...bad)), String(bad)).toEqual({ ok: false, problem: 'damaged' });
+    }
+  });
+
+  test('other addresses are none of its business', () => {
+    for (const text of ['', '#', '#modelle', '#x=tier1-A']) expect(readLink(text)).toBeNull();
+  });
+});
+
+describe('address', () => {
+  test.each([
+    [PAGE, `${PAGE}#`],
+    [`${PAGE}#`, `${PAGE}#`],
+    [`${PAGE}#modelle`, `${PAGE}#`],
+    [`${PAGE}#${encodeAnimal(mixed, 'Alt')}`, `${PAGE}#`],
+    [`${PAGE}index.html?a=1&b=%20#modelle`, `${PAGE}index.html?a=1&b=%20#`],
+    ['http://user:secret@192.168.1.20:5173/', 'http://192.168.1.20:5173/#'],
+  ])('%s', (address, base) => {
+    expect(animalUrl(address, elephant, null)).toEqual([`${base}tier1-`, encodeAnimal(elephant).slice(6)]);
+  });
+
+  test('addresses that others cannot reach', () => {
+    expect(['localhost', '127.0.0.1', '[::1]', ''].every(isLocalAddress)).toBe(true);
+    expect(['garvinhicking.github.io', '192.168.1.20', 'localhost.example'].some(isLocalAddress)).toBe(false);
+  });
+});
+
+test('even the largest animal fits into a code that is easy to scan', () => {
+  const modules = (animal: Animal, name: string | null) => {
+    const [base, data] = animalUrl(PAGE, animal, name);
+    return qrPath(data, base).size - 8;
+  };
+  expect(modules(mixed, 'Fips')).toBeLessThanOrEqual(41);
+  expect(modules(largest, 'Ein Name mit genau vierzig Buchstaben ok')).toBeLessThanOrEqual(61);
+  expect(modules(largest, '🐘'.repeat(40))).toBeLessThanOrEqual(77);
+  expect(() => qrPath('A'.repeat(5000))).toThrow();
+});
+
+test('letters and bytes match in both directions', () => {
+  for (let length = 0; length < 12; length++) {
+    const bytes = Uint8Array.from({ length }, (_, i) => (i * 97 + 31) & 255);
+    expect(fromBase32(toBase32(bytes))).toEqual(bytes);
+  }
+});

@@ -65,8 +65,8 @@ Neue Funktionen MUST sich in die bestehende Aufteilung einfügen, in der Kernlog
 | `src/render/` | Three.js-Bühne (`stage.ts`, auch ohne Seite für Einzelbilder), Bilder der Übersicht (`portraits.ts`), Materialien, weiche Haut und Muster im Shader, Umgebung (`surroundings.ts`), schlichte Wiese für Messung und Übersicht (`ground.ts`), 2D-Profilbild ohne GPU (`profile.ts`, Hintergrund in `flatScenery.ts`) |
 | `src/view/` | Kamera, Fokus, Gesten, Verdeckung, Feenstaub |
 | `src/save/` | Speicherformat ohne Browser: `animal.ts` ein Tier schreiben und nachsichtig lesen, `library.ts` Liste „Meine Tiere“ und zuletzt gebautes Tier. Fremde Daten immer über `readAnimal` einlesen |
-| `src/share/` | Text verpacken und als QR-Code zeigen, bisher nur für Testberichte |
-| `src/app/` | Bedienoberfläche, Zustand (`app.ts`), „Meine Tiere“ (`savedPanel.ts`), „Umgebung“ (`sceneryPanel.ts`), Bewegungsarten (`motionPanel.ts`), Geräteerkennung, Testbericht, Übersicht aller Modelle (`gallery.ts`; Reihenfolgen als Daten in `speciesOrder.ts`, Abarbeitung in `renderQueue.ts`) |
+| `src/share/` | Text verpacken (`code.ts`), QR-Codes (`qr.ts`), Tiere als Link kodieren und streng lesen (`animalLink.ts`) |
+| `src/app/` | Bedienoberfläche, Zustand (`app.ts`), „Meine Tiere“ (`savedPanel.ts`), Teilen (`sharePanel.ts`), „Umgebung“ (`sceneryPanel.ts`), Bewegungsarten (`motionPanel.ts`), Geräteerkennung, Testbericht, Übersicht aller Modelle (`gallery.ts`; Reihenfolgen als Daten in `speciesOrder.ts`, Abarbeitung in `renderQueue.ts`) |
 
 ### Requirement: Regeln für Körper
 Jede Änderung am Körperbau MUST die folgenden Zusammenhänge einhalten.
@@ -112,7 +112,7 @@ Der Agent MUST die folgenden Erfahrungen berücksichtigen.
 | Veröffentlichen | GitHub Pages braucht nach `exit 0` noch ein bis drei Minuten |
 | Button-Namen | „OK“ steckt auch in „Krokodil“, „Tiere“ in „Meine Tiere“: in Browser-Tests `exact: true` verwenden |
 | Startzustand | Nach dem Neuladen erscheint das letzte Tier, nicht der Elefant; Browser-Tests mit `open()` beginnen mit leerem Speicher. Auch die Bewegungsart bleibt erhalten |
-| Adresse | `#modelle` öffnet die Übersicht und legt einen Eintrag im Verlauf an, damit die Zurück-Taste sie schließt. Andere Angaben in der Adresse müssen sich damit in `gallery.ts` vertragen: Schließen ohne eigenen Eintrag entfernt den ganzen Teil nach `#` |
+| Adresse | `#modelle` öffnet die Übersicht und legt einen Eintrag im Verlauf an, damit die Zurück-Taste sie schließt. Andere Angaben in der Adresse müssen sich damit in `gallery.ts` vertragen: Schließen ohne eigenen Eintrag entfernt den ganzen Teil nach `#`. `#tier1-…` ist ein geteiltes Tier: `App.openLink` liest es beim Start und bei `hashchange` und entfernt es sofort aus der Adresse |
 | Bildschleife | `App.startLoop()` startet sie, `frame()` beendet sie bei Pause und offener Übersicht; nie selbst `requestAnimationFrame(frame)` aufrufen |
 | WebGL-Bild kopieren | `drawImage` direkt nach `render` ohne `await` dazwischen, sonst ist das Bild leer |
 | Heimnetz | Über einfaches HTTP fehlen `crypto.randomUUID` und `navigator.clipboard` |
@@ -121,6 +121,7 @@ Der Agent MUST die folgenden Erfahrungen berücksichtigen.
 | Erstes 2D-Bild | Kostet in der Sandbox einmalig rund eine Sekunde für die Grafik des Browsers, danach etwa 0,1 s; Browser-Tests müssen auf das Bild warten statt feste Zeiten anzunehmen |
 | Radio-Knöpfe in Tests | `check()` klickt nicht, wenn die Bewegungsart schon gewählt ist; eine Pause beendet „Weiter“ |
 | High Quality in Bildern | Viele Bilder in kurzer Folge stauen sich in der Sandbox; wenige Aufträge und wenig `LEAD` nehmen |
+| QR-Codes prüfen | `uv run --no-project --with opencv-python-headless --with zxing-cpp python …` auf Screenshots. OpenCV scheitert ab etwa 69 Modulen je Seite öfter, ZXing nicht. Ungleich große Module stören, deshalb rundet `SharePanel.fit` auf ganze Bildpunkte |
 | Python-Bilder | `uv run --no-project --with pillow python …` |
 
 ### Requirement: Speicherformat erweitern
@@ -179,3 +180,23 @@ Neue oder geänderte Bewegungen MUST für jeden Körper, jeden Ort und jeden Üb
 | Vergleichbar | Geschwindigkeitstest und Übersicht nutzen „walk“ und „stand“; `lift`, `room` und `spin` sind dort 0, 1 und 0 |
 | Pause | `MOMENTS` in `profile.ts` legt den Moment im 2D-Bild fest |
 | Prüfen | `tests/motion.test.ts` misst Schrittfolgen, Rutschen, Einsinken, Kniewinkel und alle Übergänge; `tools/agent/moves.mjs` zeigt Bewegungen als Kontaktbogen |
+
+### Requirement: Linkformat erweitern
+Jede Änderung an den Angaben eines Tieres MUST auch das Linkformat in `src/share/animalLink.ts` erweitern und alte Links lesbar halten.
+
+#### Scenario: Arbeitsschritte
+- **WHEN** ein Change Arten, Körperstellen oder Angaben je Tier ergänzt
+- **THEN** gilt:
+
+| Änderung | Was zu tun ist |
+|---|---|
+| Neue Art | In `SPECIES_CODES` die nächste freie Nummer vergeben, höchstens 255 |
+| Neue Körperstelle | In `SLOT_CODES` die nächste freie Nummer vergeben. Alte Links nennen sie nicht, `readAnimal` füllt sie wie bei alten gespeicherten Tieren |
+| Entfernte oder umbenannte Art | Nummer nie neu vergeben. Beim Lesen auf die Nachfolgerin abbilden, sonst gilt sie als unbekannt |
+| Neue Angabe, zum Beispiel Gelenkhaltung oder Gewichte | Neuer Abschnitt in `SECTION` mit eigener Nummer, in `encodeAnimal` schreiben und in `toStored` lesen. Ganzzahlen statt Kommazahlen, Körperstellen über `SLOT_CODES`, natürliche Werte weglassen. Der Abschnitt ist auch für `isSameAnimal` nötig, sonst gelten verschiedene Tiere als gleich |
+| Bestehender Abschnitt | Aufbau nie ändern; stattdessen einen neuen Abschnitt anlegen |
+| Alter Code verstünde die Daten falsch | `VERSION` erhöhen und die alte Version weiter lesen |
+
+#### Scenario: Prüfung
+- **WHEN** das Format erweitert ist
+- **THEN** bleiben alle festen Beispiel-Links in `tests/animalLink.test.ts` unverändert und bestehen, ein neuer Link mit den neuen Angaben kommt dazu, und der größte Fall passt noch in einen gut lesbaren QR-Code

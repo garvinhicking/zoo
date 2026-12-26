@@ -91,7 +91,7 @@ Das System MUST alle Arten nach Gruppen geordnet für ganze Tiere und je Körper
 
 #### Scenario: Eigenes Tier wird ersetzt
 - **WHEN** ein ganzes Tier gewählt wird, während ein eigenes, so nicht gespeichertes Tier zu sehen ist
-- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er geschlossen wird
+- **THEN** erscheint ein Hinweis, mit dem sich das eigene Tier zurückholen lässt, bis er geschlossen wird, auch nach dem Neuladen
 
 ### Requirement: Fell- und Hautmuster
 Das System MUST Streifen, Flecken und Netzmuster der Arten auf jeder Detailstufe scharf darstellen.

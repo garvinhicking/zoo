@@ -50,3 +50,8 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 02:05 | 28 | Pause | Das 2D-Bild zeigt je Bewegung immer denselben typischen Moment, nicht den zufälligen Augenblick des Antippens. |
 | 26.12.2026, 02:05 | 28 | Bewegung reduzieren | Meldet das Gerät diese Einstellung, schaukelt das Tier statt zu rollen, fällt weniger tief und rennt langsamer. |
 | 26.12.2026, 02:05 | 28 | Arme | Arme werden abgespreizt gebaut und hängen erst in der Haltung. Vorher verwuchs ihre Haut mit dem Rumpf und spannte sich beim Schwingen wie ein Tuch. |
+| 26.12.2026, 02:14 | 29 | Teilen | QR-Code und Link stehen in „Meine Tiere“: „Dieses Tier teilen“ für das gezeigte Tier, ein Symbol je gespeichertem Tier. Ein siebter runder Knopf passt im niedrigen Querformat nicht. |
+| 26.12.2026, 02:14 | 29 | Inhalt des Links | Arten, entfernte Teile, Größen, Haltung und der Name. Umgebung und Bewegungsart gehören nicht dazu. Größen sind auf ganze Prozent genau. |
+| 26.12.2026, 02:14 | 29 | Adresse nach dem Öffnen | Der Tier-Anteil verschwindet sofort aus der Adresse, damit Neuladen spätere Änderungen nicht überschreibt. |
+| 26.12.2026, 02:14 | 29 | Zurückholen | Das ersetzte eigene Tier übersteht jetzt das Neuladen, auch nach der Wahl einer Art. Weitere geöffnete Links verdrängen es nicht, solange das empfangene Tier unverändert ist. |
+| 26.12.2026, 02:14 | 29 | Links mit Zusatz | Zeichen, die ein Messenger anhängt, werden ignoriert. Eine Prüfsumme erkennt abgeschnittene und veränderte Links. |

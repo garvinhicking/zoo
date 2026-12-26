@@ -135,6 +135,7 @@ legend { padding: 0 0 6px; }
 #saved button { min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 #saved form button { flex: 1 0 auto; }
 #saved .ok { border: 0; background: var(--ok); color: #fff; font-weight: 700; }
+#saved #saved-share { border-color: var(--ink); }
 #saved-message { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: #ecebdf; }
 #saved-text { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
 #saved #saved-undo { min-height: 44px; border-color: var(--ink); }
@@ -144,8 +145,8 @@ legend { padding: 0 0 6px; }
 #saved-list form { flex: 1; }
 #saved-list .load { flex: 1; min-width: 0; padding: 6px 12px; text-align: left; line-height: 1.25; overflow-wrap: anywhere; }
 #saved-list .load[aria-current] { padding: 5px 11px; border: 2px solid var(--ink); background: #ecebdf; }
-#saved-list .load:disabled { opacity: 0.6; cursor: default; }
 #saved-list strong, #saved-list small { display: block; }
+#saved-list button:disabled { opacity: 0.6; cursor: default; }
 #saved-list .icon { flex: 0 0 48px; display: grid; place-items: center; padding: 0; }
 #part-options strong, #part-options small { display: block; }
 #part-options small { line-height: 1.25; }
@@ -156,14 +157,14 @@ legend { padding: 0 0 6px; }
 #busy.spoken { clip-path: inset(50%); }
 @keyframes appear { from { opacity: 0; } }
 
-#replaced {
+#notice {
   position: fixed; top: calc(var(--edge) + env(safe-area-inset-top)); left: var(--edge); z-index: 1; max-width: calc(100vw - 2 * var(--edge) - 58px);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--ink); color: var(--paper);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 54px 6px 14px; border-radius: 12px; background: var(--ink); color: var(--paper);
 }
-#stats:not([hidden]) ~ #replaced { top: calc(var(--edge) + 84px + env(safe-area-inset-top)); }
-#replaced p { flex: 1 1 auto; }
-#replaced button { min-height: 44px; padding: 0 12px; border: 1px solid currentColor; border-radius: 9px; background: none; color: inherit; }
-#replaced #replaced-close { display: grid; place-items: center; width: 44px; padding: 0; border: 0; }
+#stats:not([hidden]) ~ #notice { top: calc(var(--edge) + 84px + env(safe-area-inset-top)); }
+#notice p { flex: 1 1 auto; min-height: 44px; display: grid; align-content: center; overflow-wrap: anywhere; }
+#notice button { min-height: 44px; padding: 0 12px; border: 1px solid currentColor; border-radius: 9px; background: none; color: inherit; }
+#notice #notice-close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; padding: 0; border: 0; }
 
 #gallery { position: fixed; inset: 0; z-index: 3; overflow-y: auto; background: #e9efe9; }
 #gallery header {
@@ -182,7 +183,7 @@ legend { padding: 0 0 6px; }
 .model small { grid-area: 2 / 1; }
 .model:not([data-state='done']) strong { grid-area: 1 / 1; font-size: 1.15rem; }
 
-#benchmark { position: fixed; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: var(--edge); }
+.dialog { position: fixed; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: var(--edge); }
 .card { width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 18px; display: grid; gap: 14px; background: var(--paper); border-radius: 14px; box-shadow: 0 3px 20px rgb(30 45 40 / 30%); }
 #benchmark-result { display: grid; gap: 12px; }
 figure { margin: 0; display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 0.85rem; }
@@ -198,7 +199,18 @@ th, td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: rig
 th:first-child { text-align: left; font-weight: 400; }
 textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 0.8rem; }
 .actions { position: sticky; bottom: -18px; margin: 0 -18px -18px; padding: 12px 18px 18px; background: var(--paper); display: flex; gap: 10px; justify-content: end; }
-#benchmark-copy { background: var(--ink); color: var(--paper); }
+#benchmark-copy, #share-copy { background: var(--ink); color: var(--paper); }
+
+/* The code is as large as the screen allows, so that a phone can read it from a distance. */
+#share { align-items: center; background: rgb(20 30 28 / 45%); }
+#share .card { width: auto; max-width: 100%; grid-template-columns: auto minmax(0, 340px); align-items: center; gap: 18px; }
+#share-qr { width: min(560px, 100vh - 2 * var(--edge) - 36px, 100vw - 2 * var(--edge) - 54px - 340px); min-width: 0; }
+#share-qr svg { display: block; width: 100%; margin: 0 auto; }
+#share-info { min-width: 0; display: grid; gap: 12px; }
+#share-info h2, #share-text { overflow-wrap: anywhere; }
+#share-link { resize: none; word-break: break-all; font-size: 1rem; }
+#share .actions { position: static; margin: 0; padding: 0; flex-wrap: wrap; justify-content: start; }
+#share .actions button { flex: 1 0 auto; }
 
 #failure { position: fixed; inset: 0; z-index: 4; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: var(--paper); }
 #failure h1 { font-size: 1.4rem; }
@@ -208,10 +220,18 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #gallery-progress { min-width: 0; }
   #gallery label { order: 1; flex: 1 0 100%; display: flex; align-items: center; gap: 10px; }
   #gallery select { flex: 1; }
+  #saved-list li:not(:has(form)) { flex-wrap: wrap; }
+  #saved-list .load { flex: 1 0 100%; }
+  #saved-list .icon { flex: 1 0 48px; }
   #part { padding: 10px; gap: 6px 8px; }
   #part-options button { min-height: 52px; }
   #part-ok { min-width: 64px; }
   #part-shape { grid-template-columns: 1fr 1fr; }
+}
+@media (max-aspect-ratio: 1/1) {
+  #share .card { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  #share-qr { width: min(560px, 100vw - 2 * var(--edge) - 36px, 100vh - 2 * var(--edge) - 330px); }
+  #share-info { width: 100%; }
 }
 /* On a phone held upright the animal stays visible above the choices. */
 @media (max-width: 600px) and (min-height: 521px) {

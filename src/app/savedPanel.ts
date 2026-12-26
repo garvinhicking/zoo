@@ -1,5 +1,6 @@
 import { catalog } from '../catalog';
 import { speciesOf, suggestName, type Animal, type ReadAnimal } from '../save/animal';
+import { isSameAnimal } from '../share/animalLink';
 import { AnimalLibrary, MAX_NAME, cleanName, sameName, type AnimalStorage, type Outcome, type ReadProblem, type SavedAnimal, type Undo, type WriteProblem } from '../save/library';
 
 const WRITE_PROBLEMS: Record<WriteProblem, string> = {
@@ -15,6 +16,7 @@ const READ_PROBLEMS: Record<ReadProblem, string> = {
   blocked: WRITE_PROBLEMS.blocked,
 };
 const ICONS = {
+  share: 'M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9M20.5 5.2a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0M8.9 12a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0M20.5 18.8a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0',
   rename: 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5',
   remove: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v5.5M13.5 10.5v5.5',
 };
@@ -24,6 +26,7 @@ export interface SavedPanelHost {
   current(): { animal: Animal; name: string | null };
   show(animal: ReadAnimal, name: string): void;
   setName(name: string | null): void;
+  share(animal: Animal, name: string | null): void;
   close(): void;
 }
 
@@ -45,6 +48,10 @@ export class SavedPanel {
       event.preventDefault();
       this.save();
     });
+    element('saved-share').addEventListener('click', () => {
+      const { animal, name } = this.host.current();
+      this.host.share(animal, name);
+    });
     element('saved-undo').addEventListener('click', () => {
       if (!this.undo) return;
       const { name } = this.undo.entry;
@@ -63,9 +70,17 @@ export class SavedPanel {
   }
 
   /** Whether the list already keeps exactly this animal. */
-  holds({ selection, shaping }: Animal): boolean {
-    const text = JSON.stringify([selection, shaping]);
-    return this.library.list().animals.some(({ animal }) => animal && JSON.stringify([animal.selection, animal.shaping]) === text);
+  holds(own: Animal): boolean {
+    return this.library.list().animals.some(({ animal }) => animal && isSameAnimal(animal, own));
+  }
+
+  /** The name, with a number if another animal already has it. */
+  freeName(wanted: string, own: Animal): string {
+    const { animals } = this.library.list();
+    const taken = (name: string) => animals.some((saved) => sameName(saved.name, name) && !(saved.animal && isSameAnimal(saved.animal, own)));
+    let name = wanted;
+    for (let i = 2; taken(name); i++) name = `${[...wanted].slice(0, MAX_NAME - 1 - String(i).length).join('')} ${i}`;
+    return name;
   }
 
   private isTaken(name: string): boolean {
@@ -165,6 +180,9 @@ export class SavedPanel {
     load.disabled = saved.animal === null;
     if (current) load.setAttribute('aria-current', 'true');
     load.addEventListener('click', () => this.load(saved));
+    const share = iconButton(ICONS.share, `„${saved.name}“ teilen`);
+    share.disabled = saved.animal === null;
+    share.addEventListener('click', () => saved.animal && this.host.share(saved.animal, saved.name));
     const rename = iconButton(ICONS.rename, `„${saved.name}“ umbenennen`);
     rename.addEventListener('click', () => {
       this.renaming = saved.name;
@@ -176,7 +194,7 @@ export class SavedPanel {
     });
     const remove = iconButton(ICONS.remove, `„${saved.name}“ löschen`);
     remove.addEventListener('click', () => this.remove(saved.name));
-    row.append(load, rename, remove);
+    row.append(load, share, rename, remove);
     return row;
   }
 

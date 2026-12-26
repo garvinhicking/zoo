@@ -61,6 +61,7 @@
         <input id="saved-name" autocomplete="off" enterkeyhint="done" />
         <button id="saved-save" class="ok">Speichern</button>
       </form>
+      <button id="saved-share">Dieses Tier teilen</button>
       <div id="saved-message" hidden><p id="saved-text" role="status"></p><button id="saved-undo" hidden>Rückgängig</button></div>
       <p id="saved-empty">Noch kein Tier gespeichert.</p>
       <ul id="saved-list" aria-label="Gespeicherte Tiere"></ul>
@@ -111,10 +112,11 @@
       <button id="part-ok">OK</button>
     </section>
 
-    <div id="replaced" role="status" hidden>
-      <p>Dein Tier wurde ersetzt.</p>
-      <button id="replaced-undo">Zurückholen</button>
-      <button id="replaced-close" aria-label="Hinweis schließen">
+    <div id="notice" role="status" hidden>
+      <p id="notice-text"></p>
+      <button id="notice-save">Speichern</button>
+      <button id="notice-undo">Zurückholen</button>
+      <button id="notice-close" aria-label="Hinweis schließen">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
     </div>
@@ -129,7 +131,23 @@
       <div id="gallery-list"></div>
     </section>
 
-    <section id="benchmark" role="dialog" aria-modal="true" aria-labelledby="benchmark-title" hidden>
+    <section id="share" class="dialog" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
+      <div class="card">
+        <div id="share-qr"></div>
+        <div id="share-info">
+          <h2 id="share-title"></h2>
+          <p id="share-text" role="status"></p>
+          <textarea id="share-link" readonly rows="3" aria-label="Link zu diesem Tier" spellcheck="false"></textarea>
+          <div class="actions">
+            <button id="share-copy">Link kopieren</button>
+            <button id="share-send">Senden …</button>
+            <button id="share-close">Schließen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmark" class="dialog" role="dialog" aria-modal="true" aria-labelledby="benchmark-title" hidden>
       <div class="card">
         <h2 id="benchmark-title">Geschwindigkeitstest</h2>
         <p id="benchmark-status" role="status"></p>

@@ -25,7 +25,7 @@ async function pipe(bytes: Uint8Array<ArrayBuffer>, transform: CompressionStream
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer());
 }
 
-function toBase32(bytes: Uint8Array): string {
+export function toBase32(bytes: Uint8Array): string {
   let result = '';
   let buffer = 0;
   let bits = 0;
@@ -41,7 +41,8 @@ function toBase32(bytes: Uint8Array): string {
   return bits > 0 ? result + ALPHABET[(buffer << (5 - bits)) & 31] : result;
 }
 
-function fromBase32(text: string): Uint8Array<ArrayBuffer> {
+/** Expects letters of the alphabet only. */
+export function fromBase32(text: string): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(Math.floor((text.length * 5) / 8));
   let buffer = 0;
   let bits = 0;

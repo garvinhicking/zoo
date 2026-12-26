@@ -3,10 +3,11 @@ import { encodeShareCode } from './code';
 
 const QUIET_ZONE = 4;
 
-/** Draws a share code as an SVG path; one unit per module. */
-export function qrPath(code: string): { size: number; path: string } {
+/** Draws a code as an SVG path; one unit per module. The prefix may contain any ASCII characters. Throws if it is too long. */
+export function qrPath(code: string, prefix = ''): { size: number; path: string } {
   // Type 0 picks the smallest size that fits; level M survives reflections on the screen.
   const qr = qrcode(0, 'M');
+  if (prefix) qr.addData(prefix, 'Byte');
   qr.addData(code, 'Alphanumeric');
   qr.make();
   const count = qr.getModuleCount();
@@ -21,14 +22,16 @@ export function qrPath(code: string): { size: number; path: string } {
 
 /** Fills the element with a QR code that contains the packed text. */
 export async function showQrCode(host: Element, text: string): Promise<void> {
-  const code = await encodeShareCode(text);
-  const { size, path } = qrPath(code);
+  drawQrCode(host, qrPath(await encodeShareCode(text)), 'QR-Code mit dem Ergebnis');
+}
+
+export function drawQrCode(host: Element, { size, path }: { size: number; path: string }, label: string): void {
   const namespace = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(namespace, 'svg');
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'QR-Code mit dem Ergebnis');
+  svg.setAttribute('aria-label', label);
   const background = document.createElementNS(namespace, 'rect');
   background.setAttribute('width', String(size));
   background.setAttribute('height', String(size));

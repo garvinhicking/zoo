@@ -13,14 +13,16 @@ import { FairyDust } from '../view/fairyDust';
 import { focusOn, overview, samplePoint, sideView } from '../view/focus';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
+import { encodeAnimal, readLink } from '../share/animalLink';
 import { showQrCode } from '../share/qr';
 import type { Animal } from '../save/animal';
-import { loadCurrent, saveCurrent, type AnimalStorage } from '../save/library';
+import { loadCurrent, loadReceived, loadReplaced, saveCurrent, saveReceived, saveReplaced, type AnimalStorage, type CurrentAnimal } from '../save/library';
 import { loadScenery, saveScenery, type Scenery } from '../scenery/scenery';
 import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
 import { browserName, loadMode, loadMotion, loadShowMarkers, saveMode, saveMotion, saveShowMarkers, suggestMode } from './device';
+import { copyField } from './copy';
 import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
@@ -28,6 +30,7 @@ import { MotionPanel } from './motionPanel';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
 import { SceneryPanel } from './sceneryPanel';
+import { SharePanel } from './sharePanel';
 
 /** Panels at the top right, of which at most one is open. */
 const PANELS = ['settings', 'parts', 'animals', 'saved', 'scenery'] as const;
@@ -42,6 +45,11 @@ const PAUSED_STATS = 'Pause\nkeine 3D-Bilder';
 const OCCLUSION_INTERVAL = 200;
 /** Never change this: results would no longer be comparable with older ones. */
 const BENCHMARK_POLAR = 1.32;
+
+const LINK_PROBLEMS = {
+  damaged: 'Dieser Link ist unvollständig oder beschädigt. Lass ihn dir noch einmal schicken.',
+  newer: 'Dieses Tier stammt aus einer neueren Version. Lade die Seite neu und öffne den Link noch einmal.',
+};
 
 interface Marker {
   slot: SlotId;
@@ -60,8 +68,13 @@ export class App {
   private restored = false;
   private readonly saved: SavedPanel;
   private readonly gallery: Gallery;
-  /** Own animal that a species has replaced, until it is fetched back or the notice is closed. */
-  private replaced: { animal: Animal; name: string | null } | null = null;
+  private readonly share: SharePanel;
+  /** Own animal that a species or a shared animal has replaced, until it is fetched back or the notice is closed. */
+  private replaced: CurrentAnimal | null = null;
+  /** What the notice says about a link that was opened. */
+  private linkNote: { kind: 'received' | 'problem'; text: string } | null = null;
+  /** Text of the shared animal opened last, to tell whether it is still unchanged. */
+  private received = loadReceived(localStorageOrStub());
   /** A whole new animal may have another size, so the camera shows all of it. */
   private reframe = false;
   private mode: RenderMode;
@@ -124,8 +137,10 @@ export class App {
         this.savedName = name;
         this.remember();
       },
+      share: (animal, name) => this.share.open(animal, name),
       close: () => this.togglePanel(null),
     });
+    this.share = new SharePanel((open) => this.blockBackground(open));
     this.motions = new MotionPanel(element, {
       choose: (motion) => this.chooseMotion(motion),
       pause: (paused) => (paused ? this.pause() : this.resume()),
@@ -158,8 +173,11 @@ export class App {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.benchmark?.abort();
     });
-    this.syncControls();
-    this.requestBuild();
+    window.addEventListener('hashchange', () => this.openLink());
+    if (!this.openLink()) {
+      this.syncControls();
+      this.requestBuild();
+    }
     this.startLoop();
     this.gallery.follow();
   }
@@ -241,12 +259,11 @@ export class App {
 
   private failBuild(message: string): void {
     if (!this.build && this.restored) {
-      this.restored = false;
-      this.savedName = null;
-      this.selection = uniformSelection('elephant');
-      this.shaping = NATURAL;
-      this.syncControls();
-      this.requestBuild();
+      // A shared animal has failed: the own one may still work.
+      const own = this.replaced;
+      this.restored = own !== null;
+      this.noteReplaced(null);
+      this.showAnimal(own?.animal ?? { selection: uniformSelection('elephant'), shaping: NATURAL }, own?.name ?? null);
       return;
     }
     element('busy').hidden = true;
@@ -260,6 +277,7 @@ export class App {
       this.shaping = this.build.data.skeleton.shaping;
       // The name may belong to the animal that failed.
       this.savedName = null;
+      this.remember();
     }
     this.syncControls();
   }
@@ -273,6 +291,37 @@ export class App {
       this.restored = true;
     }
     this.remembered = this.fingerprint({ selection: this.selection, shaping: this.shaping });
+    this.noteReplaced(loadReplaced(localStorageOrStub()));
+  }
+
+  /** Takes an animal out of the address, if there is one, and keeps the own one. */
+  private openLink(): boolean {
+    const link = readLink(location.hash);
+    if (!link) return false;
+    // Otherwise a reload would bring back the animal as it was sent.
+    history.replaceState(null, '', location.pathname + location.search);
+    this.benchmark?.abort();
+    this.share.close();
+    this.togglePanel(null);
+    if (!link.ok) {
+      this.linkNote = { kind: 'problem', text: LINK_PROBLEMS[link.problem] };
+      this.syncNotice();
+      return false;
+    }
+    const { selection, shaping, replaced: unknown } = link.animal;
+    const animal: Animal = { selection, shaping };
+    const name = link.name && this.saved.freeName(link.name, animal);
+    this.keepOwn(animal);
+    this.received = encodeAnimal(animal);
+    saveReceived(localStorageOrStub(), this.received);
+    // Written at once, because the link is gone from the address when somebody reloads too early.
+    saveCurrent(localStorageOrStub(), { animal, name });
+    if (!this.build) this.restored = true;
+    this.showAnimal(animal, name);
+    this.remembered = this.fingerprint(animal);
+    this.linkNote = { kind: 'received', text: `${name ? `„${name}“` : 'Das geteilte Tier'} ist da.${unknown.length > 0 ? ' Einige Teile sind hier unbekannt und wurden ersetzt.' : ''}` };
+    this.syncNotice();
+    return true;
   }
 
   /** Only an animal that could be built is kept, so that a broken one cannot spoil every start. */
@@ -378,15 +427,27 @@ export class App {
       if (this.resting) element('stats').textContent = PAUSED_STATS;
       this.statsSince = 0;
     });
-    element('replaced-undo').addEventListener('click', () => {
+    element('notice-save').addEventListener('click', () => {
+      this.linkNote = null;
+      this.syncNotice();
+      this.togglePanel(null);
+      this.togglePanel('saved');
+    });
+    element('notice-undo').addEventListener('click', () => {
       if (this.replaced) this.showAnimal(this.replaced.animal, this.replaced.name);
       this.noteReplaced(null);
     });
-    element('replaced-close').addEventListener('click', () => this.noteReplaced(null));
+    element('notice-close').addEventListener('click', () => {
+      const problem = this.linkNote?.kind === 'problem';
+      this.linkNote = null;
+      if (problem) this.syncNotice();
+      else this.noteReplaced(null);
+    });
     element('part-ok').addEventListener('click', () => this.select(null));
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
-      if (this.gallery.isOpen) this.gallery.close();
+      if (this.share.isOpen) this.share.close();
+      else if (this.gallery.isOpen) this.gallery.close();
       else if (this.benchmark) this.benchmark.abort();
       else if (PANELS.some((id) => element(id).hidden === false)) this.togglePanel(null);
       else this.select(null);
@@ -460,14 +521,33 @@ export class App {
 
   /** Shows a natural animal. An own one that is not saved can be fetched back. */
   private showSpecies(species: SpeciesId): void {
-    const animal: Animal = { selection: this.selection, shaping: this.shaping };
-    if (!isNatural(animal) && !this.saved.holds(animal)) this.noteReplaced({ animal, name: this.savedName });
-    this.showAnimal({ selection: uniformSelection(species), shaping: NATURAL }, null);
+    const animal: Animal = { selection: uniformSelection(species), shaping: NATURAL };
+    this.keepOwn(animal);
+    this.showAnimal(animal, null);
   }
 
-  private noteReplaced(replaced: App['replaced']): void {
+  /** Offers to fetch the animal on the stage back, unless it is easy to get anyway. */
+  private keepOwn(next: Animal): void {
+    const animal: Animal = { selection: this.selection, shaping: this.shaping };
+    const text = encodeAnimal(animal);
+    if (isNatural(animal) || text === encodeAnimal(next) || this.saved.holds(animal)) return;
+    // An animal that somebody else has sent must not push out the own one.
+    if (this.replaced && text === this.received) return;
+    this.noteReplaced({ animal, name: this.savedName });
+  }
+
+  private noteReplaced(replaced: CurrentAnimal | null): void {
+    if (replaced || this.replaced) saveReplaced(localStorageOrStub(), replaced);
     this.replaced = replaced;
-    element('replaced').hidden = replaced === null;
+    this.syncNotice();
+  }
+
+  private syncNotice(): void {
+    const note = this.linkNote;
+    element('notice').hidden = !note && !this.replaced;
+    element('notice-text').textContent = note?.text ?? 'Dein Tier wurde ersetzt.';
+    element('notice-save').hidden = note?.kind !== 'received';
+    element('notice-undo').hidden = !this.replaced || note?.kind === 'problem';
   }
 
   /** The hidden main view rests completely while the overview renders. */
@@ -487,6 +567,8 @@ export class App {
     this.selection = selection;
     this.shaping = shaping;
     this.savedName = name;
+    this.linkNote = null;
+    this.syncNotice();
     this.select(null);
     this.resume();
     this.syncControls();
@@ -892,7 +974,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'replaced']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'saved', 'notice']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {
@@ -902,14 +984,7 @@ export class App {
 
   private async copyReport(): Promise<void> {
     const text = element<HTMLTextAreaElement>('benchmark-text');
-    try {
-      await navigator.clipboard.writeText(text.value);
-    } catch {
-      // Not available on plain HTTP in the home network.
-      text.select();
-      document.execCommand('copy');
-    }
-    element('benchmark-copy').textContent = 'Kopiert';
+    element('benchmark-copy').textContent = (await copyField(text)) ? 'Kopiert' : 'Text ist markiert';
     setTimeout(() => (element('benchmark-copy').textContent = 'Kopieren'), 1500);
   }
 }

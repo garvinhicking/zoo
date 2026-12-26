@@ -176,6 +176,37 @@ async function savedAnimals({ page, debug, until }) {
   await until((s) => s.active === 'tail', 'selection by list');
 }
 
+async function sharedAnimals({ page, debug, until }) {
+  await swapLeg({ page, until });
+  await page.getByRole('button', { name: 'Meine Tiere' }).click();
+  await page.locator('#saved-name').fill('Fips <b>');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.getByRole('button', { name: '„Fips <b>“ teilen' }).click();
+  assert.ok(await page.locator('#share-qr svg').isVisible());
+  const link = await page.locator('#share-link').inputValue();
+  assert.ok(link.startsWith(`${page.url()}#tier1-`), link);
+  await page.getByRole('button', { name: 'Schließen', exact: true }).click();
+
+  // An own animal that is not saved, then the link arrives while the game runs.
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
+  await page.getByRole('button', { name: 'Entfernen' }).click();
+  await until((s) => s.ready && s.shaping.removed.length === 1, 'own animal');
+  await page.evaluate((url) => (location.href = url), link);
+  await until((s) => s.ready && s.shaping.removed.length === 0 && s.selection.legFrontLeft === 'dog', 'shared animal');
+  assert.equal(await page.locator('#notice-text').textContent(), '„Fips <b>“ ist da.');
+  assert.equal(new URL(page.url()).hash, '');
+  // Even after a reload the own animal comes back; a broken link changes nothing.
+  await page.reload();
+  await until((s) => s.ready && s.shaping.removed.length === 0, 'reload');
+  await page.getByRole('button', { name: 'Zurückholen' }).click();
+  await until((s) => s.ready && s.shaping.removed[0] === 'tail', 'own animal is back');
+  await page.goto('about:blank');
+  await page.goto(link.slice(0, -4));
+  await until((s) => s.ready && s.shaping.removed[0] === 'tail', 'start with a broken link');
+  assert.match(await page.locator('#notice-text').textContent(), /unvollständig/);
+}
+
 async function gallery({ page, debug, until }) {
   await swapLeg({ page, until });
   // The GPU only knows an animal once it was drawn.
@@ -244,7 +275,7 @@ async function surroundings({ page, debug, until }) {
 
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, gallery, surroundings];
+const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings];
 const only = process.argv.slice(2);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {
