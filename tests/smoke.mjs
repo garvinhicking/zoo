@@ -45,7 +45,7 @@ async function selectionAndPause({ page, debug, until }) {
   await page.waitForTimeout(700);
   const frames = (await debug()).frames;
   await page.setViewportSize({ width: 1000, height: 700 });
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.getElementById('flat').width === 1000);
   assert.equal((await debug()).frames, frames, 'no 3D frames during the pause');
   assert.ok(await page.locator('#flat').isVisible());
   assert.deepEqual(await page.evaluate(() => [document.getElementById('flat').width, document.getElementById('flat').height]), [1000, 700], 'picture is redrawn');
@@ -198,9 +198,46 @@ async function gallery({ page, debug, until }) {
   await until((s) => JSON.stringify(s.memory) === memory, `memory back at ${memory}`, 3000);
 }
 
+async function surroundings({ page, debug, until }) {
+  await until((s) => s.ready, 'start');
+  await page.getByRole('button', { name: 'Umgebung' }).click();
+  const choose = async (group, name) => {
+    await page.locator(`#scenery-${group}`).getByRole('radio', { name, exact: true }).check();
+    const { frames } = await debug();
+    return until((s) => s.frames > frames + 2, name);
+  };
+  // The soft shadow of the plain wall is uploaded once and then kept.
+  await choose('backdrop', 'Einfarbig');
+  const first = (await choose('backdrop', 'Wiese')).memory;
+  for (const name of ['Steppe', 'Wüste', 'Auf Steinen', 'Auf den Bergen', 'Auf dem Wasser', 'Unter Wasser', 'Stadt', 'Stall', 'Wohnung', 'Einfarbig']) {
+    const { drawn, triangles } = await choose('backdrop', name);
+    assert.ok(drawn.calls <= 5, `${name}: ${drawn.calls} draw calls`);
+    assert.ok(drawn.triangles - triangles <= 6000, `${name}: ${drawn.triangles - triangles} triangles`);
+  }
+  assert.ok(!(await page.locator('#scenery-weather').isVisible()), 'no weather in front of a plain wall');
+  assert.deepEqual((await choose('backdrop', 'Wiese')).memory, first, 'old surroundings are freed');
+  await choose('backdrop', 'Auf den Bergen');
+  await choose('time', 'Nacht');
+  await choose('weather', 'Schnee');
+  await choose('body', 'Mars');
+  await page.reload();
+  const { scenery } = await until((s) => s.ready, 'reload');
+  assert.deepEqual([scenery.backdrop, scenery.time, scenery.weather, scenery.body], ['mountains', 'night', 'snow', 'mars'], 'choice is kept');
+  // Even during the pause another place appears without the loop.
+  await page.getByRole('radio', { name: 'Pause' }).check();
+  await until((s) => s.resting, 'pause', 4000);
+  const picture = () => page.evaluate(() => document.getElementById('flat').toDataURL().length);
+  const [before, { frames }] = [await picture(), await debug()];
+  await page.getByRole('button', { name: 'Umgebung' }).click();
+  await page.locator('#scenery-backdrop').getByRole('radio', { name: 'Einfarbig' }).check();
+  await page.waitForTimeout(500);
+  assert.ok((await picture()) < before, 'flat picture shows the new place');
+  assert.equal((await debug()).frames, frames);
+}
+
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, gallery];
+const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, gallery, surroundings];
 const only = process.argv.slice(2);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {

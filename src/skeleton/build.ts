@@ -101,6 +101,8 @@ export interface Skeleton extends Creature {
   /** Centre of belly and chest as height and depth, for swinging skin. */
   belly: readonly [number, number];
   chest: readonly [number, number];
+  /** Has fins instead of legs and floats. */
+  swims: boolean;
   /** Width over which torso, neck and head fuse. */
   bodyBlend: number;
   /** All surfaces in use; per-vertex weights follow this order. */
@@ -372,6 +374,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     stride: steps.length > 0 ? Math.min(1.35, Math.min(...steps)) : 1,
     belly: [bellyAt[1], bellyAt[2]],
     chest: [chestAt[1], chestAt[2]],
+    swims,
     // Slim necks would vanish in a wide transition.
     bodyBlend: Math.min(BODY_BLEND, head.neckRadii[2] * headFrame.width * 0.75),
     face: {

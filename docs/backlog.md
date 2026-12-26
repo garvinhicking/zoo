@@ -4,11 +4,10 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `umgebungen-und-himmel` |
-| 2 | `bewegungsarten` |
-| 3 | `tiere-teilen` |
-| 4 | `haende-und-fuesse` |
-| 5 | `haare-und-zunge` |
-| 6 | `skelett-bearbeiten` |
-| 7 | `modell-qualitaet` (nach Händen und Haaren, weil beide das Aussehen aller Arten verändern) |
+| 1 | `bewegungsarten` |
+| 2 | `tiere-teilen` |
+| 3 | `haende-und-fuesse` |
+| 4 | `haare-und-zunge` |
+| 5 | `skelett-bearbeiten` |
+| 6 | `modell-qualitaet` (nach Händen und Haaren, weil beide das Aussehen aller Arten verändern) |
 | danach | zusätzliche Tierelemente |

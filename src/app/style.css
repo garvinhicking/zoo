@@ -56,10 +56,11 @@ legend { padding: 0 0 6px; }
 #parts-toggle { top: calc(var(--edge) + 58px + env(safe-area-inset-top)); }
 #animals-toggle { top: calc(var(--edge) + 116px + env(safe-area-inset-top)); }
 #saved-toggle { top: calc(var(--edge) + 174px + env(safe-area-inset-top)); }
-#fullscreen { top: calc(var(--edge) + 232px + env(safe-area-inset-top)); }
+#scenery-toggle { top: calc(var(--edge) + 232px + env(safe-area-inset-top)); }
+#fullscreen { top: calc(var(--edge) + 290px + env(safe-area-inset-top)); }
 #fullscreen[aria-pressed='true'] .enter, #fullscreen[aria-pressed='false'] .leave { display: none; }
 #hint {
-  position: fixed; top: calc(var(--edge) + 232px + env(safe-area-inset-top)); right: calc(var(--edge) + 58px); z-index: 2;
+  position: fixed; top: calc(var(--edge) + 290px + env(safe-area-inset-top)); right: calc(var(--edge) + 58px); z-index: 2;
   width: min(300px, calc(100vw - 2 * var(--edge) - 58px)); padding: 12px 14px; border-radius: 10px; background: var(--ink); color: var(--paper);
 }
 #parts, #animals, #saved {
@@ -71,6 +72,26 @@ legend { padding: 0 0 6px; }
 #parts small { display: block; }
 #settings .segments { border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
 #settings .segments span { padding: 0 8px; }
+#scenery {
+  top: calc(var(--edge) + env(safe-area-inset-top)); right: calc(var(--edge) + 58px); z-index: 2;
+  width: min(340px, calc(100vw - 2 * var(--edge) - 58px)); max-height: calc(100% - 100px); overflow: auto; padding: 14px; display: grid; gap: 14px;
+}
+.choices { display: grid; gap: 6px; }
+.choices.pairs { grid-template-columns: 1fr 1fr; }
+.choices.triples, .choices.places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choices label { position: relative; }
+.choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choices span { display: grid; place-items: center; height: 100%; min-height: 46px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; line-height: 1.15; text-align: center; }
+.choices i { display: block; width: 100%; height: 34px; border-radius: 6px; }
+.choices.places span { grid-template-rows: auto 1fr; gap: 4px; min-height: 76px; }
+.choices input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.choices input:focus-visible + span { outline: 3px solid #1c6dd0; outline-offset: 2px; }
+.paints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.paints button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; }
+.paints button[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.paints label { display: flex; align-items: center; gap: 8px; min-height: 46px; }
+.paints input { width: 52px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: none; }
+#scenery-hint { font-size: 0.9rem; }
 .slider { display: grid; grid-template-columns: 1fr auto; }
 .slider input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
@@ -180,12 +201,18 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #part-ok { min-width: 64px; }
   #part-shape { grid-template-columns: 1fr 1fr; }
 }
+/* On a phone held upright the animal stays visible above the choices. */
+@media (max-width: 600px) and (min-height: 521px) {
+  #scenery { top: auto; left: var(--edge); right: var(--edge); bottom: calc(var(--edge) + 66px + env(safe-area-inset-bottom)); width: auto; max-height: 38%; }
+}
 @media (max-height: 520px) {
   .round { width: 44px; height: 44px; }
   #parts-toggle { top: calc(var(--edge) + 50px); }
   #animals-toggle { top: calc(var(--edge) + 100px); }
   #saved-toggle { top: calc(var(--edge) + 150px); }
-  #fullscreen { top: calc(var(--edge) + 200px); }
-  #settings, #parts, #animals, #saved { max-height: calc(100% - 2 * var(--edge)); }
+  #scenery-toggle { top: calc(var(--edge) + 200px); }
+  #fullscreen { top: calc(var(--edge) + 250px); }
+  #settings, #parts, #animals, #saved, #scenery { max-height: calc(100% - 2 * var(--edge)); }
   #settings { gap: 8px; padding: 12px; }
+  #scenery { width: min(280px, calc(100vw - 2 * var(--edge) - 58px)); }
 }

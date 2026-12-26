@@ -2,6 +2,7 @@
 // node tools/agent/ui.mjs <out prefix> <width>x<height>[@pixel ratio] <step>...
 // Steps run in order; everything after "=" may contain spaces:
 //   mode=highQuality      reloads in that mode       hash=#modelle    changes the address
+//   scene=mountains,dusk,few,snow,mars   surroundings, see photo.mjs
 //   click=Tiere           button by exact name       css=#parts-toggle   click by selector
 //   select=Reihenfolge|Nach Gattung                  fill=#saved-name|Fips
 //   until=s.ready && !s.active   s is window.zoo.debug      wait=500    js=document.activeElement.id   prints the value
@@ -12,6 +13,7 @@ const [, width, height, ratio] = /^(\d+)x(\d+)(?:@([\d.]+))?$/.exec(size);
 const { page, until, errors, close } = await open({ width: +width, height: +height }, { context: { deviceScaleFactor: +(ratio ?? 1) } });
 const actions = {
   mode: async (mode) => { await page.evaluate((m) => localStorage.setItem('zoo.renderMode', m), mode); await page.reload(); await until((s) => s.ready, 'reload'); },
+  scene: (scene) => page.evaluate(([backdrop, time = 'day', clouds = 'few', weather = 'none', body = 'auto']) => window.zoo.setScenery({ color: '#8fc7d8', backdrop, time, clouds, weather, body }), scene.split(',')),
   hash: (hash) => page.evaluate((h) => { location.hash = h; }, hash),
   click: (name) => page.getByRole('button', { name, exact: true }).click(),
   css: (selector) => page.locator(selector).click(),

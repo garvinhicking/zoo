@@ -16,6 +16,7 @@ import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } f
 import { showQrCode } from '../share/qr';
 import type { Animal } from '../save/animal';
 import { loadCurrent, saveCurrent, type AnimalStorage } from '../save/library';
+import { loadScenery, saveScenery, type Scenery } from '../scenery/scenery';
 import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
@@ -25,9 +26,10 @@ import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
+import { SceneryPanel } from './sceneryPanel';
 
 /** Panels at the top right, of which at most one is open. */
-const PANELS = ['settings', 'parts', 'animals', 'saved'] as const;
+const PANELS = ['settings', 'parts', 'animals', 'saved', 'scenery'] as const;
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -37,6 +39,8 @@ const ABOVE_EYE = new Vector3(0, 0.24, 0);
 const PAUSED_STATS = 'Pause\nkeine 3D-Bilder';
 /** Milliseconds between two checks which parts are hidden behind the body. */
 const OCCLUSION_INTERVAL = 200;
+/** Never change this: results would no longer be comparable with older ones. */
+const BENCHMARK_POLAR = 1.32;
 
 interface Marker {
   slot: SlotId;
@@ -61,6 +65,7 @@ export class App {
   private reframe = false;
   private mode: RenderMode;
   private level: DetailLevel = DEFAULT_DETAIL;
+  private scenery: Scenery = loadScenery(localStorageOrStub());
   private motionChoice: Motion = 'stand';
   private motion = initialMotion();
   /** View to return to after the pause; null while everything moves. */
@@ -102,6 +107,7 @@ export class App {
     this.gpu = Stage.gpuName();
     this.mode = loadMode(localStorageOrStub()) ?? suggestMode({ userAgent: navigator.userAgent, gpu: this.gpu });
     this.stage = new Stage(element('stage'), this.mode);
+    this.stage.setScenery(this.scenery);
     this.builder = new MeshBuilder(createWorker(), (data) => this.showBuild(data), (message) => this.failBuild(message));
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.bindControls();
@@ -118,6 +124,7 @@ export class App {
       },
       close: () => this.togglePanel(null),
     });
+    new SceneryPanel(element('scenery'), this.scenery, (scenery) => this.setScenery(scenery));
     this.gallery = new Gallery({
       createWorker,
       quality: () => ({ mode: this.mode, level: this.level }),
@@ -150,6 +157,7 @@ export class App {
       ready: this.build !== null && element('busy').hidden,
       triangles: this.stage.animalTriangles,
       memory: this.stage.memory,
+      drawn: this.stage.drawn,
       selection: this.build?.data.skeleton.selection,
       shaping: this.build?.data.skeleton.shaping,
       active: this.active,
@@ -157,6 +165,7 @@ export class App {
       resting: this.resting,
       frames: this.frames,
       level: this.level,
+      scenery: this.scenery,
       view: this.rig?.view,
       spots: this.spots,
       dust: this.dust.particles,
@@ -200,6 +209,7 @@ export class App {
       this.layout();
       this.rig = new CameraRig(overview(data.skeleton, this.aspect()));
       this.rig.setClearance(clearance);
+      this.rig.setFloor((x, z) => this.stage.floorAt(x, z));
     } else {
       this.rig.setClearance(clearance);
       // The exchanged part may be larger or sit elsewhere.
@@ -272,10 +282,22 @@ export class App {
     this.mode = mode;
     this.stage.dispose();
     this.stage = new Stage(element('stage'), mode);
+    // Every measurement uses the same plain meadow.
+    if (!this.benchmark) this.stage.setScenery(this.scenery);
     // Keep the current animal visible until the new one is ready.
     if (this.build) this.stage.setAnimal(this.build.data);
     this.layout();
     this.statsSince = 0;
+  }
+
+  private setScenery(scenery: Scenery): void {
+    this.scenery = scenery;
+    saveScenery(localStorageOrStub(), scenery);
+    this.stage.setScenery(scenery);
+    if (!this.resting) return;
+    // A colour picker reports many colours while it is dragged.
+    clearTimeout(this.redraw);
+    this.redraw = window.setTimeout(() => this.resting && this.drawFlat(), 60);
   }
 
   private select(slot: SlotId | null): void {
@@ -669,7 +691,8 @@ export class App {
   private drawFlat(): void {
     if (!this.build) return;
     const { data } = this.build;
-    this.flat.draw(data, sideView(data.skeleton, this.aspect()), window.innerWidth, window.innerHeight, this.bottomInset);
+    const screen = { width: window.innerWidth, height: window.innerHeight, inset: this.bottomInset };
+    this.flat.draw(data, this.scenery, sideView(data.skeleton, this.aspect()), screen, this.motion);
   }
 
   private frame(time: number): void {
@@ -717,8 +740,9 @@ export class App {
     });
     if (time - this.occlusionCheck > OCCLUSION_INTERVAL) {
       this.occlusionCheck = time;
+      // The shape of the body is only known for level ground.
       const eye = viewPosition(this.rig!.view);
-      this.occluded = new Set(placed.filter(({ slot, spot }) => spot && slot !== this.active && isBehindBody(spot.point, eye, this.clearance)).map(({ slot }) => slot));
+      this.occluded = new Set(placed.filter(({ slot, spot }) => spot && slot !== this.active && isBehindBody(this.stage.unsettle(spot.point.clone()), eye, this.clearance)).map(({ slot }) => slot));
     }
     this.spots = [];
     for (const { slot, button, spot } of placed) {
@@ -769,6 +793,7 @@ export class App {
     this.togglePanel(null);
     this.layout();
     this.showBenchmark('Test startet …', false);
+    this.stage.setScenery(null);
     element('benchmark-close').focus();
 
     let distance = 1;
@@ -787,7 +812,7 @@ export class App {
       },
       setCameraPath: (progress) => {
         const view = overview(this.build!.data.skeleton, window.innerWidth / window.innerHeight);
-        this.benchmarkView = { ...view, distance: view.distance * distance, azimuth: progress * Math.PI * 2 };
+        this.benchmarkView = { ...view, distance: view.distance * distance, azimuth: progress * Math.PI * 2, polar: BENCHMARK_POLAR };
       },
       nextFrame: () => new Promise((resolve) => this.frameWaiters.push(resolve)),
       restore: () => {
@@ -796,6 +821,7 @@ export class App {
         this.stage.setAnimalCount(1);
         const changed = this.mode !== before.mode || this.level !== before.level;
         this.setMode(before.mode);
+        this.stage.setScenery(this.scenery);
         this.level = before.level;
         this.syncControls();
         this.layout();
@@ -842,7 +868,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'settings-toggle', 'fullscreen', 'replaced']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'replaced']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {

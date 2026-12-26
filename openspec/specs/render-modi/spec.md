@@ -11,7 +11,7 @@ Das System MUST die Modi „High Quality“ und „Performance“ anbieten, die 
 
 #### Scenario: Modus wechseln
 - **WHEN** der Modus gewechselt wird
-- **THEN** bleiben Tierkombination, Bewegungsart und Kameraansicht erhalten
+- **THEN** bleiben Tierkombination, Bewegungsart, Kameraansicht und Umgebung erhalten
 
 ### Requirement: Modus High Quality
 Der Modus „High Quality“ MUST auf aktuelle iPhones und Macs ausgelegt sein und feine Geometrie, Oberflächendetails sowie weiche Schatten zeigen.
@@ -63,6 +63,10 @@ Das System MUST einen Test anbieten, der beide Modi nacheinander mit demselben T
 #### Scenario: Abbruch oder Unterbrechung
 - **WHEN** der Test abgebrochen wird oder die Seite in den Hintergrund wechselt
 - **THEN** wird kein Ergebnis gewertet und der vorherige Zustand wiederhergestellt
+
+#### Scenario: Vergleichbare Umgebung
+- **WHEN** der Test läuft
+- **THEN** zeigt er unabhängig von der gewählten Umgebung immer dieselbe schlichte Wiese, und danach erscheint die gewählte wieder
 
 ### Requirement: Ergebnisse per QR-Code weitergeben
 Das System MUST Testergebnisse zusätzlich als QR-Code zeigen, der einen kopierbaren, komprimierten Text ohne Internetverbindung überträgt.

@@ -30,3 +30,12 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 01:10 | 26 | Reihenfolge der Übersicht | „Nach Gattung“ und „Nach Erstellungsdatum“ zeigen Überschriften. Die Wahl gilt bis zum Neuladen, danach ist wieder alphabetisch sortiert. |
 | 26.12.2026, 01:10 | 26 | Eigenes Tier ersetzt | Wer aus Übersicht oder Tierliste ein ganzes Tier wählt, kann sein nicht gespeichertes eigenes Tier über einen Hinweis zurückholen. Eine Nachfrage vorher gibt es nicht. |
 | 26.12.2026, 01:10 | 26 | Smoke-Test | Er läuft in sechs unabhängigen Teilen gleichzeitig und braucht rund 8 statt 21 Sekunden. |
+| 26.12.2026, 01:36 | 27 | Umgebung und Tier | Die Umgebung ist eine Einstellung der Anwendung und nicht Teil eines gespeicherten Tieres. Beim Laden eines Tieres bleibt sie, wie sie ist. So lässt sich dasselbe Tier an vielen Orten zeigen. |
+| 26.12.2026, 01:36 | 27 | Himmel | Wolken, Wetter und Himmelskörper sind drei getrennte Angaben und frei kombinierbar. Grundeinstellung ist „Je nach Zeit“: tags die Sonne, nachts der Mond. Eine Sonne in der Nacht steht rot am Horizont. |
+| 26.12.2026, 01:36 | 27 | Orte ohne Himmel | Unter Wasser und vor der einfarbigen Wand entfallen Wolken, Wetter und Himmelskörper. In Stall und Wohnung sieht man sie durch echte Fensteröffnungen. |
+| 26.12.2026, 01:36 | 27 | Auf dem Wasser | Landtiere schwimmen mit halb eingetauchtem Rumpf und paddeln beim Gehen mit ihrem normalen Schritt. Eigene Schwimmbewegungen folgen mit bewegungsarten. |
+| 26.12.2026, 01:36 | 27 | Schwimmer an Land | Fische, Hai und Delfin schweben an Land weiter über dem Boden. |
+| 26.12.2026, 01:36 | 27 | Licht | Sonne oder Mond stehen in der ersten Ansicht über dem Tier, das Licht kommt trotzdem von vorn. Sonst läge das Tier im eigenen Schatten. |
+| 26.12.2026, 01:36 | 27 | Kamera | Die Gesamtansicht schaut etwas flacher als bisher, damit der Himmel zu sehen ist. Der Geschwindigkeitstest behält seine alte Kamerafahrt und die alte schlichte Wiese. |
+| 26.12.2026, 01:36 | 27 | Freie Sicht | Häuser, Bäume und Möbel zwischen Kamera und Tier schrumpfen weg, Wände sind nur von innen sichtbar. |
+| 26.12.2026, 01:36 | 27 | Hochformat | Auf schmalen Bildschirmen öffnet sich die Umgebung unten, damit das Tier beim Ausprobieren sichtbar bleibt. |

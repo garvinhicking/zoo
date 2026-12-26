@@ -22,6 +22,18 @@ export interface FootStep {
   lift: number;
 }
 
+/**
+ * Spots on the ground where a foot in the air took off and will land, relative
+ * to the ground below its standing position, and how far it has got (0 to 1).
+ * Null while it carries. A stride of 1 is assumed.
+ */
+export function footholds(slot: LegSlot, phase: number): { from: number; to: number; share: number } | null {
+  const p = (((phase + OFFSETS[slot]) % 1) + 1) % 1;
+  if (p < DUTY) return null;
+  const perCycle = STRIDE / DUTY;
+  return { from: -STRIDE / 2 - (p - DUTY) * perCycle, to: STRIDE / 2 + (1 - p) * perCycle, share: (p - DUTY) / (1 - DUTY) };
+}
+
 export function footStep(slot: LegSlot, phase: number): FootStep {
   const p = (((phase + OFFSETS[slot]) % 1) + 1) % 1;
   if (p < DUTY) return { z: STRIDE * (0.5 - p / DUTY), lift: 0 };

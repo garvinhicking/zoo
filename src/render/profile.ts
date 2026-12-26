@@ -4,6 +4,7 @@ import { SoftBody } from '../animation/softBody';
 import { boneTransforms } from '../animation/transforms';
 import { patternAt, surfaceOf } from '../catalog';
 import { deformVertex, type Point } from '../mesh/deform';
+import { LEVEL, type Terrain } from '../scenery/terrain';
 import type { MeshSuccess } from '../worker/meshJob';
 
 /** Flat picture of an animal seen from its left side, facing left. */
@@ -15,6 +16,12 @@ export interface Profile {
   /** World coordinates of the upper left corner: the position along the body and the height. */
   front: number;
   top: number;
+}
+
+/** Ground on which the animal stands in the picture. */
+export interface Standpoint {
+  terrain: Terrain;
+  travel: number;
 }
 
 const OUTLINE = [58, 48, 44] as const;
@@ -32,12 +39,13 @@ const POSE: MotionState = {
 };
 
 /** Draws the animal once without any help from the graphics card. */
-export function drawProfile(data: MeshSuccess, pixelsPerMetre: number): Profile {
+export function drawProfile(data: MeshSuccess, pixelsPerMetre: number, { terrain, travel }: Standpoint = { terrain: LEVEL, travel: 0 }): Profile {
   const { skeleton, mesh, details } = data;
-  const poser = new Poser(skeleton);
-  poser.update(POSE);
+  const poser = new Poser(skeleton, terrain);
+  const pose = { ...POSE, ground: travel };
+  poser.update(pose);
   const soft = new SoftBody(skeleton);
-  soft.update(poser, POSE);
+  soft.update(poser, pose);
   const bodyCount = mesh.positions.length / 3;
   const count = bodyCount + details.bones.length;
   const { positions, normals } = skin(data, poser, soft, count);

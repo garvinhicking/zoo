@@ -1,7 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
 import { catalog, type MotionDef, type SlotId } from '../catalog';
 import { type LegSlot, type Skeleton } from '../skeleton/build';
-import { footStep } from './gait';
+import { LEVEL, restOn, soleOf, type Rest, type Sole, type Terrain } from '../scenery/terrain';
+import { footStep, footholds } from './gait';
 import { smooth, type MotionState } from './motion';
 
 const X = new Vector3(1, 0, 0);
@@ -36,7 +37,18 @@ interface LegRig {
   /** Side to which the knee bends: 1 forwards, -1 backwards. */
   bend: number;
   amplitude: number;
+  sole: Sole;
+  /** Where the foot is in its step, and how the ground there holds it. */
+  step: { z: number; lift: number };
+  rest: Rest;
 }
+
+/** Chest or hips that lie on the ground because their legs are missing. */
+const LYING: Sole = { front: 0.4, back: 0.4, side: 0.3, give: 1 };
+/** Shoulders and hips slide no further along the body than this; beyond it the leg bends or straightens. */
+const MAX_SLIDE = 0.24;
+const UNDER: Rest = { y: 0, across: 0, along: 0 };
+const LANDING: Rest = { y: 0, across: 0, along: 0 };
 
 /** Share of a blink that has closed the eye: 0 open, 1 closed. */
 export function blinkAt(time: number, frequency: number): number {
@@ -64,6 +76,8 @@ export class Poser {
   readonly worldPosition: Vector3[];
   /** Vertical offset of the root bone. */
   rootOffset = 0;
+  /** Height and lean by which the ground moves the whole animal. */
+  readonly stand = { height: 0, lean: 0 };
   /** Extra vertical offset per bone: shoulders and hips slide along the body. */
   readonly slide: Float32Array;
   /** Extra forward offset per bone: tongues stretch out of the mouth. */
@@ -87,6 +101,8 @@ export class Poser {
 
   constructor(
     private readonly skeleton: Skeleton,
+    /** May be exchanged at any time. */
+    public terrain: Terrain = LEVEL,
   ) {
     const { bones, legs } = skeleton;
     const rest = bones.map((b) => new Vector3(...b.rest));
@@ -116,6 +132,9 @@ export class Poser {
         lowerDir: lowerDir.normalize(),
         bend: Math.sign(rest[lower].z - onLine) || 1,
         amplitude: this.motionOf(slot).amplitude * RAD,
+        sole: soleOf(skeleton.shapes, foot, contact, rest[foot].y),
+        step: { z: 0, lift: 0 },
+        rest: { y: 0, across: 0, along: 0 },
       });
       for (const bone of [upper, lower, foot]) this.legBones.add(bone);
     }
@@ -125,7 +144,8 @@ export class Poser {
     const walk = smooth(state.walk);
     const breath = 0.5 + 0.5 * Math.sin(state.time * 1.5);
     const bob = Math.cos(state.phase * Math.PI * 4);
-    this.rootOffset = -CROUCH_WALK * walk - 0.012 * breath - 0.012 * walk * bob;
+    this.standOn(state, walk);
+    this.rootOffset = this.stand.height - CROUCH_WALK * walk - 0.012 * breath - 0.012 * walk * bob;
 
     const { bones } = this.skeleton;
     for (let i = 0; i < bones.length; i++) {
@@ -137,6 +157,7 @@ export class Poser {
       if (parent < 0) {
         this.worldPosition[i].copy(this.offsets[i]);
         this.worldPosition[i].y += this.rootOffset;
+        if (i === 0) this.local[i].setFromAxisAngle(X, -this.stand.lean);
         this.worldRotation[i].copy(this.local[i]);
         continue;
       }
@@ -153,7 +174,7 @@ export class Poser {
       }
       this.worldPosition[i].copy(offset).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
       const leg = this.legAt.get(i);
-      if (leg) this.solveLeg(leg, parent, state, walk);
+      if (leg) this.solveLeg(leg, parent);
       this.worldRotation[i].multiplyQuaternions(this.worldRotation[parent], this.local[i]);
     }
   }
@@ -167,41 +188,128 @@ export class Poser {
       .add(this.worldPosition[foot]);
   }
 
+  /** Moves a point of the rest pose along with height and lean of the standing animal. */
+  settle(point: Vector3): Vector3 {
+    const { height, lean } = this.stand;
+    if (lean !== 0) point.sub(this.offsets[0]).applyAxisAngle(X, -lean).add(this.offsets[0]);
+    point.y += height;
+    return point;
+  }
+
+  /** Reverses `settle`. */
+  unsettle(point: Vector3): Vector3 {
+    const { height, lean } = this.stand;
+    point.y -= height;
+    if (lean !== 0) point.sub(this.offsets[0]).applyAxisAngle(X, lean).add(this.offsets[0]);
+    return point;
+  }
+
+  /** Finds the ground below every foot and lays the body on top of that. */
+  private standOn(state: MotionState, walk: number): void {
+    const { terrain, stand, skeleton } = this;
+    const { stride } = skeleton;
+    for (const leg of this.legAt.values()) {
+      const step = state.still ? { z: state.still.feet[leg.slot], lift: 0 } : footStep(leg.slot, state.phase);
+      leg.step.z = step.z * walk * stride;
+      leg.step.lift = step.lift * walk;
+    }
+    if (terrain.afloat || skeleton.swims) {
+      stand.height = terrain.swell * Math.sin(state.time * 1.25);
+      stand.lean = 0.35 * terrain.swell * Math.sin(state.time * 0.9 + 1);
+      for (const { rest, contact, step } of this.legAt.values()) {
+        rest.y = stand.height + Math.sin(stand.lean) * (contact.z + step.z);
+        rest.across = rest.along = 0;
+      }
+      return;
+    }
+    if (terrain.flat) {
+      stand.height = stand.lean = 0;
+      return;
+    }
+    const base = terrain.base(state.ground);
+    // Mean depth and height of the front and hind supports.
+    let [frontZ, frontY, fronts, hindZ, hindY, hinds] = [0, 0, 0, 0, 0, 0];
+    for (const leg of this.legAt.values()) {
+      const { contact, rest, sole } = leg;
+      const holds = state.still ? null : footholds(leg.slot, state.phase);
+      const ground = state.ground + contact.z;
+      if (holds) {
+        // In the air a foot changes smoothly from the ground it left to the ground it will meet.
+        const share = smooth(holds.share);
+        restOn(terrain, contact.x, ground + holds.from * walk * stride, sole, rest);
+        restOn(terrain, contact.x, ground + holds.to * walk * stride, sole, LANDING);
+        rest.y += (LANDING.y - rest.y) * share;
+        rest.across += (LANDING.across - rest.across) * share;
+        rest.along += (LANDING.along - rest.along) * share;
+      } else {
+        restOn(terrain, contact.x, ground + leg.step.z, sole, rest);
+      }
+      rest.y -= base;
+      if (leg.slot.startsWith('legFront')) {
+        frontZ += contact.z;
+        frontY += rest.y;
+        fronts++;
+      } else {
+        hindZ += contact.z;
+        hindY += rest.y;
+        hinds++;
+      }
+    }
+    if (skeleton.stance === 2) {
+      stand.height = hinds > 0 ? hindY / hinds : 0;
+      stand.lean = 0;
+      return;
+    }
+    const lying = (z: number) => restOn(terrain, 0, state.ground + z, LYING, UNDER).y - base;
+    const hip = skeleton.bones[1].rest[2];
+    [frontZ, frontY] = fronts > 0 ? [frontZ / fronts, frontY / fronts] : [skeleton.chest[1], lying(skeleton.chest[1])];
+    [hindZ, hindY] = hinds > 0 ? [hindZ / hinds, hindY / hinds] : [hip, lying(hip)];
+    const slope = (frontY - hindY) / Math.max(0.5, frontZ - hindZ);
+    stand.lean = Math.atan(slope);
+    stand.height = hindY + slope * (this.offsets[0].z - hindZ);
+  }
+
   /**
    * Two-bone inverse kinematics: places the sole on its target, whatever the
    * body does. The socket slides along with the step, like a shoulder blade;
    * otherwise a straight elephant leg would have to squat to reach its steps.
    */
-  private solveLeg(leg: LegRig, parent: number, state: MotionState, walk: number): void {
+  private solveLeg(leg: LegRig, parent: number): void {
     const { footWorld, upperWorld, lowerWorld, target, sideways, knee, shin } = this;
-    const { stride } = this.skeleton;
     const hip = this.worldPosition[leg.upper];
-    const step = state.still ? { z: state.still.feet[leg.slot], lift: 0 } : footStep(leg.slot, state.phase);
-    const lift = step.lift * walk;
+    const { step, rest } = leg;
 
-    target.copy(leg.ankle).add(leg.contact);
-    target.z += step.z * walk * stride;
-    const across = Math.hypot(target.x - hip.x, target.z - hip.z);
-    const reach = Math.sqrt(Math.max(0, leg.restLength ** 2 - across * across));
-    this.slide[leg.upper] = target.y + reach - hip.y;
-    // The socket slides along the torso, which may lean a little.
-    hip.add(sideways.set(0, this.slide[leg.upper], 0).applyQuaternion(this.worldRotation[parent]));
-
-    footWorld.setFromAxisAngle(X, lift * leg.amplitude);
+    // The sole leans with the ground.
+    if (rest.across === 0 && rest.along === 0) footWorld.identity();
+    else footWorld.setFromUnitVectors(Y, sideways.set(-rest.across, 1, -rest.along).normalize());
     target.copy(leg.ankle).applyQuaternion(footWorld).add(leg.contact);
-    target.z += step.z * walk * stride;
-    target.y += lift * (0.03 + 0.33 * leg.amplitude) * Math.min(1, stride);
+    target.z += step.z;
+    target.y += rest.y;
+    // The socket slides along the torso, which may lean, until the leg has its natural length.
+    const up = sideways.set(0, 1, 0).applyQuaternion(this.worldRotation[parent]);
+    const offset = knee.copy(target).sub(hip);
+    const along = offset.dot(up);
+    const across = offset.lengthSq() - along * along;
+    const slideFor = (length: number) => along + Math.sqrt(Math.max(0, length * length - across));
+    const natural = Math.min(MAX_SLIDE, Math.max(-MAX_SLIDE, slideFor(leg.restLength)));
+    this.slide[leg.upper] = Math.min(natural, slideFor((leg.upperLength + leg.lowerLength) * 0.995));
+    hip.addScaledVector(up, this.slide[leg.upper]);
+
+    footWorld.multiply(upperWorld.setFromAxisAngle(X, step.lift * leg.amplitude));
+    target.copy(leg.ankle).applyQuaternion(footWorld).add(leg.contact);
+    target.z += step.z;
+    target.y += rest.y + step.lift * (0.03 + 0.33 * leg.amplitude) * Math.min(1, this.skeleton.stride);
 
     const direction = target.sub(hip);
     const a = leg.upperLength;
     const b = leg.lowerLength;
     const distance = Math.min(direction.length(), (a + b) * 0.99999);
     direction.normalize();
-    const along = (a * a - b * b + distance * distance) / (2 * distance);
-    const height = Math.sqrt(Math.max(0, a * a - along * along));
+    const thigh = (a * a - b * b + distance * distance) / (2 * distance);
+    const height = Math.sqrt(Math.max(0, a * a - thigh * thigh));
     sideways.set(0, 0, leg.bend);
     sideways.addScaledVector(direction, -sideways.dot(direction)).normalize();
-    knee.copy(direction).multiplyScalar(along).addScaledVector(sideways, height);
+    knee.copy(direction).multiplyScalar(thigh).addScaledVector(sideways, height);
     shin.copy(direction).multiplyScalar(distance).sub(knee);
 
     upperWorld.setFromUnitVectors(leg.upperDir, knee.normalize());

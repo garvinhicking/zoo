@@ -12,6 +12,8 @@ export interface View {
 
 /** Distance from a point to the surface of the animal, negative inside. */
 export type Clearance = (x: number, y: number, z: number) => number;
+/** Height of the ground or water at a place. */
+export type Floor = (x: number, z: number) => number;
 
 export const FIELD_OF_VIEW = 35;
 export const FOCUS_SECONDS = 0.8;
@@ -46,6 +48,7 @@ export class CameraRig {
   private to: View;
   private progress = 1;
   private clearance: Clearance = () => Infinity;
+  private floor: Floor = () => 0;
 
   constructor(view: View) {
     this.from = this.to = limit(view);
@@ -66,6 +69,10 @@ export class CameraRig {
 
   setClearance(clearance: Clearance): void {
     this.clearance = clearance;
+  }
+
+  setFloor(floor: Floor): void {
+    this.floor = floor;
   }
 
   glideTo(view: View): void {
@@ -113,8 +120,15 @@ export class CameraRig {
   private constrain(view: View): View {
     let { distance } = view;
     const polarFor = (d: number) => {
-      const lowest = Math.acos(Math.max(-1, Math.min(1, (MIN_HEIGHT - view.target.y) / d)));
-      return Math.max(MIN_POLAR, Math.min(lowest, view.polar));
+      // Uneven ground may be higher at the place to which the camera gives way.
+      let polar = view.polar;
+      for (let i = 0; i < 4; i++) {
+        const at = viewPosition({ ...view, distance: d, polar });
+        const floor = this.floor(at.x, at.z) + MIN_HEIGHT;
+        if (at.y >= floor) break;
+        polar = Math.min(polar, Math.acos(Math.max(-1, Math.min(1, (floor - view.target.y) / d))));
+      }
+      return Math.max(MIN_POLAR, polar);
     };
     let polar = polarFor(distance);
     for (let i = 0; i < 120 && distance < MAX_DISTANCE; i++) {

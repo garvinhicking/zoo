@@ -59,9 +59,12 @@ export function samplePoint(shapes: readonly PlacedShape[], random: () => number
   return local.applyAxisAngle(new Vector3(0, 1, 0), s.yaw).applyAxisAngle(new Vector3(1, 0, 0), -s.pitch).add(new Vector3(...s.center));
 }
 
+/** Low enough to show the sky above the animal. */
+const OVERVIEW_POLAR = 1.43;
+
 export function overview(skeleton: Skeleton, aspect: number): View {
   const { center, radius } = boundingSphere(skeleton.shapes, skeleton.details);
-  return { target: center, distance: fitDistance(radius * 0.9, aspect), azimuth: 0.85, polar: 1.32 };
+  return { target: center, distance: fitDistance(radius * 0.9, aspect), azimuth: 0.85, polar: OVERVIEW_POLAR };
 }
 
 /** Looks at the left side at eye level, like the flat picture. */

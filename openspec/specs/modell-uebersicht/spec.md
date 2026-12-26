@@ -36,6 +36,10 @@ Das System MUST jedes Bild im Browser mit dem 3D-Rendering der Hauptansicht aus 
 - **WHEN** die Seite geöffnet wird
 - **THEN** gelten Modus und Detailgrad der Hauptansicht; nach deren Änderung entstehen beim nächsten Öffnen neue Bilder, sonst bleiben fertige Bilder bis zum Neuladen erhalten
 
+#### Scenario: Neutraler Hintergrund
+- **WHEN** eine andere Umgebung gewählt ist
+- **THEN** stehen die Modelle trotzdem alle auf derselben schlichten Wiese
+
 #### Scenario: Sparsam
 - **WHEN** die Modelle gerendert werden
 - **THEN** dienen ein WebGL-Kontext und ein Worker für alle, der Speicher jedes Modells wird nach seinem Bild freigegeben, und nach dem letzten Modell auch Kontext und Worker
