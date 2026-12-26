@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { catalog, footOf, type MotionDef, type Posture, type SlotId } from '../catalog';
+import { shapeDistance } from '../mesh/shapeDistance';
 import { ARM_SPREAD, boneName, placeOnPart, type LegSlot, type Skeleton } from '../skeleton/build';
 import { LEVEL, restOn, soleOf, type Rest, type Sole, type Terrain } from '../scenery/terrain';
 import { Figure } from './figure';
@@ -49,6 +50,8 @@ interface LegRig {
   shortest: number;
   /** Side to which the knee bends: 1 forwards, -1 backwards. */
   bend: number;
+  /** Angle by which the knee naturally points outwards, like that of a frog. */
+  splay: number;
   amplitude: number;
   sole: Sole;
   /** Where the foot is in its step, and how the ground there holds it. */
@@ -181,10 +184,19 @@ export class Poser {
       const lowerDir = rest[foot].clone().sub(rest[lower]);
       const line = rest[foot].clone().sub(rest[upper]);
       const onLine = rest[upper].z + (line.z * (rest[lower].y - rest[upper].y)) / line.y;
+      const side = slot.endsWith('Left') ? 1 : -1;
+      const bend = Math.sign(rest[lower].z - onLine) || 1;
+      // Knee as seen along the line from hip to ankle: forwards or back is natural, sideways is a splay.
+      const along = line.clone().normalize();
+      const ahead = new Vector3(0, 0, bend).addScaledVector(along, -along.z * bend).normalize();
+      const off = upperDir.clone().addScaledVector(along, -upperDir.dot(along));
+      const splay = Math.abs(rest[lower].x - rest[upper].x) < 1e-6 ? 0 : -side * bend * Math.atan2(off.dot(new Vector3().crossVectors(along, ahead)), off.dot(ahead));
+      const straight = Math.sqrt(upperDir.lengthSq() + lowerDir.lengthSq() + 2 * upperDir.length() * lowerDir.length() * Math.cos((92 + 28 * this.figure.plan.agility) * RAD));
       this.legAt.set(upper, {
         slot, upper, lower, foot,
         index: legIndex(slot),
-        side: slot.endsWith('Left') ? 1 : -1,
+        side,
+        splay,
         contact: new Vector3(...contact),
         natural: new Vector3(...contact),
         ankle: rest[foot].clone().sub(new Vector3(...contact)),
@@ -193,10 +205,11 @@ export class Poser {
         restDir: line.clone().normalize(),
         upperLength: upperDir.length(),
         lowerLength: lowerDir.length(),
-        shortest: Math.sqrt(upperDir.lengthSq() + lowerDir.lengthSq() + 2 * upperDir.length() * lowerDir.length() * Math.cos((92 + 28 * this.figure.plan.agility) * RAD)),
+        // A leg that is built folded further than others can fold, such as that of a frog, may fold that far.
+        shortest: Math.min(straight, line.length() * 0.97),
         upperDir: upperDir.normalize(),
         lowerDir: lowerDir.normalize(),
-        bend: Math.sign(rest[lower].z - onLine) || 1,
+        bend,
         amplitude: this.motionOf(slot).amplitude * RAD,
         sole: soleOf(skeleton, foot, contact, rest[foot].y),
         step: { z: 0, lift: 0 },
@@ -612,7 +625,7 @@ export class Poser {
     const distance = Math.max(leg.shortest, Math.min(direction.length(), (a + b) * 0.99999));
     // The whole leg swings into its direction first and then bends in its own plane, so that knees stay hinges however far it is spread.
     const swing = upperWorld.setFromUnitVectors(leg.restDir, direction.normalize());
-    const outwards = this.rig.knees[index];
+    const outwards = this.rig.knees[index] + leg.splay;
     // The knee turns around the line from hip to ankle.
     if (outwards !== 0) swing.premultiply(this.footAir.setFromAxisAngle(direction, -leg.side * leg.bend * outwards));
     direction.copy(leg.restDir);
@@ -641,6 +654,54 @@ export class Poser {
     }
     worldRotation[leg.foot].multiplyQuaternions(worldRotation[leg.lower], local[leg.foot]);
   }
+
+  /** Directions of chord and thickness of the wings in the rest pose. */
+  private get wingAxes(): { chord: Vector3; up: Vector3 } {
+    const { pitch } = this.skeleton;
+    return { chord: new Vector3(0, Math.sin(pitch), Math.cos(pitch)), up: new Vector3(0, Math.cos(pitch), -Math.sin(pitch)) };
+  }
+
+  /** Turn that lays one bone of a wing against the body; null for wings that do not fold. */
+  private tuckOf(part: number, side: number, less = this.wingRoom()): Quaternion | null {
+    const fold = catalog[this.skeleton.selection.wings].parts.wings.fold;
+    if (!fold) return null;
+    const { chord, up } = this.wingAxes;
+    const q = new Quaternion();
+    const turn = new Quaternion();
+    [fold.arm, fold.hand, fold.tip][part].forEach(([axis, degrees], i) => {
+      const angle = (part === 0 && i === 0 ? degrees - Math.sign(degrees) * less : degrees) * RAD;
+      q.premultiply(axis === 'x' ? turn.setFromAxisAngle(X, angle) : turn.setFromAxisAngle(axis === 'y' ? up : chord, side * angle));
+    });
+    return q;
+  }
+
+  /** Degrees by which a folded wing hangs down less, because the body is in its way. */
+  private wingRoom(): number {
+    if (this.room !== undefined) return this.room;
+    const { skeleton } = this;
+    const fold = catalog[skeleton.selection.wings].parts.wings.fold;
+    const arm = skeleton.bones.findIndex((b) => b.name === 'wings.armL');
+    if (!fold || arm < 0) return (this.room = 0);
+    const origin = new Vector3(...skeleton.bones[arm].rest);
+    const samples: Vector3[] = [];
+    for (const placed of skeleton.details) {
+      const { detail, slot } = placed;
+      if (slot !== 'wings' || detail.bone !== 'armL') continue;
+      const points = detail.kind === 'sheet' ? detail.rows.flat() : detail.kind === 'limb' || detail.kind === 'tube' ? detail.points : [];
+      for (const p of points) samples.push(new Vector3(...placeOnPart(placed, p)).sub(origin));
+    }
+    const far = Math.max(0, ...samples.map((p) => p.length()));
+    const outer = samples.filter((p) => p.length() > 0.35 * far);
+    const body = skeleton.shapes.filter((s) => s.slot === null || (s.part.startsWith('leg') && s.bone !== skeleton.legs[s.part as LegSlot]?.foot && s.bone !== skeleton.legs[s.part as LegSlot]?.lower));
+    const at = new Vector3();
+    for (let less = 0; less < fold.fit; less += 3) {
+      const q = this.tuckOf(0, 1, less)!;
+      if (outer.every((p) => { at.copy(p).applyQuaternion(q).add(origin); return body.every((shape) => shapeDistance(shape, at.x, at.y, at.z) > -0.05); })) return (this.room = less);
+    }
+    return (this.room = fold.fit);
+  }
+
+  private room: number | undefined;
 
   private motionOf(slot: SlotId): MotionDef {
     return catalog[this.skeleton.selection[slot]].parts[slot].motion;
@@ -697,7 +758,20 @@ export class Poser {
       const side = bone.endsWith('L') ? 1 : -1;
       const part = bone.startsWith('arm') ? 0 : bone.startsWith('hand') ? 1 : 2;
       const share = swing * [1, 1.2, 0.8][part];
-      return (s, f, q) => also(q.setFromAxisAngle(Y, part === 0 ? side * f.wingFold : 0), Z, side * share * f.wings * this.ease * this.heft.waves.wings! * Math.sin(s.beat * frequency * Math.PI * 2 - part * 0.7));
+      // The wing lies in the plane of the back, which leans with an upright torso.
+      const { chord, up } = this.wingAxes;
+      const tucked = this.tuckOf(part, side);
+      // A wing that has been pulled out of its place opens, or its tip could hardly be moved.
+      const posed = ['arm', 'hand'].map((b) => this.skeleton.bones.findIndex((other) => other.name === `wings.${b}${side > 0 ? 'L' : 'R'}`));
+      const pulled = () => posed.reduce((sum, b) => sum + (this.rig.turns[b] ? 2 * Math.acos(Math.min(1, Math.abs(this.rig.turns[b]!.w))) : 0), 0);
+      return (s, f, q) => {
+        const tuck = smooth(Math.min(1, Math.max(0, 1 - f.spread))) * (1 - smooth(Math.min(1, pulled() / (28 * RAD))));
+        q.identity();
+        if (tucked && tuck > 0) q.slerp(tucked, tuck);
+        if (part === 0) also(q, up, side * f.wingFold * (1 - tuck));
+        // Wings that lie against the body only twitch.
+        also(q, chord, side * share * f.wings * (tucked ? 1 - 0.8 * tuck : 1) * this.ease * this.heft.waves.wings! * Math.sin(s.beat * frequency * Math.PI * 2 - part * 0.7));
+      };
     }
     if (slot === 'tail' || (slot === 'nose' && bone.startsWith('seg'))) {
       const { shapes, bones } = this.skeleton;

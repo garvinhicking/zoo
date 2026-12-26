@@ -2,7 +2,7 @@
 
 ## Context
 
-`App` hält Auswahl, Kamera und Menüs. Ein einzelner Platz `zoo.replaced` hielt das ersetzte Tier. Nur die Modellübersicht nutzte den Browserverlauf. Alle zwölf Befunde ließen sich mit Build 33 nachstellen.
+`App` hält Auswahl, Kamera und Menüs. Ein einzelner Platz `zoo.replaced` hielt das ersetzte Tier. Nur die Modellübersicht nutzte den Browserverlauf. Mit Build 33 nachgestellt wurden die Befunde 1, 2, 3, 6 und 11. 4 und 7 waren auf den Review-Bildern zu sehen, 5, 8, 9, 10 und 12 sind aus Code und Layout abgeleitet.
 
 ## Goals / Non-Goals
 

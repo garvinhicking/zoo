@@ -4,7 +4,7 @@ import { initialMotion } from '../src/animation/motion';
 import { Poser } from '../src/animation/poser';
 import { RenderQueue } from '../src/app/renderQueue';
 import { arrange } from '../src/app/speciesOrder';
-import { SPECIES_IDS, catalog, uniformSelection } from '../src/catalog';
+import { QUALITY_ORDER, SPECIES_IDS, catalog, uniformSelection } from '../src/catalog';
 import { FIELD_OF_VIEW, viewPosition } from '../src/view/camera';
 import { portraitView } from '../src/view/portrait';
 import { runMeshJob } from '../src/worker/meshJob';
@@ -12,7 +12,16 @@ import { runMeshJob } from '../src/worker/meshJob';
 const labels = (order: Parameters<typeof arrange>[0]) => arrange(order).map(({ title, species }) => [title, species.map((id) => catalog[id].label)] as const);
 
 test('every order contains each species exactly once', () => {
-  for (const order of ['name', 'group', 'added'] as const) expect(arrange(order).flatMap(({ species }) => species).sort(), order).toEqual([...SPECIES_IDS].sort());
+  for (const order of ['name', 'group', 'added', 'quality'] as const) expect(arrange(order).flatMap(({ species }) => species).sort(), order).toEqual([...SPECIES_IDS].sort());
+});
+
+test('the order by quality names each species exactly once and starts with the best', () => {
+  expect([...QUALITY_ORDER].sort()).toEqual([...SPECIES_IDS].sort());
+  expect(new Set(QUALITY_ORDER).size).toBe(SPECIES_IDS.length);
+  const [{ title, species }, ...more] = arrange('quality');
+  expect(more).toEqual([]);
+  expect(title).toBeNull();
+  expect(species).toEqual(QUALITY_ORDER);
 });
 
 test('umlauts follow the German alphabet', () => {

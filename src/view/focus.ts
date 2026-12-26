@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { CARRIER, isExtraSlot, isFootSlot, legOf, type SlotId } from '../catalog';
+import { CARRIER, catalog, isExtraSlot, isFootSlot, legOf, type SlotId } from '../catalog';
 import { placeOnPart, type PlacedDetail, type PlacedShape, type Skeleton } from '../skeleton/build';
 import { hang } from '../skeleton/frame';
 import { fitDistance, type View } from './camera';
@@ -113,10 +113,12 @@ export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View 
     skeleton.details.filter((d) => d.slot === part),
     skeleton.frames,
   );
+  // Wings that fold lie in thirds against the body while the animal stands.
+  const folded = slot === 'wings' && catalog[skeleton.selection.wings].parts.wings.fold ? 0.55 : 1;
   return {
     target: center,
     // The sphere around a long, narrow muzzle leaves much unused space.
-    distance: fitDistance(Math.max(radius, isFootSlot(slot) ? 0.28 : 0.35) * (slot === 'mouth' || slot === 'tongue' ? 0.92 : 1.15), aspect),
+    distance: fitDistance(Math.max(radius * folded, isFootSlot(slot) ? 0.28 : 0.35) * (slot === 'mouth' || slot === 'tongue' ? 0.92 : 1.15), aspect),
     azimuth: (AZIMUTH[slot] * Math.PI) / 180,
     // Tongues from above, mouths are best seen slightly from below.
     polar: slot === 'tongue' ? 1.22 : slot === 'mouth' || slot === 'hairFace' || slot === 'hairBelly' ? 1.6 : isFootSlot(slot) ? 1.12 : 1.38,

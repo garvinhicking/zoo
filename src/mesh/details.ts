@@ -55,7 +55,9 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
       continue;
     }
     if (detail.kind === 'limb') {
-      out.limb(detail, place, side, segments, linearRgb(detail.color), bone);
+      const tip = detail.tipColor === undefined ? undefined : linearRgb(detail.tipColor);
+      if (detail.round) out.limb({ ...detail, points: detail.points.map(place), radii: detail.radii.map(thick) }, (p) => p, side, segments, linearRgb(detail.color), bone, tip);
+      else out.limb(detail, place, side, segments, linearRgb(detail.color), bone, tip);
       continue;
     }
     if (detail.kind === 'teeth') {
@@ -218,36 +220,41 @@ class Writer {
    * Finger, palm or hoof with a closed tip. It is drawn in the coordinates of
    * its part, so that it stays flat on the back of a hand however the arm hangs.
    */
-  limb({ points, radii, flat = 1, level }: Extract<DetailDef, { kind: 'limb' }>, place: (p: Vec3) => Vec3, side: number, segments: number, color: readonly number[], bone: number): void {
+  limb({ points, radii, flat = 1, level, widths, across, gloss }: Extract<DetailDef, { kind: 'limb' }>, place: (p: Vec3) => Vec3, side: number, segments: number, color: readonly number[], bone: number, tip?: readonly number[]): void {
     const around = Math.max(6, Math.round(segments / 2));
     const last = points.length - 1;
-    const rings = points.map((p, i) => ({ p, r: radii[i], t: unit([0, 1, 2].map((k) => points[Math.min(last, i + 1)][k] - points[Math.max(0, i - 1)][k])), cap: 0 }));
+    const rings = points.map((p, i) => ({ p, r: radii[i], w: widths ? widths[i] : radii[i] * flat, t: unit([0, 1, 2].map((k) => points[Math.min(last, i + 1)][k] - points[Math.max(0, i - 1)][k])), cap: 0, s: i / last }));
     const end = rings[last];
-    if (level) rings.push({ ...end, r: 0, cap: 1 });
+    if (level) rings.push({ ...end, r: 0, w: 0, cap: 1 });
     else for (const angle of segments > 12 ? [35, 65, 90] : [50, 90]) {
       const [s, c] = [Math.sin((angle * Math.PI) / 180), Math.cos((angle * Math.PI) / 180)];
       // Flat palms get flat ends.
-      const reach = end.r * Math.min(1, flat) * s;
-      rings.push({ p: [0, 1, 2].map((k) => end.p[k] + end.t[k] * reach) as unknown as Vec3, r: end.r * c, t: end.t, cap: s });
+      const reach = Math.min(end.r, end.w) * s;
+      rings.push({ ...end, p: [0, 1, 2].map((k) => end.p[k] + end.t[k] * reach) as unknown as Vec3, r: end.r * c, w: end.w * c, cap: s });
     }
     const start = this.bones.length;
-    rings.forEach(({ p, r, t, cap }) => {
-      const u = level ? [0, 0, 1] : unit(Math.abs(t[0]) < 0.9 ? [0, t[2], -t[1]] : [t[1], -t[0], 0]);
-      const v = level ? [-1, 0, 0] : [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]];
+    const shine = gloss ?? (level ? GLOSS.hoof : GLOSS.limb);
+    rings.forEach(({ p, r, w, t, cap, s: share }) => {
+      const u = across ? across[0] : level ? [0, 0, 1] : unit(Math.abs(t[0]) < 0.9 ? [0, t[2], -t[1]] : [t[1], -t[0], 0]);
+      const v = across ? across[1] : level ? [-1, 0, 0] : [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]];
       const at = place(p);
+      const tint = tip ? color.map((e, k) => e + (tip[k] - e) * share) : color;
+      const ratio = w / Math.max(r, 1e-6);
       for (let j = 0; j <= around; j++) {
         const angle = (j / around) * Math.PI * 2;
         const [c, s] = [Math.cos(angle), Math.sin(angle)];
         const out = (a: number, b: number, along: number): Vec3 => [0, 1, 2].map((k) => p[k] + u[k] * a + v[k] * b + t[k] * along) as unknown as Vec3;
         const round = Math.sqrt(1 - cap * cap);
-        const tilted = place(out((c / flat) * round * 0.01, s * round * 0.01, cap * 0.01));
+        const tilted = place(out((c / Math.max(ratio, 1e-3)) * round * 0.01, s * round * 0.01, cap * 0.01));
         const n = unit([tilted[0] - at[0], tilted[1] - at[1], tilted[2] - at[2]]);
         // The same light and dark as on the skin next to it.
         const shade = level ? 1 : 0.92 * (0.86 + 0.14 * n[1]);
-        this.vertex(place(out(c * r * flat, s * r, 0)), n, color.map((e) => e * shade), bone, level ? GLOSS.hoof : GLOSS.limb);
+        this.vertex(place(out(c * w, s * r, 0)), n, tint.map((e) => e * shade), bone, shine);
       }
     });
-    this.grid(start, rings.length - 1, around, side > 0);
+    // The rings run the other way round when the two directions are not right-handed with the limb.
+    const turned = across ? unit(rings[0].t).reduce((sum, e, k) => sum + e * (across[0][(k + 1) % 3] * across[1][(k + 2) % 3] - across[0][(k + 2) % 3] * across[1][(k + 1) % 3]), 0) < 0 : false;
+    this.grid(start, rings.length - 1, around, (side > 0) !== turned);
   }
 
   /** Hooked single tooth. */

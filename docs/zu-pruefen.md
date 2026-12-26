@@ -31,3 +31,7 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 03:57 | 33 | offen | Stark bewegte Knie und Arme können in Achsel und Leiste etwa 2 cm in die Rumpfhaut eintauchen. | Nichts, solange es nicht stört. |
 | 26.12.2026, 04:19 | 34 | offen | Zurück-Taste und Drehen des Bildschirms sind nur in Chromium nachgestellt, nicht auf dem Fire-Tablet und nicht in Safari. | Dort ein Teil wählen, ein Menü öffnen, zweimal „Zurück“ drücken und das Tablet drehen. |
 | 26.12.2026, 04:19 | 34 | offen | Nach langem Bauen fällt beim neunten ersetzten Tier das älteste ohne Hinweis heraus. | Nichts, solange acht genügen. |
+| 26.12.2026, 05:01 | 35 | offen | Rangfolge nach Qualität | Die Reihenfolge „Nach Qualität“ ist nur die vorläufige Einschätzung nach der Überarbeitung. Bitte unabhängig neu bewerten lassen (Task 5.1 in `modell-qualitaet`). |
+| 26.12.2026, 05:01 | 35 | offen | Gefaltete Flügel | Gefaltete Feder- und Hautflügel (Pegasus, Drache, Greif) wirken von der Seite noch wie Lamellen bzw. ein Kasten an der Flanke; Strauß-Schmuckfedern am Schwanz sind klein. Beim Fliegen sehen sie gut aus. |
+| 26.12.2026, 05:01 | 35 | offen | Pinguin, Nilpferd, Delfin | Erkennbar, aber weiter die schwächsten der zehn: Pinguin ohne Farbfleck am Kopf, Nilpferd mit kleinen Ohren und dünnem Unterkiefer, Delfin-Fluke von der Seite naturgemäß schmal. |
+| 26.12.2026, 05:01 | 35 | offen | Froschbeine an großen Tieren | Ein Elefant auf Froschbeinen liegt wegen der kurzen, gefalteten Beine fast auf dem Bauch. Schlüssig, aber ungewohnt. |

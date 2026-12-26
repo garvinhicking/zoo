@@ -148,6 +148,8 @@ export class Figure {
   wings = 0;
   fins = 0;
   wingFold = 0;
+  /** Share by which wings are spread; otherwise they lie against the body. */
+  spread = 0;
   /** Flapping of wide ears and laying back of all ears. */
   earFlap = 0;
   earsBack = 0;
@@ -175,7 +177,7 @@ export class Figure {
     const { plan, gait, steps } = this;
     const { mix } = state;
     this.lift = this.bounce = this.shift = this.pitch = this.roll = this.yaw = this.curl = this.neck = this.wriggle = 0;
-    this.air = this.touch = this.earFlap = this.earsBack = this.tail = this.tailWave = this.fluke = this.trunk = this.gape = this.effort = this.crouch = this.wingFold = this.spin = this.footing = 0;
+    this.air = this.touch = this.earFlap = this.earsBack = this.tail = this.tailWave = this.fluke = this.trunk = this.gape = this.effort = this.crouch = this.wingFold = this.spread = this.spin = this.footing = 0;
     this.wings = 0.55;
     this.fins = 0.5;
     this.room = 1;
@@ -321,6 +323,7 @@ export class Figure {
     this.earsBack += w * 0.9;
     this.gape += w * 0.1;
     this.wings += w * 0.7;
+    this.spread += w * 0.3;
     this.wingFold += w * 0.35;
     this.tail += w * 0.75;
     if (plan.upright) {
@@ -352,6 +355,7 @@ export class Figure {
     this.effort += w * 1.4;
     this.crouch += w * (0.35 + 0.5 * plan.agility);
     this.wings += w * 1.3;
+    this.spread += w * 0.9;
     this.lift += w * height * y * (y < 0 ? this.freedom : plan.drags ? 0.6 : 1);
     // Nose up at take-off, down before landing.
     const along = p > 0.5 ? cos(TAU * (p - 0.5)) : -cos(TAU * p);
@@ -389,6 +393,7 @@ export class Figure {
     this.earsBack -= w * trip * 0.6;
     this.gape += w * trip * 0.25;
     this.wings += w * trip * 1.6;
+    this.spread += w * trip;
     // Every step lands a little beside the last one.
     for (let leg = 0; leg < 4; leg++) {
       const count = Math.floor(state.phase - steps[leg] + 0.01);
@@ -464,6 +469,7 @@ export class Figure {
     this.earFlap += w * 0.5 * high;
     this.gape += w * 0.35 * high;
     this.wings += w * 1.2 * high;
+    this.spread += w * high;
     this.fins += w * 1.5;
     this.wriggle += w * 0.5 * high * sin(state.beat * 7);
     this.effort += w * 0.5;
@@ -499,6 +505,7 @@ export class Figure {
     this.wriggle += w * 0.5 * sin(beat);
     this.effort += w * 0.6;
     this.wings += w * 2;
+    this.spread += w;
     if (!plan.winged) this.earFlap += w * sin(beat);
     for (let leg = 0; leg < 4; leg++) {
       const hind = leg >= 2;
@@ -533,6 +540,7 @@ export class Figure {
     this.tail += w * (0.35 + 0.15 * sin(time * 0.8));
     this.trunk -= w * 0.3;
     this.wings += w * 0.5;
+    this.spread += w;
     this.fins += w * 0.6;
     for (let leg = 0; leg < 4; leg++) {
       const drift = time * 0.8 + leg * 1.9;
@@ -558,6 +566,7 @@ export class Figure {
     this.tail += w * 0.25;
     this.effort += w * 0.8;
     this.wingFold += w * 0.5;
+    this.spread += w * 0.85;
     this.trunk -= w * 0.75;
     this.glide(w, state, plan.swims ? 1.9 : 0.5);
     for (let leg = 0; leg < 4; leg++) {
@@ -595,6 +604,7 @@ export class Figure {
     this.effort += w * 0.6;
     this.wings -= w * 0.3;
     this.wingFold += w * 1;
+    this.spread += w * 0.6;
     this.trunk -= w * 1.7;
     this.glide(w, state, plan.swims ? 1.9 : 1);
     for (let leg = 0; leg < 4; leg++) {

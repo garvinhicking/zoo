@@ -22,6 +22,8 @@ const MIX: Record<SurfaceKind, readonly [number, number, number, number, number,
   folds: [1, 0, 1, 0, 0, 0],
   fur: [0, 1, 0, 0, 0, 0],
   wet: [0, 0, 0, 1, 0, 0],
+  // Damp skin of a frog or a dolphin: a soft sheen instead of a mirror.
+  moist: [0.2, 0, 0, 0.45, 0, 0],
   smooth: [0, 0, 0, 1, 0, 0],
   scales: [0, 0, 0, 0, 1, 0],
   feathers: [0, 0, 0, 0, 0, 1],

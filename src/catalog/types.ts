@@ -102,11 +102,27 @@ export type DetailDef =
   | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
   | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[]; gum?: boolean })
   /** Finger, palm or hoof: `flat` compares height to width, `level` keeps all rings horizontal and ends in a flat sole. */
-  | (DetailBase & { kind: 'limb'; points: readonly Vec3[]; radii: readonly number[]; flat?: number; level?: boolean })
+  | (DetailBase & { kind: 'limb'; points: readonly Vec3[]; radii: readonly number[]; flat?: number; level?: boolean } & BladeDef)
   | (DetailBase & { kind: 'ball'; center: Vec3; radii: Vec3 })
   | SheetDef
   | TeethDef
   | TongueShape;
+
+/**
+ * Turns a limb into a blade such as a stiff fin or a flipper: `radii` are half
+ * of its thickness, `widths` half of its chord at every ring.
+ */
+export interface BladeDef {
+  widths?: readonly number[];
+  /** Direction of the chord and of the thickness, the same for all rings, so that the outline is exactly what the points say. */
+  across?: readonly [Vec3, Vec3];
+  /** Colour of the last ring; the rings in between are mixed. */
+  tipColor?: number;
+  /** 0 matte like skin, up to 1 for wet skin. */
+  gloss?: number;
+  /** Round in the world, however its part is stretched: for a piece of a leg. */
+  round?: boolean;
+}
 
 /** Thin surface seen from both sides, such as a wing or a fin. Rows run from the root to the tip. */
 export interface SheetDef extends DetailBase {
@@ -296,6 +312,21 @@ export interface FootDef {
   hand?: boolean;
 }
 
+/** Turn around one axis of a part, in degrees. */
+export type Turn = readonly ['x' | 'y' | 'z', number];
+
+/**
+ * How a wing lies against the body while it is not needed: turns of its three
+ * bones, one after the other. The first turn of the arm lets it hang down and
+ * shrinks by up to `fit` degrees on bodies that are in its way.
+ */
+export interface WingFold {
+  arm: readonly Turn[];
+  hand: readonly Turn[];
+  tip: readonly Turn[];
+  fit: number;
+}
+
 export interface PartDef {
   /** German wording of the `merkmalskatalog` spec, which is authoritative. */
   traits: { form: string; surface: string; motion: string };
@@ -332,6 +363,8 @@ export interface PartDef {
   chest?: ChestDef;
   rump?: RumpDef;
   head?: HeadDef;
+  /** Only for wings. */
+  fold?: WingFold;
   /** Only for mouths. */
   jaw?: JawDef;
   /** Only for mouths: room for a tongue on the jaw. */

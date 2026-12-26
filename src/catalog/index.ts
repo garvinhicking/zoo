@@ -8,6 +8,7 @@ import {
 } from './types';
 
 export * from './pose';
+export * from './quality';
 export * from './surfaces';
 export * from './types';
 

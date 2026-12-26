@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { SLOT_IDS, uniformSelection } from '../src/catalog';
+import { motionState } from '../src/animation/motion';
+import { Poser } from '../src/animation/poser';
 import { CreatureField } from '../src/mesh/field';
 import { buildSkeleton, placeOnPart } from '../src/skeleton/build';
 import { CameraRig, FIELD_OF_VIEW, FOCUS_SECONDS, viewPosition } from '../src/view/camera';
@@ -73,12 +75,19 @@ describe('camera', () => {
     for (let t = 0; t < 1; t += 1 / 60) rig.update(1 / 60);
     expect(rig.view.target.distanceTo(goal.target)).toBeLessThan(1e-6);
     expect(rig.view.distance).toBeGreaterThan(0.5);
-    // Spread wings are almost as large as the animal.
+    // Folded wings still cover much of the animal.
     expect(rig.view.distance).toBeLessThan(start.distance * (slot === 'wings' ? 1 : 0.8));
 
     // Tusks and tail hair belong to the part as well.
+    // Wings are framed as they lie against the standing animal, not as they are built: spread.
+    const poser = new Poser(skeleton);
+    poser.update(motionState('stand'));
+    const posed = (placed: (typeof skeleton.details)[number], p: Vector3) => {
+      const bone = skeleton.bones.findIndex((b) => b.name === `${slot}.${placed.detail.bone}`);
+      return slot === 'wings' && bone >= 0 ? p.sub(new Vector3(...skeleton.bones[bone].rest)).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]) : p;
+    };
     const points = skeleton.details.filter((d) => d.slot === slot).flatMap((placed) =>
-      placed.detail.kind === 'tube' ? placed.detail.points.map((p) => new Vector3(...placeOnPart(placed, p))) : [],
+      placed.detail.kind === 'tube' ? placed.detail.points.map((p) => posed(placed, new Vector3(...placeOnPart(placed, p)))) : [],
     );
     // All shapes of the part lie within the vertical field of view.
     const eye = viewPosition(rig.view);

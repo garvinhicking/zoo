@@ -50,6 +50,16 @@ const kneeAngle = (poser: Poser, skeleton: Skeleton, slot: (typeof LEG_SLOTS)[nu
   return p[lower].clone().sub(p[upper]).angleTo(p[foot].clone().sub(p[lower])) * DEGREE;
 };
 
+/**
+ * Largest bend a knee may reach: 125 degrees for a leg that stands stretched, and a little more than its own
+ * fold for a leg that is built folded, such as the hind leg of a crouching frog.
+ */
+const kneeLimit = (skeleton: Skeleton, slot: (typeof LEG_SLOTS)[number]): number => {
+  const { upper, lower, foot } = skeleton.legs[slot];
+  const [a, b, c] = [upper, lower, foot].map((bone) => new Vector3(...skeleton.bones[bone].rest));
+  return Math.max(125, b.clone().sub(a).angleTo(c.sub(b)) * DEGREE + 10);
+};
+
 describe('gaits', () => {
   const carrying = (gait: Gait, phase: number) => legs.filter((slot) => footStep(slot, phase, gait).lift === 0);
   const phases = Array.from({ length: 200 }, (_, i) => i / 200);
@@ -91,13 +101,13 @@ describe.each([['meadow', LAND], ['stones', STEPPING_STONES], ['mountains', MOUN
     for (const { name, skeleton } of skeletons) {
       if (skeleton.legSlots.length === 0) continue;
       const last = new Map<string, { at: Vector3; ground: number }>();
-      const worst = { slip: 0, sink: 0, above: 0, knee: 0 };
+      const worst = { slip: 0, sink: 0, above: 0, knee: -Infinity };
       for (const { poser, state } of run(motion, skeleton, terrain, 2.2)) {
         for (const slot of skeleton.legSlots) {
           const p = poser.contactPoint(slot);
           const carries = cycle(state.phase - landing(gait, poser.figure.plan.style, legs.indexOf(slot))) < gait.duty;
           const ground = terrain.height(p.x, p.z + state.ground) - terrain.base(state.ground);
-          worst.knee = Math.max(worst.knee, kneeAngle(poser, skeleton, slot));
+          worst.knee = Math.max(worst.knee, kneeAngle(poser, skeleton, slot) - kneeLimit(skeleton, slot));
           worst.sink = Math.max(worst.sink, ground - p.y);
           if (!carries) {
             last.delete(slot);
@@ -115,19 +125,21 @@ describe.each([['meadow', LAND], ['stones', STEPPING_STONES], ['mountains', MOUN
       // A swinging foot may brush the edge of a stone; `scenery.test.ts` checks whole soles.
       expect(worst.sink, `${name} sinks in`).toBeLessThan(terrain.flat ? 0.004 : 0.24);
       expect(worst.above, `${name} hovers`).toBeLessThan(terrain.flat ? 0.02 : 0.26);
-      expect(worst.knee, `${name} bends its knee`).toBeLessThan(125);
+      expect(worst.knee, `${name} bends its knee too far`).toBeLessThan(0);
     }
   });
 });
 
 describe('above the ground', () => {
   /** Lowest point of torso, head and feet. */
-  const lowest = (poser: Poser, skeleton: Skeleton) => {
+  const lowest = (poser: Poser, skeleton: Skeleton, exact = false) => {
     let low = Infinity;
     for (const shape of skeleton.shapes) {
       if (!['chest', 'belly', 'rump', 'head', 'mouth'].includes(shape.part)) continue;
       const { rest } = skeleton.bones[shape.bone];
-      const radius = Math.min(...shape.radii);
+      // How far the shape reaches down: at least its smallest radius; exactly, an ellipsoid may be much deeper than wide like the body of a goldfish.
+      const down = new Vector3(0, 1, 0).applyQuaternion(poser.worldRotation[shape.bone].clone().invert());
+      const radius = shape.kind === 'capsule' || !exact ? Math.min(...shape.radii) : Math.hypot(shape.radii[0] * down.x, shape.radii[1] * down.y, shape.radii[2] * down.z);
       for (const p of shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center]) {
         const at = new Vector3(p[0] - rest[0], p[1] - rest[1], p[2] - rest[2]).applyQuaternion(poser.worldRotation[shape.bone]).add(poser.worldPosition[shape.bone]);
         low = Math.min(low, at.y - radius);
@@ -140,17 +152,18 @@ describe('above the ground', () => {
   test.each(IN_THE_AIR)('no body sinks into the ground and every joint keeps its limits: %s', (motion) => {
     for (const terrain of [LAND, SEABED, STEPPING_STONES]) {
       for (const { name, skeleton } of skeletons) {
-        let [low, highest, knee] = [Infinity, -Infinity, 0];
+        let [low, deepest, highest, knee] = [Infinity, Infinity, -Infinity, -Infinity];
         for (const { poser } of run(motion, skeleton, terrain, 4, 1 / 20)) {
           const now = lowest(poser, skeleton);
           low = Math.min(low, now);
+          deepest = Math.min(deepest, lowest(poser, skeleton, true));
           highest = Math.max(highest, now);
-          for (const slot of skeleton.legSlots) knee = Math.max(knee, kneeAngle(poser, skeleton, slot));
+          for (const slot of skeleton.legSlots) knee = Math.max(knee, kneeAngle(poser, skeleton, slot) - kneeLimit(skeleton, slot));
         }
         expect(low, `${name} sinks in`).toBeGreaterThan(-0.09);
-        expect(knee, `${name} bends its knee`).toBeLessThan(125);
+        expect(knee, `${name} bends its knee too far`).toBeLessThan(0);
         // Rolling and falling bodies come down to the ground, all others leave it.
-        if (motion === 'roll' || motion === 'fall') expect(low, `${name} never lands`).toBeLessThan(terrain.ridge + 0.3);
+        if (motion === 'roll' || motion === 'fall') expect(deepest, `${name} never lands`).toBeLessThan(terrain.ridge + 0.3);
         if (motion !== 'roll') expect(highest, `${name} stays down`).toBeGreaterThan(0.2);
       }
     }

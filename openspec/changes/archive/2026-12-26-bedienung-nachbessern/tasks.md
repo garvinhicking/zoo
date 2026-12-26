@@ -1,7 +1,7 @@
 # Tasks
 
 ## 1. Tiere bewahren
-- [x] 1.1 Alle zwölf Befunde mit Build 33 nachstellen
+- [x] 1.1 Befunde 1, 2, 3, 6 und 11 mit Build 33 nachstellen, 4 und 7 an den Review-Bildern, 5, 8, 9, 10 und 12 aus Code und Layout prüfen
 - [x] 1.2 `src/save/stash.ts` mit Tests, altes Format lesbar
 - [x] 1.3 Laden, Zurückholen als Tausch, Liste in „Meine Tiere“, Neuladen und Fehler während der Berechnung
 

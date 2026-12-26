@@ -1,6 +1,7 @@
+import { surfaceOf } from '../surfaces';
 import type { MuscleDef, PartDef, SurfaceId, Vec3 } from '../types';
 
-export type LegStyle = 'paw' | 'hoof' | 'sole' | 'column' | 'bird';
+export type LegStyle = 'paw' | 'hoof' | 'sole' | 'column' | 'bird' | 'frog';
 
 export interface LegOptions {
   style: LegStyle;
@@ -48,6 +49,11 @@ const GEOMETRY: Record<LegStyle, { front: Geometry; hind: Geometry }> = {
     front: { knee: [-0.5, 0.03], ankle: [-0.88, 0], radii: [0.2, 0.145, 0.14, 0.12], sole: 0, amplitude: 14 },
     hind: { knee: [-0.48, 0.07], ankle: [-0.88, -0.03], radii: [0.23, 0.145, 0.135, 0.11], sole: -0.03, amplitude: 20 },
   },
+  // Front legs of a frog are short props. Its hind legs are made by `frogLeg`; these numbers only say how far they swing.
+  frog: {
+    front: { knee: [-0.45, -0.1], ankle: [-0.88, 0.04], radii: [0.105, 0.075, 0.07, 0.055], sole: 0.02, amplitude: 30 },
+    hind: { knee: [-0.02, 1.9], ankle: [-0.72, -0.25], radii: [0.13, 0.105, 0.075, 0.05], sole: -0.2, amplitude: 46 },
+  },
   bird: {
     front: { knee: [-0.3, 0.1], ankle: [-0.62, -0.12], radii: [0.15, 0.08, 0.045, 0.034], sole: 0, amplitude: 40 },
     hind: { knee: [-0.3, 0.1], ankle: [-0.62, -0.12], radii: [0.17, 0.09, 0.045, 0.034], sole: 0, amplitude: 40 },
@@ -74,6 +80,27 @@ export function leg(end: 'front' | 'hind', options: LegOptions): PartDef {
   const { style, surface, footSurface = surface, thick = 1, reach, softness = 0.5, tone = 0.4 } = options;
   const g = GEOMETRY[style][end];
   const [r0, r1, r2, r3] = g.radii.map((r) => r * thick);
+  if (style === 'frog' && end === 'hind') {
+    // Folded in a Z beside the body: the knee points forwards and outwards, the ankle lies back below the hip.
+    const [knee, ankle]: Vec3[] = [[0.36, ...g.knee], [0.2, ...g.ankle]];
+    const hue = surfaceOf(footSurface).color;
+    return {
+      traits: { form: options.form, surface: options.coat, motion: options.motion },
+      surface,
+      motion: { frequency: 0.5, amplitude: g.amplitude },
+      bones: [{ name: 'upper', at: [0, 0, 0] }, { name: 'lower', parent: 'upper', at: knee }, { name: 'foot', parent: 'lower', at: ankle }],
+      shapes: [{ kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: knee, radii: [r0, r1] }],
+      // The shin lies so close to the thigh that their skin would grow together, so it is a piece of its own.
+      details: [{ kind: 'limb', bone: 'lower', color: hue, gloss: 0.3, round: true, points: [knee, [0.5 * (knee[0] + ankle[0]), 0.5 * (knee[1] + ankle[1]) - 0.02, 0.5 * (knee[2] + ankle[2])], ankle], radii: [r1 * 0.92, r2 * 1.05, r3 * 1.1] }],
+      end: { radius: r3, depth: g.sole, surface: footSurface },
+      // The thigh stays a haunch of its own beside the belly.
+      blend: 0.14,
+      muscles: [],
+      softness,
+      tone,
+      reach,
+    };
+  }
   return {
     traits: { form: options.form, surface: options.coat, motion: options.motion },
     surface,
@@ -88,32 +115,12 @@ export function leg(end: 'front' | 'hind', options: LegOptions): PartDef {
       { kind: 'capsule', bone: 'lower', from: [0, ...g.knee], to: [0, ...g.ankle], radii: [r2, r3], surface: style === 'bird' ? footSurface : surface },
     ],
     end: { radius: r3, depth: g.sole, surface: footSurface },
-    muscles: style === 'bird' ? [] : muscles(end === 'front', g, tone),
+    muscles: style === 'bird' || style === 'frog' ? [] : muscles(end === 'front', g, tone),
     softness,
     tone,
     reach,
     stretchAbove: g.stretchAbove,
     armLength: options.armLength,
-  };
-}
-
-/** Fin at the side of the body instead of a leg. */
-export function fin(end: 'front' | 'hind', color: number, tip: number, size: number, form: string): PartDef {
-  const s = size * (end === 'front' ? 0.5 : 0.28);
-  return {
-    traits: { form, surface: 'Dünne Flossenhaut', motion: 'Rudert sanft' },
-    surface: 'mouthInside',
-    motion: { frequency: 0.7, amplitude: 22 },
-    bones: [{ name: 'upper', at: [0, 0, 0] }],
-    shapes: [],
-    details: [{
-      kind: 'sheet', bone: 'upper', color, tipColor: tip,
-      rows: [0, 0.35, 0.7, 1].map((t): Vec3[] => {
-        const width = 0.32 * Math.sin(Math.PI * (0.25 + 0.72 * t)) + 0.02;
-        return [0.5, 0.17, -0.17, -0.5].map((u): Vec3 => [(-0.05 + t) * s, -0.35 * t * s, (u * width * 1.7 - 0.35 * t) * s]);
-      }),
-    }],
-    standing: false,
   };
 }
 

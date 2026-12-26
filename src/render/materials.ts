@@ -154,7 +154,7 @@ function skinMaterial(texture: DataTexture): MeshStandardMaterial {
         float fold = sqrt(abs(sin(vRestPosition.y * 38.0 + coarse.b * 5.0)));
         float skinHeight = 0.009 * coarse.r + 0.0025 * fine.r;
         float furHeight = 0.006 * fine.g + 0.004 * coarse.g;
-        vec4 plumage = projected(1.9, axis);
+        vec4 plumage = projected(0.6, axis);
         float relief = vSurfaceMix.x * skinHeight + vSurfaceMix.y * furHeight + vSurfaceMix.z * 0.012 * fold
           + vSurfaceMore.x * 0.014 * coarse.a + vSurfaceMore.y * (0.02 * plumage.a + 0.004 * fine.g);
         float tone = vSurfaceMix.x * (0.62 + 0.3 * coarse.r + 0.16 * fine.r)

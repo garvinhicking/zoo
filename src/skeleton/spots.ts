@@ -31,9 +31,13 @@ export function spotsOf(skeleton: Skeleton): Partial<Record<SlotId, Spot>> {
   else if (first && first.kind !== 'capsule') put('hairBrows', find('head'), leave(skull, first.center, [0.35, 0.35, 0.85]));
 
   const chin = shapes.find((s) => s.bone === jaw?.bone);
-  if (jaw && chin?.kind === 'capsule') {
+  if (jaw && chin) {
     const [down, ahead] = [onJaw([0, -1, 0], skeleton), onJaw([0, 0, 1], skeleton)];
-    const [radius, { to }] = [chin.radii[1], chin];
+    // A wide jaw, like that of a frog or a shark, is one flat ellipsoid instead of a capsule.
+    const front = chin.kind === 'capsule' ? 0 : chin.radii[2] * 0.8;
+    const radius = chin.radii[1];
+    const from = chin.kind === 'capsule' ? chin.to : chin.center;
+    const to: Vec3 = [from[0], from[1] + ahead[1] * front, from[2] + ahead[2] * front];
     put('hairFace', jaw.bone, [to[0], to[1] + down[1] * (radius + 0.1), to[2] + down[2] * (radius + 0.1)]);
     put('tongue', jaw.bone, [to[0], to[1] + ahead[1] * (radius + 0.08) - down[1] * radius * 0.4, to[2] + ahead[2] * (radius + 0.08) - down[2] * radius * 0.4]);
   }

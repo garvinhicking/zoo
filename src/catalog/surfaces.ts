@@ -1,7 +1,7 @@
 import type { SurfaceId } from './types';
 
 /** Structure of a surface; it decides about relief and shine. */
-export type SurfaceKind = 'skin' | 'soft' | 'folds' | 'fur' | 'wet' | 'scales' | 'feathers' | 'smooth';
+export type SurfaceKind = 'skin' | 'soft' | 'folds' | 'fur' | 'wet' | 'moist' | 'scales' | 'feathers' | 'smooth';
 export type PatternKind = 'stripes' | 'spots' | 'net' | 'patches';
 export const PATTERN_KINDS: readonly PatternKind[] = ['stripes', 'spots', 'net', 'patches'];
 

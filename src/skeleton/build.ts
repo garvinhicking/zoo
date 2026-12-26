@@ -325,8 +325,10 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       }
     };
     const height = heightOnLeg(frame, leg.bones.find((b) => b.name === 'foot')!.at);
+    // A foot stands below its ankle, which a folded leg carries beside the body.
+    const ankleX = leg.bones.find((b) => b.name === 'foot')!.at[0];
     const footFrame = (width: number, length: number, rise: number): Frame => ({
-      kind: 'foot', origin: toWorld(frame, [0, -1, end.depth]), pivot: frame.origin, spread: frame.spread, scale: frame.scale, side: frame.side, width, length, rise,
+      kind: 'foot', origin: toWorld(frame, [ankleX, -1, end.depth]), pivot: frame.origin, spread: frame.spread, scale: frame.scale, side: frame.side, width, length, rise,
     });
     if (!part?.foot) {
       const { width } = frame;
@@ -402,7 +404,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     // A longer leg starts higher on the body, so that every foot reaches the ground.
     attach(slot, isFront ? 'chest' : 'pelvis', {
       kind: 'leg', origin: [x * side, length * LEG_LENGTH, isFront ? chestAt[2] + 0.02 : rumpAt[2] + 0.12 * Math.sin(pitch)],
-      scale: LEG_LENGTH, side, length, width: size.width, ankle,
+      scale: LEG_LENGTH, side, length, width: size.width, ankle, blend: partOf(slot).blend,
     });
     attachFoot(slot, frames[slot]!);
     // Next to a much longer leg a short one starts below the body; a stump closes the gap.
@@ -490,8 +492,11 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     const part = partOf('wings');
     const size = sizeOf('wings');
     const back = toWorld(chestFrame, [0, chestHeight * 0.55, 0.1]);
+    // The shoulder sits just below the skin of the flank, and the wing lies in the plane of the back, however upright that is.
+    const flank = skinOf(shapes.filter((s) => s.part === 'chest'), back, [1, 0, 0])[0];
+    const shoulder = Math.max(chestWidth * 0.3, flank - 0.04);
     for (const [suffix, side] of [['L', 1], ['R', -1]] as const) {
-      const frame: Frame = { kind: 'chain', origin: [chestWidth * 0.55 * side, back[1], back[2]], scale: 1, side, ...size };
+      const frame: Frame = { kind: 'chain', origin: [shoulder * side, back[1], back[2]], scale: 1, side, ...size, pitch };
       if (side === 1) frames.wings = frame;
       for (const bone of part.bones) addBone(`wings.${bone.name}${suffix}`, bone.parent ? `wings.${bone.parent}${suffix}` : 'chest', toWorld(frame, bone.at));
       for (const detail of part.details ?? []) {

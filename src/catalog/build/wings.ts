@@ -1,0 +1,185 @@
+import { blade } from './fins';
+import type { DetailDef, PartDef, SurfaceId, Vec3, WingFold } from '../types';
+
+export type WingStyle = 'feathers' | 'leather' | 'flipper' | 'short';
+
+const shade = (hex: number, factor: number): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.min(255, Math.round(((hex >> shift) & 255) * factor)) << shift), 0);
+const mix = (a: number, b: number, t: number): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t) << shift), 0);
+
+/**
+ * One feather as a narrow strip with a rounded end. `tilt` lifts one of its
+ * edges, so that neighbours lie on each other like shingles.
+ */
+export function feather(bone: string, color: number, tip: number, root: Vec3, [dx, dy, dz]: Vec3, length: number, width: number, tilt = 0.12, up: Vec3 = [0, 1, 0]): DetailDef {
+  // Across the feather, in its plane.
+  const across: Vec3 = [dy * up[2] - dz * up[1], dz * up[0] - dx * up[2], dx * up[1] - dy * up[0]];
+  const size = Math.hypot(...across) || 1;
+  const [ax, ay, az] = across.map((v) => v / size);
+  return {
+    kind: 'sheet', bone, color, tipColor: tip,
+    rows: [[0, 0.5], [0.5, 1], [0.86, 0.82], [1, 0.3]].map(([t, w]) => [-1, 1].map((e): Vec3 => {
+      const half = 0.5 * width * w * e;
+      const lift = half * tilt - 0.02 * length * t * t;
+      return [root[0] + dx * length * t + ax * half + up[0] * lift, root[1] + dy * length * t + ay * half + up[1] * lift, root[2] + dz * length * t + az * half + up[2] * lift];
+    })),
+  };
+}
+
+/** Outline of a wing seen from above: x along the span, z of the leading edge and length of the chord, all compared to the span. */
+interface Outline {
+  lead: (u: number) => number;
+  chord: (u: number) => number;
+}
+
+const OUTLINES: Record<Exclude<WingStyle, 'flipper'>, Outline> = {
+  // The wrist is the foremost point, behind it the hand sweeps back.
+  feathers: { lead: (u) => 0.12 * Math.sin(Math.PI * Math.min(1, u / 0.72)) - 0.3 * Math.max(0, u - 0.6) ** 1.4, chord: (u) => 0.3 + 0.17 * Math.sin(Math.PI * Math.min(0.5, u * 1.5)) - 0.1 * Math.max(0, u - 0.6) },
+  short: { lead: (u) => 0.14 * Math.sin(Math.PI * Math.min(1, u / 0.8)) - 0.3 * Math.max(0, u - 0.6) ** 1.4, chord: (u) => 0.46 + 0.24 * Math.sin(Math.PI * Math.min(0.5, u * 1.5)) - 0.2 * Math.max(0, u - 0.5) },
+  leather: { lead: (u) => 0.16 * Math.sin(Math.PI * Math.min(1, u / 0.7)) - 0.42 * Math.max(0, u - 0.55) ** 1.3, chord: (u) => 0.5 + 0.08 * Math.sin(Math.PI * u) - 0.2 * u * u },
+};
+
+/** Angle by which a flight feather points outwards: none at the arm, more and more towards the tip. Each third only spans a few degrees, so that it can close like a fan. */
+const fanAt = (u: number): number => (u < 1 / 3 ? 0 : u < 2 / 3 ? 1.5 * (u - 1 / 3) : 0.5 + 1.5 * (u - 2 / 3));
+/** Mean of that angle over the second and the last third, in degrees. */
+const FAN = [14, 43] as const;
+
+/** Thirds of the span fold on each other like a fan. A small arch in each lets the folded wing lie around the body. */
+const ARCH = 0.07;
+const archAt = (u: number): number => (ARCH * Math.sin(Math.PI * ((u * 3) % 1))) / 3;
+
+/**
+ * Pair of wings with shoulder, wrist and hand; authored for the left side and
+ * spread out flat: x along the span, z forwards. While the animal stands,
+ * `fold` lays them against the body.
+ */
+export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string): PartDef {
+  const s = size;
+  if (style === 'flipper') {
+    const span = 0.9 * s;
+    return {
+      traits: { form, surface: coat, motion: 'Rudern leicht, liegen im Stand am Körper' },
+      surface: 'mouthInside',
+      motion: { frequency: 0.55, amplitude: 9 },
+      bones: [{ name: 'arm', at: [0, 0, 0] }, { name: 'hand', parent: 'arm', at: [span * 0.4, 0, -0.03 * s] }, { name: 'tip', parent: 'hand', at: [span * 0.72, 0, -0.08 * s] }],
+      shapes: [],
+      details: [blade({ bone: 'arm', color, tip, root: [-0.12 * s, 0, 0], out: [1, 0, -0.12], chord: [0, 0, 1], length: span + 0.12 * s, wide: 0.3 * s, narrow: 0.12 * s, sweep: 0.1, thick: 0.07 * s, gloss: 0.25 })],
+      fold: { arm: [['z', -86], ['x', 82]], hand: [], tip: [], fit: 12 },
+    };
+  }
+  const span = (style === 'short' ? 1.3 : 1.75) * s;
+  const { lead, chord } = OUTLINES[style];
+  const at = (u: number, back: number, drop = 0): Vec3 => [u * span, (archAt(u) + 0.012) * span - drop, (lead(u) - back * chord(u)) * span];
+  const boneOf = (u: number) => (u < 1 / 3 - 1e-6 ? 'arm' : u < 2 / 3 - 1e-6 ? 'hand' : 'tip');
+  const thirds = [0, 1 / 3, 2 / 3, 1];
+  const details: DetailDef[] = [];
+  // Leading edge with the bones of the arm in it.
+  for (let k = 0; k < 3; k++) {
+    // Bones of leather wings are straight, and animals with such wings have little to spare in their budget of triangles.
+    const us = (style === 'leather' ? [0, 1] : [0, 0.5, 1]).map((t) => thirds[k] + (thirds[k + 1] - thirds[k]) * t);
+    details.push({ kind: 'tube', bone: boneOf(us[0]), color: style === 'leather' ? shade(color, 0.8) : color, points: us.map((u) => at(u, 0.02)), radii: us.map((u) => (0.034 - 0.022 * u) * s) });
+  }
+  if (style === 'leather') {
+    for (let k = 0; k < 3; k++) {
+      const [from, to] = [thirds[k], thirds[k + 1]];
+      // Skin between the fingers; its rim hangs through from finger to finger.
+      details.push({
+        kind: 'sheet', bone: boneOf(from), color, tipColor: tip,
+        rows: [0, 1].map((back) => [0, 0.34, 0.67, 1].map((t): Vec3 => {
+          const u = from + (to - from) * t;
+          const hang = back === 1 ? 1 - 0.3 * Math.sin(Math.PI * t) : 1;
+          return at(u, back * hang * (u === 1 ? 0.12 : 1));
+        })),
+      });
+      // Finger along the rear border of each third.
+      if (k > 0) details.push({ kind: 'tube', bone: boneOf(from), color: shade(color, 0.8), points: [0.02, 1.02].map((back) => at(from, back, -0.004)), radii: [0.03, 0.006].map((r) => r * s) });
+    }
+    details.push({ kind: 'tube', bone: 'hand', color: 0xe8dcc0, points: [at(1 / 3, 0), [span / 3, 0.02 * span, (lead(1 / 3) + 0.05) * span], [span / 3 + 0.02 * s, 0.01 * span, (lead(1 / 3) + 0.1) * span]], radii: [0.022 * s, 0.016 * s, 0.003] });
+  } else {
+    const count = style === 'short' ? 4 : 6;
+    for (let k = 0; k < 3; k++) {
+      const [from, to] = [thirds[k], thirds[k + 1]];
+      const bone = boneOf(from);
+      // Small feathers cover the front of the wing as one surface.
+      details.push({
+        kind: 'sheet', bone, color: shade(color, 1.06), tipColor: color,
+        rows: [0, 0.14, 0.3].map((back) => [0, 0.34, 0.67, 1].map((t): Vec3 => at(from + (to - from) * t, back, back * 0.004))),
+      });
+      for (let i = 0; i < count; i++) {
+        const u = from + ((to - from) * (i + 0.5)) / count;
+        // The feathers of the hand fan out towards the tip of the wing.
+        const fan = Math.max(0, u - 0.62) / 0.38;
+        const angle = fanAt(u);
+        const dir: Vec3 = [Math.sin(angle), 0, -Math.cos(angle)];
+        const width = (1.5 * span) / (3 * count);
+        const dark = i % 2 ? 0.9 : 1;
+        // Coverts lie on the roots of the flight feathers, which end in steps.
+        const long = chord(u) * span * (0.78 + 0.22 * fan) * (1 - 0.16 * Math.abs(((i + 0.5) / count) * 2 - 1) * (k === 2 ? 0 : 1));
+        details.push(feather(bone, shade(mix(color, tip, 0.35), dark), shade(tip, dark), at(u, 0.24, 0.012 * s), dir, long, width, 0.14));
+        details.push(feather(bone, shade(color, dark * 1.02), shade(mix(color, tip, 0.3), dark), at(u, 0.08, 0.002 * s), dir, chord(u) * span * 0.36, width, 0.14));
+      }
+    }
+  }
+  const fold: WingFold = { arm: [['z', -84], ['x', style === 'leather' ? 14 : 8]], hand: [['y', style === 'leather' ? 0 : FAN[0]], ['z', -174]], tip: [['y', style === 'leather' ? 0 : FAN[1] - FAN[0]], ['z', 174]], fit: 30 };
+  return {
+    traits: { form, surface: coat, motion: 'Schlagen beim Fliegen, liegen im Stand am Körper' },
+    surface: 'mouthInside',
+    motion: { frequency: style === 'short' ? 1.1 : 0.55, amplitude: 14 },
+    bones: [
+      { name: 'arm', at: [0, 0, 0] },
+      { name: 'hand', parent: 'arm', at: at(1 / 3, 0.02) },
+      { name: 'tip', parent: 'hand', at: at(2 / 3, 0.02) },
+    ],
+    shapes: [],
+    details,
+    fold,
+  };
+}
+
+export type FeatherTailStyle = 'fan' | 'plume' | 'wedge';
+
+export interface FeatherTailOptions {
+  surface: SurfaceId;
+  size?: number;
+  color: number;
+  tip: number;
+  form: string;
+  coat: string;
+  motion?: string;
+}
+
+/** Tail of a bird: a short stump under the plumage and long feathers that start inside of it. */
+export function featherTail(style: FeatherTailStyle, o: FeatherTailOptions): PartDef {
+  const s = o.size ?? 1;
+  const at: Vec3[] = [[0, 0, 0.12 * s], [0, 0.0, -0.1 * s], [0, 0.0, -0.26 * s]];
+  const radii = (style === 'wedge' ? [0.2, 0.15, 0.08] : [0.2, 0.15, 0.09]).map((r) => r * s);
+  const details: DetailDef[] = [];
+  if (style === 'plume') {
+    // Sickle feathers of a hen rise steeply and arch over backwards.
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8 - 0.5;
+      const long = (0.75 - 0.5 * Math.abs(u)) * s;
+      const rise = 1.25 - 1.3 * Math.abs(u);
+      const dir: Vec3 = [Math.sin(u * 0.9) * 0.5, Math.sin(rise), -Math.cos(rise) - 0.15];
+      const size = Math.hypot(...dir);
+      const dark = i % 2 ? 0.86 : 1;
+      details.push(feather('seg1', shade(o.color, dark), shade(o.tip, dark), [u * 0.16 * s, 0.02 * s, -0.12 * s], dir.map((v) => v / size) as unknown as Vec3, long, 0.2 * s, 0.2, [1, 0, 0]));
+    }
+  } else {
+    const count = style === 'wedge' ? 5 : 9;
+    const [long, wide, open] = style === 'wedge' ? [0.34 * s, 0.11 * s, 0.5] : [0.95 * s, 0.2 * s, 0.62];
+    for (let i = 0; i < count; i++) {
+      const u = (i / (count - 1)) * 2 - 1;
+      const angle = u * open;
+      const dark = i % 2 ? 0.9 : 1;
+      details.push(feather('seg1', shade(o.color, dark), shade(o.tip, dark), [u * 0.1 * s, 0.03 * s - Math.abs(u) * 0.02 * s, -0.02 * s], [Math.sin(angle), -0.05, -Math.cos(angle)], long * (1 - 0.14 * u * u), wide, 0.1));
+    }
+  }
+  return {
+    traits: { form: o.form, surface: o.coat, motion: o.motion ?? 'Wippt und fächert leicht' },
+    surface: o.surface,
+    motion: { frequency: 0.5, amplitude: 8 },
+    bones: at.slice(0, -1).map((p, i) => ({ name: `seg${i}`, parent: i > 0 ? `seg${i - 1}` : undefined, at: p })),
+    shapes: at.slice(0, -1).map((p, i) => ({ kind: 'capsule', bone: `seg${i}`, from: p, to: at[i + 1], radii: [radii[i], radii[i + 1]] })),
+    details,
+  };
+}

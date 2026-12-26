@@ -1,9 +1,9 @@
 #!/bin/bash
 # Commits everything (message on stdin), builds and asks the host daemon to publish.
-# Set SESSION_URL to add the Claude-Session line. "local" only commits and builds. Never pushes; see CLAUDE.md.
+# Set SESSION_URL to add the Claude-Session line and CO_AUTHOR to name another model than the default. "local" only commits and builds. Never pushes; see CLAUDE.md.
 cd "$(dirname "$0")/../.." || exit 1
 set -e
-m=$(mktemp); { cat; printf '\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n'; [ -z "$SESSION_URL" ] || echo "Claude-Session: $SESSION_URL"; } > "$m"
+m=$(mktemp); { cat; printf '\n\nCo-Authored-By: %s <noreply@anthropic.com>\n' "${CO_AUTHOR:-Claude Opus 5.6}"; [ -z "$SESSION_URL" ] || echo "Claude-Session: $SESSION_URL"; } > "$m"
 git add -A . ':!.mcp.json'; git commit -q -F "$m"; rm "$m"
 npx vite build 2>&1 | grep -E 'rror' && exit 1 || true
 grep -ohE 'Build [0-9]+ \([^)]*\)[^`"]*Uhr' dist/assets/index-*.js | sort -u; git status --short

@@ -1,6 +1,6 @@
-import { SPECIES_IDS, catalog, type SpeciesId } from '../catalog';
+import { QUALITY_ORDER, SPECIES_IDS, catalog, type SpeciesId } from '../catalog';
 
-export const ORDERS = { name: 'Alphabetisch', group: 'Nach Gattung', added: 'Nach Erstellungsdatum' } as const;
+export const ORDERS = { name: 'Alphabetisch', group: 'Nach Gattung', added: 'Nach Erstellungsdatum', quality: 'Nach Qualität' } as const;
 export type Order = keyof typeof ORDERS;
 
 export interface Section {
@@ -10,10 +10,12 @@ export interface Section {
 
 const german = new Intl.Collator('de');
 
-/** All species in the chosen order, split where a heading helps. Within a section the alphabet decides. */
+/** All species in the chosen order, split where a heading helps. Within a section the alphabet decides; by quality the best come first. */
 export function arrange(order: Order): Section[] {
   const names = [...SPECIES_IDS].sort((a, b) => german.compare(catalog[a].label, catalog[b].label));
   if (order === 'name') return [{ title: null, species: names }];
+  // A species that has not been judged yet comes last.
+  if (order === 'quality') return [{ title: null, species: [...QUALITY_ORDER, ...names.filter((species) => !QUALITY_ORDER.includes(species))] }];
   const keyOf = (species: SpeciesId): string => catalog[species][order];
   // Groups follow the list of animals, days start with the newest.
   const keys = [...new Set(SPECIES_IDS.map(keyOf))];
