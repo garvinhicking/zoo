@@ -38,7 +38,7 @@ Das System MUST ein Tier aus der Adresse laden, beim Start ebenso wie im laufend
 
 #### Scenario: Link öffnen
 - **WHEN** ein gültiger Link geöffnet wird
-- **THEN** erscheint das Tier und ein Hinweis mit seinem Namen und „Speichern“
+- **THEN** erscheint das Tier und ein Hinweis mit seinem Namen und „Speichern“, das nach dem Verblassen im Menü „Modus“ steht, solange das Tier unverändert zu sehen und nicht gespeichert ist
 
 #### Scenario: Eigenes Tier
 - **WHEN** zuvor ein eigenes, nicht gespeichertes Tier zu sehen war

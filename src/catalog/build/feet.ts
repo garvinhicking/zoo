@@ -35,6 +35,8 @@ export interface FootOptions {
   tip?: number;
   /** Paw whose toes lie close together as one round ball of fur, without claws: house cats, hares and other soft paws. */
   closed?: boolean;
+  /** Degrees by which a pincer rises ahead of its wrist. */
+  raise?: number;
 }
 
 interface Digit {
@@ -253,6 +255,15 @@ function build(o: FootOptions): Built {
       };
     }
     case 'foot':
+      // A simple foot: one rounded sole and five short toes that touch each other, the big one inside.
+      if (o.closed) return {
+        foot: { neck: [0.07, 0.005], radius: 0.05 },
+        shapes: [cap([0, 0.046, -0.035], [0, 0.046, 0.03], 0.046, 0.046)],
+        details: [
+          limb([[0, 0.11, -0.02], [0, 0.085, 0.02], [0, 0.058, 0.08], [0, 0.04, 0.14], [0, 0.03, 0.165]], [0.032, 0.045, 0.054, 0.058, 0.05], 0.7),
+          ...digits([[-0.034, 0.045, 0.024], [-0.008, 0.04, 0.019], [0.014, 0.034, 0.018], [0.033, 0.026, 0.0165], [0.049, 0.017, 0.015]].map(([x, length, r]): Digit => ({ x, z: 0.155, y: 0.028, angle: x * 120, length, r, lift: 0.027, bulb: 1 }))),
+        ],
+      };
       return {
         foot: { neck: [0.07, 0.005], radius: 0.05 },
         shapes: [cap([0, 0.046, -0.035], [0, 0.046, 0.03], 0.046, 0.046)],
@@ -311,21 +322,29 @@ function build(o: FootOptions): Built {
           ...[1, -1].map((side): DetailDef => ({ kind: 'tube', bone: 'foot', color: nail, points: [[0.004, 0.018, 0.11], [0.02 * side, 0.02, 0.145], [0.024 * side, 0.004, 0.16]], radii: [0.009, 0.007, 0.0015] })),
         ],
       };
-    case 'pincer':
-      // Broad palm with a fixed outer and a movable inner finger; the gap between them stays open. Only the wrist touches the
-      // ground: the claw rises ahead of it, or it would lie there like a foot.
+    case 'pincer': {
+      // A thin wrist, a broad palm and two fingers that open like a V: the upper one is fixed, the lower one moves. Only the
+      // wrist touches the ground; the claw rises ahead of it by `raise` degrees, or it would lie there like a foot.
+      const [sin, cos] = [Math.sin((o.raise ?? 24) * RAD), Math.cos((o.raise ?? 24) * RAD)];
+      // Smaller than the wrist below it, which stays as large as the arm needs it to stand as high as before.
+      const k = 0.85;
+      /** From the way along the claw and the height above its axis. */
+      const at = (x: number, along: number, up: number): Vec3 => [x * k, 0.06 + (along * sin + up * cos) * k, (along * cos - up * sin) * k];
+      const thick = (...radii: number[]): number[] => radii.map((r) => r * k);
       return {
         foot: { neck: [0.07, 0], radius: 0.05, hand: true },
         shapes: [cap([0, 0.06, 0], [0, 0.056, 0.05], 0.05, 0.056)],
         details: [
-          limb([[0, 0.06, -0.02], [0.004, 0.08, 0.05], [0.008, 0.115, 0.13], [0.012, 0.145, 0.21]], [0.05, 0.08, 0.09, 0.068], 0.78, { gloss: 0.6 }),
-          // The fingers lie above each other and a little apart, so that the gap shows from the side as well as from above.
-          limb([[0.03, 0.16, 0.18], [0.06, 0.225, 0.26], [0.06, 0.26, 0.35], [0.03, 0.25, 0.44]], [0.05, 0.046, 0.034, 0.01], 1, { gloss: 0.6 }),
-          limb([[-0.02, 0.11, 0.17], [-0.05, 0.085, 0.24], [-0.055, 0.085, 0.32], [-0.03, 0.11, 0.39]], [0.04, 0.036, 0.027, 0.009], 1, { gloss: 0.6 }),
+          limb([at(0, -0.02, 0), at(0, 0.06, 0), at(0.004, 0.12, 0)], thick(0.064, 0.042, 0.044), 1, { gloss: 0.6 }),
+          // The palm is as wide as the sole that the terrain expects below a claw.
+          limb([at(0.004, 0.1, 0), at(0.006, 0.17, 0), at(0.008, 0.25, -0.005), at(0.008, 0.31, -0.005)], thick(0.046, 0.1, 0.112, 0.085), 0.66, { gloss: 0.6 }),
+          limb([at(0.012, 0.28, 0.035), at(0.016, 0.37, 0.082), at(0.016, 0.47, 0.092), at(0.012, 0.57, 0.062)], thick(0.05, 0.046, 0.034, 0.01), 0.8, { gloss: 0.6 }),
+          limb([at(0.004, 0.27, -0.045), at(0, 0.35, -0.095), at(0, 0.44, -0.105), at(0.004, 0.53, -0.078)], thick(0.04, 0.036, 0.027, 0.009), 0.8, { gloss: 0.6 }),
           // A few blunt teeth on the inner edges.
-          ...[[0.055, 0.27, 0.195], [0.058, 0.33, 0.222], [-0.05, 0.25, 0.118], [-0.052, 0.31, 0.115]].map(([x, z, y]): DetailDef => limb([[x, y, z], [x * 0.8, y + (y > 0.15 ? -0.02 : 0.02), z]], [0.013, 0.011], 1, { color: nail, gloss: 0.6 })),
+          ...[[0.38, 0.045, -1], [0.46, 0.062, -1], [0.37, -0.066, 1], [0.45, -0.08, 1]].map(([along, up, to]): DetailDef => limb([at(0.01, along, up), at(0.01, along, up + 0.022 * to)], thick(0.012, 0.01), 1, { color: nail, gloss: 0.6 })),
         ],
       };
+    }
     case 'fan': {
       const rays: Digit[] = [-52, -26, 0, 26, 52].map((angle) => ({ x: angle * 0.0006, z: 0.01, y: 0.034, angle, length: 0.27 - Math.abs(angle) * 0.0009, r: 0.008, lift: 0.026, bulb: 0.5 }));
       return {

@@ -600,3 +600,67 @@ Das Projektwissen MUST festhalten, wie Listen vieler Arten gebaut sind und was �
 | Raster der Leiste | `#part` ordnet seine Teile über `grid-template-areas` je Format. Neues bekommt einen Bereich in jedem davon; danach `bars.mjs part` |
 | Prüfen mit 112 Arten | `node tools/agent/crowd.mjs <Ordner>` baut das Spiel mit 54 Kopien unter den Namen der bestellten Arten nach `<Ordner>/dist`; ansehen und messen mit `ZOO_DIST=<Ordner>/dist` und `ui.mjs` oder `bars.mjs`. Die Bilder entstehen nur beim ersten Mal (rund zwei Minuten). Sind Gruppen gebaut, ihre Namen aus `NAMES` streichen |
 | Übersicht im Test | Sie zeichnet nur nahe Karten: Wer alle Bilder braucht, muss scrollen. `busy` heißt, dass gerade gezeichnet wird, `held`, dass Kontext und Worker noch da sind |
+
+### Requirement: Regeln aus der siebten Qualitätsrunde
+Das Projektwissen MUST die Regeln und Fallstricke festhalten, die beim Umbau von Mensch, Krake, Nashorn, Delfin, Koala, Hummer, Erdmännchen und Nilpferd gefunden wurden.
+
+#### Scenario: Gefaltete Beine
+- **WHEN** ein Bein gefaltet gebaut werden soll, etwa zum Sitzen
+- **THEN** ist bekannt, dass es sich nur um 3 % weiter falten darf (`shortest` in `src/animation/poser.ts`), die Füße deshalb einsinken oder rutschen und `PoseCheck` jede Haltung ablehnt; eine sitzende Art braucht einen Change an der Animation und ist allein im Katalog nicht zu bauen
+
+#### Scenario: Sohle aus den Maßen des Fußes
+- **WHEN** die Glieder eines Fußes als Details umgebaut werden
+- **THEN** ist bekannt, dass `soleOf` in `src/scenery/terrain.ts` die Sohle aus den Punkten und Radien aller `limb`-Details und Formen am Fußknochen ableitet; schmalere oder kürzere Glieder verkleinern die Sohle, und der Fuß rutscht auf Steinen und im Gebirge über die Grenze von 4 mm
+
+#### Scenario: Zählbare Haare
+- **WHEN** ein Haarwuchs mit `soft: 0` gebaut wird
+- **THEN** ist bekannt, dass `tests/hair.test.ts` Locken an der Beweglichkeit ihrer Wurzel trennt und dann nur eine einzige zählt; auch anliegende Haare brauchen einen kleinen Wert wie 0,05
+
+#### Scenario: Feine Zeichnung auf dem Fell
+- **WHEN** eine Art feine Linien nur an einer Stelle des Körpers braucht
+- **THEN** ist bekannt, dass Muster einer Oberfläche rund 26 cm breit sind und um den ganzen Körper laufen, und dass einzelne Haare mit `fine`, quer gekämmt und anliegend, eine Linie auf der Haut zeichnen, die dem Körper folgt und die Haut nicht färbt
+
+#### Scenario: Dunkle Kleinteile im groben Gitter
+- **WHEN** eine kleine dunkle Form wie eine Nase auf einem hellen Kopf sitzt
+- **THEN** ist bekannt, dass sie in „Performance“ die ganze Umgebung färbt, und dass ein starres Detail (`ball`) vor einer kleinen Form in der Farbe des Kopfs in jeder Darstellungsart gleich aussieht
+
+#### Scenario: Linien auf der Haut
+- **WHEN** ein Mund oder eine Falte als Linie auf der Haut liegen soll
+- **THEN** ist bekannt, dass eine Reihe von `stud`-Details, die sich überlappen, der Haut folgt, dass jeder Punkt Dreiecke kostet (17 Punkte je Seite brachten das Nilpferd über das Budget) und dass nur die Punkte zählen, die nicht im Maulspalt verschwinden
+
+#### Scenario: Erste Form eines Kopfs
+- **WHEN** ein Kopf aus mehreren Formen neu aufgebaut wird
+- **THEN** ist bekannt, dass Kopfhaar um die erste Form wächst, die keine Kapsel ist, und Bart und Schnurrhaare an der ersten Kapsel von Schnauze oder Kiefer; die Reihenfolge der Formen ist deshalb Teil des Entwurfs
+
+#### Scenario: Teile je Körperseite
+- **WHEN** die linke und die rechte Seite einer Art verschieden sein sollen
+- **THEN** ist bekannt, dass ein Teil je Körperstelle im Katalog überschrieben werden kann (wie `footFrontRight` des Hummers), ohne dass Skelett oder Netz davon wissen müssen
+
+#### Scenario: Bildausschnitt der Werkzeuge
+- **WHEN** mit `tools/agent/photo.mjs` ganze Tiere von der Seite aufgenommen werden
+- **THEN** ist bekannt, dass ein kleinerer Wert für den Ausschnitt weiter weg zeigt: 0,8 zeigt aufrechte Arten ganz, der Hummer mit seinen Scheren braucht 0,6
+
+### Requirement: Regeln für Symbole, Hinweise und Bilder der Tiere
+Das Projektwissen MUST festhalten, wo Symbole, Hinweise und kleine Tierbilder entstehen und was neue Knöpfe, Hinweise und Modi dabei beachten.
+
+#### Scenario: Regeln nachschlagen
+- **WHEN** ein Change einen Knopf, einen Hinweis, einen Spielmodus oder eine Liste eigener Tiere ergänzt
+- **THEN** gelten diese Regeln:
+
+| Thema | Regel |
+|---|---|
+| Neues Symbol | Eintrag in `ICONS` (`src/app/icons.ts`), Feld 24 × 24, runde Enden, `currentColor`, Linie 1,8 bis 2,2. In der Seite `<button data-icon="name">Wort</button>`, im Code `setButton(knopf, name, wort)`; beide setzen auch `aria-label`. Danach `textContent` des Knopfs nie mehr direkt setzen, sonst ist das Symbol weg |
+| Gleiche Bedeutung | Erst in `ICONS` nachsehen: `undo` gebogen, `back` gerade, `eraser` für Größen, `close` für Schließen und Abbrechen, `thumbUp` für OK und Fertig, `plane` für Teilen |
+| Tierfiguren | `FIGURES` baut Tiere aus Rumpf (Breite 5), Kopf (3) und Gliedern (1,8), nach links schauend. So bleiben sie in 26 Pixeln lesbar; reine Umrisse mit vier Beinen tun das nicht |
+| Platz | Unter 481 Pixeln Breite oder 521 Höhe verschwinden Worte im Modus „Skelett“, unter 351 Breite oder auf niedrigen Bildschirmen bis 760 Breite in der Teileauswahl. `bars.mjs` misst alle Leisten; Menüs rechts misst es nicht, dort Texte selbst auf Überstand prüfen („Morgendämmerung“, „High Quality“) |
+| Modi | Ihre Pfade stehen noch in `src/app/modes.ts` |
+| Neuer Hinweis | `App.note` setzen und `syncNotice` rufen. Ein neues Objekt gilt als neue Nachricht, dasselbe nicht. Erklärender Text neben einem bleibenden Knopf: `FadingHint(text, bereich)` |
+| Neue Aktion in einem Hinweis | Auch in `App.offers` aufnehmen, sonst geht sie nach 5 Sekunden verloren. `offers` rechnet beim Öffnen des Menüs aus dem Zustand nach und merkt sich nichts |
+| Neuer Spielmodus | Die Angebote im Menü „Modus“ stehen unter beliebig vielen Modi. „Zurückholen“ ruft `showAnimal`; ein Modus, der die Bühne selbst belegt, muss vorher enden |
+| Zeit | `HintTimer` zählt nur lesbare Zeit. Neue Leisten, die einen Hinweis verdecken, blenden ihn mit `display: none` aus oder machen ihn `inert`, dann hält die Uhr an |
+| Vorlesen | Nur `#spoken` ist `role="status"`; der sichtbare Hinweis ist es nicht, sonst wird doppelt vorgelesen |
+| Verblasst oder geschlossen | `Stash.mute` und `Stash.dismiss`; `fresh` heißt noch nicht gesehen, `announced` noch nicht geschlossen |
+| Bild eines eigenen Tieres | `App.snapshots.of(tier)` liefert ein fertiges Element, das sich selbst zeichnet, sobald es zu sehen ist |
+| Zwischenspeicher | `PictureStore` in IndexedDB, Schlüssel mit Build. Nie im localStorage, dessen Platz den Tieren gehört |
+| Erstes Bild | Teuer sind WebGL-Kontext und Shader, nicht das Zeichnen. `Stage.prepare` übersetzt sie im Hintergrund |
+| Browser-Tests | Hinweise verschwinden: „Zurückholen“ über das Menü „Modus“ prüfen, nicht über den Hinweis |

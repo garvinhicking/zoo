@@ -70,11 +70,17 @@ export const growths = {
   fleeceRump: (length: number): Growth[] => [
     { place: 'rump', along: [-40, 72], rows: 4, around: [95, 180], columns: 4, length, comb: [0.3, 0.1, -0.8], lift: 0.4, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 },
   ],
-  /** Human haircut with a hairline, combed to the side. */
+  /**
+   * Soft, closed haircut of a child: a fringe that falls over the forehead, a top that is combed back and short sides that leave
+   * the ears free. The locks lie close to the head and overlap; standing ones read as spikes.
+   */
   haircut: (length: number): Growth[] => [
-    { place: 'crown', along: [46, 90], rows: 4, around: [0, 180], columns: 8, length: length * 1.15, comb: [0.75, 0, -0.45], lift: 0.22, droop: 0.35, soft: 0.2, full: 2.1 },
-    { place: 'crown', along: [2, 46], rows: 4, around: [76, 180], columns: 7, length, comb: [0, -0.8, -0.5], lift: 0.12, droop: 0.6, soft: 0.2, full: 2.1 },
-    { place: 'crown', along: [-24, 2], rows: 2, around: [122, 180], columns: 4, length: length * 0.8, comb: [0, -1, -0.2], lift: 0.08, droop: 0.6, soft: 0.2, full: 2.1 },
+    { place: 'crown', along: [36, 84], rows: 4, around: [0, 78], columns: 5, length: length * 0.95, comb: [0.3, -0.55, 1], lift: 0.1, droop: 0.75, soft: 0.25, full: 2.5 },
+    { place: 'crown', along: [48, 90], rows: 4, around: [70, 128], columns: 3, length: length * 0.8, comb: [0.3, -0.3, -1], lift: 0.1, droop: 0.5, soft: 0.25, full: 2.5 },
+    { place: 'crown', along: [34, 90], rows: 5, around: [120, 180], columns: 4, length: length * 1.05, comb: [0.2, -0.45, -1], lift: 0.1, droop: 0.65, soft: 0.25, full: 2.5 },
+    // Above the ears only a short row; behind them the hair reaches down to the nape.
+    { place: 'crown', along: [13, 46], rows: 4, around: [72, 126], columns: 4, length: length * 0.3, comb: [0.1, -1, -0.5], lift: 0.06, droop: 0.6, soft: 0.2, full: 2.5 },
+    { place: 'crown', along: [-18, 36], rows: 5, around: [122, 180], columns: 4, length: length * 0.7, comb: [0.05, -1, -0.3], lift: 0.06, droop: 0.7, soft: 0.2, full: 2.5 },
   ],
   bristles: (length: number, rows: number): Growth[] => [
     { place: 'neck', along: [-0.2, 1.1], rows, around: [-16, 16], columns: 2, mirror: false, length, comb: [0, 0, -1], lift: 0.6, droop: 0, soft: 0.1, full: 1.3 },

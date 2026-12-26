@@ -65,3 +65,67 @@ Geklärt mit dem Nutzer:
 | Modelle | Fable für die Teile, die gute Qualität erfordern, danach ein Review mit Opus 5.6 |
 
 Reihenfolge: zuerst beide Modi, danach die Tiergruppen 2 bis 8.
+
+## Symbole und Hinweise (26.12.2026, wörtlich)
+
+> Das UI braucht mehr symbole:
+> * "Körperteile" sollen einen Tierkörper anzeigen (Elefant)
+> * "2D" soll wie eine Weltkugel aussehen die je nach Zustand entweder rund und echt, oder flach aussieht
+> * "Vollbild" soll zwei Pfeile haben die nach Aussen zeigen
+> * Unten "Bewegung" soll ein laufendes Tier anzeigen.
+> * "Pause soll ein "||" Symbol zeigen, Weiter dann ein "|>".
+> * Das "Meine Tiere" Menü soll snapshots des gespeicherten Tieres zeigen
+> * Die schwarzen notifications oben links sollen nach 5 sekunden automatisch ausblenden. Die "Undo"-Funktion soll dann im "Modus" Button als Unterpunkt zur Verfügung stehen.
+
+Nachtrag vom selben Tag, wörtlich:
+
+> nochmal zu den buttons: Auch "Entfernen" soll ein "Daumen runter" haben, ein "Fertig/OK" einen Daumen hoch. Die Buttons für "+ Bauchaare" sollen dann auch Haare anzeigen.
+
+Symbole für alle übrigen Knöpfe, vom Nutzer freigegeben mit „Super, alle so wie vorgeschlagen“:
+
+| Knopf | Symbol |
+|---|---|
+| Auf 2 Beine / Auf 4 Beine stellen | Männchen machendes Tier / Tier auf allen vieren |
+| Zurücksetzen (Größe) | Radiergummi |
+| Einsetzen nach „Entfernen“ | Puzzleteil |
+| Regler Länge und Breite | Giraffenhals und dicker Bauch |
+| Rückgängig | gebogener Pfeil zurück |
+| Punkt zurücksetzen | einzelner Knochen mit Pfeil |
+| Alles zurücksetzen | ganzes Skelett mit Pfeil |
+| Ausprobieren / Weiter bearbeiten | hüpfendes Tier / Schraubenschlüssel |
+| Regler Gewicht | Feder und Amboss an den Enden |
+| Speichern / Überschreiben | Herz mit Plus / Herz mit Pfeil |
+| Dieses Tier teilen, Senden | Papierflieger |
+| Stammbaum | Baum mit Pfoten |
+| Link kopieren / Text kopieren | Kettenglied / zwei Blätter |
+| Als Text (JSON) / QR-Code | Zettel / QR-Muster |
+| Tier laden, Dieses Tier laden | Tier springt aus einer Kiste |
+| Noch eins | Würfel oder Ei |
+| Weiter paaren | zwei Herzen |
+| Zurück zum Paar | zwei Tiere |
+| Zurück; Schließen und Abbrechen | Pfeil zurück; Kreuz |
+| Alle Modelle ansehen | Gitter aus Tierköpfen |
+| Geschwindigkeit testen | Tacho |
+| Performance / High Quality | Hase / Diamant |
+| Alle 14 Bewegungen | kleines Tier in passender Haltung |
+| Umgebung | Tageszeit (Sonne, Mond, Dämmerung), Wolken (keine, wenige, viele), Wetter (trocken, Blätter, Regen, Schnee) und Himmelskörper |
+
+Grundsätze: Alle Symbole an einer Stelle gesammelt und einheitlich gezeichnet. Text bleibt neben dem Symbol, wo Platz ist, sonst bleibt der Name für Hilfsmittel. Gleiche Bedeutung, gleiches Symbol.
+
+## „Squishy“ im Skelettmodus (26.12.2026, wörtlich)
+
+> Im Skelettmodus soll es einen "Squishy"-Modus geben (Toggle an/aus, mit einem Gummisymbol), bei dem man die Nodes weit wegziehen kann und dann "flitschen" lassen kann. Dann wird alles wibbly wobbly zurück und wubbelt noch etwas hin und her. Je weiter man daran zieht desto mehr vom restlichen körper wird verzogen, physikalisch so korrekt wie möglich anhand der inversen kinematik, muskel/sehen-fäden.
+
+Festgelegt, solange der Nutzer nichts anderes sagt: Das Tier schwingt in die Haltung zurück, die es vor dem Ziehen hatte; Flitschen verändert weder die gespeicherte Haltung noch „Rückgängig“.
+
+## „Fimo“ im Skelettmodus (26.12.2026, wörtlich)
+
+> Der Squishy Modus soll noch in einen "Fimo" Modus änderbar sein. Hier kann man die Geometrie der Tiere dauerhaft verformen. Man kann die "Masse" entweder eindrücken oder nach oben/unten/links/rechts ziehen und verteilen. Je länger man gedrückt hält, desto mehr "Masse" tritt aus.
+
+Festgelegt, solange der Nutzer nichts anderes sagt:
+
+- Drei Stellungen statt zwei Schaltern: Aus, Squishy (schnellt zurück), Fimo (bleibt verformt).
+- Werkzeuge in Fimo: Eindrücken, Herausquellen (länger halten gibt mehr Masse), Ziehen und Verteilen in Wischrichtung; dazu Pinselgröße, Rückgängig und „Glatt machen“ für das ganze Tier.
+- Die Verformung gehört zum Tier: Sie bewegt sich mit, bleibt beim Speichern, im JSON-Text und beim Neuladen erhalten. Im Link und QR-Code reist sie mit, soweit Platz ist; reicht er nicht, sagt das Spiel es vor dem Teilen.
+- Sie haftet am Körperteil. Wird dieses Teil ausgetauscht, verschwindet nur dessen Verformung, mit Rückgängig.
+- Paaren: Das Kind erbt die Verformung mit dem jeweiligen Körperteil.

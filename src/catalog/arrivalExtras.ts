@@ -11,7 +11,10 @@ const close = (parts: ReturnType<typeof g.shag>) => parts.map((part) => ({ ...pa
 const whiskers = (length: number) => hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(length, 0x2b1d14, 0.005), STIFF);
 
 export const ARRIVAL_EXTRAS: Record<ArrivalId, Partial<Record<HairSlot | 'tongue', PartDef>>> = {
-  meerkat: { hairFace: whiskers(0.16), tongue: tongue('Schmal und rosa', { width: 0.8, reach: 0.07, every: 9 }) },
+  meerkat: {
+    // Single dark hairs that lie across the back: fine bars on the hind back only, which a pattern of the coat cannot draw.
+    hairBelly: hair('Feine dunkle Querstreifen auf dem hinteren Rücken', 'Kurzes Fell', 0x6a4a30, undefined, [{ place: 'torso', along: [0.42, 0.98], rows: 8, around: [2, 84], columns: 9, length: 0.2, comb: [1, -0.5, 0], lift: 0.02, droop: 0, soft: 0.05, fine: 0.015 }], 'Liegt an'),
+    hairFace: whiskers(0.16), tongue: tongue('Schmal und rosa', { width: 0.8, reach: 0.07, every: 9 }) },
   wombat: { hairFace: whiskers(0.2), tongue: tongue('Breit und kurz', { reach: 0.07, every: 12 }) },
   wolf: {
     // Lies close to the neck: a collar that stands off looks like the spines of a hedgehog.

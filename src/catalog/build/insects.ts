@@ -166,7 +166,8 @@ export function plateTail(surface: SurfaceId, size: number, form: string, coat: 
     const stations = [0, 0.3, 0.65, 0.9, 1];
     return {
       kind: 'limb', bone: 'seg3', color, tipColor: dark, gloss: 0.6,
-      points: stations.map((t): Vec3 => [dx * long * t * s, ey - drop * s - 0.05 * t * s, ez + 0.06 * s + dz * long * t * s]),
+      // The outer leaves rise a little, so that the fan shows from the side as well.
+      points: stations.map((t): Vec3 => [dx * long * t * s, ey - drop * s - 0.05 * t * s + 0.3 * Math.abs(dx) * long * t * s, ez + 0.06 * s + dz * long * t * s]),
       radii: [0.045, 0.036, 0.028, 0.02, 0.012].map((r) => r * s),
       widths: [0.35, 0.8, 1, 0.86, 0.5].map((w) => w * wide * s),
       across: [[-dz, 0, dx], [0, 1, 0]],
@@ -190,7 +191,7 @@ export function plateTail(surface: SurfaceId, size: number, form: string, coat: 
           radii: Array.from({ length: 9 }, (_v, k) => 0.026 * s * Math.min(1, 0.3 + 0.35 * Math.min(k, 8 - k))),
         };
       })),
-      paddle(-0.95, 0.4, 0.13, 0.03), paddle(0.95, 0.4, 0.13, 0.03), paddle(-0.48, 0.46, 0.13, 0.015), paddle(0.48, 0.46, 0.13, 0.015), paddle(0, 0.46, 0.13, 0),
+      paddle(-1.05, 0.44, 0.15, 0.03), paddle(1.05, 0.44, 0.15, 0.03), paddle(-0.52, 0.5, 0.15, 0.015), paddle(0.52, 0.5, 0.15, 0.015), paddle(0, 0.5, 0.16, 0),
     ],
   };
 }

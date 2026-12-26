@@ -20,6 +20,8 @@ import type { CreatureGeometry } from '../render/creature';
 import type { Stage } from '../render/stage';
 import { fitDistance, type CameraRig, type View } from '../view/camera';
 import type { FairyDust } from '../view/fairyDust';
+import { FadingHint, HINT_TIME, PROBLEM_TIME } from './hint';
+import { iconOf, motionIcon, setButton, type IconName } from './icons';
 import { faceOf } from './partPictures';
 import { PotatoList, type Pull } from './potatoList';
 import { potatoPicture, potatoPictureNow } from './potatoPictures';
@@ -52,13 +54,7 @@ const ORDER: readonly PotatoKind[] = ['body', 'head', 'legFront', 'legHind', 'ta
 const ALWAYS: readonly PotatoKind[] = ['body', 'head', 'skull', 'mouth', 'nose', 'eye', 'ear'];
 /** Short names for the tabs; the pictures say the rest. */
 const TAB_LABELS: Record<PotatoKind, string> = { ...KIND_LABELS, head: 'Kopf', skull: 'Schädel', legFront: 'Bein vorn', legHind: 'Bein hinten', footFront: 'Fuß vorn', footHind: 'Fuß hinten' };
-const TRY_MOTIONS: readonly (readonly [Motion, string, string])[] = [
-  ['stand', 'Stehen', 'M12 4.500a1.800 1.800 0 1 0 .01 0M12 9v6M8.500 11h7M12 15l-2.500 5M12 15l2.500 5'],
-  ['walk', 'Gehen', 'M13 4.500a1.800 1.800 0 1 0 .01 0M12.500 9l-1 6M9 11.500l3.500-2 3 2.500M11.500 15l-3 5M11.500 15l3.500 4.500'],
-  ['gallop', 'Rennen', 'M15 4.500a1.800 1.800 0 1 0 .01 0M14 9l-3 5.500M9.500 9.500l4.500-.500 3 3M11 14.500l3.500 2-1 4M11 14.500l-4.500 1-2 3'],
-  ['jump', 'Hüpfen', 'M12 3.500a1.800 1.800 0 1 0 .01 0M12 8v5M8 6.500l4 2.500 4-2.500M12 13l-3 3.500 1 2M12 13l3 3.500-1 2M6 21.500h12'],
-  ['fly', 'Fliegen', 'M12 8.500a1.800 1.800 0 1 0 .01 0M3 9c3-3 6-1 9 4 3-5 6-7 9-4M9.500 18.500l2.500-5.500 2.500 5.500'],
-];
+const TRY_MOTIONS: readonly (readonly [Motion, string])[] = [['stand', 'Stehen'], ['walk', 'Gehen'], ['gallop', 'Rennen'], ['jump', 'Hüpfen'], ['fly', 'Fliegen']];
 /** Milliseconds without a change after which the soft skin is ordered. */
 const SOFT_AFTER = 450;
 /** Pixels a finger may move before a tap becomes a pull. */
@@ -159,12 +155,17 @@ interface Pinch {
   degrees: number;
 }
 
-const button = (id: string, label: string, path: string, text = ''): HTMLButtonElement => {
+/** A button with a drawing of the game. `text` is what stands next to it, where there is room. */
+const button = (id: string, label: string, icon: IconName | SVGSVGElement, text = label): HTMLButtonElement => {
   const element = document.createElement('button');
   element.id = id;
+  if (typeof icon === 'string') setButton(element, icon, text);
+  else {
+    element.classList.add('labelled');
+    element.append(icon, Object.assign(document.createElement('span'), { textContent: text }));
+  }
   element.title = label;
   element.setAttribute('aria-label', label);
-  element.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}" /></svg>${text ? `<span>${text}</span>` : ''}`;
   return element;
 };
 const box = (id: string, className = ''): HTMLDivElement => Object.assign(document.createElement('div'), { id, className });
@@ -228,6 +229,7 @@ export class Potato {
   private readonly glow = box('potato-glow');
   private readonly invite = box('potato-invite');
   private readonly note = box('potato-note');
+  private readonly hint = new FadingHint(this.note, this.note);
   private readonly status = box('potato-status');
   private readonly rings: HTMLElement[] = [];
   private readonly stageElement: HTMLElement;
@@ -430,42 +432,45 @@ export class Potato {
     tools.setAttribute('role', 'group');
     tools.setAttribute('aria-label', 'Werkzeuge');
     tools.append(
-      button('potato-undo', 'Zurück', 'M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5'),
-      button('potato-redo', 'Nochmal', 'M15 7l5 5-5 5M20 12H10a5 5 0 0 0-5 5'),
-      button('potato-hole', 'Loch setzen', 'M12 5.500a6.500 6.500 0 1 0 .01 0M12 9.500a2.500 2.500 0 1 0 .01 0'),
-      button('potato-both', 'Beide Seiten', 'M12 3v18M8.500 8a3.500 4 0 1 0 0 8M15.500 8a3.500 4 0 1 1 0 8'),
-      button('potato-next', 'Nächstes Teil wählen', 'M5 12h14M13 6l6 6-6 6'),
-      button('potato-clear', 'Neu anfangen', 'M5 7h14M9 7V4.500h6V7M7 7l1 12.500h8L17 7'),
-      button('potato-go', 'Ausprobieren', 'M8 5l11 7-11 7z', 'Los!'),
+      button('potato-undo', 'Rückgängig', 'undo'),
+      button('potato-redo', 'Nochmal', 'redo'),
+      button('potato-hole', 'Loch setzen', 'hole'),
+      button('potato-both', 'Beide Seiten', 'bothSides'),
+      button('potato-next', 'Nächstes Teil wählen', 'next'),
+      button('potato-clear', 'Neu anfangen', 'startOver'),
+      button('potato-go', 'Ausprobieren', 'tryOut', 'Los!'),
     );
     partTools.setAttribute('role', 'group');
     partTools.setAttribute('aria-label', 'Gewähltes Teil');
     partTools.append(
-      button('potato-smaller', 'Kleiner', 'M6 12h12'),
-      button('potato-larger', 'Größer', 'M6 12h12M12 6v12'),
-      button('potato-left', 'Nach links drehen', 'M7 5v5h5M7.500 10a7 7 0 1 1-.500 6'),
-      button('potato-right', 'Nach rechts drehen', 'M17 5v5h-5M16.500 10a7 7 0 1 0 .500 6'),
-      button('potato-away', 'Weglegen', 'M5 7h14M9 7V4.500h6V7M7 7l1 12.500h8L17 7M10 11v5M14 11v5'),
+      button('potato-smaller', 'Kleiner', 'smaller'),
+      button('potato-larger', 'Größer', 'larger'),
+      button('potato-left', 'Nach links drehen', 'turnLeft'),
+      button('potato-right', 'Nach rechts drehen', 'turnRight'),
+      button('potato-away', 'Weglegen', 'remove'),
     );
     tryBar.setAttribute('role', 'group');
     tryBar.setAttribute('aria-label', 'Ausprobieren');
     const motions = box('', 'motions');
     motions.setAttribute('role', 'radiogroup');
     motions.setAttribute('aria-label', 'Bewegung');
-    motions.append(...TRY_MOTIONS.map(([motion, label, path]) => {
-      const choice = button('', label, path, label);
+    motions.append(...TRY_MOTIONS.map(([motion, label]) => {
+      const choice = button('', label, motionIcon(motion));
       choice.dataset.motion = motion;
       choice.setAttribute('role', 'radio');
       choice.addEventListener('click', () => this.setMotion(motion));
       return choice;
     }));
-    tryBar.append(motions, button('potato-build', 'Weiterbauen', 'M14.500 5.500l4 4M4 20l1-4.500L15.500 5a2.100 2.100 0 0 1 3 3L8 18.500z', 'Bauen'));
+    tryBar.append(motions, button('potato-build', 'Weiterbauen', 'wrench', 'Bauen'));
     glow.setAttribute('aria-hidden', 'true');
     invite.innerHTML = '<span class="spot"></span><span class="arrow"></span><strong>Zieh einen Bauch hierher!</strong>';
-    note.setAttribute('role', 'status');
-    note.innerHTML = '<span class="star" aria-hidden="true">★</span><p></p><button>Alles klar</button>';
+    // The same build as the hints of the game: it is read out by `#spoken` and goes softly on its own.
+    const close = document.createElement('button');
+    close.setAttribute('aria-label', 'Hinweis schließen');
+    close.append(iconOf('close'));
+    close.addEventListener('click', () => this.hint.hide());
+    note.append(document.createElement('p'), close);
     note.hidden = true;
-    note.querySelector('button')!.addEventListener('click', () => (note.hidden = true));
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     for (const element of [panel, tools, partTools, tryBar, glow, invite]) element.hidden = true;
@@ -572,7 +577,7 @@ export class Potato {
     this.glow.hidden = !open || trying;
     this.invite.hidden = !open || trying || this.ws.settled.parts.length > 0;
     this.partTools.hidden = !open || trying || !ws.selected;
-    if (!open) this.note.hidden = true;
+    if (!open) this.hint.hide();
     document.body.classList.toggle('potato-trying', open && trying);
     if (!open) {
       if (this.layout !== 'closed') {
@@ -831,7 +836,7 @@ export class Potato {
     else if (!kept && !this.fullTold) {
       // Once is enough: nobody can do anything about it while building.
       this.fullTold = true;
-      this.tell('Dein Gerät kann sich gerade nichts merken. Bau ruhig weiter! Nur nach dem Schließen ist dein Wesen dann weg.');
+      this.tell('Dein Gerät kann sich gerade nichts merken. Bau ruhig weiter! Nur nach dem Schließen ist dein Wesen dann weg.', PROBLEM_TIME);
     }
     this.reframe(frame);
   }
@@ -845,15 +850,11 @@ export class Potato {
     this.tell(`Wow, schon ${PART_HINT} Teile! Dein Wesen wird jetzt etwas gröber gezeichnet. Du kannst trotzdem weiterbauen.`);
   }
 
-  /** A friendly note that goes away by itself. */
-  private tell(text: string): void {
+  /** A friendly note that goes away by itself, by the rules of all hints. */
+  private tell(text: string, time = HINT_TIME): void {
     this.note.querySelector('p')!.textContent = text;
-    this.note.hidden = false;
-    window.clearTimeout(this.noteTimer);
-    this.noteTimer = window.setTimeout(() => (this.note.hidden = true), 9000);
-    this.say(text);
+    this.hint.show(time, text);
   }
-  private noteTimer = 0;
 
   private select(id: string | null): void {
     this.ws.selected = id;
@@ -1674,7 +1675,7 @@ export class Potato {
     this.rising = on ? 0 : 1;
     // The ground stays where the creature has walked to.
     if (on) this.state ??= motionState('stand');
-    this.note.hidden = true;
+    this.hint.hide();
     this.sync();
     this.reframe('force');
     this.say(on ? 'Dein Wesen steht auf.' : 'Weiterbauen');

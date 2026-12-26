@@ -78,3 +78,21 @@ test('without storage the animals last until reload', () => {
   stash.keep(own('dog'));
   expect([stash.announced, tails(stash)]).toEqual([true, ['dog']]);
 });
+
+test('a notice that has faded away is not shown again, but the animal keeps its place in front', () => {
+  const storage = memory();
+  const stash = new Stash(storage);
+  stash.keep(own('dog'));
+  expect(stash.fresh).toBe(true);
+  stash.mute();
+  const later = new Stash(storage);
+  expect([later.fresh, later.announced]).toEqual([false, true]);
+  // An animal that somebody has sent goes behind it without a word.
+  later.keep(own('lion'), true);
+  expect([tails(later), later.fresh]).toEqual([['dog', 'lion'], false]);
+  // The next own one is news again.
+  later.keep(own('cat'));
+  expect([tails(later), later.fresh]).toEqual([['cat', 'dog', 'lion'], true]);
+  later.dismiss();
+  expect([later.fresh, later.announced]).toEqual([false, false]);
+});

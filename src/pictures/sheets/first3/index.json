@@ -3,10 +3,10 @@
   "deer": "2bojicp871p",
   "giraffe": "1ek049upsso",
   "camel": "2ef9qzut09v",
-  "rhino": "2botb60woea",
-  "hippo": "14gzh2u8vxk",
+  "rhino": "2bzxor2cnl",
+  "hippo": "14wwaowghrc",
   "monkey": "1k4opih3ie3",
-  "human": "1xkbaag2kgp",
+  "human": "131oa7crt1f",
   "chicken": "78299aupwn"
  },
  "legFront": {
@@ -14,18 +14,18 @@
   "giraffe": "kkc2gitl7w",
   "camel": "1m8fbub2jyt",
   "rhino": "d8dmf47nd3",
-  "hippo": "459z4gtqrl",
+  "hippo": "6i0lfzl7tr",
   "monkey": "13u5znd8sw4",
-  "human": "2d00a9y4dlw"
+  "human": "181qe4kd7k2"
  },
  "legHind": {
   "deer": "1fr33i0rjrl",
   "giraffe": "2e6dy54d2ru",
   "camel": "27fbursxk8",
   "rhino": "64bqsij317",
-  "hippo": "fm68va3rmq",
+  "hippo": "riyarkg1gi",
   "monkey": "29o4dgz5w4e",
-  "human": "25uwdq6psws",
+  "human": "1zu8ggv4z7z",
   "chicken": "1uxb1r64ut6"
  },
  "feet": {
@@ -33,11 +33,11 @@
   "giraffe": "16z7c66tpgb",
   "camel": "dptwtzeok5",
   "rhino": "consbl15q9",
-  "hippo": "22ma7pq5049",
+  "hippo": "uwbit4ej58",
   "monkey": "s1pf7zjahf",
   "monkey:hind": "s5uawi0g0b",
-  "human": "26ly6iwu0w7",
-  "human:hind": "1p8cputoiyp",
+  "human": "2ez97hgsijc",
+  "human:hind": "1ucsij9biqt",
   "chicken": "27in2xdfzyd"
  },
  "tail": {
@@ -45,7 +45,7 @@
   "giraffe": "dfr882dc5e",
   "camel": "1gv6kcbl7ha",
   "rhino": "1fyw4wpjl2p",
-  "hippo": "rwdjmtfngs",
+  "hippo": "26wvunahimz",
   "monkey": "45qwjut9v6",
   "chicken": "39s2dszums"
  },
@@ -53,40 +53,40 @@
   "deer": "14ufbucuupq",
   "giraffe": "20w3bzkhgf",
   "camel": "28o08dfqk38",
-  "rhino": "10rtyzki5z3",
-  "hippo": "1rpbhdwyg7f",
+  "rhino": "banoxbhc9z",
+  "hippo": "1n1ofatsv5m",
   "monkey": "1jb53piryq0",
-  "human": "1pugi8vylwo",
+  "human": "22e4pzfw8wb",
   "chicken": "2ai3ubizm3g"
  },
  "mouth": {
   "deer": "vw0i42kdmw",
   "giraffe": "1x3rkudj8x6",
   "camel": "tr14t4rm0c",
-  "rhino": "177oswwfnqc",
-  "hippo": "2btkv62lkfd",
+  "rhino": "3pm9f9fjlz",
+  "hippo": "7u78qzbt6q",
   "monkey": "1z6nxnc73wa",
-  "human": "2ezdnwye5ae",
+  "human": "c8qe50u8mj",
   "chicken": "2juokwu1qe"
  },
  "eyes": {
   "deer": "2dapdvbuypp",
   "giraffe": "eut3ny2dw",
   "camel": "16lupsmhw35",
-  "rhino": "22uh143mrtr",
-  "hippo": "11czkhih7du",
+  "rhino": "2bgapc9skcs",
+  "hippo": "10s3td4myit",
   "monkey": "1lp37mmfv10",
-  "human": "23cxd8s7i4q",
+  "human": "6kl1xrc0j",
   "chicken": "1htfyra6tg2"
  },
  "ear": {
   "deer": "u18xbg4dwl",
   "giraffe": "1dmlp0niuq3",
   "camel": "29d849s9sko",
-  "rhino": "38oksdt0z2",
-  "hippo": "1zv74tpzudu",
+  "rhino": "2dbkzb5rsd1",
+  "hippo": "t7ony4x01m",
   "monkey": "20erzz8fs2x",
-  "human": "28yvprub6zl",
+  "human": "256rcwt1bfh",
   "chicken": "1svwu7fxaae"
  },
  "chest": {
@@ -94,19 +94,19 @@
   "giraffe": "u2i5clzo6u",
   "camel": "wo315t5b8y",
   "rhino": "9hojfwk0k",
-  "hippo": "1q9vqxz6vpo",
+  "hippo": "oh3zlw8p0m",
   "monkey": "1pfrgvyemqn",
-  "human": "wtr2kbiq1",
+  "human": "2avwm16kx9k",
   "chicken": "471i74y6va"
  },
  "belly": {
   "deer": "lf2bmc4xs5",
   "giraffe": "1cnj0h4i9fi",
   "camel": "1mn9qrpy83x",
-  "rhino": "dj8oyqrb2",
-  "hippo": "1wszmejcrc2",
+  "rhino": "x7zo7wagtk",
+  "hippo": "nvj8zs1eq",
   "monkey": "2fyesas8d3a",
-  "human": "1y5811f9s68",
+  "human": "v9861ja70p",
   "chicken": "13okpv0q94a"
  },
  "rump": {
@@ -114,25 +114,25 @@
   "giraffe": "xcyrpzp4uv",
   "camel": "xxlyt4285w",
   "rhino": "1mdk6j08uoz",
-  "hippo": "17y2e359a0r",
+  "hippo": "1igxlh1h0jc",
   "monkey": "2bm7ollpzpf",
-  "human": "pvx9q2yomk",
+  "human": "chrlntgwi8",
   "chicken": "57ti6pqjqv"
  },
  "head": {
   "deer": "1r58of6vgj4",
   "giraffe": "671l6vdw9v",
   "camel": "2ctvqp49hud",
-  "rhino": "u13f35v7b",
-  "hippo": "1rcwk3vrwk7",
+  "rhino": "21ujwdhobs5",
+  "hippo": "27z2mq6rp0r",
   "monkey": "11vd1v1d7se",
-  "human": "rybxbwlr1a",
+  "human": "29bl8t62sz1",
   "chicken": "1l0j59mx08y"
  },
  "horns": {
   "deer": "hfxgj32a2n",
   "giraffe": "29rghgitp0t",
-  "rhino": "1e3bijowwua"
+  "rhino": "1h48c4w9krl"
  },
  "wings": {
   "chicken": "1tuee5sx1pl"
@@ -142,11 +142,11 @@
   "giraffe": "i87azgpy4f",
   "camel": "2cgitbg014p",
   "monkey": "25rin8hvok7",
-  "human": "1rmkojrreja"
+  "human": "2164nysc19g"
  },
  "hairFace": {
   "camel": "ce1mgqd7hm",
-  "hippo": "264x86nya4q",
+  "hippo": "2f89i08e79o",
   "monkey": "20kq7r18pp6"
  },
  "hairBrows": {
@@ -154,12 +154,12 @@
   "giraffe": "dijalvyhmn",
   "camel": "eokr40ww70",
   "monkey": "tdrrtut1ix",
-  "human": "1k526a1mwzg"
+  "human": "16dwo46djxk"
  },
  "hairArms": {
   "camel": "1uyw4reqcc",
   "monkey": "86ejdfjsfh",
-  "human": "1xgoxkq76tj"
+  "human": "x9u560c8jg"
  },
  "hairLegs": {
   "monkey": "859m51bz69"
@@ -180,10 +180,10 @@
   "deer": "1hb3puiaifw",
   "giraffe": "spt5l6rf89",
   "camel": "1hxkhsvb6r3",
-  "rhino": "1euvcg26fxn",
-  "hippo": "1l7nmmmrf19",
+  "rhino": "p4qf60ofia",
+  "hippo": "4govvg0mu7",
   "monkey": "vro9qcaqjs",
-  "human": "8dbhucnxwi",
+  "human": "2ef7liuni6k",
   "chicken": "kqv4fyw1d7"
  }
 }

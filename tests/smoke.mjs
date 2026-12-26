@@ -20,6 +20,12 @@ const swapLeg = async ({ page, until }) => {
   await page.getByRole('button', { name: 'OK', exact: true }).click();
 };
 
+/** The way back to a replaced animal that stays when its notice has faded away. */
+const fetchBack = async (page) => {
+  await page.getByRole('button', { name: 'Spielmodus' }).click();
+  await page.getByRole('button', { name: /zurückholen/ }).click();
+};
+
 async function selectionAndPause({ page, debug, until }) {
   const start = await until((s) => s.ready && s.spots.length >= 8, 'start');
   assert.equal(start.mode, 'performance', 'software rendering counts as weak');
@@ -226,6 +232,8 @@ async function savedAnimals({ page, debug, until }) {
   await chooseAnimal(page, 'Giraffe');
   await until((s) => s.ready && s.selection.head === 'giraffe', 'giraffe again');
   await page.getByRole('button', { name: 'Meine Tiere' }).click();
+  await until((s) => s.snapshots.drawn === 1 && !s.snapshots.held, 'picture of the saved animal');
+  assert.ok(await page.locator('#saved-list .snapshot img').isVisible());
   await page.getByRole('button', { name: /^Elefant-Hund/ }).click();
   await until((s) => s.ready && s.selection.head === 'elephant' && s.selection.legFrontLeft === 'dog', 'loaded animal');
 
@@ -272,7 +280,10 @@ async function sharedAnimals({ page, debug, until }) {
   // Even after a reload the own animal comes back; a broken link changes nothing.
   await page.reload();
   await until((s) => s.ready && s.shaping.removed.length === 0, 'reload');
-  await page.getByRole('button', { name: 'Zurückholen' }).click();
+  // The notice goes on its own, the way back stays in the menu.
+  await page.locator('#notice').waitFor({ state: 'visible' });
+  await page.locator('#notice').waitFor({ state: 'hidden', timeout: 12000 });
+  await fetchBack(page);
   await until((s) => s.ready && s.shaping.removed[0] === 'tail', 'own animal is back');
   await page.goto('about:blank');
   await page.goto(link.slice(0, -4));
@@ -315,7 +326,7 @@ async function gallery({ page, debug, until }) {
   assert.ok(all.frames <= covered.frames + 1, 'no frames of the main view');
   await page.locator('.model').filter({ hasText: 'Giraffe' }).click();
   await until((s) => s.ready && s.selection.head === 'giraffe' && !s.gallery.open, 'giraffe from the overview');
-  await page.getByRole('button', { name: 'Zurückholen' }).click();
+  await fetchBack(page);
   await until((s) => s.ready && s.selection.head === 'elephant' && s.selection.legFrontLeft === 'dog', 'own animal is back');
   await until((s) => JSON.stringify(s.memory) === memory, `memory back at ${memory}`, 3000);
 }

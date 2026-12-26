@@ -114,8 +114,8 @@ Das System MUST jedes eigene, so nicht gespeicherte Tier aufheben, das durch ein
 - **THEN** holt der Hinweis Tier B zurück, und A steht in „Meine Tiere“ unter „Zuletzt ersetzt oder gelöscht“
 
 #### Scenario: Hinweis geschlossen
-- **WHEN** der Hinweis geschlossen wird
-- **THEN** bleibt das Tier in „Meine Tiere“ erreichbar, und der Hinweis erscheint erst nach dem nächsten Ersetzen wieder
+- **WHEN** der Hinweis geschlossen wird oder verblasst
+- **THEN** bleibt das Tier in „Meine Tiere“ und im Menü „Modus“ erreichbar, auch nach dem Neuladen, und der Hinweis erscheint erst nach dem nächsten Ersetzen wieder
 
 #### Scenario: Neuladen mitten im Umbau
 - **WHEN** die Seite neu geladen wird, bevor ein zurückgeholtes Tier fertig berechnet ist
@@ -124,3 +124,22 @@ Das System MUST jedes eigene, so nicht gespeicherte Tier aufheben, das durch ein
 #### Scenario: Letztes Tier lässt sich nicht darstellen
 - **WHEN** die Berechnung des zuletzt gebauten Tieres beim Start scheitert
 - **THEN** erscheint der Elefant, und das Tier lässt sich für einen neuen Versuch zurückholen
+
+### Requirement: Bilder der eigenen Tiere
+Das System MUST in „Meine Tiere“ zu jedem gespeicherten und jedem zuletzt ersetzten oder gelöschten Tier ein kleines Bild zeigen, ohne die Hauptansicht spürbar anzuhalten.
+
+#### Scenario: Erstes Öffnen
+- **WHEN** „Meine Tiere“ mit vielen Tieren geöffnet wird
+- **THEN** entstehen nacheinander nur die Bilder der sichtbaren Einträge, und bis dahin steht dort das Symbol der Art ihres Kopfes
+
+#### Scenario: Erneutes Öffnen
+- **WHEN** die Liste danach wieder geöffnet wird, auch nach dem Neuladen
+- **THEN** sind die Bilder sofort da, solange dieselbe Version des Spiels läuft
+
+#### Scenario: Platz für Tiere
+- **WHEN** Bilder zwischengespeichert werden
+- **THEN** belegen sie keinen Platz im Speicher der Tiere, und ohne Datenbank des Browsers bleiben sie nur bis zum Schließen der Seite
+
+#### Scenario: Nicht darstellbar
+- **WHEN** ein Bild nicht gezeichnet werden kann
+- **THEN** bleibt das Symbol stehen, und alles andere funktioniert

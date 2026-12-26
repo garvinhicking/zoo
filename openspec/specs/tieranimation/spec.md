@@ -69,6 +69,10 @@ Das System MUST neben den Bewegungsarten eine „Pause“ anbieten, die das Tier
 - **WHEN** das Profilbild gezeigt wird
 - **THEN** zeigt es Ort, Tageszeit und Himmel der gewählten Umgebung, und die Füße stehen auf deren Boden
 
+#### Scenario: Zeichen
+- **WHEN** der Knopf für die Pause zu sehen ist
+- **THEN** zeigt er zwei senkrechte Striche und während der Pause ein Abspieldreieck, auf Bildschirmen ab 481 CSS-Pixeln Breite mit dem Wort „Pause“ oder „Weiter“
+
 ### Requirement: Keine Grafiklast in der Pause
 Das System MUST während der Pause keine 3D-Bilder berechnen und nichts animieren.
 
@@ -240,7 +244,7 @@ Das System MUST schwindelerregende Bewegungen abschwächen, wenn das Gerät „B
 - **THEN** schaukelt das Tier sanft auf der Stelle, statt sich zu überschlagen, und schnelle Gangarten laufen langsamer
 
 ### Requirement: Bewegungsart bedienen
-Das System MUST alle Bewegungsarten über einen Knopf anbieten, der die aktuelle nennt.
+Das System MUST alle Bewegungsarten über einen Knopf anbieten, der die aktuelle nennt und ein Tier in Bewegung zeigt.
 
 #### Scenario: Touch
 - **WHEN** die Auswahl auf einem schmalen Bildschirm im Hochformat geöffnet ist
@@ -249,6 +253,10 @@ Das System MUST alle Bewegungsarten über einen Knopf anbieten, der die aktuelle
 #### Scenario: Ausprobieren
 - **WHEN** eine Bewegungsart gewählt wird
 - **THEN** wirkt sie sofort, und die Auswahl bleibt offen
+
+#### Scenario: Bilder der Bewegungen
+- **WHEN** die Auswahl offen ist
+- **THEN** steht über jedem Namen ein kleines Tier in der passenden Haltung, und der Knopf zeigt das der gewählten Bewegung, bei „Stehend“ ein laufendes
 
 ### Requirement: Hände an Armen
 Das System MUST Hände an Armen locker hängen lassen, mit dem Daumen nach vorn und der Handfläche zum Körper.

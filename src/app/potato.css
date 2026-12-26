@@ -46,6 +46,9 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
   grid-auto-flow: column; gap: 4px; padding: 0 14px 0 10px; border: 0; background: var(--ok); color: #fff; font-size: 1.05rem; font-weight: 700;
 }
 #potato-go:disabled { background: #9aa39c; }
+/* Only the drawing where the word has no room; the word stays the name. */
+#potato-tools .labelled:not(#potato-go) span, #potato-part .labelled span { display: none; }
+#potato-tools .labelled svg, #potato-part .labelled svg, #potato-try .labelled svg { width: 26px; height: 26px; }
 /* The button is pulled onto the creature; the browser must not take the finger for a scroll. */
 #potato-hole { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #potato-next:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -89,14 +92,15 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
 @keyframes potato-breathe { 50% { transform: scale(1.07); } }
 @keyframes potato-up { from { transform: translateY(26px); opacity: 0.3; } 60% { opacity: 1; } to { transform: translateY(-6px); opacity: 0.2; } }
 
+/* Looks and leaves like the hints of the game, see `#notice`. */
 #potato-note {
-  position: fixed; left: 50%; top: calc(var(--edge) + 62px + env(safe-area-inset-top)); z-index: 2; transform: translateX(-50%); display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
-  width: min(440px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 14px; background: #fff3c9; border: 2px solid #f2b632; box-shadow: 0 3px 14px rgb(30 45 40 / 22%);
+  position: fixed; top: calc(var(--edge) + env(safe-area-inset-top)); left: var(--edge); z-index: 2; max-width: calc(100vw - 2 * var(--edge) - var(--side));
+  display: flex; align-items: center; padding: 6px 54px 6px 14px; border-radius: 12px; background: var(--ink); color: var(--paper);
 }
+body:has(#notice:not([hidden])) #potato-note { top: calc(var(--edge) + 64px + env(safe-area-inset-top)); }
 #potato-note[hidden], #potato[hidden], #potato-tools[hidden], #potato-part[hidden], #potato-try[hidden], #potato-invite[hidden], #potato-glow[hidden] { display: none; }
-#potato-note .star { font-size: 1.8rem; color: #e09a00; line-height: 1; }
-#potato-note p { margin: 0; font-size: 0.92rem; line-height: 1.25; }
-#potato-note button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ink); color: var(--paper); }
+#potato-note p { flex: 1 1 auto; min-height: 44px; margin: 0; display: grid; align-content: center; overflow-wrap: anywhere; }
+#potato-note button { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; }
 #potato-status { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #potato-settings { display: grid; gap: 8px; }
 

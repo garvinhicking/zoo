@@ -1,5 +1,6 @@
 import { MOTIONS, type Motion } from '../animation/motion';
 import type { Medium } from '../scenery/terrain';
+import { motionIcon } from './icons';
 
 /** Says what to expect where a motion does not seem to fit. */
 export function motionHint(motion: Motion, medium: Medium): string {
@@ -29,7 +30,7 @@ export class MotionPanel {
       const label = document.createElement('label');
       const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'motion', value });
       const name = document.createElement('span');
-      name.textContent = text;
+      name.append(motionIcon(value), text);
       input.addEventListener('change', () => on.choose(value));
       // Tapping the current motion ends the pause as well.
       input.addEventListener('click', () => this.paused && on.choose(value));
@@ -43,6 +44,7 @@ export class MotionPanel {
   }
 
   private paused = false;
+  private shown: Motion | null = null;
 
   get open(): boolean {
     return !this.panel.hidden;
@@ -58,7 +60,13 @@ export class MotionPanel {
   sync(motion: Motion, paused: boolean, medium: Medium): void {
     this.paused = paused;
     for (const toggle of this.toggles) toggle.querySelector('strong')!.textContent = MOTIONS.find(([id]) => id === motion)![1];
-    this.pause.textContent = paused ? 'Weiter' : 'Pause';
+    // The button stands for moving, so a standing animal shows what it could do.
+    if (this.shown !== motion) for (const toggle of this.toggles) toggle.querySelector('i')!.replaceChildren(motionIcon(motion === 'stand' ? 'gallop' : motion));
+    this.shown = motion;
+    const word = paused ? 'Weiter' : 'Pause';
+    this.pause.classList.toggle('paused', paused);
+    this.pause.setAttribute('aria-label', word);
+    this.pause.querySelector('span')!.textContent = word;
     for (const input of this.panel.querySelectorAll('input')) input.checked = input.value === motion;
     this.hint.textContent = motionHint(motion, medium);
     this.hint.hidden = this.hint.textContent === '';

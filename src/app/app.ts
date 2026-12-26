@@ -37,19 +37,23 @@ import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, sa
 import { copyField } from './copy';
 import { FamilyTree } from './familyTree';
 import { bindFullscreen } from './fullscreen';
+import { FadingHint, HINT_TIME, PROBLEM_TIME } from './hint';
+import { fillIcons, iconOf, placeIcon, setButton } from './icons';
 import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, shortLabel, sizeLabels, titleOf } from './labels';
 import { GroupedList } from './groupedList';
-import { ModePanel, type GameMode } from './modes';
+import { ModePanel, type GameMode, type Offer } from './modes';
 import { Potato } from './potato';
 import { MotionPanel } from './motionPanel';
 import { chosenSymbol, faceOf, pictureOf, symbolOf } from './partPictures';
+import { PictureStore } from './pictureStore';
 import { reportRows, reportText } from './report';
-import { SavedPanel } from './savedPanel';
+import { SavedPanel, titleOf as nameOf } from './savedPanel';
 import { SceneryPanel } from './sceneryPanel';
 import { sectionsOf } from './sections';
 import { SharePanel } from './sharePanel';
 import { SkeletonEditor } from './skeletonEditor';
+import { Snapshots } from './snapshots';
 import { Trail } from './trail';
 
 /** Panels at the top right, of which at most one is open. */
@@ -115,6 +119,12 @@ export class App {
   private fetched: CurrentAnimal | null = null;
   /** What the notice says about a link that was opened, or after an animal was fetched back. */
   private note: { kind: 'received' | 'problem' | 'swapped'; text: string } | null = null;
+  /** What the notice is telling: the note, or the replaced animal as text. */
+  private told: object | string | null = null;
+  /** Note that has been there for its time. */
+  private seenNote: object | null = null;
+  private readonly hint = new FadingHint(element('notice'), element('notice'), () => this.endNotice());
+  private readonly snapshots: Snapshots;
   /** Text of the shared animal opened last, to tell whether it is still unchanged. */
   private received = loadReceived(localStorageOrStub());
   /** A whole new animal may have another size, so the camera shows all of it. */
@@ -181,6 +191,7 @@ export class App {
   private readonly gpu: string;
 
   constructor(createWorker: () => StoppableWorker) {
+    fillIcons(document);
     this.gpu = Stage.gpuName();
     this.mode = loadMode(localStorageOrStub()) ?? suggestMode({ userAgent: navigator.userAgent, gpu: this.gpu });
     this.stage = new Stage(element('stage'), this.mode);
@@ -197,6 +208,7 @@ export class App {
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.breeding = this.createBreeding(createWorker);
     this.potato = this.createPotato();
+    this.snapshots = new Snapshots(createWorker, new PictureStore(__BUILD__));
     this.modes = new ModePanel(element('modes'), (mode) => this.chooseMode(mode));
     this.bindControls();
     this.bindShapeControls();
@@ -220,6 +232,7 @@ export class App {
       },
       share: (animal, name, parents) => this.share.open(animal, name, this.ancestry.family(parents)),
       close: () => this.togglePanel(null),
+      picture: (animal) => this.snapshots.of(animal),
     });
     this.share = new SharePanel((open) => this.blockBackground(open), (text) => {
       this.togglePanel(null);
@@ -322,6 +335,7 @@ export class App {
       pictures: { parts: this.options.shownPictures, animals: this.animals.shownPictures },
       name: this.savedName,
       parents: this.parents,
+      snapshots: this.snapshots.debug,
     };
   }
 
@@ -812,12 +826,7 @@ export class App {
       if (this.resting) element('stats').textContent = PAUSED_STATS;
       this.statsSince = 0;
     });
-    element('notice-save').addEventListener('click', () => {
-      this.note = null;
-      this.syncNotice();
-      this.togglePanel(null);
-      this.togglePanel('saved');
-    });
+    element('notice-save').addEventListener('click', () => this.offerSaving());
     element('notice-undo').addEventListener('click', () => {
       const [own] = this.stash.list();
       if (own) this.fetchBack(own);
@@ -867,6 +876,10 @@ export class App {
       element(id).hidden = !open;
       element(`${id}-toggle`).setAttribute('aria-expanded', String(open));
       if (open && id === 'saved') this.saved.open();
+      if (open && id === 'modes') {
+        this.modes.offer(this.offers());
+        element('toolbar').classList.remove('waiting');
+      }
       if (open && id === 'animals') this.animals.show();
     }
     if (wasOpen === element('scenery').hidden) {
@@ -931,13 +944,59 @@ export class App {
   }
 
   private syncNotice(): void {
-    const { note } = this;
-    const { announced } = this.stash;
-    element('notice').hidden = !note && !announced;
+    const { note, stash } = this;
+    const { announced } = stash;
+    const news = note ? (note === this.seenNote ? null : note) : stash.fresh ? encodeAnimal(stash.list()[0].animal) : null;
+    if (!news) {
+      this.told = null;
+      this.hint.hide();
+      return;
+    }
     element('notice').dataset.kind = note?.kind ?? 'replaced';
     element('notice-text').textContent = note?.text ?? 'Dein Tier wurde ersetzt.';
     element('notice-save').hidden = note?.kind !== 'received';
     element('notice-undo').hidden = !announced || note?.kind === 'problem';
+    // The same news once more does not begin anew.
+    if (news === this.told) return;
+    this.told = news;
+    element('toolbar').classList.remove('waiting');
+    const later = [note?.kind === 'received' && 'Speichern', announced && note?.kind !== 'problem' && 'Zurückholen'].filter(Boolean).join(' und ');
+    this.hint.show(note?.kind === 'problem' ? PROBLEM_TIME : HINT_TIME, `${element('notice-text').textContent}${later ? ` ${later} geht auch später im Menü „Modus“.` : ''}`);
+  }
+
+  /** The notice has faded away. What it has offered now stands in the menu of the modes, and a point leads there. */
+  private endNotice(): void {
+    if (this.note) this.seenNote = this.note;
+    if (this.note?.kind !== 'problem') this.stash.mute();
+    this.told = null;
+    element('toolbar').classList.toggle('waiting', this.offers().length > 0);
+  }
+
+  private offerSaving(): void {
+    this.potato.close();
+    this.note = null;
+    this.syncNotice();
+    this.togglePanel(null);
+    this.togglePanel('saved');
+  }
+
+  /** Everything that a notice may have offered and that can still be done. */
+  private offers(): Offer[] {
+    const { note } = this;
+    const { animal, name } = this.current;
+    const [lost] = this.saved.missing();
+    const offers: Offer[] = [];
+    if (lost) offers.push({ id: 'fetch', label: `„${nameOf(lost)}“ zurückholen`, about: 'Das Tier von vorhin. Das jetzige bleibt auch erhalten.', picture: this.snapshots.of(lost.animal), run: () => {
+      this.togglePanel(null);
+      this.fetchBack(lost);
+    } });
+    if (!this.breeding.bar && encodeAnimal(animal) === this.received && !this.saved.holds(animal)) offers.push({ id: 'save', label: `${name ? `„${name}“` : 'Dieses Tier'} speichern`, about: 'Das Tier, das du bekommen hast', picture: this.snapshots.of(animal), run: () => this.offerSaving() });
+    if (note?.kind === 'problem') offers.push({ id: 'problem', label: 'Hinweis noch einmal zeigen', about: note.text, picture: iconOf('warning'), run: () => {
+      this.togglePanel(null);
+      this.seenNote = null;
+      this.syncNotice();
+    } });
+    return offers;
   }
 
   /** The hidden main view rests completely while the overview renders. */
@@ -955,6 +1014,8 @@ export class App {
 
   /** Replaces the whole animal. */
   private showAnimal({ selection, shaping }: Animal, name: string | null, parents?: Lineage): void {
+    // An animal that is fetched, loaded or received wants to be seen: the workshop makes room and keeps its creature.
+    this.potato.close();
     this.breeding.interrupt();
     this.selection = selection;
     this.shaping = shaping;
@@ -988,9 +1049,12 @@ export class App {
     element('part-related').replaceChildren(
       ...relatedTo(slot).filter((other) => canCarry(other, this.selection, this.shaping)).map((other) => {
         const button = document.createElement('button');
-        const sign = this.isBare(other) || this.shaping.removed.includes(other) ? '+ ' : '';
-        button.textContent = sign + shortLabel(other, slot);
-        button.setAttribute('aria-label', sign + SLOT_LABELS[other]);
+        const missing = this.isBare(other) || this.shaping.removed.includes(other);
+        const icon = placeIcon(other);
+        if (icon) setButton(button, icon, shortLabel(other, slot));
+        else button.textContent = shortLabel(other, slot);
+        button.classList.toggle('missing', missing);
+        button.setAttribute('aria-label', (missing ? '+ ' : '') + SLOT_LABELS[other]);
         button.addEventListener('click', () => this.select(other));
         return button;
       }),
@@ -1063,9 +1127,11 @@ export class App {
     }
     element('part-reset').hidden = removed || (size.length === 1 && size.width === 1);
     element('part-stance').hidden = !(isLegSlot(slot) || isFootSlot(slot)) || removed;
-    element('part-stance').textContent = this.stance() === 2 ? 'Auf 4 Beine stellen' : 'Auf 2 Beine stellen';
+    if (this.stance() === 2) setButton(element('part-stance'), 'fourLegs', 'Auf 4 Beine stellen');
+    else setButton(element('part-stance'), 'twoLegs', 'Auf 2 Beine stellen');
     element('part-remove').hidden = isBodySlot(slot) || bare;
-    element('part-remove').textContent = removed ? 'Einsetzen' : 'Entfernen';
+    if (removed) setButton(element('part-remove'), 'puzzle', 'Einsetzen');
+    else setButton(element('part-remove'), 'thumbDown', 'Entfernen');
   }
 
   private syncMotion(): void {
@@ -1568,7 +1634,7 @@ export class App {
     this.blockBackground(true);
     element('benchmark-result').hidden = element('benchmark-copy').hidden = !finished;
     this.showBenchmarkMessage(status);
-    element('benchmark-close').textContent = finished ? 'Schließen' : 'Abbrechen';
+    setButton(element('benchmark-close'), 'close', finished ? 'Schließen' : 'Abbrechen');
   }
 
   /** Nothing behind the dialog may change the measurement. */
@@ -1589,13 +1655,13 @@ export class App {
 
   private showBenchmarkMessage(status: string): void {
     element('benchmark-status').textContent = status;
-    if (!this.benchmark) element('benchmark-close').textContent = 'Schließen';
+    if (!this.benchmark) setButton(element('benchmark-close'), 'close', 'Schließen');
   }
 
   private async copyReport(): Promise<void> {
     const text = element<HTMLTextAreaElement>('benchmark-text');
-    element('benchmark-copy').textContent = (await copyField(text)) ? 'Kopiert' : 'Text ist markiert';
-    setTimeout(() => (element('benchmark-copy').textContent = 'Kopieren'), 1500);
+    setButton(element('benchmark-copy'), 'copy', (await copyField(text)) ? 'Kopiert' : 'Text ist markiert');
+    setTimeout(() => setButton(element('benchmark-copy'), 'copy', 'Kopieren'), 1500);
   }
 }
 

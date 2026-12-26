@@ -2,6 +2,7 @@ import { beak, catMouth, eyes, horseHead, lipMouth, muzzle, nose, skull, slimBea
 import { horns, tail, torso } from './build/body';
 import { featherTail, wings } from './build/wings';
 import { dorsal, fin, fishTail, sail } from './build/fins';
+import { melonHead, rhinoHead, roundHead } from './build/heads';
 import { noLeg } from './build/legs';
 import type { newcomers } from './newcomers';
 import { beakDark, birdLegs, birdNose, black, coat, crest, ellipsoid, paws, pink, saw, species, yellow, type Legs, type Recipe } from './recipe';
@@ -167,7 +168,6 @@ const deer = coat('deer', 'fur', 0xa5673a, 0xe8d6bd);
 const giraffe = coat('giraffe', 'fur', 0xb8702c, undefined, ['net', 0xf0ddb0]);
 const camel = coat('camel', 'fur', 0xc59c64);
 const rhino = coat('rhino', 'skin', 0x85807b);
-const rhinoFold = 0x6c6763;
 const hippo = coat('hippo', 'soft', 0x7d6a6c, 0xb98d86);
 const hornBrown = 0x8f7a5c;
 
@@ -191,15 +191,6 @@ const equine = (id: SpeciesId, s: SurfaceId, label: string, group: SpeciesGroup,
     eyes: eyes('side', 0.064, 0x2b190d, lid, 'Groß, seitlich', { look: 'Dunkel, sanft', bulge: 1.0 }),
     ...more,
   });
-
-/** Creases of thick skin behind the shoulder and in front of the hip: dark bands that lie on the barrel from the back down to the belly. */
-function skinFolds(color: number): DetailDef[] {
-  return [[0.52, 0.8, 0.8], [-0.5, 0.82, 0.82]].flatMap(([z, wide, high]) => [1, -1].map((side): DetailDef => ({
-    kind: 'limb', bone: 'spine', color, flat: 0.5,
-    points: [0.25, 0.6, 0.95, 1.3, 1.65, 2.0].map((a): Vec3 => [Math.sin(a) * wide * side, Math.cos(a) * high - 0.06, z + 0.07 * Math.sin(a * 1.6)]),
-    radii: [0.012, 0.03, 0.036, 0.036, 0.03, 0.012],
-  })));
-}
 
 const hoofed = {
   horse: equine('horse', horse, 'Pferd', 'Huftiere', 'Glänzendes braunes Fell', { face: 1.1 }),
@@ -298,20 +289,21 @@ const hoofed = {
   rhino: species('rhino', {
     label: 'Nashorn', group: 'Huftiere', added: FIRST_BATCH, coat: 'Panzerartige Haut', body: rhino,
     // A barrel that hangs low between short legs, with a hump over the shoulders that is the highest point of the back.
-    torso: torso({ surface: rhino, coat: 'Dicke graue Haut', chest: [0.7, 0.8], belly: [0.78, 0.82], rump: [0.72, 0.76], tuck: -0.06, depth: [0.8, 1.05, 0.75], forms: ['Gewaltig, mit Nackenbuckel', 'Tonnenförmig, hängt tief', 'Breit, mit Hautfalte'], back: { shapes: [ellipsoid('spine', [0, 0.52, 0.72], [0.5, 0.42, 0.6])], details: skinFolds(rhinoFold) } }),
-    // Heavy and long, carried low with the nose down; the forehead rises to the ears, so the line of the face is hollow.
-    head: skull({ surface: rhino, size: [0.4, 0.4, 0.5], at: [0, -0.34, 0.74], neck: [0.62, 0.54, 0.46], form: 'Schwer und lang, gesenkt getragen', coat: 'Dicke graue Haut', extra: [ellipsoid('head', [0, 0.26, -0.12], [0.34, 0.3, 0.34])], anchors: { tilt: 24, ear: [0.2, 0.42, -0.2], eyesSide: [0.2, 0.12, 0.3] } }),
+    torso: torso({ surface: rhino, coat: 'Dicke graue Haut', chest: [0.7, 0.8], belly: [0.78, 0.82], rump: [0.72, 0.76], tuck: -0.06, depth: [0.8, 1.05, 0.75], forms: ['Gewaltig, mit Nackenbuckel', 'Tonnenförmig, hängt tief', 'Breit und rund'], back: { shapes: [ellipsoid('spine', [0, 0.62, 0.9], [0.52, 0.46, 0.62])] } }),
+    // Long, deep and heavy, carried low with the lips near the ground; the line from the ears to the horn is hollow.
+    head: rhinoHead({ surface: rhino, at: [0, -0.2, 0.62], neck: [0.64, 0.56, 0.46], tilt: 32, form: 'Lang, tief und schwer, gesenkt getragen', coat: 'Dicke graue Haut' }),
     legs: { front: { style: 'column', form: 'Kurz und säulenförmig, drei Zehen', thick: 1.0, reach: 0.66, softness: 0.95, tone: 0.1 }, hind: { style: 'column', form: 'Kurz und säulenförmig, drei Zehen', thick: 0.97, reach: 0.66, softness: 0.95, tone: 0.1 } },
     feet: { front: { style: 'column', round: 0.133, nail: 0xb8ab95, nails: [-50, 0, 50], nailSize: 1.55, form: 'Rund, drei breite Zehen' } },
     tail: tail('slim', { surface: rhino, size: 0.75, form: 'Kurz und dünn', coat: 'Dicke Haut' }),
-    ears: ['leaf', 0.6, 'Aufrechte Tüten'], nose: nose('nostrils', rhino, 1.15, 'Breite Nüstern', 'Dicke graue Haut'),
-    mouth: muzzle({ surface: rhino, width: 1.08, length: 0.66, flare: 1.7, chin: 0.8, open: -2, amplitude: 2.5, form: 'Breites, eckiges Maul', coat: 'Dicke graue Haut', motion: 'Kaum bewegt' }),
-    eyes: eyes('side', 0.06, 0x2b1b12, 0x6e6964, 'Klein, seitlich', { frequency: 0.12 }),
-    horns: horns('nose', [{ both: false, color: 0x4a423a, points: [[0, -0.14, 0.02], [0, 0.14, 0.1], [0, 0.42, 0.1], [0, 0.66, 0.0], [0, 0.84, -0.18]], radii: [0.2, 0.17, 0.115, 0.06, 0.012] }, { both: false, color: 0x4a423a, points: [[0, -0.12, -0.36], [0, 0.12, -0.36], [0, 0.32, -0.4], [0, 0.46, -0.47]], radii: [0.15, 0.125, 0.07, 0.012] }], 'Zwei Nasenhörner, das vordere groß und nach hinten gebogen'),
+    ears: ['leaf', 1.05, 'Aufrechte Tüten'], nose: nose('flared', rhino, 2.6, 'Weite Nüstern seitlich über dem Maul', 'Dicke graue Haut'),
+    mouth: softMouth({ surface: rhino, size: 2.9, lip: 0.4, amplitude: 2, form: 'Breites, stumpfes Maul mit gerader Lippe', coat: 'Dicke graue Haut', motion: 'Kaum bewegt' }),
+    eyes: eyes('side', 0.072, 0x2b1b12, 0x6e6964, 'Klein, seitlich', { frequency: 0.12, glint: true }),
+    // A thick cone with a wide base right on the end of the nose, and a small one behind it.
+    horns: horns('nose', [{ both: false, color: 0x4a423a, points: [[0, -0.16, 0.0], [0, 0.1, 0.02], [0, 0.34, 0.01], [0, 0.56, -0.04], [0, 0.74, -0.12], [0, 0.86, -0.22]], radii: [0.27, 0.24, 0.185, 0.125, 0.065, 0.012] }, { both: false, color: 0x4a423a, points: [[0, 0.12, -0.5], [0, 0.42, -0.52], [0, 0.62, -0.56], [0, 0.76, -0.63]], radii: [0.18, 0.15, 0.085, 0.012] }], 'Zwei Nasenhörner: vorn ein dicker Kegel auf der Nasenspitze, dahinter ein kleines'),
   }),
   hippo: species('hippo', {
     label: 'Nilpferd', group: 'Huftiere', added: FIRST_BATCH, coat: 'Glatte dicke Haut', body: hippo,
-    torso: torso({ surface: hippo, coat: 'Glatte dicke Haut', chest: [0.74, 0.7], belly: [0.86, 0.88], rump: [0.78, 0.78], tuck: -0.04, depth: [0.9, 1.12, 0.84], forms: ['Tonnenförmig', 'Glatte Tonne, hängt tief', 'Rund'] }),
+    torso: torso({ surface: hippo, coat: 'Glatte dicke Haut', chest: [0.76, 0.74], belly: [0.88, 0.9], rump: [0.8, 0.8], tuck: -0.1, depth: [0.9, 1.12, 0.84], forms: ['Tonnenförmig', 'Glatte Tonne, hängt tief', 'Rund'] }),
     head: skull({
       surface: hippo, size: [0.5, 0.42, 0.46], at: [0, 0.04, 0.74], neck: [0.66, 0.6, 0.54], form: 'Riesig, Augen und Ohren auf Höckern', coat: 'Glatte dicke Haut',
       extra: [ellipsoid('head', [0.25, 0.46, 0.2], [0.17, 0.18, 0.19]), ellipsoid('head', [-0.25, 0.46, 0.2], [0.17, 0.18, 0.19])],
@@ -323,9 +315,11 @@ const hoofed = {
     ears: ['round', 0.62, 'Winzig und rund, innen rosa, oben am Hinterkopf', hippo, { front: 0xc99a94 }], nose: nose('nostrils', hippo, 1.0, 'Verschließbare Nüstern auf Höckern', 'Glatte Haut'),
     mouth: muzzle({
       surface: hippo, width: 1.85, length: 1.1, flare: 1.9, lobes: 0.27, chin: 1, heavy: true, canine: 0.07, tusks: 0.22, open: -9, amplitude: 15, frequency: 0.1,
-      form: 'Kastenschnauze, vorn breiter und höher, mächtiger Unterkiefer, große Hauer', coat: 'Glatte Haut', motion: 'Reißt es weit auf',
+      // The corner of the mouth runs on up the cheek: a row of dark dots on the skin that touch each other.
+      details: [1, -1].flatMap((side) => Array.from({ length: 10 }, (_, i): DetailDef => { const t = 0.3 + (0.7 * i) / 9; return { kind: 'stud', bone: 'snout', color: 0x3a2a2e, from: [0.2 * side, (-0.2 + 0.36 * t * t * t) * 1, 0.33 - 0.42 * t], yaw: 90 * side, radii: [0.036, 0.026, 0.012] }; })),
+      form: 'Breite Kastenschnauze, vorn am breitesten, flache Nasenhügel, lange, hinten hochgezogene Maullinie, große Hauer', coat: 'Glatte Haut', motion: 'Reißt es weit auf',
     }),
-    eyes: eyes('side', 0.085, 0x3a2415, 0x6c5a5c, 'Klein, auf Höckern', { bulge: 1.4 }),
+    eyes: eyes('side', 0.095, 0x3a2415, 0x6c5a5c, 'Klein, auf Höckern', { bulge: 1.3, glint: true }),
   }),
 };
 
@@ -388,17 +382,18 @@ const primates = {
   }),
   human: species('human', {
     label: 'Mensch', group: 'Menschen und Affen', added: FIRST_BATCH, stance: 2, upright: 86, coat: 'Haut', body: human,
+    // A child: a straight, sturdy body without a waist.
     torso: (() => {
-      const t = torso({ surface: shirt, coat: 'Blaues Hemd', chest: [0.46, 0.36], belly: [0.38, 0.31], rump: [0.39, 0.32], span: 0.62, forms: ['Aufrecht, breite Schultern, tiefer Brustkorb', 'Flach', 'Schmal'] });
+      const t = torso({ surface: shirt, coat: 'Blaues Hemd', chest: [0.45, 0.36], belly: [0.42, 0.35], rump: [0.43, 0.35], span: 0.6, forms: ['Aufrecht, runde Schultern', 'Gerade, ohne Taille', 'Rund'] });
       return { ...t, rump: { ...t.rump, surface: trousers, traits: { ...t.rump.traits, surface: 'Dunkle Hose' } } };
     })(),
-    head: skull({ surface: human, size: [0.3, 0.37, 0.33], at: [0, 0.66, 0.16], neck: [0.16, 0.145, 0.135], form: 'Rund, mit Kinn und Hinterkopf, auf kurzem Hals', coat: 'Haut', extra: [ellipsoid('head', [0, 0.17, -0.05], [0.3, 0.3, 0.32])], anchors: { eyesFront: [0.115, 0.1, 0.2], mouth: [0, -0.18, 0.31], nose: [0, 0.0, 0.2], ear: [0.14, 0.03, 0.06] } }),
-    legs: { front: { style: 'sole', surface: human, form: 'Arm', thick: 0.68, reach: 0.95, armLength: 0.82 }, hind: { style: 'sole', surface: trousers, form: 'Langes Standbein, Hosenbein', thick: 0.92, reach: 1.1 } },
-    feet: { front: { style: 'hand', size: 1.15, form: 'Hand mit vier Fingern und Daumen' }, hind: { style: 'foot', size: 1.45, form: 'Nackter Fuß, fünf Zehen' } },
+    head: roundHead({ surface: human, at: [0, 0.67, 0.1], neck: [0.17, 0.15, 0.15], form: 'Groß und rund, mit Hinterkopf, weichen Wangen und Kinn', coat: 'Haut' }),
+    legs: { front: { style: 'sole', surface: human, sleeve: shirt, form: 'Arm im kurzen Ärmel', thick: 0.7, reach: 0.95, armLength: 0.8, shape: [0.95, 1.05, 1, 1] }, hind: { style: 'sole', surface: trousers, form: 'Gerades, kräftiges Bein im Hosenbein', thick: 1, reach: 1.04, shape: [0.74, 1.2, 1.2, 0.95], straight: 0.4, tone: 0.1 } },
+    feet: { front: { style: 'hand', size: 1.15, form: 'Hand mit vier Fingern und Daumen' }, hind: { style: 'foot', size: 1.3, closed: true, form: 'Nackter Fuß, runde Zehen' } },
     tail: tail('none', { surface: human, form: 'Keiner', coat: '–' }),
-    ears: ['human', 0.95, 'Muschelförmig'], nose: nose('human', human, 0.5, 'Kleine, gerade Nase', 'Haut'),
-    mouth: lipMouth({ surface: human, lips: surface('lips', { kind: 'soft', color: 0xb9605a, fade: 0.05 }), open: 0, amplitude: 2, form: 'Kleiner Mund mit Lippen, rundes Kinn', coat: 'Haut', motion: 'Lächelt und spricht' }),
-    eyes: eyes('front', 0.056, 0x3f6f8f, 0xcf9a76, 'Mandelförmig, blau, flach in der Augenhöhle', { yaw: 8, sunk: 0.12, bulge: 1, glint: true }),
+    ears: ['human', 1, 'Muschelförmig, stehen etwas ab'], nose: nose('human', human, 1, 'Kleine Stupsnase', 'Haut'),
+    mouth: lipMouth({ surface: human, lips: surface('lips', { kind: 'soft', color: 0xb9605a, fade: 0.05 }), open: 0, amplitude: 2, form: 'Lächelnder Mund, rundes Kinn', coat: 'Haut', motion: 'Lächelt und spricht' }),
+    eyes: eyes('front', 0.076, 0x4a7fa6, 0xd9a47f, 'Groß und rund, blau', { yaw: 9, sunk: 0.02, bulge: 0.9, glint: true }),
   }),
 };
 
@@ -572,21 +567,18 @@ const sea = {
   dolphin: species('dolphin', {
     label: 'Delfin', group: 'Wassertiere', added: FIRST_BATCH, coat: 'Glatte Haut', body: dolphin,
     torso: torso({
-      // A slim spindle, about a fifth as high as the whole animal is long: thickest below the fin in the middle of the back.
-      surface: dolphin, coat: 'Glatte blaugraue Haut', chest: [0.4, 0.43], belly: [0.46, 0.5], rump: [0.35, 0.38], span: 0.85, depth: [0.8, 1.05, 0.8], neck: [0, 0.0, 0.4], tailAt: [0, 0.02, -0.4],
-      forms: ['Glatte Spindel', 'Schlank, am dicksten unter der Sichelflosse', 'Verjüngt sich zum Schwanzstiel'],
-      back: { details: dorsal('dolphin', 0x506477, 0x3f5161, [0, 0.36, -0.02], 1.1) },
+      // Bottlenose dolphin: a smooth spindle, about a fifth as high as the whole animal is long and thickest at the chest.
+      surface: dolphin, coat: 'Glatte blaugraue Haut', chest: [0.48, 0.54], belly: [0.48, 0.53], rump: [0.36, 0.4], span: 0.8, tuck: 0.07, depth: [0.9, 1.05, 0.85], neck: [0, 0.0, 0.4], tailAt: [0, 0.02, -0.4],
+      forms: ['Glatte Spindel, hier am dicksten', 'Glatt, trägt die Sichelflosse in der Körpermitte', 'Verjüngt sich zum Schwanzstiel'],
+      back: { details: dorsal('dolphin', 0x506477, 0x3f5161, [0, 0.38, 0.34], 1.3) },
     }),
-    head: skull({
-      surface: dolphin, size: [0.3, 0.3, 0.34], at: [0, -0.02, 0.5], neck: [0.41, 0.42, 0.36], form: 'Gewölbte Melone, von der der Schnabel abgesetzt ist', coat: 'Glatte Haut',
-      anchors: { mouth: [0, -0.15, 0.3], eyesSide: [0.17, -0.07, 0.2], nose: [0, 0.3, 0.1] },
-    }),
+    head: melonHead({ surface: dolphin, at: [0, -0.02, 0.44], neck: [0.5, 0.48, 0.44], tilt: 9, form: 'Weich gerundete Stirn, die steil zum kurzen Schnabel abfällt', coat: 'Glatte Haut' }),
     legs: { front: fin('front', 'paddle', 0x506477, 0x3f5161, 1.5, 'Langer, gebogener Flipper'), hind: noLeg('Keine') },
     feet: { front: { style: 'flipper', size: 0.95, coat: 'Glatte Haut', form: 'Runde Paddelflosse' } },
-    tail: fishTail('fluke', { surface: dolphin, size: 1.25, stem: [0.27, 0.085], length: 0.8, color: 0x506477, tip: 0x3f5161, form: 'Schlanker Schwanzstiel mit schräg gestellter Fluke', coat: 'Glatte Haut', motion: 'Schlägt auf und ab', frequency: 0.5, amplitude: 14 }),
-    ears: ['none', 0.4, 'Kaum sichtbar'], nose: nose('nostrils', dolphin, 0.4, 'Blasloch auf dem Kopf', 'Glatte Haut'),
-    mouth: muzzle({ surface: dolphin, width: 0.52, length: 1.0, open: 0, amplitude: 2.5, frequency: 0.6, blend: 0.06, form: 'Langer, schlanker Schnabel mit Absatz zur Stirn, Dauerlächeln', coat: 'Glatte Haut', motion: 'Schnattert' }),
-    eyes: eyes('side', 0.058, 0x1c1310, 0x506477, 'Freundlich, seitlich', { yaw: 80, glint: true }),
+    tail: fishTail('fluke', { surface: dolphin, size: 1.25, stem: [0.3, 0.1], length: 0.8, wide: true, color: 0x506477, tip: 0x3f5161, form: 'Schlanker Schwanzstiel mit breiter, gekerbter Fluke', coat: 'Glatte Haut', motion: 'Schlägt auf und ab', frequency: 0.5, amplitude: 14 }),
+    ears: ['none', 0.4, 'Kaum sichtbar'], nose: nose('nostrils', dolphin, 0.3, 'Runde Schnabelspitze', 'Glatte Haut'),
+    mouth: muzzle({ surface: dolphin, width: 0.82, length: 0.8, open: 0, amplitude: 2.5, frequency: 0.6, blend: 0.08, form: 'Kurzer, kräftiger Schnabel, Dauerlächeln', coat: 'Glatte Haut', motion: 'Schnattert' }),
+    eyes: eyes('side', 0.075, 0x1c1310, 0x506477, 'Freundlich, seitlich hinter dem Mundwinkel', { yaw: 80, glint: true }),
   }),
 };
 

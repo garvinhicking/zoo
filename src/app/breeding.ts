@@ -19,6 +19,8 @@ import { inPose } from '../view/posed';
 import { MeshClient, type StoppableWorker } from '../worker/meshClient';
 import type { MeshSuccess } from '../worker/meshJob';
 import { AnimalList } from './animalList';
+import { FadingHint, HINT_TIME } from './hint';
+import { setButton } from './icons';
 
 /**
  * `pair`: both stand opposite each other. `edit`: one of them is alone on the stage and is changed like any other animal.
@@ -102,6 +104,9 @@ export class Breeding {
   private last: Animal | null = null;
   private readonly picker = new AnimalList(element('mates'), (species) => this.take(pure(species)));
   private readonly corner = new Vector3();
+  /** Explains what can be done. The button beside it always stays. */
+  private readonly hint = new FadingHint(element('breeding-text'), element('breeding-note'));
+  private explained = '';
 
   constructor(private readonly host: BreedingHost) {
     const slider = element<HTMLInputElement>('breeding-share').querySelector('input')!;
@@ -633,6 +638,14 @@ export class Breeding {
 
   // --- controls -----------------------------------------------------------------
 
+  private explain(text: string): void {
+    if (text === this.explained) return;
+    this.explained = text;
+    element('breeding-text').textContent = text;
+    if (text) this.hint.show(HINT_TIME, text);
+    else this.hint.hide();
+  }
+
   private sync(): void {
     const { phase, bar, share, side } = this;
     element('breeding').hidden = bar !== 'breeding';
@@ -641,8 +654,9 @@ export class Breeding {
     document.body.classList.toggle('breeding', bar !== null);
     document.body.classList.toggle('meeting', phase === 'meeting');
     element('breeding-note').hidden = !(phase === 'pair' || phase === 'edit' || phase === 'meeting');
-    element('breeding-text').textContent = phase === 'edit' ? `Du baust an Tier ${side! + 1}.` : phase === 'meeting' ? 'Gleich ist es so weit …' : 'Tippe ein Tier an, um es umzubauen.';
-    element('breeding-back').textContent = phase === 'edit' ? 'Zurück zum Paar' : phase === 'meeting' ? 'Abbrechen' : 'Beenden';
+    this.explain(element('breeding-note').hidden ? '' : phase === 'edit' ? `Du baust an Tier ${side! + 1}.` : phase === 'meeting' ? 'Gleich ist es so weit …' : 'Tippe ein Tier an, um es umzubauen.');
+    if (phase === 'edit') setButton(element('breeding-back'), 'couple', 'Zurück zum Paar');
+    else setButton(element('breeding-back'), 'close', phase === 'meeting' ? 'Abbrechen' : 'Beenden');
     this.parents.forEach((parent, i) => {
       element(`mate-${i}-edit`).querySelector('strong')!.textContent = nameOf(parent);
       element(`mate-${i}-edit`).setAttribute('aria-label', `Tier ${i + 1}, ${nameOf(parent)}, umbauen`);
