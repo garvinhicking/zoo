@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CREATURES } from '../src/potato/creatures';
 import { pieceDef } from '../src/potato/donor';
 import { holeOn } from '../src/potato/holes';
+import { advanceMotion, motionState } from '../src/animation/motion';
+import { PotatoPoser } from '../src/potato/poser';
 import { PART_HINT, checkPlan, countPieces, repairPlan, startPlan, type Hole, type PotatoPlan } from '../src/potato/plan';
 import { buildPotatoSkeleton } from '../src/potato/skeleton';
 import { buildPotato } from '../src/potato/skin';
@@ -301,5 +303,35 @@ describe('skin of a creature from the worker', () => {
     expect(workers[1].sent.map((request) => request.id)).toEqual([waiting]);
     client.dispose();
     expect(client.busy).toBe(false);
+  });
+});
+
+describe('a creature that gets up', () => {
+  it('goes steadily from the pose in which it was built to the one in which it walks', () => {
+    const { skeleton } = buildPotato({ plan: CREATURES.parts25(), joint: 'plugged', mode: 'performance', level: 1 });
+    const poser = new PotatoPoser(skeleton);
+    const state = motionState('stand');
+    for (let i = 0; i < 30; i++) advanceMotion(state, 1 / 60, 'walk', poser.stride, poser.heft.tempo);
+    const at = (rising: number) => {
+      poser.rising = rising;
+      poser.update(state);
+      return poser.worldPosition.map((p) => p.clone());
+    };
+    const frozen = new PotatoPoser(skeleton);
+    frozen.frozen = true;
+    frozen.update(state);
+    const [built, up] = [at(0), at(1)];
+    built.forEach((p, i) => expect(p.distanceTo(frozen.worldPosition[i]), skeleton.bones[i].name).toBeLessThan(1e-9));
+    expect(Math.max(...up.map((p, i) => p.distanceTo(built[i])))).toBeGreaterThan(0.05);
+    // No bone jumps on the way.
+    let before = built;
+    for (let step = 1; step <= 20; step++) {
+      const now = at(step / 20);
+      const most = Math.max(...up.map((p, i) => p.distanceTo(built[i])));
+      now.forEach((p, i) => expect(p.distanceTo(before[i]), `${skeleton.bones[i].name} ${step}`).toBeLessThan(most * 0.3 + 1e-6));
+      expect(now.every((p) => Number.isFinite(p.x + p.y + p.z))).toBe(true);
+      before = now;
+    }
+    before.forEach((p, i) => expect(p.distanceTo(up[i])).toBeLessThan(1e-9));
   });
 });

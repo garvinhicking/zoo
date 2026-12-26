@@ -655,6 +655,8 @@ export class Potato {
     const key = `${mode}${level}${JSON.stringify(plan)}`;
     if (key === this.shownKey) {
       this.main?.actor.settle();
+      // Nothing has changed, but a part in a hand has taken the soft skin away.
+      if (!this.soft && this.softDue === 0 && !this.skin.busy) this.bump();
       return;
     }
     this.unshow();

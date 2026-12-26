@@ -199,6 +199,7 @@ const scenarios = {
     await pull('head', 'lion', [(await side()) ? width - 20 : 30, 30]);
     await settled(false);
     check((await state()).parts === 1, 'a part let go in the air goes back into the list');
+    if (option('joint', 'soft') === 'soft') { await settled(); check((await state()).shown === 'soft', 'the skin grows together again after a pull that changed nothing'); }
     // 5 generous snapping: a little beside the belly still counts
     const edge = await screenOf(root, -1.02, -0.1);
     await pull('head', 'lion', edge);
@@ -320,10 +321,13 @@ const scenarios = {
     await touch('touchStart', [[width - 120, 60]]); await wait(40); await touch('touchEnd', []);
     await wait(150);
     check((await state()).selected === null, 'a tap on the meadow lets go of the choice');
+    // The camera has to stand still before a place on the belly is looked for.
+    await wait(1000);
     at = await freeSpot(root, 4);
     await touch('touchStart', [at]); await wait(40); await touch('touchEnd', []);
     await wait(150);
-    check((await state()).selected === root, 'a tap on the belly chooses it');
+    s = await state();
+    check(s.selected === root, `a tap on the belly chooses it (chosen ${s.selected}, under the finger ${await page.evaluate(([x, y]) => window.zoo.debug.potato.under(x, y), at)}, fingers ${s.fingers})`);
     // 16 holes: set by a tap, moved by a finger, used by a part
     await page.locator('#potato-hole').click();
     at = await screenOf(root, 0.25, -0.2);
@@ -515,7 +519,8 @@ try {
   if (errors.length) console.log('ERRORS', errors.slice(0, 4).join('\n').slice(0, 2000));
 } catch (error) {
   await shot('error').catch(() => {});
-  console.log('STOPPED', String(error).slice(0, 1500));
+  console.log('STOPPED', String(error).slice(0, 300));
+  console.log('PLAN', await page.evaluate(() => JSON.stringify(window.zoo.debug.potato.plan)).catch(() => ''));
   for (const line of checks) console.log(line);
   if (errors.length) console.log('ERRORS', errors.slice(0, 4).join('\n').slice(0, 2000));
 } finally { await close(); }
