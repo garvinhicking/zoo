@@ -45,10 +45,13 @@ export interface PotatoBuild {
 export const FINE_TRIANGLE_LIMIT = 150_000;
 /** Coarsest grid of a skin; beyond it legs fall apart. */
 const MAX_CELL = 0.36;
-/** Triangles that every part beyond the 25th adds to the budget: eyes, teeth and feathers cannot get any simpler. */
-const TRIANGLES_PER_PART = 600;
+/**
+ * Triangles per part once that is more than the budget of an animal, from the 24th part on: eyes, teeth and feathers cannot
+ * get any simpler, 25 wild parts already have 13,000 of them. The slowest tablet shows sixteen whole animals at once.
+ */
+const TRIANGLES_PER_PART = 650;
 
-/** Budget of a creature. Up to the number of parts at which the game warns it is that of an animal. */
+/** Budget of a creature. Up to about the number of parts at which the game warns it is that of an animal. */
 export function triangleLimit(pieces: number, mode: RenderMode): number {
   return mode === 'highQuality' ? FINE_TRIANGLE_LIMIT : Math.max(PERFORMANCE_TRIANGLE_LIMIT, pieces * TRIANGLES_PER_PART);
 }

@@ -1,0 +1,176 @@
+{
+ "symbols": {
+  "seal": "llfa7xsk5n",
+  "sloth": "1km49ldaucg",
+  "otter": "ohatn6s588",
+  "redPanda": "2b9u7jtnikf",
+  "bee": "1yfrjk3uasn",
+  "ladybug": "1r9cwpb4r9a",
+  "guineaPig": "1bllgeo0a3m",
+  "hamster": "k6evhmvewq"
+ },
+ "legFront": {
+  "seal": "ge8db93h7s",
+  "sloth": "29c2o1btv38",
+  "otter": "21oozwxn9f6",
+  "redPanda": "ocd6l77dal",
+  "bee": "cnmx5fuodq",
+  "ladybug": "21rytvroswq",
+  "guineaPig": "18keei03z3t",
+  "hamster": "gwrqoc1hcd"
+ },
+ "legHind": {
+  "sloth": "1x12hyvb3if",
+  "otter": "ghmbe1n6xl",
+  "redPanda": "rn4b44f2oa",
+  "bee": "thn0zgpomh",
+  "ladybug": "2a6s6t2diqk",
+  "guineaPig": "ino89kxafq",
+  "hamster": "1kctucquteh"
+ },
+ "feet": {
+  "seal": "12lxe57cf7j",
+  "sloth": "h3f0njbuxv",
+  "sloth:hind": "9x362bsujf",
+  "otter": "9rbwzni2q9",
+  "otter:hind": "li8twg64eu",
+  "redPanda": "1ed28k6o67z",
+  "bee": "vgimnyq468",
+  "ladybug": "bmgti33j46",
+  "guineaPig": "1wftcwl5c6e",
+  "guineaPig:hind": "49qxbdfhb4",
+  "hamster": "bb4vgk4px6",
+  "hamster:hind": "vize62maw9"
+ },
+ "tail": {
+  "seal": "39qpqdzfr4",
+  "sloth": "1hvh1drmrga",
+  "otter": "20j8wgvndzm",
+  "redPanda": "2ekq802rsq4",
+  "bee": "1q4bkeehrki",
+  "hamster": "vfw993jjpc"
+ },
+ "nose": {
+  "seal": "27wkmdzg5w8",
+  "sloth": "20q0e31m2fo",
+  "otter": "jtc0rgal1s",
+  "redPanda": "2cid0pmdfw8",
+  "bee": "qqbkdmgk9k",
+  "ladybug": "1wnqau8nay6",
+  "guineaPig": "1wmeqwv454r",
+  "hamster": "2fkybkdtg5u"
+ },
+ "mouth": {
+  "seal": "2g1jmmxnap7",
+  "sloth": "utp45t5wfp",
+  "otter": "297f428yojc",
+  "redPanda": "1xavghnccp9",
+  "bee": "ned7orzxj",
+  "ladybug": "1ezxggmjons",
+  "guineaPig": "22biclv8hq1",
+  "hamster": "d9ihg1687x"
+ },
+ "eyes": {
+  "seal": "m9da0yzc2y",
+  "sloth": "1wm4k893cbf",
+  "otter": "1a8k15uja3s",
+  "redPanda": "29kun9ga3j6",
+  "bee": "1dkprsm4zj6",
+  "ladybug": "1f87st451l9",
+  "guineaPig": "1hfa5zhhe47",
+  "hamster": "19rcsv8bu35"
+ },
+ "ear": {
+  "seal": "11g34deqktm",
+  "sloth": "10igrjxze8m",
+  "otter": "2bufxg0et93",
+  "redPanda": "16fu0oazc9h",
+  "bee": "wcvhm0zrcd",
+  "ladybug": "r0o8brwioz",
+  "guineaPig": "1njmt2skezx",
+  "hamster": "1k8e9zsfacf"
+ },
+ "chest": {
+  "seal": "97f4w42wa7",
+  "sloth": "7raole98fu",
+  "otter": "6cie2m200k",
+  "redPanda": "1gtyi3hw3ed",
+  "bee": "1eij1ae87jt",
+  "ladybug": "275prh99lc7",
+  "guineaPig": "1qvua20vqxy",
+  "hamster": "dneq9tep83"
+ },
+ "belly": {
+  "seal": "27kfjfez12l",
+  "sloth": "130nxt50g7e",
+  "otter": "2g6rj9m8hsa",
+  "redPanda": "23p6q5unk0",
+  "bee": "2f1izg0cxql",
+  "ladybug": "1q8k047sup6",
+  "guineaPig": "11db7oe1713",
+  "hamster": "27xir1cdnq"
+ },
+ "rump": {
+  "seal": "130ow0dniwf",
+  "sloth": "2a3xfjrv891",
+  "otter": "ylz0f8od2m",
+  "redPanda": "y6p9rrkixo",
+  "bee": "zjkygxwp8t",
+  "ladybug": "em2pjaru1r",
+  "guineaPig": "8xigpmde3v",
+  "hamster": "12d5i299hsp"
+ },
+ "head": {
+  "seal": "237pb43q65f",
+  "sloth": "quubxnv87z",
+  "otter": "2dfm446d89t",
+  "redPanda": "1t1v4lemx5s",
+  "bee": "srvaeeg0fu",
+  "ladybug": "1bwgxxj9ynu",
+  "guineaPig": "1kqgi7frhbs",
+  "hamster": "1h76h4p8x1v"
+ },
+ "horns": {
+  "bee": "22g7gvrvfu9",
+  "ladybug": "1sowcgrn2lo"
+ },
+ "wings": {
+  "bee": "2cn5le2typ4",
+  "ladybug": "19b0cruqtsu"
+ },
+ "hairHead": {
+  "sloth": "1r95pjmn0zm",
+  "bee": "28zz3d2x8k7"
+ },
+ "hairFace": {
+  "seal": "15crz3jq57i",
+  "otter": "14b1d3js7ys",
+  "redPanda": "fpxm2jr5l8",
+  "guineaPig": "ng4issxonw",
+  "hamster": "iydmtbcphy"
+ },
+ "hairArms": {
+  "sloth": "prbfieo0lm"
+ },
+ "hairLegs": {
+  "sloth": "18z3ycpblvj"
+ },
+ "hairBelly": {
+  "sloth": "p54fw9i3a8",
+  "bee": "1salk4tsv25"
+ },
+ "hairRump": {
+  "sloth": "g7yqc6d6wb"
+ },
+ "hairTail": {
+  "redPanda": "1zj64i28flv"
+ },
+ "tongue": {
+  "seal": "2cru0jlbv9y",
+  "sloth": "mxhmwqvdcl",
+  "otter": "eu0jl9a2ee",
+  "redPanda": "1pxyntm5e6b",
+  "guineaPig": "1c5avlk9cf2",
+  "hamster": "v8ossfzerp"
+ }
+}

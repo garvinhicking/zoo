@@ -42,6 +42,7 @@ export type SlotId = (typeof SLOT_IDS)[number];
 export const ARRIVAL_IDS = [
   'meerkat', 'wombat', 'wolf', 'koala', 'duck', 'octopus', 'snake', 'polarBear',
   'gorilla', 'parrot', 'cheetah', 'squirrel', 'donkey', 'raccoon', 'whale', 'orca',
+  'seal', 'sloth', 'otter', 'redPanda', 'bee', 'ladybug', 'guineaPig', 'hamster',
 ] as const;
 export type ArrivalId = (typeof ARRIVAL_IDS)[number];
 

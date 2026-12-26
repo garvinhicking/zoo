@@ -302,6 +302,21 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     }
     return at(t);
   };
+  /** A point that floats far outside of all the given shapes comes down on the nearest skin; one inside or close by stays where it is. */
+  const landOn = (inside: readonly PlacedShape[], from: Vec3): Vec3 => {
+    const distance = (p: Vec3) => Math.min(...inside.map((s) => shapeDistance(s, ...p)));
+    let p = from;
+    // Noses that sit a little off their own face stay there.
+    if (distance(p) < 0.12) return p;
+    for (let i = 0; i < 40; i++) {
+      const d = distance(p);
+      if (d < 0.01) break;
+      const slope = [0, 1, 2].map((k) => distance(p.map((v, e) => (e === k ? v + 0.01 : v)) as unknown as Vec3) - d);
+      const steep = Math.hypot(...slope) || 1;
+      p = p.map((v, k) => v - (slope[k] / steep) * d * 0.8) as unknown as Vec3;
+    }
+    return p;
+  };
   const skull = shapes.filter((s) => s.part === 'head' && s.bone === boneIndex('head'));
   const skinOfHead = (from: Vec3, yaw: number): Vec3 => skinOf(skull, from, [Math.sin(yaw), 0, Math.cos(yaw)]);
 
@@ -516,7 +531,8 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     // Short faces would swallow the nose, so it moves out to the skin.
     const start = anchor ? toWorld(mouthFrame, anchor.at) : toWorld(headFrame, head.nose);
     const face = shapes.filter((s) => s.part === 'mouth' || (s.part === 'head' && s.bone === boneIndex('head')));
-    const origin = skinOf(face, start, [0, Math.sin(tilt), Math.cos(tilt)]);
+    // The anchor of a mouth may lie above a head that is smaller than its own, such as the blowhole of a whale: the nose would float there.
+    const origin = skinOf(face, landOn(face, start), [0, Math.sin(tilt), Math.cos(tilt)]);
     attach('nose', anchor?.bone ? `mouth.${anchor.bone}` : 'head', { kind: 'chain', origin, scale: 1, side: 1, ...sizeOf('nose'), blend: partOf('nose').blend, pitch: tilt });
   }
   for (const slot of ['earLeft', 'earRight'] as const) {
