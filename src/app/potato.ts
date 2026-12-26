@@ -1,3 +1,4 @@
+import { KNEAD_STEPS, knead } from '../clay/sound';
 import { Quaternion, Vector3 } from 'three';
 import { advanceMotion, motionState, type Motion, type MotionState } from '../animation/motion';
 import { SPECIES_IDS, catalog, type SpeciesId, type Vec3 } from '../catalog';
@@ -268,6 +269,13 @@ export class Potato {
   boing(strength: number): void {
     this.sound.unlock();
     this.sound.play('boing', 0.5 + 1.9 * strength);
+  }
+
+  /** `strength` from 0 to 1: how much clay a stroke has moved. */
+  squelch(strength: number): void {
+    const step = Math.round(Math.min(1, Math.max(0, strength)) * KNEAD_STEPS);
+    this.sound.unlock();
+    this.sound.playOwn(`knead${step}`, () => knead(step / KNEAD_STEPS));
   }
 
   get isOpen(): boolean {

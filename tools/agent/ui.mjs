@@ -7,6 +7,7 @@
 //   select=Reihenfolge|Nach Gattung                  fill=#saved-name|Fips
 //   until=s.ready && !s.active   s is window.zoo.debug      wait=500    js=document.activeElement.id   prints the value
 //   drag=tailTip|60,-90    pulls a point of the open skeleton by that many pixels; without a way it is only tapped. Ids: src/skeleton/handles.ts
+//   knead=0.5,0.45|80,-30|600   presses at that share of the window (or at a point of the skeleton plus pixels: trunkTip,0,-10), waits so many ms, then moves by the pixels (Fimo of the open skeleton)
 //   shot                  -> <prefix>-0.png, <prefix>-1.png ...
 import { open } from '../../tests/browser.mjs';
 const [out, size, ...steps] = process.argv.slice(2);
@@ -32,6 +33,21 @@ const actions = {
     await page.mouse.up();
     const after = (await page.evaluate(() => window.zoo.debug)).skeleton.points.find((p) => p.id === id);
     if (way) console.log(`${id}: ${Math.round(after.x - point.x)},${Math.round(after.y - point.y)} of ${way}`);
+  },
+  knead: async (value) => {
+    const [at, way, hold = '0'] = value.split('|');
+    let [x, y] = at.split(',').map((n, i) => +n * (i ? +height : +width));
+    if (/^[a-z]/i.test(at)) {
+      const [id, ox = 0, oy = 0] = at.split(',');
+      const point = (await page.evaluate(() => window.zoo.debug)).skeleton.points.find((p) => p.id === id);
+      if (!point) throw new Error(`no point ${id}`);
+      [x, y] = [point.x + +ox, point.y + +oy];
+    }
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.waitForTimeout(+hold);
+    if (way) { const [dx, dy] = way.split(',').map(Number); await page.mouse.move(x + dx, y + dy, { steps: 12 }); await page.waitForTimeout(120); }
+    await page.mouse.up();
   },
   shot: async () => { await page.screenshot({ path: `${out}-${shots++}.png` }); },
 };

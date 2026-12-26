@@ -378,8 +378,33 @@ async function skeletonMode({ page, debug, until }) {
   const back = after.skeleton.points.find(({ id }) => id === 'trunkTip');
   // The standing animal sways by a few pixels all the time.
   assert.ok(Math.hypot(back.x - trunk.x, back.y - trunk.y) < 12, 'back in its place');
+  // As clay the skin itself is kneaded for good: a press on the belly makes a dent that undo takes away and redo brings back.
+  const belly = await at('body');
   await page.locator('#skeleton-touch').click();
-  await until((s) => s.skeleton.touch === 'off', 'squishy off');
+  await until((s) => s.skeleton.touch === 'fimo', 'fimo');
+  assert.ok(await page.evaluate(() => document.body.classList.contains('kneading')), 'the tools for kneading are there');
+  await page.getByRole('button', { name: 'Eindrücken', exact: true }).click();
+  await page.mouse.move(belly.x, belly.y);
+  await page.mouse.down();
+  await until((s) => s.skeleton.kneading, 'the finger is in the clay');
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  const kneaded = await until((s) => s.skeleton.strokes === 1 && s.shaping.clay?.length === 1 && s.shaping.clay[0].kind === 'dent', 'a dent stays');
+  assert.deepEqual(kneaded.shaping.pose, before.shaping.pose, 'kneading leaves the pose alone');
+  await page.getByRole('button', { name: /^Rück.?gängig$/ }).click();
+  await until((s) => s.skeleton.strokes === 0 && !s.shaping.clay, 'dent undone');
+  await page.getByRole('button', { name: /^Wieder.?holen$/ }).click();
+  await until((s) => JSON.stringify(s.shaping.clay) === JSON.stringify(kneaded.shaping.clay), 'dent is back');
+  // Beside the animal the finger turns the camera and leaves the clay alone.
+  await page.mouse.move(24, 140);
+  await page.mouse.down();
+  await page.mouse.move(120, 150, { steps: 4 });
+  await page.mouse.up();
+  assert.equal((await debug()).skeleton.strokes, 1, 'no clay beside the animal');
+  await page.getByRole('button', { name: 'Glatt machen', exact: true }).click();
+  await until((s) => !s.shaping.clay && s.skeleton.strokes === 0, 'smooth again');
+  await page.locator('#skeleton-touch').click();
+  await until((s) => s.skeleton.touch === 'off', 'fimo off');
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   // Another part keeps the pose, a reload as well, and no skin was made for all that.
   await page.reload();

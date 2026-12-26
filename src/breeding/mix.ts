@@ -2,6 +2,7 @@ import {
   CARRIER, FOOT_SLOTS, JOINT_IDS, MAX_SIZE, MIN_SIZE, LEG_SLOTS, SLOT_IDS, catalog, partAt, tidyPose, tidyWeights, WEIGHT_SLOTS,
   type LegSlot, type Pose, type Selection, type Shaping, type Size, type SlotId, type Vec3,
 } from '../catalog';
+import { inheritedClay } from '../clay/inherit';
 import type { Animal } from '../save/animal';
 import { isSameAnimal } from '../share/animalLink';
 
@@ -130,7 +131,9 @@ export function breed(a: Animal, b: Animal, share: number, random: () => number 
   const onHindLegs = legs.length > 0 && legs.every((leg) => leg.startsWith('legHind'));
   const stance = onHindLegs && catalog[selection.rump].stance !== 2 ? 2 : from('rump').shaping.stance;
   const shaping: Shaping = { removed, sizes, ...(stance && { stance }), ...(swapped.length > 0 && { swapped }), ...(pose && { pose }), ...(weights && { weights }) };
-  return { selection, shaping };
+  // Whatever was kneaded into a part comes with it.
+  const clay = inheritedClay(a, b, (slot) => second.has(slot));
+  return { selection, shaping: clay ? { ...shaping, clay } : shaping };
 }
 
 /** Another child than the last one, if the parents allow it. */

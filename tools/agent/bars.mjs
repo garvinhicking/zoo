@@ -139,6 +139,10 @@ await Promise.all(formats.map(async (format) => {
           const motions = document.getElementById('motions').getBoundingClientRect();
           if (motions.bottom > root.getBoundingClientRect().top || motions.top < innerHeight * 0.2) bad.add('motions do not fit above the bar');
           document.getElementById('skeleton-try').click();
+          zoo.editor.setTouch('fimo');
+          await frame();
+          check('kneading');
+          zoo.editor.setTouch('off');
           document.getElementById('skeleton-clear').click();
           document.getElementById('skeleton-ok').click();
         } else if (bar === 'animals' || bar === 'mates') {

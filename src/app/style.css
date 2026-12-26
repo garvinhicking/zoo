@@ -97,6 +97,51 @@ legend { padding: 0 0 6px; }
 #skeleton-actions button { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; line-height: 1.15; font-size: 0.92rem; }
 #skeleton-actions button:disabled { opacity: 0.45; cursor: default; }
 #skeleton-actions [aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* Kneading: the animal is in full view, and its tools take the place of the words. */
+.kneading #bones { background: none; }
+#fimo-tools { display: flex; gap: 6px; flex: none; }
+#fimo-tools button, #fimo-size { min-width: 52px; min-height: 48px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: none; font-size: 0.92rem; }
+#fimo-tools svg, #fimo-size svg { width: 28px; height: 28px; }
+#fimo-tools [aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+#fimo-size { flex: none; border-radius: 50%; min-width: 48px; padding: 0; }
+#fimo-size span { display: none; }
+#fimo-tools span { display: none; }
+#skeleton[data-touch='fimo'] { display: flex; flex-wrap: wrap; align-items: center; }
+#skeleton[data-touch='fimo'] #skeleton-head { flex: none; flex-wrap: nowrap; gap: 6px; }
+#skeleton[data-touch='fimo'] #skeleton-hint { display: none; }
+#skeleton[data-touch='fimo'] #skeleton-actions { flex: 1 1 auto; justify-content: flex-end; }
+@media (max-width: 1180px) {
+  #skeleton[data-touch='fimo'] #skeleton-actions .labelled span { display: none; }
+  #skeleton[data-touch='fimo'] #skeleton-actions .labelled svg { width: 26px; height: 26px; }
+}
+@media (max-width: 860px) and (min-height: 521px) {
+  /* Two rows: the tools above, what is done with the whole animal below. */
+  #skeleton[data-touch='fimo'] #skeleton-head { flex: 1 1 100%; }
+  #skeleton[data-touch='fimo'] #fimo-tools { flex: 1 1 auto; }
+  #skeleton[data-touch='fimo'] #fimo-tools button { flex: 1 1 0; min-width: 44px; }
+  #skeleton[data-touch='fimo'] #skeleton-actions { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 480px) {
+  #skeleton[data-touch='fimo'], #skeleton[data-touch='fimo'] #skeleton-actions { gap: 4px; }
+  #skeleton[data-touch='fimo'] #skeleton-actions button { min-width: 44px; padding: 0; }
+  #skeleton[data-touch='fimo'] #skeleton-ok { min-width: 50px; padding: 0 8px; }
+  #skeleton[data-touch='fimo'] #skeleton-ok span { display: none; }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  #skeleton[data-touch='fimo'] #fimo-tools button, #skeleton[data-touch='fimo'] #fimo-size { min-width: 46px; padding: 0 6px; }
+  #skeleton[data-touch='fimo'] #fimo-tools, #skeleton[data-touch='fimo'] #skeleton-head, #skeleton[data-touch='fimo'] #skeleton-actions { gap: 4px; }
+  #skeleton[data-touch='fimo'] #skeleton-actions button { width: 46px; }
+  #skeleton[data-touch='fimo'] #skeleton-ok { min-width: 54px; padding: 0 8px; }
+  #skeleton[data-touch='fimo'] #skeleton-ok span { display: none; }
+}
+/* Three places of one switch: the dots below the drawing say which one it is in. */
+#skeleton-touch { position: relative; }
+#skeleton-touch::after {
+  content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%;
+  background: currentColor; opacity: 0.9; box-shadow: -8px 0 0 -0.5px rgb(128 128 128 / 55%), 8px 0 0 -0.5px rgb(128 128 128 / 55%);
+}
+#skeleton-touch[data-touch='off']::after { margin-left: -10px; box-shadow: 8px 0 0 -0.5px rgb(128 128 128 / 55%), 16px 0 0 -0.5px rgb(128 128 128 / 55%); }
+#skeleton-touch[data-touch='fimo']::after { margin-left: 6px; box-shadow: -8px 0 0 -0.5px rgb(128 128 128 / 55%), -16px 0 0 -0.5px rgb(128 128 128 / 55%); }
 #skeleton-ok { min-width: 88px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--ok); color: #fff; font-size: 1.1rem; font-weight: 700; }
 #motions {
   left: 50%; bottom: calc(var(--edge) + 62px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1;

@@ -7,8 +7,10 @@ import { tidyPose, tidyWeights, type JointId, type Pose, type Posture, type Weig
 import type { Stage } from '../render/stage';
 import type { Skeleton } from '../skeleton/build';
 import { boneLines, handlesOf, type BoneLine, type Handle } from '../skeleton/handles';
+import type { Clay } from '../clay/clay';
 import { declutter, type CrowdedPoint } from '../view/declutter';
 import { HIT_RADIUS } from '../view/gestures';
+import { FIMO_SIZES, FIMO_TOOLS, Fimo, type FimoTool } from './fimo';
 import { setButton, type IconName } from './icons';
 
 /** Changes that can be taken back. */
@@ -23,12 +25,13 @@ const HINT = 'Ziehe an einem Punkt. Tippe ihn an, um sein Gewicht zu ändern.';
 
 /**
  * What a finger does to the point it takes: `off` moves the joints for good, `squishy` pulls the
- * body like rubber and lets it snap back. The button goes through them in this order; another
- * way to touch, such as kneading, is one more entry.
+ * body like rubber and lets it snap back, `fimo` kneads the skin itself for good, see fimo.ts.
+ * The button goes through them in this order.
  */
 export const TOUCHES = [
   { id: 'off', icon: 'rubber', label: 'Squishy', hint: HINT },
   { id: 'squishy', icon: 'rubber', label: 'Squishy', hint: 'Zieh einen Punkt weit weg und lass los!' },
+  { id: 'fimo', icon: 'clay', label: 'Fimo', hint: 'Zieh, drück und knete dein Tier mit dem Finger!' },
 ] as const satisfies readonly { id: string; icon: IconName; label: string; hint: string }[];
 export type Touch = (typeof TOUCHES)[number]['id'];
 /** After this many flicks nobody needs to be shown what to do any more. */
@@ -62,6 +65,17 @@ export interface EditorHost {
   flicked?(strength: number): void;
   /** Height of the screen above the controls. */
   free(): number;
+  /** The animal has other clay now, see clay/clay.ts. It is already to be seen. */
+  kneaded(clay: Clay): void;
+  /** A stroke of clay is done; `strength` from 0 to 1. The place for a sound. */
+  squelched?(strength: number): void;
+  /** The bar has other buttons now and may have another height. */
+  resized(): void;
+}
+
+/** Everything that a step back brings again. */
+interface Step extends Posture {
+  clay: Clay;
 }
 
 /** Mode in which people pull at the joints of an animal and give weights to its parts. */
@@ -70,7 +84,11 @@ export class SkeletonEditor {
   isTrying = false;
   private pose: Pose = {};
   private weights: Weights = {};
-  private history: Posture[] = [];
+  private history: Step[] = [];
+  /** Steps that were taken back and can be done again. */
+  private undone: Step[] = [];
+  private clay: Clay = [];
+  private readonly fimo: Fimo;
   private points: Point[] = [];
   private order = new Uint8Array(0);
   private lines: Line[] = [];
@@ -96,6 +114,33 @@ export class SkeletonEditor {
 
   constructor(private readonly find: (id: string) => HTMLElement, private readonly host: EditorHost) {
     this.context = this.canvas.getContext('2d');
+    this.fimo = new Fimo({
+      stage: () => host.stage(),
+      changed: (clay, before) => {
+        this.clay = clay;
+        this.remember({ ...this.posture, clay: before });
+        host.kneaded(clay);
+        this.sync();
+      },
+      squelch: (strength) => host.squelched?.(strength),
+      full: () => this.say('Mehr Knete passt nicht an dein Tier. Mach erst etwas glatt.'),
+    });
+    find('fimo-redo').addEventListener('click', () => this.redo());
+    find('fimo-flat').addEventListener('click', () => this.knead([]));
+    find('fimo-tools').append(...FIMO_TOOLS.map(({ id, icon, label }) => {
+      const button = document.createElement('button');
+      button.dataset.tool = id;
+      setButton(button, icon, label);
+      button.addEventListener('click', () => {
+        this.fimo.tool = id;
+        this.sync();
+      });
+      return button;
+    }));
+    find('fimo-size').addEventListener('click', () => {
+      this.fimo.size = (this.fimo.size + 1) % FIMO_SIZES.length;
+      this.sync();
+    });
     find('skeleton-ok').addEventListener('click', () => this.close());
     find('skeleton-undo').addEventListener('click', () => this.undo());
     find('skeleton-reset').addEventListener('click', () => this.resetPoint());
@@ -115,7 +160,12 @@ export class SkeletonEditor {
   }
 
   get dragging(): boolean {
-    return this.drag !== null;
+    return this.drag !== null || this.fimo.holding;
+  }
+
+  /** Whether fingers knead the skin instead of moving points. */
+  get kneading(): boolean {
+    return this.isOpen && !this.isTrying && this.touch === 'fimo';
   }
 
   /** Whether a finger holds the rubber body. */
@@ -125,7 +175,8 @@ export class SkeletonEditor {
 
   get debug() {
     return {
-      open: this.isOpen, chosen: this.chosen, trying: this.isTrying, steps: this.history.length,
+      open: this.isOpen, chosen: this.chosen, trying: this.isTrying, steps: this.history.length, undone: this.undone.length,
+      tool: this.fimo.tool, size: this.fimo.size, strokes: this.clay.length, kneading: this.fimo.holding,
       touch: this.touch, pulling: this.pulling, swinging: this.rubber !== null, flicks: this.flicks, strain: this.rubber?.strain ?? 0,
       points: this.points.filter((p) => p.shown).map(({ handle, x, y }) => ({ id: handle.id, label: handle.label, x, y })),
     };
@@ -137,7 +188,9 @@ export class SkeletonEditor {
     this.isOpen = true;
     this.isTrying = false;
     this.history = [];
+    this.undone = [];
     this.chosen = null;
+    this.clay = skeleton.shaping.clay ?? [];
     this.adopt(skeleton);
     this.find('skeleton').hidden = false;
     this.canvas.hidden = this.find('handles').hidden = false;
@@ -148,6 +201,7 @@ export class SkeletonEditor {
   adopt(skeleton: Skeleton): void {
     if (!this.isOpen) return;
     this.release();
+    this.fimo.adopt(this.clay);
     // What people see is what they go on with, not what another body once could do.
     const fitted = fittedPosture(skeleton);
     this.pose = { ...skeleton.shaping.pose, ...fitted.pose };
@@ -180,6 +234,7 @@ export class SkeletonEditor {
   /** Takes hold of the point below a finger. False if there is none. */
   grab(x: number, y: number): boolean {
     if (!this.isOpen || this.isTrying || this.drag || this.pull) return false;
+    if (this.touch === 'fimo') return this.fimo.grab(x, y);
     let best: Point | null = null;
     let nearest = HIT_RADIUS;
     for (const point of this.points) {
@@ -200,7 +255,9 @@ export class SkeletonEditor {
     this.touch = touch;
     // Whatever still swings comes to rest at once, so that joints can be moved again.
     if (touch !== 'squishy') this.calmDown(false);
+    if (touch === 'fimo') this.chosen = null;
     this.sync();
+    this.host.resized();
   }
 
   /** Takes hold of the rubber body at a point, even while it swings. */
@@ -260,6 +317,7 @@ export class SkeletonEditor {
 
   /** The finger has moved; the joints follow with the next frame. */
   moveTo(x: number, y: number): void {
+    this.fimo.moveTo(x, y);
     const { pull } = this;
     if (pull && (pull.moved || Math.hypot(x - pull.x, y - pull.y) >= 4)) {
       Object.assign(pull, { x, y, moved: true });
@@ -272,7 +330,9 @@ export class SkeletonEditor {
   }
   private pending = false;
 
-  release(): void {
+  /** The finger is gone. `slipped` says that it was taken away by a second finger or by the browser. */
+  release(slipped = false): void {
+    this.fimo.letGo(slipped);
     this.letGo();
     const { drag } = this;
     if (!drag) return;
@@ -331,11 +391,15 @@ export class SkeletonEditor {
   /** Remembers what was before, if anything is different now. */
   private keep(before: Posture): void {
     const text = ({ pose, weights }: Posture) => JSON.stringify([tidyPose(pose) ?? 0, tidyWeights(weights) ?? 0]);
-    if (text(before) !== text(this.posture)) {
-      this.history.push(before);
-      if (this.history.length > HISTORY) this.history.shift();
-    }
+    if (text(before) !== text(this.posture)) this.remember({ ...before, clay: this.clay });
     this.host.show(this.posture, true);
+  }
+
+  /** A step that can be taken back. Whatever was taken back before is gone for good. */
+  private remember(step: Step): void {
+    this.history.push(step);
+    if (this.history.length > HISTORY) this.history.shift();
+    this.undone = [];
   }
 
   private change(pose: Pose, weights: Weights): void {
@@ -353,12 +417,45 @@ export class SkeletonEditor {
   }
 
   private undo(): void {
-    const last = this.history.pop();
-    if (!last) return;
-    this.pose = last.pose ?? {};
-    this.setWeights(last.weights ?? {});
+    this.go(this.history, this.undone);
+  }
+
+  private redo(): void {
+    this.go(this.undone, this.history);
+  }
+
+  /** Takes the last step of one pile and puts what is now on the other. */
+  private go(from: Step[], to: Step[]): void {
+    this.release();
+    const step = from.pop();
+    if (!step) return;
+    to.push({ ...this.posture, clay: this.clay });
+    this.pose = step.pose ?? {};
+    this.setWeights(step.weights ?? {});
     this.host.show(this.posture, true);
+    if (step.clay !== this.clay) this.setClay(step.clay);
     this.sync();
+  }
+
+  private setClay(clay: Clay): void {
+    this.clay = clay;
+    this.fimo.set(clay);
+    this.host.kneaded(clay);
+  }
+
+  /** Other clay for the whole animal, as a step that can be taken back. */
+  private knead(clay: Clay): void {
+    this.release();
+    if (clay.length === 0 && this.clay.length === 0) return;
+    this.remember({ ...this.posture, clay: this.clay });
+    this.setClay(clay);
+    this.host.squelched?.(0.6);
+    this.sync();
+  }
+
+  /** A word for people who cannot see why nothing happens. */
+  private say(text: string): void {
+    this.find('skeleton-hint').textContent = text;
   }
 
   private resetPoint(): void {
@@ -388,6 +485,7 @@ export class SkeletonEditor {
     this.release();
     this.calmDown(true);
     this.isTrying = on;
+    this.host.resized();
     this.canvas.hidden = this.find('handles').hidden = on;
     this.host.trying(on);
     this.sync();
@@ -422,18 +520,30 @@ export class SkeletonEditor {
     const button = (id: string) => this.find(id) as HTMLButtonElement;
     const [pose, weights] = [tidyPose(this.pose), tidyWeights(this.weights)];
     const touch = TOUCHES.find(({ id }) => id === this.touch)!;
+    const kneading = this.kneading;
+    document.body.classList.toggle('kneading', kneading);
+    this.find('skeleton').dataset.touch = this.touch;
     this.find('skeleton-hint').textContent = touch.hint;
+    this.find('fimo-tools').hidden = this.find('fimo-size').hidden = button('fimo-redo').hidden = button('fimo-flat').hidden = !kneading;
+    for (const tool of this.find('fimo-tools').querySelectorAll<HTMLElement>('button')) tool.setAttribute('aria-pressed', String(tool.dataset.tool === (this.fimo.tool satisfies FimoTool)));
+    const size = FIMO_SIZES[this.fimo.size];
+    setButton(button('fimo-size'), size.icon, size.label);
+    button('fimo-redo').disabled = this.undone.length === 0;
+    button('fimo-flat').disabled = this.clay.length === 0;
     const way = button('skeleton-touch');
     way.hidden = this.isTrying;
     way.setAttribute('aria-pressed', String(this.touch !== 'off'));
+    way.dataset.touch = this.touch;
     setButton(way, touch.icon, touch.label);
-    this.find('skeleton-hint').hidden = handle !== null || this.isTrying;
+    this.find('skeleton-name').hidden = kneading;
+    this.find('skeleton-hint').hidden = (handle !== null && !kneading) || this.isTrying;
     this.find('skeleton-motion').hidden = !this.isTrying;
-    this.find('skeleton-weight').hidden = !handle || this.isTrying;
+    this.find('skeleton-weight').hidden = !handle || this.isTrying || kneading;
     this.find('skeleton-weight').querySelector('output')!.textContent = weightWord(weight);
     this.slider.value = String(weight);
     this.slider.setAttribute('aria-valuetext', weightWord(weight));
-    for (const id of ['skeleton-undo', 'skeleton-clear', 'skeleton-reset']) button(id).hidden = this.isTrying;
+    button('skeleton-undo').hidden = this.isTrying;
+    for (const id of ['skeleton-clear', 'skeleton-reset']) button(id).hidden = this.isTrying || kneading;
     button('skeleton-undo').disabled = this.history.length === 0;
     button('skeleton-clear').disabled = !pose && !weights;
     button('skeleton-reset').disabled = !handle || !(handle.joints.some((joint) => pose?.[joint]) || weights?.[handle.slot]);
@@ -452,6 +562,7 @@ export class SkeletonEditor {
   update(seconds = 0): void {
     if (!this.isOpen) return;
     if (this.pending) this.follow();
+    this.fimo.update(seconds);
     const { rubber } = this;
     if (!rubber) return;
     // Another look or another skin has made a new body; the old one is gone.
@@ -465,6 +576,7 @@ export class SkeletonEditor {
   /** After the animal is drawn: bones and points on top of it. */
   draw(): void {
     if (!this.isOpen || this.isTrying) return;
+    if (this.touch === 'fimo') return this.drawClay();
     const stage = this.host.stage();
     const { points, chosen, drag } = this;
     const viewer = Math.sign(stage.eye.x) || 1;
@@ -485,6 +597,19 @@ export class SkeletonEditor {
     }
     this.drawBones(stage, viewer);
     if (this.touch === 'squishy') this.drawRubber(stage);
+  }
+
+  /** While the skin is kneaded, bones and points are out of the way; only the finger shows its size. */
+  private drawClay(): void {
+    const { canvas, context } = this;
+    for (const { button } of this.points) if (!button.hidden) button.hidden = true;
+    if (!context) return;
+    const density = Math.min(1.5, window.devicePixelRatio || 1);
+    const [width, height] = [Math.round(window.innerWidth * density), Math.round(window.innerHeight * density)];
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    else context.clearRect(0, 0, width, height);
+    context.setTransform(density, 0, 0, density, 0, 0);
+    this.fimo.draw(context);
   }
 
   /** Shows what to do with rubber: arrows away from a point, and the way back while somebody pulls. */

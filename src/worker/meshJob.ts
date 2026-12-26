@@ -1,4 +1,5 @@
 import type { Selection, Shaping } from '../catalog';
+import { kneadAll, sweepsOf, unkneadedOf, type Unkneaded } from '../clay/warp';
 import { paintBody, type Paint } from '../mesh/colors';
 import { buildDetails, type DetailMesh } from '../mesh/details';
 import { growHair } from '../mesh/hair';
@@ -24,6 +25,8 @@ export interface MeshSuccess {
   tissue: Tissue;
   paint: Paint;
   details: DetailMesh;
+  /** Only for a kneaded animal: skin and details as they were built, see clay/warp.ts. */
+  unkneaded?: Unkneaded;
   preview: boolean;
   /** Time spent on building the animal in milliseconds. */
   duration: number;
@@ -46,7 +49,11 @@ export function runMeshJob(request: MeshRequest): MeshResponse {
       }));
     // The hair has dyed the skin at its roots.
     const paint = paintBody(mesh, skeleton.surfaces, skeleton.pitch);
-    return { id: request.id, preview: request.preview === true, skeleton, mesh, tissue, paint, details, duration: performance.now() - start };
+    // Clay comes last: it moves what is finished, so that colours, hair and eyes travel with the skin.
+    const sweeps = sweepsOf(skeleton, skeleton.shaping.clay ?? []);
+    const unkneaded = sweeps.length > 0 ? unkneadedOf({ mesh, details }) : undefined;
+    if (unkneaded) kneadAll({ mesh, details }, unkneaded, sweeps);
+    return { id: request.id, preview: request.preview === true, skeleton, mesh, tissue, paint, details, ...(unkneaded && { unkneaded }), duration: performance.now() - start };
   } catch (error) {
     return { id: request.id, error: error instanceof Error ? error.message : String(error) };
   }

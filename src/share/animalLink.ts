@@ -1,6 +1,7 @@
 import { BODY_SLOTS, JOINT_IDS, SLOT_IDS, SPECIES_IDS, WEIGHT_SLOTS, poseSteps, type JointId, type SlotId, type SpeciesId } from '../catalog';
 import { readAnimal, writeAnimal, type Animal, type ReadAnimal } from '../save/animal';
 import { cleanName } from '../save/library';
+import { clayText, packClay, unpackClay } from '../clay/code';
 import { fromBase32, toBase32 } from './code';
 
 /**
@@ -72,6 +73,8 @@ export const SECTION = {
   family: 9,
   /** Reserved for the colours of children whose parents have mixed them. */
   colors: 10,
+  /** What kneading has changed, see clay/code.ts. Ancestors are told without it. */
+  clay: 11,
 } as const;
 
 export type ReadLink =
@@ -80,7 +83,7 @@ export type ReadLink =
 
 /** The part of a link behind the `#`. The same animal always gives the same text. `family` comes from `encodeFamily`. */
 export function encodeAnimal(animal: Animal, name: string | null = null, family: ArrayLike<number> = []): string {
-  const bytes = pack([...sectionsOf(animal), [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.family, family]]);
+  const bytes = pack([...sectionsOf(animal), [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.family, family], [SECTION.clay, packClay(animal.shaping.clay)]]);
   const sum = checksum(bytes);
   return `tier${VERSION}-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
 }
@@ -139,7 +142,8 @@ export function readLink(hash: string): ReadLink | null {
   try {
     const sections = readSections(content);
     // Nothing but unknown species: they must be newer than this code.
-    const animal = readAnimal(toStored(sections));
+    const clay = unpackClay(sections.get(SECTION.clay));
+    const animal = readAnimal({ ...(toStored(sections) as object), ...(clay && { clay: clayText(clay) }) });
     const family = sections.get(SECTION.family);
     return animal ? { ok: true, animal, name: readName(sections.get(SECTION.name)), ...(family && { family }) } : { ok: false, problem: 'newer' };
   } catch {

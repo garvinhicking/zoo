@@ -1,6 +1,7 @@
 import {
   CARRIER, FOOT_SLOTS, MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, followsCarrier, hasTwoForms, isBodySlot, tidyPose, tidyWeights, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Pose, type Weights,
 } from '../catalog';
+import { clayText, readClayText } from '../clay/code';
 
 /**
  * Raise only if older code would misunderstand the data. New optional fields
@@ -27,6 +28,8 @@ export interface StoredAnimal {
   pose?: Record<string, readonly number[]>;
   /** Steps from -4 to 4. */
   weights?: Record<string, number>;
+  /** What kneading has changed, see clay/code.ts. */
+  clay?: string;
   // Reserved: `colors` for children whose parents have mixed their colours as well, see breeding/mix.ts.
 }
 
@@ -51,6 +54,7 @@ export function writeAnimal({ selection, shaping }: Animal): StoredAnimal {
   return {
     version: ANIMAL_VERSION, parts: { ...selection }, removed: [...removed], sizes: { ...sizes }, ...(stance && { stance }),
     ...(swapped && swapped.length > 0 && { swapped: [...swapped] }), ...(pose && { pose }), ...(weights && { weights }),
+    ...(shaping.clay && shaping.clay.length > 0 && { clay: clayText(shaping.clay) }),
   };
 }
 
@@ -58,7 +62,7 @@ export function writeAnimal({ selection, shaping }: Animal): StoredAnimal {
 export function readAnimal(data: unknown): ReadAnimal | null {
   if (!isRecord(data) || isNewer(data, ANIMAL_VERSION) || !isRecord(data.parts)) return null;
   const { parts, removed, sizes, stance, swapped } = data;
-  const [pose, weights] = [readPose(data.pose), readWeights(data.weights)];
+  const [pose, weights, clay] = [readPose(data.pose), readWeights(data.weights), readClayText(data.clay)];
   const known = SLOT_IDS.map((slot) => parts[slot]).filter(isSpecies);
   if (known.length === 0) return null;
   const [fallback] = byFrequency(known);
@@ -73,6 +77,7 @@ export function readAnimal(data: unknown): ReadAnimal | null {
     ...(crossed.length > 0 && { swapped: crossed }),
     ...(pose && { pose }),
     ...(weights && { weights }),
+    ...(clay && { clay }),
   };
   return { selection, shaping, replaced: SLOT_IDS.filter((slot) => parts[slot] !== undefined && !isSpecies(parts[slot])) };
 }

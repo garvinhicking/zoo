@@ -53,6 +53,8 @@ import { SceneryPanel } from './sceneryPanel';
 import { sectionsOf } from './sections';
 import { SharePanel } from './sharePanel';
 import { SkeletonEditor } from './skeletonEditor';
+import { keptClay } from '../clay/inherit';
+import { withClay, type Clay } from '../clay/clay';
 import { Snapshots } from './snapshots';
 import { Trail } from './trail';
 
@@ -272,6 +274,9 @@ export class App {
       },
       free: () => window.innerHeight - this.bottomInset,
       flicked: (strength) => this.potato.boing(strength),
+      kneaded: (clay) => this.showClay(clay),
+      squelched: (strength) => this.potato.squelch(strength),
+      resized: () => this.layout(),
     });
     element('skeleton-toggle').addEventListener('click', () => {
       this.potato.wake();
@@ -605,6 +610,14 @@ export class App {
     this.stage.settlePosture();
     this.measureBody();
     this.measureWhole();
+    this.remember();
+  }
+
+  /** The skin has been kneaded on the stage already; this keeps what was done. */
+  private showClay(clay: Clay): void {
+    if (!this.build) return;
+    this.shaping = withClay(this.shaping, clay);
+    this.stage.setPosture(this.shaping);
     this.remember();
   }
 
@@ -1193,7 +1206,17 @@ export class App {
         button.append(animal, box);
         button.addEventListener('click', () => {
           if (button.getAttribute('aria-pressed') === 'true') return;
-          ({ selection: this.selection, shaping: this.shaping } = choosePart({ selection: this.selection, shaping: this.shaping }, slot, species, swapped));
+          const before = { selection: this.selection, shaping: this.shaping };
+          const after = choosePart(before, slot, species, swapped);
+          const clay = keptClay(before, after);
+          if ((clay?.length ?? 0) < (before.shaping.clay?.length ?? 0)) {
+            // What was kneaded into the old part does not fit the new one. The kneaded animal stays within reach.
+            this.stash.keep(this.current);
+            this.note = { kind: 'swapped', text: 'Das neue Körperteil ist noch glatt. Dein geknetetes Tier ist noch da.' };
+            this.syncNotice();
+          }
+          this.selection = after.selection;
+          this.shaping = withClay(after.shaping, clay);
           // Choosing a species also brings a removed part back.
           this.setRemoved(slot, false);
         });
@@ -1222,7 +1245,7 @@ export class App {
       stage.setPointerCapture(e.pointerId);
       if (holding) {
         // With a second finger both turn to the camera.
-        this.editor.release();
+        this.editor.release(true);
         this.gestures.down(holding.id, holding.x, holding.y, e.timeStamp);
         holding = null;
       } else if (this.gestures.idle && this.editor.grab(e.clientX, e.clientY)) {
@@ -1236,14 +1259,14 @@ export class App {
       Object.assign(holding, { x: e.clientX, y: e.clientY });
       this.editor.moveTo(e.clientX, e.clientY);
     });
-    const letGo = (id: number) => {
+    const letGo = (id: number, slipped = false) => {
       if (holding?.id !== id) return false;
       holding = null;
-      this.editor.release();
+      this.editor.release(slipped);
       return true;
     };
     stage.addEventListener('pointerup', (e) => letGo(e.pointerId) || apply(this.gestures.up(e.pointerId, e.timeStamp)));
-    stage.addEventListener('pointercancel', (e) => letGo(e.pointerId) || this.gestures.cancel(e.pointerId));
+    stage.addEventListener('pointercancel', (e) => letGo(e.pointerId, true) || this.gestures.cancel(e.pointerId));
     stage.addEventListener(
       'wheel',
       (e) => {
@@ -1673,7 +1696,7 @@ export class App {
 const choiceId = (species: SpeciesId, swapped: boolean) => (swapped ? `${species}:other` : species);
 
 function isNatural({ selection, shaping }: Animal): boolean {
-  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined && !shaping.swapped && !shaping.pose && !shaping.weights;
+  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined && !shaping.swapped && !shaping.pose && !shaping.weights && !shaping.clay;
 }
 
 function localStorageOrStub(): AnimalStorage {

@@ -2,7 +2,7 @@ import type { Animal } from '../save/animal';
 import type { Family } from '../save/ancestry';
 import { readText, writeText, type ReadText, type TextProblem } from '../save/animalText';
 import { isLocalAddress } from '../share/animalLink';
-import { familyUrl } from '../share/familyCode';
+import { clayNotice, sharedUrl } from '../share/clayLink';
 import { drawQrCode, qrPath } from '../share/qr';
 import { copyField } from './copy';
 
@@ -47,7 +47,8 @@ export class SharePanel {
   }
 
   open(animal: Animal, name: string | null, family: Family | null): void {
-    const [base, data] = familyUrl(location.href, animal, name, family);
+    const shared = sharedUrl(location.href, animal, name, family);
+    const [base, data] = shared.url;
     this.text = writeText(animal, name, family);
     this.title = name ?? 'Ein Tier aus dem Zoo';
     this.opener = document.activeElement;
@@ -67,8 +68,8 @@ export class SharePanel {
       !drawn
         ? 'Diese Adresse ist zu lang für einen QR-Code. Gib stattdessen den Link weiter.'
         : isLocalAddress(location.hostname)
-          ? 'Achtung: Diese Adresse funktioniert nur auf diesem Gerät.'
-          : 'Mit der Handykamera scannen oder den Link weitergeben.',
+          ? `Achtung: Diese Adresse funktioniert nur auf diesem Gerät.${clayNotice(shared)}`
+          : `Mit der Handykamera scannen oder den Link weitergeben.${clayNotice(shared)}`,
     );
     element('share').hidden = false;
     this.turn(false);

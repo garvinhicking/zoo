@@ -115,6 +115,31 @@ export class CreatureGeometry {
     body.setAttribute('mark', new BufferAttribute(mark, 2));
   }
 
+  /**
+   * Skin or details have been kneaded: sends the places and normals of the given points to the GPU again. Ranges name
+   * the first and the last point; without any, everything is sent.
+   */
+  reshape(skin: readonly [number, number] | null, details: readonly [number, number] | null): void {
+    const { mesh, details: detail } = this.data;
+    const send = (geometry: BufferGeometry, name: 'position' | 'normal', values: Float32Array, offset: number, [first, last]: readonly [number, number]) => {
+      const attribute = geometry.getAttribute(name) as BufferAttribute;
+      const target = attribute.array as Float32Array;
+      // In high quality the geometry shows the very arrays of the animal.
+      if (target !== values) target.set(values.subarray(first * 3, last * 3 + 3), (offset + first) * 3);
+      attribute.addUpdateRange((offset + first) * 3, (last - first + 1) * 3);
+      attribute.needsUpdate = true;
+    };
+    const first = mesh.positions.length / 3;
+    if (skin) {
+      send(this.body, 'position', mesh.positions, 0, skin);
+      send(this.body, 'normal', mesh.normals, 0, skin);
+    }
+    if (details && detail.positions.length > 0) {
+      send(this.details ?? this.body, 'position', detail.positions, this.details ? 0 : first, details);
+      send(this.details ?? this.body, 'normal', detail.normals, this.details ? 0 : first, details);
+    }
+  }
+
   dispose(): void {
     this.body.dispose();
     this.details?.dispose();

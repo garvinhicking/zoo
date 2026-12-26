@@ -4,6 +4,7 @@ import {
   DirectionalLight,
   Fog,
   HemisphereLight,
+  Matrix4,
   Mesh,
   PCFSoftShadowMap,
   PerspectiveCamera,
@@ -516,6 +517,42 @@ export class Stage {
     animal.squish ??= new Squish(skeleton, skeleton.shaping.weights);
     if (!animal.squish.active) animal.squish.rest(animal.poser);
     return animal.squish;
+  }
+
+  /**
+   * The single animal for kneading: what it is made of, and twelve numbers per bone that move a point of the built
+   * animal to where it is in the picture right now. Null while several animals or none are shown.
+   */
+  kneading(): { data: MeshSuccess; matrices: Float32Array } | null {
+    const animal = this.count === 1 ? this.animals[0] : undefined;
+    if (!animal || !this.geometry) return null;
+    const { data } = this.geometry;
+    const { bones } = data.skeleton;
+    const { worldRotation, worldPosition } = animal.poser;
+    const matrices = new Float32Array(bones.length * 12);
+    const turned = new Matrix4();
+    bones.forEach(({ rest }, i) => {
+      const e = turned.makeRotationFromQuaternion(worldRotation[i]).elements;
+      for (let row = 0; row < 3; row++) {
+        const [a, b, c] = [e[row], e[row + 4], e[row + 8]];
+        matrices.set([a, b, c, worldPosition[i].getComponent(row) - a * rest[0] - b * rest[1] - c * rest[2]], i * 12 + row * 4);
+      }
+    });
+    return { data, matrices };
+  }
+
+  /** Shows skin that has been kneaded, see `CreatureGeometry.reshape`. `done` also measures the animal again. */
+  reshape(skin: readonly [number, number] | null, details: readonly [number, number] | null, done: boolean): void {
+    if (!this.geometry) return;
+    this.geometry.reshape(skin, details);
+    if (done && this.flat) this.boxes = boxesOfBones(this.geometry.data);
+  }
+
+  /** Ray from the viewer through a place on the screen: where it starts and where it goes. */
+  ray(x: number, y: number, origin: Vector3, direction: Vector3): void {
+    const { lens } = this;
+    origin.set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2, -1).unproject(lens);
+    direction.set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2, 1).unproject(lens).sub(origin).normalize();
   }
 
   /** Camera that shows the animal. */

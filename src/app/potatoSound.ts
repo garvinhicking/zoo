@@ -33,15 +33,19 @@ export class PotatoSound {
   /** `size` is the size of the part: large parts sound deeper. */
   play(kind: SoundKind, size = 1): void {
     const step = sizeStep(size);
-    this.played.push(`${kind}${step}`);
+    this.playOwn(`${kind}${step}`, () => soundOf(kind, sizeOfStep(step)));
+  }
+
+  /** Plays a sound that is made elsewhere, at `SAMPLE_RATE`; `key` names it, so that it is only made once. */
+  playOwn(key: string, make: () => Float32Array): void {
+    this.played.push(key);
     if (this.played.length > 40) this.played.shift();
     const { context } = this;
     if (!this.on || !context || this.broken || context.state !== 'running') return;
     try {
-      const key = `${kind}${step}`;
       let buffer = this.buffers.get(key);
       if (!buffer) {
-        const samples = soundOf(kind, sizeOfStep(step));
+        const samples = make();
         buffer = context.createBuffer(1, samples.length, SAMPLE_RATE);
         buffer.getChannelData(0).set(samples);
         this.buffers.set(key, buffer);
