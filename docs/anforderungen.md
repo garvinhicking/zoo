@@ -22,3 +22,46 @@ Wortlaut vom 25.12.2026, nur leicht gekürzt. Stand der Umsetzung: `openspec lis
 - Präzisierung vom 26.12.2026: Die Übersichtsseite kommt direkt als nächstes, zunächst alphabetisch sortiert, mit Dropdown für die Reihenfolge: nach Gattung, alphabetisch, nach Erstellungsdatum und später „nach Qualität“. Qualitätsrangfolge und Optimierung durch Fable bleiben auf Platz 7.
 - Zusatz vom 26.12.2026: Jedes Tier soll per QR-Code mit anderen teilbar sein. Das Modell wird per URI übertragen und daraus geladen. Grundlage ist die gerade aufgerufene URL. Platz 4 im Backlog.
 - Zusatz vom 26.12.2026: In der scrollbaren Auswahl der Körperteile bei gewähltem Node ist oberhalb jeder Box das jeweilige Tiersymbolbild sichtbar. In der Box selbst ist das zugehörige Körperteil des jeweiligen Tieres als statisches Bild abgebildet.
+
+## Paarungsmodus (26.12.2026, wörtlich)
+
+> Baue einen "Paarungsmodus". Dort können zwei Tiere bearbeitet werden, bestehende Tier-Favoriten können auch geladen werden. Dann können beide Tiere mit einem Knopf dann ein Junges erzeugen. Beide Tiere laufen dann aufeinander zu und mit der animation der körperteiländerung verschmelzen beide zusammen und ergeben ein Kind, was die Bestandteile der Eltern miteinander mischt. Mit einem Regler zwischen 100% tier 1 und 100% tier 2 kann es genauer geregelt werden.
+>
+> Das resultierende kind kann dann ler genealogie weiter gepaart werden und zeigt später seinen "stammbaum" an. Dies wird als JSON serialisiert und soll enkodiert auch im QR Code des Tieres landen.
+
+Geklärt mit dem Nutzer:
+
+| Frage | Entscheidung |
+|---|---|
+| Mischung | Jedes Körperteil kommt ganz von einem Elternteil, Größen und Haltung liegen dazwischen; der Regler bestimmt, wie viele Teile von wem kommen. Die Art der Mischung wird in den Einstellungen gewählt |
+| **Notiz für später** | Zweite Mischart: Auch Farben und Muster mischen sich (z. B. ein graues Zebra). Vom Nutzer angekündigt, noch nicht bauen, aber Einstellung und Datenformat darauf vorbereiten |
+| Zufall | Bei gleicher Reglerstellung entsteht jedes Mal ein anderes Kind |
+| Größe | Das Kind ist gleich so groß wie die Eltern |
+| Eltern | Sie verschmelzen zum Kind und sind danach im Stammbaum zu finden und wieder ladbar |
+| Stammbaum im QR-Code | Eltern und Großeltern als vollständige, ladbare Tiere, ältere nur mit Namen, soweit Platz ist; kompakte Form mit demselben Inhalt |
+| Speichern | Alle Daten liegen vollständig im lokalen Speicher, als JSON |
+| JSON | Im „Teilen“-Fenster lässt sich das Tier als JSON-Text exportieren und später per Texteingabe importieren |
+
+## Modus „Kartoffel“ (26.12.2026, wörtlich)
+
+> Ein weiterer Modus "Kartoffel" ermöglicht, ein Tier aus beliebigen Komponenten zusammenzubauen. Als erstes muss ein Bauch platziert werden. Dann können aus der Liste aller Körperteile diese per drag and drop aus der Liste in die 3D Welt gezogen werden (oder zuruck gelegt). Die Bauteile haben jeweils ihre "joints" und können über die vorhandene Teile verbunden werden. Es können so auch mehrere Beine an einen Bauch geheftet werden, oder mehrere Beine aneinander, oder gar Köpfe.
+>
+> Die Körperteile können per pinch/spread auch in der größe geändert werden und "snappen" an den anderen angebauten körperteilen dann an. Sie können auch wieder abgenommen werden und wo anders angesetzt. Dazu soll es eine Art Steckerloch und Steckerpin geben, die jeweils leuchten wenn klar ist dass dort losgelassen werden kann. Man setzt so also erst ein "Loch" an eine Stelle des körpers, kann dies per drag and drop versetzen und dann den Steckerteil dort einstöpseln. Es gibt dann auch ein sattes "Plopp" geräusch beim koppeln, und ein "schmatz" geräusch beim entkoppeln.
+>
+> Per skelett inverser kinematik sollen sich alle Bauteile entsprechend am Skelett ausrichten und gangbar sein.
+
+Geklärt mit dem Nutzer:
+
+| Frage | Entscheidung |
+|---|---|
+| Verbindungen | Beide Arten, umschaltbar in den Einstellungen: Haut wächst weich zusammen, oder Teile bleiben sichtbar gesteckt |
+| Loch | Beides: selbst ein Loch setzen und verschieben, oder ein Teil direkt auf den Körper ziehen, dann entsteht das Loch dort von selbst |
+| Laufen | Alle Beine, die den Boden erreichen, laufen mit, die übrigen zappeln; ohne Beine robbt oder hüpft das Wesen auf dem Bauch |
+| Bewegungen | Zuerst Stehen, Gehen, Rennen, Hüpfen, Fliegen; die übrigen später |
+| Anzahl der Teile | Unbegrenzt, mit einer Warnung beim 25. Teil |
+| Beide Seiten | Abschaltbarer Schalter, der ein Teil gespiegelt doppelt ansetzt |
+| Speichern, Teilen, Paaren | Speichern und Teilen ja, Paaren erst in einem späteren Schritt |
+| Töne | Vom Spiel selbst erzeugt, in den Einstellungen abschaltbar |
+| Modelle | Fable für die Teile, die gute Qualität erfordern, danach ein Review mit Opus 5.6 |
+
+Reihenfolge: zuerst beide Modi, danach die Tiergruppen 2 bis 8.

@@ -474,3 +474,59 @@ Das Projektwissen MUST festhalten, wie Federflügel, Lippenrand und dünne Teile
 | Wildes Ziehen | `wild pulling at any point of any body never leaves the limits` hängt vom Startwert des Zufalls ab: Die gerundet gespeicherte Haltung weicht bei einzelnen Folgen um mehr als 6 cm ab, vor Runde 5 in 8 von 112 Fällen, danach in 11 von 112. Der Test hat seither einen eigenen Startwert |
 | Haltungsprüfsummen | Ändern sich Rumpf oder Flügel einer in `tests/fixtures/poses.json` geprüften Art, ihre Prüfsumme neu erzeugen und begründen (Runde 5: Mensch und Adler) |
 | Bild des Hummers | In `photo.mjs` schneidet die Vorgabe die Scheren von der Seite ab; Zoom 0,66 zeigt das ganze Tier |
+
+### Requirement: Regeln aus der sechsten Qualitätsrunde
+Das Projektwissen MUST festhalten, wie eine Art nach Maß umgebaut wird und welche Regeln für Münder, Pfoten, gekippte Formen und Details aus der sechsten Runde gelten.
+
+#### Scenario: Regeln nachschlagen
+- **WHEN** ein Change die Gestalt einer Art ändert
+- **THEN** gelten diese Regeln:
+
+| Thema | Regel |
+|---|---|
+| Erst messen | Vor dem Umbau die Verhältnisse des Vorbilds in der Seitenansicht aufschreiben (Rumpfhöhe zu Länge, Kopf, Hals, Beine, dickste Stelle, Ohren) und dieselben am Modell messen, danach wieder. Die Maßtabelle steht im Design des Changes |
+| Umriss messen | `drawProfile` (`src/render/profile.ts`) zeichnet das Netz von der Seite auf der CPU. Als schwarzer Umriss mit fester Pixelzahl je Meter lassen sich Länge, Höhe und dickste Stelle zählen. Kästen der Formen je Körperteil enthalten keine Details (Zehen, Federn, dünne Beine), der Kopfkasten enthält den Hals |
+| Gekippte Form | `EllipsoidDef.pitch` (Grad) kippt ein Ellipsoid zusätzlich zur Neigung seines Körperteils nach hinten (`placeShape` in `skeleton/build.ts`). Nackenschild des Triceratops: flaches Ellipsoid, 32° |
+| Randzacken | Die Zacken am Schild sind `ball`-Details (`frillRim`), keine Formen: Im Feld verschmelzen sie mit dem Schild |
+| Geschlossene Pfote | `FootOptions.closed` in `build/feet.ts` baut `paw` und `longPaw` aus vier kurzen, dicken Zehen ohne Krallen (Katze, Hase, Tiger). Krallenfinger wirken an kleinen runden Tieren wie Hände |
+| Anker des Mauls | `HeadDef.anchors.mouth` muss nahe der Haut liegen. Liegt er tief im Kopf, schneidet der Maulspalt vom Gelenk bis zur Haut quer durch das Gesicht, und kleine Mundformen bleiben unsichtbar im Kopf. Beim Menschen lag er 22 cm unter der Haut; Änderungen an den Formen des Mundes zeigten deshalb keine Wirkung |
+| Mund des Menschen | `lipMouth` in `build/head.ts`: kurzer Spalt, Mundlinie als Reihe flacher `stud`-Marken in Lippenfarbe, die sich selbst an die Haut legen. Lippen als Formen verschmieren in „Performance“ zu einem dunklen Fleck |
+| Kapseln für fremde Haare | Schnurrhaare (`snout`, `lip`) wachsen an der ersten Kapsel am Knochen `mouth.snout`, Bärte (`chin`) an der ersten Kapsel am Kiefer (`mesh/hair.ts`). Ein Mund nur aus Ellipsoiden trägt keine Haare anderer Arten. Der Test `every form of hairFace sits on every kind of body` prüft nur eine Stichprobe von Paarungen; sie verschiebt sich, wenn eine Art ihre Gesichtshaare verliert |
+| Bartwurzeln im Hals | Eine Haarwurzel, die mehr als 3 cm tief im Feld von Kopf und Hals liegt, wird verworfen. Ein dicker Hals unter einem kurzen Kinn lässt deshalb keinen Bart wachsen (Mensch: Hals 0,16 statt 0,2) |
+| Haare färben die Haut | Haare ohne `fine` färben die Haut unter sich. In „Performance“ wird diese Farbe je Ecke gemischt und ergibt Flecken (Bart und Brauen des Menschen). Brauen als `fine` bauen; der Mensch trägt keinen Bart |
+| Zunge und Teilebild | Reicht die Zunge beim Lecken nicht aus dem Maul, meldet `pictures.mjs` „the part is hidden“ (Mensch: `reach` 0,1) |
+| Schweres Maul bündig | Bei `heavy` liegen die Kieferplatten mit ihrer breitesten Stelle in der Maulspalte. Die „Tasche“ unter dem Maul des Nilpferds war die runde Oberseite des Kieferellipsoids an der Schnittebene, nicht die Bewegung |
+| Federohr | Ohrstil `tuft` (Eule, Greif): kleine Wurzel im Feld und zwei spitze `limb`-Federn. Als Form im Feld wurde es zum Knubbel |
+| Rock der Eule | Die Kante am Bauch der Eule waren die Schenkel (`thick` 1,7). Ist der Bauch breiter als die Brust, versinken die Flügel im Körper |
+| Porträt der Galerie | Das Porträt hält Abstand zu allem, was zur Kamera zeigt, auch zu gespreizt gebauten Flügeln. Ein kurzer, breiter Körper mit großen Flügeln erscheint darin klein (`tests/gallery.test.ts`, Untergrenze 0,8); bei der Eule halfen Brustbreite 0,52 und Flügelgröße 1,3 |
+| Aufgestellte Flügel | Der sechste Wert von `wings(...)` legt auch aufgestellte Flügel (`raised`) zurück; Vorgabe 48 für Federn, 30 für Leder wie bisher. Der Greif nimmt 34, damit die Flügel über der Schulter stehen und den Löwenleib frei lassen |
+| Schere | Die Finger von `pincer` liegen übereinander und etwas auseinander. Ab Größe 2,6 verdeckt die Schere des Hummers im Teilebild das Maul; es bleibt bei 2,4 |
+| Aufgefächerte Zusatzbeine | `idleLegs` nimmt je Hüfte einen dritten Wert für den Fächer nach vorn oder hinten |
+| Affe | Bleibt `stance: 2`, weil Arme und Hände daran hängen. `upright: 36` und gehockte Hinterbeine bringen die Hände an den Boden |
+| Sohle am Anschlag | `soleOf` begrenzt die Sohle auf 0,5 m nach vorn. Der Fuß des Menschen (Größe 1,45) erreicht das gestreckt; `tests/feet.test.ts` misst die Wirkung der Länge deshalb von kurz nach natürlich |
+| Umgebungsvariable `MODE` | In der Shell des Agenten ist `MODE` gesetzt und leer. Eigene Skripte brauchen einen anderen Namen |
+| `photo.mjs` und Kopfbilder | Mehrere Aufträge mit Zoom `head` in einem Aufruf im Modus „Performance“ brechen mit einem Fehler in `syncMotion` ab, auch mit dem Stand vor dieser Runde. Je Auftrag ein Aufruf geht |
+| Blinzeln im Bild | Ein Kopfbild kann ein Blinzeln treffen; das Auge wirkt dann wie zugeklebt. Vor einer Wertung ein zweites Bild machen |
+
+### Requirement: Regeln für die bestellten Arten
+Neue Arten der bestellten Gruppen MUST nach diesen Regeln gebaut werden.
+
+#### Scenario: Ablage
+- **WHEN** eine Gruppe neuer Arten entsteht
+- **THEN** stehen ihre Kennungen in `ARRIVAL_IDS` (`src/catalog/types.ts`, am Ende von `SPECIES_IDS`), ihre Beschreibungen in `src/catalog/arrivalsN.ts`, Haare und Zungen in `arrivalExtras.ts`, neue Bauformen in eigenen Dateien unter `build/`; die Nummern im Link werden in `SPECIES_CODES` fortlaufend angehängt, und `tests/animalLink.test.ts`, `tests/gallery.test.ts` und `QUALITY_ORDER` werden ergänzt
+
+#### Scenario: Bauformen der ersten Gruppe
+- **WHEN** eine ähnliche Form gebraucht wird
+- **THEN** gibt es `chainTail` (Kette aus Stücken, dicke als Haut, dünne als Detail, mehrere Stränge, Saugnäpfe), `tentacleLeg`, `tentacleFoot`, `mouthArms`, `funnel`, `flatBill`, `curlFeathers`, `ovalNose`, `ballEar`, `snakeBody` und `snakeTail`; ein Rezept nimmt als Fuß auch ein fertiges Teil, und Teile ohne Stil im Rezept ersetzt man nach `species()` am fertigen `SpeciesDef`
+
+#### Scenario: Fallstricke
+- **WHEN** eine neue Art gebaut wird
+- **THEN** gilt: die Nase sitzt am `noseAnchor` des Mundes, eine große Nase verdeckt deshalb einen kleinen Mund samt Zunge (dann keine Zunge vergeben, sonst scheitert `pictures.mjs` mit „the part is hidden“); eine flache Ohrscheibe ist von der Seite ein Strich, dicke Ohren brauchen einen Körper; `paws(form, thick, reach)` nimmt die Dicke vor der Länge; ein Säulenfuß mit kleinem `round` schwebt an fremden Beinen; abstehendes helles Haar (`lift` über etwa 0,15) wirkt wie Stacheln; ein Landtier ohne Beine ist in `tests/species.test.ts` eigens benannt
+
+#### Scenario: Vorhandene Arten bleiben gleich
+- **WHEN** gemeinsamer Code für neue Arten geändert wird
+- **THEN** wird vorher und nachher der Fingerabdruck aller Netze in beiden Modi verglichen, und bestehende Bauformen bekommen Neues nur als Option mit dem alten Wert als Vorgabe
+
+#### Scenario: Engstellen bei wachsender Zahl
+- **WHEN** weitere Gruppen folgen
+- **THEN** reißen zuerst die Grenzen der Bildblätter in `tests/pictures.test.ts` (150 KB je Blatt, 2 MB in Summe; mit 58 Arten 137 KB und 1,6 MB), danach wird die Teileauswahl zu lang zum Wischen; die Grenzen werden nur mit sachlichem Grund und eigener Entscheidung geändert

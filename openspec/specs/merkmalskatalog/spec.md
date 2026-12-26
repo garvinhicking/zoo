@@ -121,11 +121,15 @@ Die im Spiel wählbaren Körperteile MUST vollständig mit dem Katalog übereins
 - **THEN** schlägt die automatische Katalogprüfung fehl und nennt Art und Körperstelle
 
 ### Requirement: Umfang der Arten
-Der Katalog MUST mindestens 50 Arten aus Säugetieren, Huftieren, Menschen und Affen, Vögeln, Reptilien und Fröschen, Wassertieren, Dinosauriern, Fabelwesen sowie Insekten und Krebsen enthalten.
+Der Katalog MUST mindestens 58 Arten aus Säugetieren, Huftieren, Menschen und Affen, Vögeln, Reptilien und Fröschen, Wassertieren, Dinosauriern, Fabelwesen sowie Insekten und Krebsen enthalten.
 
 #### Scenario: Gruppen
 - **WHEN** die Arten nach Gruppen aufgelistet werden
 - **THEN** ist jede dieser neun Gruppen mit mindestens zwei Arten vertreten
+
+#### Scenario: Erste Gruppe der bestellten Arten
+- **WHEN** die Liste der Arten gelesen wird
+- **THEN** stehen an ihrem Ende, in dieser Reihenfolge, Erdmännchen, Wombat, Wolf, Koala, Ente, Krake, Schlange und Eisbär
 
 ### Requirement: Baukasten für neue Arten
 Der Katalog MUST neue Arten allein durch eine Beschreibung aus Bauformen, Maßen und Farben aufnehmen können.
@@ -143,19 +147,19 @@ Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Schlank, weiche Pfote | Getigertes Fell | Federnd |
+| Vorderbeine | Kurz, weiche Pfote | Getigertes Fell | Federnd |
 | Hinterbeine | Sprungstark, weiche Pfote | Getigertes Fell | Federnd |
-| Vorderfüße | Runde Pfote, Krallen eingezogen | Getigertes Fell | Folgt dem Bein |
-| Hinterfüße | Runde Pfote, Krallen eingezogen | Getigertes Fell | Folgt dem Bein |
+| Vorderfüße | Runde, geschlossene Pfote, Krallen eingezogen | Getigertes Fell | Folgt dem Bein |
+| Hinterfüße | Runde, geschlossene Pfote, Krallen eingezogen | Getigertes Fell | Folgt dem Bein |
 | Schwanz | Lang, in einem Bogen aufwärts geschwungen | Getigertes Fell | Schlängelt langsam |
 | Rüssel/Nase | Kleines Dreieck | Rosa, feucht | Schnuppert leicht |
-| Schnauze/Mund | Sehr kurz, runde Schnurrhaarkissen, kleines Kinn | Helles Fell | Maunzt selten |
-| Augen | Groß, grün, nach vorn | Leuchtend, große Pupille | Blinzeln häufiger |
-| Ohren | Breite, dünne Dreiecke, innen rosa | Getigertes Fell | Zucken, schwingen nach |
+| Schnauze/Mund | Kurze, abgesetzte Schnauze mit runden Schnurrhaarkissen, kleines Kinn | Helles Fell | Maunzt selten |
+| Augen | Sehr groß, grün, nach vorn | Leuchtend, große Pupille | Blinzeln häufiger |
+| Ohren | Große, breit angesetzte Dreiecke, innen rosa | Getigertes Fell | Zucken, schwingen nach |
 | Brust | Schmal und geschmeidig | Getigertes Fell | Hebt und senkt sich ruhig |
-| Bauch | Kompakt | Getigertes Fell | Schwingt kaum nach |
+| Bauch | Kurz und tief | Getigertes Fell | Schwingt kaum nach |
 | Po | Rund und beweglich | Getigertes Fell | Wiegt sich beim Gehen |
-| Kopf | Klein und kugelrund, kurzes Gesicht | Getigertes Fell | Nickt ruhig |
+| Kopf | Groß und kugelrund, kurzes Gesicht | Getigertes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -247,8 +251,8 @@ Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Dick, große Pranke | Gestreiftes Fell | Federnd |
 | Hinterbeine | Dick, große Pranke | Gestreiftes Fell | Federnd |
-| Vorderfüße | Sehr große Pranke, vier Zehen | Gestreiftes Fell | Folgt dem Bein |
-| Hinterfüße | Sehr große Pranke, vier Zehen | Gestreiftes Fell | Folgt dem Bein |
+| Vorderfüße | Sehr große, runde Pranke | Gestreiftes Fell | Folgt dem Bein |
+| Hinterfüße | Sehr große, runde Pranke | Gestreiftes Fell | Folgt dem Bein |
 | Schwanz | Lang, dick, geringelt | Gestreiftes Fell | Pendelt |
 | Rüssel/Nase | Breites Dreieck | Rosa, feucht | Schnuppert leicht |
 | Schnauze/Mund | Kurz und breit, weiße Schnurrhaarkissen, starker Unterkiefer | Weißes Fell | Brummt gelegentlich |
@@ -382,9 +386,9 @@ Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
 | Vorderbeine | Kurz und zart | Graubraunes Fell | Federnd |
-| Hinterbeine | Lange Sprungbeine, angewinkelt | Graubraunes Fell | Federnd |
-| Vorderfüße | Kleine Pfote | Graubraunes Fell | Folgt dem Bein |
-| Hinterfüße | Lange Sprungpfote | Graubraunes Fell | Folgt dem Bein |
+| Hinterbeine | Lange Sprungbeine mit großen ovalen Schenkeln, angewinkelt | Graubraunes Fell | Federnd |
+| Vorderfüße | Kleine runde Fellpfote | Graubraunes Fell | Folgt dem Bein |
+| Hinterfüße | Lange, flache Sprungpfote | Graubraunes Fell | Folgt dem Bein |
 | Schwanz | Weiße Blume | Flauschig | Pendelt |
 | Rüssel/Nase | Schnuppernase | Rosa | Schnuppert leicht |
 | Schnauze/Mund | Kurz, Hasenscharte | Helles Fell | Mümmelt schnell |
@@ -392,7 +396,7 @@ Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich 
 | Ohren | Sehr lange Löffel, aufrecht | Graubraunes Fell | Zucken, schwingen nach |
 | Brust | Schmal, geduckt | Graubraunes Fell | Hebt und senkt sich ruhig |
 | Bauch | Runder Rücken | Graubraunes Fell | Schwingt kaum nach |
-| Po | Rund, sprungkräftig | Graubraunes Fell | Wiegt sich beim Gehen |
+| Po | Rund und hoch, große Schenkel | Graubraunes Fell | Wiegt sich beim Gehen |
 | Kopf | Oval, dicht am Körper | Graubraunes Fell | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
@@ -763,7 +767,7 @@ Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich
 | Rüssel/Nase | Verschließbare Nüstern auf Höckern | Glatte Haut | Schnuppert leicht |
 | Schnauze/Mund | Kastenschnauze, vorn breiter und höher, mächtiger Unterkiefer, große Hauer | Glatte Haut | Reißt es weit auf |
 | Augen | Klein, auf Höckern | Runde Pupille | Blinzeln häufiger |
-| Ohren | Klein und rund, innen rosa, oben am Hinterkopf | Glatte dicke Haut | Zucken, schwingen nach |
+| Ohren | Winzig und rund, innen rosa, oben am Hinterkopf | Glatte dicke Haut | Zucken, schwingen nach |
 | Brust | Tonnenförmig | Glatte dicke Haut | Hebt und senkt sich ruhig |
 | Bauch | Glatte Tonne, hängt tief | Glatte dicke Haut | Schwingt weit nach |
 | Po | Rund | Glatte dicke Haut | Wiegt sich beim Gehen |
@@ -789,19 +793,19 @@ Der Katalog MUST die Art „Affe“ (Gruppe „Menschen und Affen“, steht nat�
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Sehr lange Greifarme | Dunkelbraunes Fell | Federnd |
-| Hinterbeine | Kurz und krumm, Greiffuß | Dunkelbraunes Fell | Federnd |
+| Vorderbeine | Lange Greifarme, stützen sich auf | Dunkelbraunes Fell | Federnd |
+| Hinterbeine | Kurz und gebeugt, Greiffuß | Dunkelbraunes Fell | Federnd |
 | Vorderfüße | Greifhand, lange Finger | Helle Haut | Folgt dem Bein |
 | Hinterfüße | Greiffuß, abstehender großer Zeh | Helle Haut | Folgt dem Bein |
-| Schwanz | Langer Greifschwanz, an der Wurzel dick, aufwärts gebogen | Dunkelbraunes Fell | Ringelt sich |
+| Schwanz | Langer Greifschwanz, in einem runden Bogen aufwärts gerollt | Dunkelbraunes Fell | Ringelt sich |
 | Rüssel/Nase | Flach, zwei Löcher | Dunkle Haut | Schnuppert leicht |
 | Schnauze/Mund | Vorgewölbte, runde Schnauze | Helle Haut | Schnattert |
 | Augen | Groß, rund und offen, nach vorn | Runde Pupille | Blinzeln selten |
-| Ohren | Flache, runde Ohrmuscheln | Dunkelbraunes Fell | Unbewegt |
-| Brust | Kräftiger Brustkorb, vornübergebeugt | Dunkelbraunes Fell | Hebt und senkt sich ruhig |
+| Ohren | Runde Ohren seitlich am Kopf | Dunkelbraunes Fell | Zucken, schwingen nach |
+| Brust | Schmaler Brustkorb, vornübergebeugt | Dunkelbraunes Fell | Hebt und senkt sich ruhig |
 | Bauch | Rundlich | Dunkelbraunes Fell | Schwingt kaum nach |
 | Po | Schmal | Dunkelbraunes Fell | Wiegt sich beim Gehen |
-| Kopf | Groß und rund, flache helle Gesichtsmaske | Fell und helle Haut | Nickt ruhig |
+| Kopf | Rund, helle herzförmige Gesichtsmaske | Fell und helle Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Kurzer Haarschopf | Dunkelbraunes Fell | Schwingt weich mit |
@@ -829,17 +833,17 @@ Der Katalog MUST die Art „Mensch“ (Gruppe „Menschen und Affen“, steht na
 | Hinterfüße | Nackter Fuß, fünf Zehen | Haut | Folgt dem Bein |
 | Schwanz | Keiner | – | – |
 | Rüssel/Nase | Kleine, gerade Nase | Haut | Schnuppert leicht |
-| Schnauze/Mund | Kleiner Mund, Lippen | Haut | Lächelt und spricht |
-| Augen | Mandelförmig, blau | Runde Pupille | Blinzeln häufiger |
+| Schnauze/Mund | Kleiner Mund mit Lippen, rundes Kinn | Haut | Lächelt und spricht |
+| Augen | Mandelförmig, blau, flach in der Augenhöhle | Runde Pupille | Blinzeln häufiger |
 | Ohren | Muschelförmig | Haut | Unbewegt |
 | Brust | Aufrecht, breite Schultern, tiefer Brustkorb | Blaues Hemd | Hebt und senkt sich ruhig |
 | Bauch | Flach | Blaues Hemd | Schwingt kaum nach |
 | Po | Schmal | Dunkle Hose | Wiegt sich beim Gehen |
-| Kopf | Rund, auf kurzem, kräftigem Hals | Haut | Nickt ruhig |
+| Kopf | Rund, mit Kinn und Hinterkopf, auf kurzem Hals | Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Kurzhaarfrisur | Dunkelbraunes Haar | Schwingt weich mit |
-| Gesichtshaare | Vollbart | Dunkelbraunes Haar | Federt kaum |
+| Gesichtshaare | Keine | – | – |
 | Augenbrauen | Geschwungen | Kurzes Haar | Federt kaum |
 | Armhaare | Leichter Flaum | Feine Härchen | Federt kaum |
 | Beinhaare | Keine | – | – |
@@ -1167,15 +1171,15 @@ Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlic
 | Hinterbeine | Keine | – | – |
 | Vorderfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
 | Hinterfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
-| Schwanz | Kräftiger Schwanzstiel mit leicht angehobener Fluke | Glatte Haut | Schlägt auf und ab |
+| Schwanz | Schlanker Schwanzstiel mit schräg gestellter Fluke | Glatte Haut | Schlägt auf und ab |
 | Rüssel/Nase | Blasloch auf dem Kopf | Glatte Haut | Schnuppert leicht |
-| Schnauze/Mund | Kräftiger, sich verjüngender Schnabel, Dauerlächeln | Glatte Haut | Schnattert |
+| Schnauze/Mund | Langer, schlanker Schnabel mit Absatz zur Stirn, Dauerlächeln | Glatte Haut | Schnattert |
 | Augen | Freundlich, seitlich | Runde Pupille | Blinzeln häufiger |
 | Ohren | Kaum sichtbar | Glatte Haut | Unbewegt |
 | Brust | Glatte Spindel | Glatte blaugraue Haut | Hebt und senkt sich ruhig |
-| Bauch | Kurz und dick, Sichelflosse am Rücken | Glatte blaugraue Haut | Schwingt kaum nach |
+| Bauch | Schlank, am dicksten unter der Sichelflosse | Glatte blaugraue Haut | Schwingt kaum nach |
 | Po | Verjüngt sich zum Schwanzstiel | Glatte blaugraue Haut | Wiegt sich beim Gehen |
-| Kopf | Hoch gewölbte Melone, von der der Schnabel abgesetzt ist | Glatte Haut | Nickt ruhig |
+| Kopf | Gewölbte Melone, von der der Schnabel abgesetzt ist | Glatte Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -1237,14 +1241,14 @@ Der Katalog MUST die Art „Triceratops“ (Gruppe „Dinosaurier“, steht nat�
 | Hinterfüße | Rund, stumpfe Hufnägel | Dicke Schuppenhaut | Folgt dem Bein |
 | Schwanz | Kurz und dick | Dicke Schuppenhaut | Pendelt |
 | Rüssel/Nase | Große Nasenhöhlen | Schuppenhaut | Schnuppert leicht |
-| Schnauze/Mund | Papageienschnabel | Glattes Horn | Klappert gelegentlich |
+| Schnauze/Mund | Hoher, gebogener Papageienschnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Klein, geschützt | Runde Pupille | Blinzeln häufiger |
 | Ohren | Kleine Öffnungen | Dicke Schuppenhaut | Unbewegt |
 | Brust | Mächtig | Dicke Schuppenhaut | Hebt und senkt sich ruhig |
 | Bauch | Tonnenförmig | Dicke Schuppenhaut | Schwingt weit nach |
 | Po | Hoch gewölbt | Dicke Schuppenhaut | Wiegt sich beim Gehen |
-| Kopf | Großer Nackenschild | Dicke Schuppenhaut | Nickt ruhig |
-| Hörner | Drei Hörner | Hartes Horn | Unbewegt |
+| Kopf | Riesig, mit hohem, schräg nach hinten stehendem Nackenschild | Dicke Schuppenhaut | Nickt ruhig |
+| Hörner | Zwei lange, dicke Überaugenhörner und ein kurzes Nasenhorn | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
@@ -1439,17 +1443,17 @@ Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich 
 | Hinterbeine | Löwenpranken | Löwenfell und Federn | Federnd |
 | Vorderfüße | Adlerfänge | Gelbe Schuppen | Folgt dem Bein |
 | Hinterfüße | Löwenpranke | Löwenfell und Federn | Folgt dem Bein |
-| Schwanz | Löwenschwanz | Kurzes Fell | Pendelt |
+| Schwanz | Langer Löwenschwanz, schwingt hinter dem Körper aus | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Großer Hakenschnabel | Glattes Horn | Klappert gelegentlich |
 | Augen | Goldgelb, scharf | Runde Pupille | Blinzeln häufiger |
-| Ohren | Kurze Federspitzen | Löwenfell und Federn | Zucken, schwingen nach |
-| Brust | Breit, gefiedert | Braune Federn | Hebt und senkt sich ruhig |
-| Bauch | Straff | Goldenes Löwenfell | Schwingt kaum nach |
-| Po | Muskulös | Goldenes Löwenfell | Wiegt sich beim Gehen |
-| Kopf | Adlerkopf | Braune Federn | Nickt ruhig |
+| Ohren | Spitze Federohren | Löwenfell und Federn | Zucken, schwingen nach |
+| Brust | Breit, braun gefiedert | Braune Federn | Hebt und senkt sich ruhig |
+| Bauch | Straff | Goldgelbes Löwenfell | Schwingt kaum nach |
+| Po | Muskulös | Goldgelbes Löwenfell | Wiegt sich beim Gehen |
+| Kopf | Weißer Adlerkopf mit Federkragen | Weiße Federn | Nickt ruhig |
 | Hörner | Keine | – | – |
-| Flügel | Große Adlerschwingen | Braune Schwungfedern | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
+| Flügel | Große Adlerschwingen, über der Schulter aufgestellt | Braune Schwungfedern | Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Keine | – | – |
@@ -1491,7 +1495,7 @@ Der Katalog MUST Haare, Augenbrauen und Zunge jeder Art mit eigener Form beschre
 
 #### Scenario: Eigene Formen
 - **WHEN** die Haare und Zungen aller Arten verglichen werden
-- **THEN** gibt es unter anderem Löwenmähne, fallende und stehende Pferdemähne, Schweif, Quaste, Ziegenbart, Vollbart, Schnurrhaare, Bartfäden, Mammutzotteln, Behang an den Fesseln, Frisur, gespaltene Zunge, Greifzunge und Klebezunge
+- **THEN** gibt es unter anderem Löwenmähne, fallende und stehende Pferdemähne, Schweif, Quaste, Ziegenbart, Schnurrhaare, Bartfäden, Mammutzotteln, Behang an den Fesseln, Frisur, gespaltene Zunge, Greifzunge und Klebezunge
 
 ### Requirement: Merkmale: Mammut
 Der Katalog MUST die Art „Mammut“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
@@ -1614,8 +1618,8 @@ Der Katalog MUST die Art „Eule“ (Gruppe „Vögel“, steht natürlich auf z
 | Augen | Groß, orange, beide nach vorn im Schleier | Große runde Pupille | Blinzeln selten |
 | Ohren | Federohren | Weiche, gefleckte Federn | Zucken, schwingen nach |
 | Brust | Breit und flauschig | Weiche, gefleckte Federn | Hebt und senkt sich ruhig |
-| Bauch | Rund und gedrungen | Weiche, gefleckte Federn | Schwingt kaum nach |
-| Po | Schmal zulaufend | Weiche, gefleckte Federn | Wiegt sich beim Gehen |
+| Bauch | Rund wie ein Ei | Weiche, gefleckte Federn | Schwingt kaum nach |
+| Po | Rund, läuft schmal zu | Weiche, gefleckte Federn | Wiegt sich beim Gehen |
 | Kopf | Sehr groß und rund, Gesichtsschleier bis um die Kopfseiten | Heller Gesichtsschleier, dunkel gerandet | Dreht sich weit |
 | Hörner | Keine | – | – |
 | Flügel | Große, lautlose Schwingen, decken die Flanke | Weiche, dunkel gebänderte Federn | Schlagen beim Fliegen, liegen im Stand am Körper |
@@ -1774,7 +1778,7 @@ Der Katalog MUST die Art „Hummer“ (Gruppe „Insekten und Krebse“, steht n
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Kräftige Scherenarme, weit nach vorn gestreckt | Glatter roter Panzer | Greifend |
+| Vorderbeine | Dünne Scherenarme, weit nach vorn gestreckt | Glatter roter Panzer | Greifend |
 | Hinterbeine | Dünne Schreitbeine | Glatter roter Panzer | Trippeln |
 | Vorderfüße | Große Schere mit gezähnten Kanten | Glatter Panzer | Folgt dem Bein |
 | Hinterfüße | Spitzer Schreitfuß | Glatter Panzer | Folgt dem Bein |
@@ -1784,7 +1788,7 @@ Der Katalog MUST die Art „Hummer“ (Gruppe „Insekten und Krebse“, steht n
 | Augen | Schwarze Stielaugen | Glänzend schwarz | Blinzeln selten |
 | Ohren | Keine | Glatter roter Panzer | Unbewegt |
 | Brust | Gewölbter Rückenpanzer | Glatter roter Panzer | Hebt und senkt sich ruhig |
-| Bauch | Kurzer, dicker Panzer mit drei weiteren Beinpaaren | Glatter roter Panzer | Schwingt kaum nach |
+| Bauch | Langer, flacher Panzer mit drei weiteren Beinpaaren | Glatter roter Panzer | Schwingt kaum nach |
 | Po | Ende des Panzers | Glatter roter Panzer | Wiegt sich beim Gehen |
 | Kopf | Mit dem Panzer verwachsen | Glatter roter Panzer | Unbewegt |
 | Hörner | Zwei körperlange und zwei kurze Fühler | Harter Panzer | Tasten leicht vor und zurück |
@@ -1798,3 +1802,275 @@ Der Katalog MUST die Art „Hummer“ (Gruppe „Insekten und Krebse“, steht n
 | Po-Haare | Keine | – | – |
 | Schwanzhaare | Keine | – | – |
 | Zunge | Keine | – | – |
+
+### Requirement: Merkmale: Erdmännchen
+Der Katalog MUST die Art „Erdmännchen“ (Gruppe „Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Erdmännchen vollständig beschrieben
+- **WHEN** die Merkmale von „Erdmännchen“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Dünne Ärmchen, vor dem Bauch gehalten | Sandfarbenes Fell | Federnd |
+| Hinterbeine | Kurz, steht auf der ganzen Sohle | Sandfarbenes Fell | Federnd |
+| Vorderfüße | Grabhand mit langen dunklen Krallen | Dunkle Haut | Folgt dem Bein |
+| Hinterfüße | Lange, schmale Sohle | Dunkle Haut | Folgt dem Bein |
+| Schwanz | Dünn, mit dunkler Spitze, stützt beim Stehen | Kurzes Fell | Stützt wie ein drittes Bein |
+| Rüssel/Nase | Kleine dunkle Spitznase | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Spitze, schmale Schnauze | Helles Fell | Schnattert leise |
+| Augen | Dunkel und wach, mitten in den Augenflecken | Runde Pupille | Blinzeln häufiger |
+| Ohren | Klein, dunkel, halbmondförmig an den Kopfseiten | Sandfarbenes Fell | Zucken, schwingen nach |
+| Brust | Schmale Schultern | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Hebt und senkt sich ruhig |
+| Bauch | Schlank und aufrecht, heller Bauch | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Schwingt kaum nach |
+| Po | Etwas breiter, sitzt tief | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Wiegt sich beim Gehen |
+| Kopf | Klein und rund, dunkle Flecken um die Augen | Helles Fell, dunkle Augenflecken | Hält wachsam Ausschau |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Kurze Tasthaare | Feine dunkle Haare | Federt kaum |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Schmal und rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
+
+### Requirement: Merkmale: Wombat
+Der Katalog MUST die Art „Wombat“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Wombat vollständig beschrieben
+- **WHEN** die Merkmale von „Wombat“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Sehr kurz und stämmig | Dichtes graubraunes Fell | Federnd |
+| Hinterbeine | Sehr kurz und stämmig | Dichtes graubraunes Fell | Federnd |
+| Vorderfüße | Breite Grabpfote, kräftige Krallen | Dunkle Haut | Folgt dem Bein |
+| Hinterfüße | Breite Grabpfote, kräftige Krallen | Dunkle Haut | Folgt dem Bein |
+| Schwanz | Winziger Stummel, im Fell verborgen | Dichtes Fell | Pendelt |
+| Rüssel/Nase | Große, nackte, breite Nase | Dunkelbraun, ledrig | Schnuppert leicht |
+| Schnauze/Mund | Kurz, breit und stumpf | Graubraunes Fell | Kaut gemächlich |
+| Augen | Klein, dunkel, weit auseinander | Runde Pupille | Blinzeln häufiger |
+| Ohren | Klein und rund | Dichtes graubraunes Fell | Zucken, schwingen nach |
+| Brust | Breit und tief | Dichtes graubraunes Fell | Hebt und senkt sich ruhig |
+| Bauch | Tonne mit flachem Rücken | Dichtes graubraunes Fell | Schwingt kaum nach |
+| Po | Rund und steil abfallend | Dichtes graubraunes Fell | Wiegt sich beim Gehen |
+| Kopf | Breit, flach und stumpf, sitzt ohne Hals am Rumpf | Dichtes graubraunes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Kurze Tasthaare | Feine dunkle Haare | Federt kaum |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit und kurz | Rosa, feucht | Leckt sich gelegentlich das Maul |
+
+### Requirement: Merkmale: Wolf
+Der Katalog MUST die Art „Wolf“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Wolf vollständig beschrieben
+- **WHEN** die Merkmale von „Wolf“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Lang und sehnig, große Pfote | Dichtes graues Fell | Federnd |
+| Hinterbeine | Lang, stark gewinkelt | Dichtes graues Fell | Federnd |
+| Vorderfüße | Große Pfote, vier Zehen | Dichtes graues Fell | Folgt dem Bein |
+| Hinterfüße | Große Pfote, vier Zehen | Dichtes graues Fell | Folgt dem Bein |
+| Schwanz | Buschig, hängt gerade herab | Dichtes Fell, dunkle Spitze | Pendelt |
+| Rüssel/Nase | Breiter Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Lang und kräftig, helle Schnauze | Helles Fell | Hechelt, heult gelegentlich |
+| Augen | Schräg, gelb | Runde Pupille | Blinzeln häufiger |
+| Ohren | Aufrecht, kurz und breit | Dichtes graues Fell | Zucken, schwingen nach |
+| Brust | Tief und schmal | Graues Fell, dunkler Sattel, heller Bauch | Hebt und senkt sich ruhig |
+| Bauch | Schlank, hochgezogen | Graues Fell, dunkler Sattel, heller Bauch | Schwingt kaum nach |
+| Po | Kräftig | Graues Fell, dunkler Sattel, heller Bauch | Wiegt sich beim Gehen |
+| Kopf | Breit, helle Maske, Halskrause | Graues Fell, helle Wangen | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Dichte Halskrause | Langes graues Fell | Schwingt weich mit |
+| Gesichtshaare | Heller Backenbart, Tasthaare | Dichtes helles Fell | Schwingt weich mit |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Dichte Hosen | Graues Fell | Schwingt weich mit |
+| Schwanzhaare | Buschig, dunkle Spitze | Dichtes Fell | Schwingt weich mit |
+| Zunge | Lang und breit | Rosa, feucht | Hechelt, hängt dabei über die Zähne |
+
+### Requirement: Merkmale: Koala
+Der Katalog MUST die Art „Koala“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Koala vollständig beschrieben
+- **WHEN** die Merkmale von „Koala“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Kräftige Kletterarme | Dichtes graues Fell | Federnd |
+| Hinterbeine | Kurz und dick | Dichtes graues Fell | Federnd |
+| Vorderfüße | Greifhand mit zwei Daumen | Dunkle Haut | Folgt dem Bein |
+| Hinterfüße | Greiffuß, abstehender großer Zeh | Dunkle Haut | Folgt dem Bein |
+| Schwanz | Keiner | – | – |
+| Rüssel/Nase | Große, ovale, nackte Nase | Schwarz, ledrig | Schnuppert leicht |
+| Schnauze/Mund | Klein, unter der Nase verborgen, weißes Kinn | Weißes Fell | Kaut Blätter |
+| Augen | Klein, dunkel, weit auseinander | Runde Pupille | Blinzeln häufiger |
+| Ohren | Sehr groß, rund und flauschig, innen weiß | Dichtes graues Fell | Zucken, schwingen nach |
+| Brust | Rund, weißer Latz | Dichtes graues Fell, weißer Latz | Hebt und senkt sich ruhig |
+| Bauch | Kugelrund | Dichtes graues Fell, weißer Latz | Schwingt kaum nach |
+| Po | Breit und rund, ohne Schwanz | Dichtes graues Fell, weißer Latz | Wiegt sich beim Gehen |
+| Kopf | Groß und kugelrund | Dichtes graues Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Flauschiger weißer Latz | Weiches Fell | Schwingt weich mit |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Keine | – | – |
+
+### Requirement: Merkmale: Ente
+Der Katalog MUST die Art „Ente“ (Gruppe „Vögel“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Ente vollständig beschrieben
+- **WHEN** die Merkmale von „Ente“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Keine, dafür Flügel | – | – |
+| Hinterbeine | Kurz, weit hinten, watschelt | Graue Federn | Federnd |
+| Vorderfüße | Breiter Schwimmfuß, Häute zwischen drei Zehen | Orange, ledrige Haut | Folgt dem Bein |
+| Hinterfüße | Breiter Schwimmfuß, Häute zwischen drei Zehen | Orange, ledrige Haut | Folgt dem Bein |
+| Schwanz | Kurze weiße Federn, darüber zwei schwarze Ringelfedern | Steife Federn | Wackelt beim Watscheln |
+| Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
+| Schnauze/Mund | Breiter, flacher Löffelschnabel | Gelbes Horn, dunkler Nagel | Schnattert |
+| Augen | Klein, dunkel und rund | Runde Pupille | Blinzeln häufiger |
+| Ohren | Unter Federn verborgen | Graue Federn | Unbewegt |
+| Brust | Volle, kastanienbraune Brust | Kastanienbraune Federn | Hebt und senkt sich ruhig |
+| Bauch | Flach und lang wie ein Boot | Graue Federn | Schwingt kaum nach |
+| Po | Schmal, schwarz, hochgezogen | Schwarze Federn | Wiegt sich beim Gehen |
+| Kopf | Rund und flaschengrün, weißer Halsring | Schillernd grüne Federn | Nickt beim Gehen |
+| Hörner | Keine | – | – |
+| Flügel | Anliegend, grau mit dunklen Spitzen | Graue und dunkle Federn | Schlagen beim Fliegen, liegen im Stand am Körper |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit und flach | Rosa, feucht | Seiht Wasser durch den Schnabel |
+
+### Requirement: Merkmale: Krake
+Der Katalog MUST die Art „Krake“ (Gruppe „Wassertiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Krake vollständig beschrieben
+- **WHEN** die Merkmale von „Krake“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Dicker Fangarm, trägt und tastet | Glatte Haut, Saugnäpfe an der Unterseite | Schlängelt sich Schritt für Schritt |
+| Hinterbeine | Dicker Fangarm, trägt und schiebt | Glatte Haut, Saugnäpfe an der Unterseite | Schlängelt sich Schritt für Schritt |
+| Vorderfüße | Eingerollte Armspitze mit Saugnäpfen | Glatte Haut, helle Saugnäpfe | Folgt dem Bein |
+| Hinterfüße | Eingerollte Armspitze mit Saugnäpfen | Glatte Haut, helle Saugnäpfe | Folgt dem Bein |
+| Schwanz | Zwei Fangarme, die hinterherschleifen und sich einrollen | Glatte Haut, helle Saugnäpfe | Wellen laufen bis in die Spitzen |
+| Rüssel/Nase | Kurzer Trichter, durch den sie Wasser stößt | Helle, weiche Haut | Pumpt leicht |
+| Schnauze/Mund | Zwei Fangarme vor dem Mund, an den Enden aufgerollt | Glatte Haut, helle Saugnäpfe | Rollen sich ein und aus |
+| Augen | Sehr groß, golden, auf Wülsten | Waagerechte Pupille | Blinzeln selten |
+| Ohren | Keine | Glatte, feuchte Haut | Unbewegt |
+| Brust | Rund, hier setzen die vorderen Arme an | Glatte, feuchte Haut, helle Unterseite | Hebt und senkt sich ruhig |
+| Bauch | Kurze, weiche Scheibe | Glatte, feuchte Haut, helle Unterseite | Schwingt kaum nach |
+| Po | Rund, hier setzen die hinteren Arme an | Glatte, feuchte Haut, helle Unterseite | Wiegt sich beim Gehen |
+| Kopf | Großer, runder Mantel wie ein Sack über den Augen | Glatte, feuchte Haut mit hellen Tupfen | Pumpt langsam |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Keine | – | – |
+
+### Requirement: Merkmale: Schlange
+Der Katalog MUST die Art „Schlange“ (Gruppe „Reptilien und Frösche“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Schlange vollständig beschrieben
+- **WHEN** die Merkmale von „Schlange“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Keine, sie kriecht auf dem Bauch | – | – |
+| Hinterbeine | Keine, sie kriecht auf dem Bauch | – | – |
+| Vorderfüße | Runder Schuppenstumpf ohne Zehen | Grüne Schuppen | Folgt dem Bein |
+| Hinterfüße | Runder Schuppenstumpf ohne Zehen | Grüne Schuppen | Folgt dem Bein |
+| Schwanz | Sehr lang, läuft in Bögen dünn aus | Grüne Schuppen mit Rautenmuster | Schlängelt in Wellen |
+| Rüssel/Nase | Zwei kleine Löcher | Schuppen | Schnuppert leicht |
+| Schnauze/Mund | Lange, lächelnde Maulspalte | Helle Schuppen | Öffnet sich zum Züngeln |
+| Augen | Rund, gelb, ohne Lidschlag | Große dunkle Pupille | Blinzeln selten |
+| Ohren | Keine | Glatte grüne Schuppen | Unbewegt |
+| Brust | Schlank, im Bogen | Grüne Schuppen mit dunklem Rautenmuster, gelber Bauch | Hebt und senkt sich ruhig |
+| Bauch | Langer Schlauch ohne Beine, liegt in Bögen am Boden | Grüne Schuppen mit dunklem Rautenmuster, gelber Bauch | Schwingt kaum nach |
+| Po | Schlank, im Bogen | Grüne Schuppen mit dunklem Rautenmuster, gelber Bauch | Wiegt sich beim Gehen |
+| Kopf | Klein und flach, auf hoch aufgerichtetem, S-förmigem Hals | Glatte grüne Schuppen | Wiegt sich hin und her |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Keine | – | – |
+| Beinhaare | Keine | – | – |
+| Bauchhaare | Keine | – | – |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Lang, dünn und gespalten | Dunkelrot, feucht | Züngelt |
+
+### Requirement: Merkmale: Eisbär
+Der Katalog MUST die Art „Eisbär“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+
+#### Scenario: Eisbär vollständig beschrieben
+- **WHEN** die Merkmale von „Eisbär“ abgefragt werden
+- **THEN** gelten diese Werte:
+
+| Körperstelle | Form | Oberfläche | Bewegung |
+|---|---|---|---|
+| Vorderbeine | Dick, riesige Tatze | Dichtes weißes Fell | Federnd |
+| Hinterbeine | Lang und dick, riesige Tatze | Dichtes weißes Fell | Federnd |
+| Vorderfüße | Riesige, breite Tatze, kurze schwarze Krallen | Dichtes weißes Fell | Folgt dem Bein |
+| Hinterfüße | Riesige, breite Tatze, kurze schwarze Krallen | Dichtes weißes Fell | Folgt dem Bein |
+| Schwanz | Kurzer Stummel | Dichtes Fell | Pendelt |
+| Rüssel/Nase | Schwarzer Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
+| Schnauze/Mund | Lang und schmal | Weißes Fell | Schnuppert, brummt selten |
+| Augen | Klein, dunkel, dicht beisammen | Runde Pupille | Blinzeln häufiger |
+| Ohren | Sehr klein und rund | Dichtes weißes Fell | Zucken, schwingen nach |
+| Brust | Tief, schmaler als der Po | Dichtes weißes Fell | Hebt und senkt sich ruhig |
+| Bauch | Lang und schwer | Dichtes weißes Fell | Schwingt kaum nach |
+| Po | Hoch und mächtig, höchster Punkt des Rückens | Dichtes weißes Fell | Wiegt sich beim Gehen |
+| Kopf | Klein und schmal auf langem Hals, gerades Profil | Dichtes weißes Fell | Nickt ruhig |
+| Hörner | Keine | – | – |
+| Flügel | Keine | – | – |
+| Kopfhaare | Keine | – | – |
+| Gesichtshaare | Keine | – | – |
+| Augenbrauen | Keine | – | – |
+| Armhaare | Dichtes Fell bis über die Tatzen | Dichtes weißes Fell | Schwingt weich mit |
+| Beinhaare | Dichtes Fell bis über die Tatzen | Dichtes weißes Fell | Schwingt weich mit |
+| Bauchhaare | Zotteliger Bauch | Dichtes weißes Fell | Schwingt weich mit |
+| Po-Haare | Keine | – | – |
+| Schwanzhaare | Keine | – | – |
+| Zunge | Breit, blauschwarz | Dunkel, feucht | Leckt sich gelegentlich das Maul |
