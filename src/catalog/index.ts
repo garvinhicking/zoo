@@ -1,3 +1,4 @@
+import { arrivals1 } from './arrivals1';
 import { dog } from './dog';
 import { elephant } from './elephant';
 import { mammoth } from './mammoth';
@@ -13,7 +14,7 @@ export * from './quality';
 export * from './surfaces';
 export * from './types';
 
-export const catalog: Catalog = { elephant, dog, mammoth, ...moreSpecies, ...newcomers };
+export const catalog: Catalog = { elephant, dog, mammoth, ...moreSpecies, ...newcomers, ...arrivals1 };
 
 export function uniformSelection(species: SpeciesId): Selection {
   return Object.fromEntries(SLOT_IDS.map((slot) => [slot, species])) as Selection;

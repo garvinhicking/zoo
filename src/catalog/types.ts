@@ -35,6 +35,15 @@ export const SLOT_IDS = [
 ] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
 
+/**
+ * Species of the later groups (`arrivals1.ts` and following), in the order in which they were ordered. Append only: each
+ * group adds its names here, describes them in a file of its own and needs no change to the files of the older species.
+ */
+export const ARRIVAL_IDS = [
+  'meerkat', 'wombat', 'wolf', 'koala', 'duck', 'octopus', 'snake', 'polarBear',
+] as const;
+export type ArrivalId = (typeof ARRIVAL_IDS)[number];
+
 export const SPECIES_IDS = [
   'elephant', 'dog', 'cat', 'fox', 'lion', 'tiger', 'bear', 'panda', 'mouse', 'rabbit',
   'horse', 'zebra', 'cow', 'pig', 'sheep', 'goat', 'deer', 'giraffe', 'camel', 'rhino', 'hippo',
@@ -46,6 +55,7 @@ export const SPECIES_IDS = [
   'dragon', 'unicorn', 'pegasus', 'griffin',
   'mammoth',
   'kangaroo', 'hedgehog', 'owl', 'flamingo', 'peacock', 'chameleon', 'butterfly', 'lobster',
+  ...ARRIVAL_IDS,
 ] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
 

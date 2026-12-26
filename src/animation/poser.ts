@@ -777,8 +777,11 @@ export class Poser {
       const { shapes, bones } = this.skeleton;
       const index = bones.findIndex((b) => b.name === name);
       const shape = shapes.find((s) => s.bone === index);
-      if (shape?.kind !== 'capsule') return undefined;
-      const along = new Vector3(...shape.to).sub(new Vector3(...shape.from)).normalize();
+      // A piece that is too thin for the skin is a detail and has no shape: it runs on to the next joint.
+      const next = bones.findIndex((b) => b.parent === index && b.name.startsWith(`${slot}.seg`));
+      const [from, to] = shape?.kind === 'capsule' ? [shape.from, shape.to] : shape ? [] : next >= 0 ? [bones[index].rest, bones[next].rest] : [bones[bones[index].parent].rest, bones[index].rest];
+      if (!from || !to) return undefined;
+      const along = new Vector3(...to).sub(new Vector3(...from)).normalize();
       const sidewaysAxis = along.cross(X).normalize();
       const segment = Number(bone.slice(3));
       const count = bones.filter((b) => b.name.startsWith(`${slot}.seg`)).length;

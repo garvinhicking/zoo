@@ -51,7 +51,9 @@ test.each(SPECIES_IDS)('%s is whole, stands firmly and can walk', (species) => {
   expect(problems(result)).toEqual([]);
   const { skeleton } = result;
   const { stance, group } = catalog[species];
-  if (group !== 'Wassertiere') expect(skeleton.legSlots).toHaveLength(stance);
+  // A snake has no legs and still lives on land: it crawls.
+  if (group !== 'Wassertiere' && species !== 'snake') expect(skeleton.legSlots).toHaveLength(stance);
+  if (species === 'snake') expect(skeleton.legSlots).toHaveLength(0);
   const poser = new Poser(skeleton);
   const soft = new SoftBody(skeleton);
   for (let i = 0; i < 24; i++) {
