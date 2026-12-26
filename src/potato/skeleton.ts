@@ -104,6 +104,19 @@ function boneAt(def: PieceDef, p: Vec3): number {
   return best;
 }
 
+/**
+ * Turn and place of a part in a hole of a built piece, and where its ring lies on the skin. The hole is given as the piece
+ * itself carries it: mirrored already if the piece is a mirror image. The workshop shows a part there before it is dropped.
+ */
+export function seat(parent: Piece, def: PieceDef, hole: Hole, degrees = 0, mirrored = parent.mirrored): { turn: Quat; origin: Vec3; at: Vec3; dir: Vec3 } {
+  // Plans round directions, and a turn must not stretch anything.
+  const dir = unit(rotate(parent.turn, hole.dir));
+  const twist = ((degrees * Math.PI) / 180) * (mirrored ? -1 : 1);
+  const turn = multiply(axisAngle(dir, twist), multiply(arc(rotate(parent.turn, def.axis), dir, rotate(parent.turn, def.hinge)), parent.turn));
+  const inside = add(parent.def.plug, hole.at);
+  return { turn, origin: toWorld(parent, inside), at: toWorld(parent, toSkin(parent.def, inside, hole.dir)), dir };
+}
+
 /** Order in which parts lose their own bones when there are too many: the smallest first, legs last. */
 const STIFFENS = ['eye', 'horns', 'ear', 'nose', 'footFront', 'footHind', 'mouth', 'tail', 'skull', 'head', 'wing', 'legFront', 'legHind', 'body'];
 
@@ -124,16 +137,11 @@ export function buildPotatoSkeleton(plan: PotatoPlan, asFragment = false): Potat
     let joint: Piece['joint'] = null;
     let attach = -1;
     if (parent && hole) {
-      // Plans round directions, and a turn must not stretch anything.
-      const dir = unit(rotate(parent.turn, hole.dir));
-      const twist = (((part.turn ?? 0) * Math.PI) / 180) * (mirrored ? -1 : 1);
-      turn = multiply(axisAngle(dir, twist), multiply(arc(rotate(parent.turn, def.axis), dir, rotate(parent.turn, def.hinge)), parent.turn));
-      const inside = add(parent.def.plug, hole.at);
-      origin = toWorld(parent, inside);
-      joint = { at: toWorld(parent, toSkin(parent.def, inside, hole.dir)), dir };
-      const bone = boneAt(parent.def, inside);
+      const seated = seat(parent, def, hole, part.turn ?? 0, mirrored);
+      ({ turn, origin } = seated);
+      joint = { at: seated.at, dir: seated.dir };
       // Still a bone of the donor; it gets its number in the creature below.
-      attach = bone;
+      attach = boneAt(parent.def, add(parent.def.plug, hole.at));
     }
     const piece: Piece = {
       index: pieces.length, id: part.id + (twin.includes('1') ? `~${twin}` : ''), part, def, parent: parent?.index ?? -1, scale: size, turn, origin, mirrored,

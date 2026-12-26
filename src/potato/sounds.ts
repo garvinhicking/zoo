@@ -1,0 +1,191 @@
+/**
+ * The two sounds of the workshop as plain numbers, so that they can be judged without a loudspeaker:
+ * a full "plop" when a part is plugged in and a wet "smack" when it is pulled off. Larger parts sound deeper.
+ */
+
+export const SAMPLE_RATE = 32000;
+/** Loudest sample of each sound; the smack is the quieter one because its pitch is where ears are most sensitive. */
+export const PLOP_PEAK = 0.5;
+export const SMACK_PEAK = 0.34;
+
+export type SoundKind = 'plop' | 'smack';
+
+/** The same noise every time, so that a sound never surprises with a loud grain. */
+function noise(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return (((t ^ (t >>> 14)) >>> 0) / 2147483648) - 1;
+  };
+}
+
+const clampSize = (size: number) => Math.min(2.5, Math.max(0.4, Number.isFinite(size) ? size : 1));
+/** Rises from 0 to 1 within `length` seconds and stays there. */
+const fadeIn = (t: number, length: number) => (t >= length ? 1 : 0.5 - 0.5 * Math.cos((Math.PI * t) / length));
+
+function normalise(samples: Float32Array, peak: number): Float32Array {
+  // Nothing may stay of a constant push on the membrane.
+  let mean = 0;
+  for (const value of samples) mean += value;
+  mean /= samples.length;
+  let loudest = 0;
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] -= mean * Math.min(1, i / 64, (samples.length - 1 - i) / 64);
+    loudest = Math.max(loudest, Math.abs(samples[i]));
+  }
+  if (loudest > 0) for (let i = 0; i < samples.length; i++) samples[i] *= peak / loudest;
+  return samples;
+}
+
+/**
+ * A cork that goes in: a deep tone that drops quickly and ends like a bubble, with a soft "p" in front.
+ * `size` is the size of the part, 1 for a part as its species has it.
+ */
+export function plop(size = 1): Float32Array {
+  const s = clampSize(size);
+  const length = 0.17 * s ** 0.22;
+  const count = Math.round(length * SAMPLE_RATE);
+  const out = new Float32Array(count);
+  const base = 150 * s ** -0.5;
+  const random = noise(7);
+  let phase = 0;
+  let low = 0;
+  for (let i = 0; i < count; i++) {
+    const t = i / SAMPLE_RATE;
+    const part = t / length;
+    // Falls from nearly three times the pitch within a few hundredths of a second, then rises a little like a bubble.
+    const pitch = base * (1 + 1.9 * Math.exp(-t / 0.011) + 0.35 * part * part);
+    phase += (2 * Math.PI * pitch) / SAMPLE_RATE;
+    const body = Math.sin(phase) + 0.22 * Math.sin(2 * phase + 0.4) + 0.06 * Math.sin(3 * phase);
+    const envelope = fadeIn(t, 0.004) * Math.exp(-t / (0.05 * s ** 0.2)) * fadeIn(length - t, 0.02);
+    // The lips of the "p": a breath of dull noise at the very beginning.
+    low += 0.16 * (random() - low);
+    const breath = low * 0.5 * fadeIn(t, 0.002) * Math.exp(-t / 0.006);
+    out[i] = body * envelope + breath;
+  }
+  return normalise(out, PLOP_PEAK);
+}
+
+/** A band of noise around a pitch that may change from sample to sample. */
+class Band {
+  private low = 0;
+  private band = 0;
+
+  constructor(private readonly damping: number) {}
+
+  next(input: number, pitch: number): number {
+    const f = 2 * Math.sin((Math.PI * Math.min(pitch, SAMPLE_RATE / 6.5)) / SAMPLE_RATE);
+    this.low += f * this.band;
+    const high = input - this.low - this.damping * this.band;
+    this.band += f * high;
+    return this.band;
+  }
+}
+
+/**
+ * A part that comes off: air is sucked through a narrowing gap, which hisses higher and higher, then the gap
+ * snaps open with a short click. Sounds like a kiss.
+ */
+export function smack(size = 1): Float32Array {
+  const s = clampSize(size);
+  const stretch = s ** 0.18;
+  const suck = 0.085 * stretch;
+  const gap = 0.012;
+  const snap = 0.05 * stretch;
+  const length = suck + gap + snap;
+  const count = Math.round(length * SAMPLE_RATE);
+  const out = new Float32Array(count);
+  const tune = s ** -0.4;
+  const random = noise(23);
+  const hiss = new Band(0.35);
+  const click = new Band(0.5);
+  let phase = 0;
+  for (let i = 0; i < count; i++) {
+    const t = i / SAMPLE_RATE;
+    const grain = random();
+    let value = 0;
+    if (t < suck + gap) {
+      const part = Math.min(1, t / suck);
+      // Louder and higher until the skin lets go.
+      const envelope = fadeIn(t, 0.012) * (0.35 + 0.65 * part * part) * fadeIn(suck + gap - t, gap + 0.006);
+      value += hiss.next(grain, tune * (900 + 2300 * part * part)) * envelope * 0.9;
+      // The wet part: the hiss flutters a little.
+      value *= 1 + 0.35 * Math.sin(2 * Math.PI * 95 * t);
+    }
+    const after = t - suck - gap * 0.5;
+    if (after > 0) {
+      const pitch = tune * (700 + 1500 * Math.min(1, after / 0.018));
+      phase += (2 * Math.PI * pitch) / SAMPLE_RATE;
+      const envelope = fadeIn(after, 0.0025) * Math.exp(-after / (0.013 * stretch)) * fadeIn(length - t, 0.012);
+      value += (0.8 * Math.sin(phase) + 0.9 * click.next(grain, tune * 3400)) * envelope;
+    }
+    out[i] = value;
+  }
+  return normalise(out, SMACK_PEAK);
+}
+
+export const soundOf = (kind: SoundKind, size = 1): Float32Array => (kind === 'plop' ? plop(size) : smack(size));
+
+/** Sizes share a sound when they are this close: a handful of buffers is enough for every part. */
+export const sizeStep = (size: number): number => Math.round(Math.log(clampSize(size)) / Math.log(1.25));
+export const sizeOfStep = (step: number): number => 1.25 ** step;
+
+// --- measuring ------------------------------------------------------------
+
+export interface SoundFacts {
+  seconds: number;
+  peak: number;
+  rms: number;
+  /** Loudest of the first and of the last half millisecond, which is what clicks. */
+  edge: number;
+  /** Largest step between two samples. */
+  jump: number;
+  /** Pitch around which the energy lies, and the pitch with the most energy. */
+  centroid: number;
+  loudest: number;
+  /** Share of the energy below 400 Hz and above 1500 Hz. */
+  low: number;
+  high: number;
+}
+
+/** Energy per band of `step` Hz up to `top` Hz, by plain Fourier sums. */
+export function spectrum(samples: Float32Array, step = 25, top = 8000, rate = SAMPLE_RATE): Float64Array {
+  const bands = new Float64Array(Math.floor(top / step));
+  for (let b = 0; b < bands.length; b++) {
+    const w = (2 * Math.PI * (b + 0.5) * step) / rate;
+    let [re, im] = [0, 0];
+    for (let i = 0; i < samples.length; i++) {
+      re += samples[i] * Math.cos(w * i);
+      im -= samples[i] * Math.sin(w * i);
+    }
+    bands[b] = re * re + im * im;
+  }
+  return bands;
+}
+
+export function measure(samples: Float32Array, rate = SAMPLE_RATE): SoundFacts {
+  const edgeLength = Math.round(rate * 0.0005);
+  let [peak, square, edge, jump] = [0, 0, 0, 0];
+  for (let i = 0; i < samples.length; i++) {
+    const value = Math.abs(samples[i]);
+    peak = Math.max(peak, value);
+    square += value * value;
+    if (i < edgeLength || i >= samples.length - edgeLength) edge = Math.max(edge, value);
+    if (i > 0) jump = Math.max(jump, Math.abs(samples[i] - samples[i - 1]));
+  }
+  const step = 25;
+  const bands = spectrum(samples, step, 8000, rate);
+  let [total, weighted, low, high, most, loudest] = [0, 0, 0, 0, 0, 0];
+  bands.forEach((energy, b) => {
+    const pitch = (b + 0.5) * step;
+    total += energy;
+    weighted += energy * pitch;
+    if (pitch < 400) low += energy;
+    if (pitch > 1500) high += energy;
+    if (energy > most) [most, loudest] = [energy, pitch];
+  });
+  return { seconds: samples.length / rate, peak, rms: Math.sqrt(square / samples.length), edge, jump, centroid: weighted / total, loudest, low: low / total, high: high / total };
+}

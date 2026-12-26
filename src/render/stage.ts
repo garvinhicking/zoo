@@ -65,6 +65,8 @@ export class Stage {
   private height = 1;
   /** Height that is not covered by controls. */
   private free = 1;
+  /** Width at the left that is covered by controls. */
+  private left = 0;
   private travel = 0;
   private level = 0;
   /** Style of the 2D mode; null in 3D. */
@@ -360,18 +362,25 @@ export class Stage {
     this.stretchShadows(5 + 3 * (Math.sqrt(count) - 1));
   }
 
-  /** `inset` is the height at the bottom that is covered by controls. */
-  resize(width: number, height: number, inset: number): void {
+  /** `inset` is the height at the bottom that is covered by controls, `left` the width at the left. */
+  resize(width: number, height: number, inset: number, left = 0): void {
     if (width !== this.width || height !== this.height) this.renderer.setSize(width, height, false);
     this.width = width;
     this.height = height;
     this.free = Math.max(1, height - inset);
+    this.left = Math.max(0, Math.min(width - 1, left));
     this.fit();
   }
 
   private fit(): void {
-    this.camera.aspect = this.width / this.free;
-    this.camera.setViewOffset(this.width, this.free, 0, 0, this.width, this.height);
+    const wide = this.width - this.left;
+    this.camera.aspect = wide / this.free;
+    this.camera.setViewOffset(wide, this.free, -this.left, 0, this.width, this.height);
+  }
+
+  /** For what brings its own meshes instead of an animal, such as the creatures of the potato mode: where they go and what draws them. */
+  get workbench(): { scene: Scene; materials: CreatureMaterials; shadows: boolean } {
+    return { scene: this.scene, materials: this.materials, shadows: !this.flat && this.mode === 'highQuality' };
   }
 
   render(view: View, motion: MotionState): void {
@@ -473,7 +482,7 @@ export class Stage {
   /** Pixels that a length of one metre covers at a distance. */
   metreAt(distance: number): number {
     if (this.flat) return this.flatMetre;
-    return this.width / this.camera.aspect / (2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * distance);
+    return this.free / (2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * distance);
   }
 
   /**
