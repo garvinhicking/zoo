@@ -1,3 +1,5 @@
+import type { Pose, Weights } from './pose';
+
 export type Vec3 = readonly [number, number, number];
 
 export const SLOT_IDS = [
@@ -404,5 +406,9 @@ export interface Shaping {
   stance?: Stance;
   /** Feet that take the form of the other end of their species: a human hand on a hind leg. */
   swapped?: readonly FootSlot[];
+  /** Joints that somebody has moved. */
+  pose?: Pose;
+  /** Parts that are heavier or lighter than natural. */
+  weights?: Weights;
 }
 export const NATURAL: Shaping = { removed: [], sizes: {} };

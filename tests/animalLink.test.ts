@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { FOOT_SLOTS, NATURAL, SLOT_IDS, hasTwoForms, SPECIES_IDS, isBodySlot, uniformSelection, type Shaping } from '../src/catalog';
+import { FOOT_SLOTS, JOINT_IDS, NATURAL, POSE_LIMITS, SLOT_IDS, WEIGHT_SLOTS, hasTwoForms, SPECIES_IDS, isBodySlot, tidyPose, tidyWeights, uniformSelection, type Pose, type Shaping } from '../src/catalog';
 import { writeAnimal, type Animal } from '../src/save/animal';
-import { SLOT_CODES, SPECIES_CODES, animalUrl, encodeAnimal, isLocalAddress, isSameAnimal, readLink } from '../src/share/animalLink';
+import { JOINT_CODES, SLOT_CODES, SPECIES_CODES, animalUrl, encodeAnimal, isLocalAddress, isSameAnimal, readLink } from '../src/share/animalLink';
 import { fromBase32, toBase32 } from '../src/share/code';
 import { qrPath } from '../src/share/qr';
 import { manySelections } from './helpers';
@@ -32,6 +32,18 @@ const shaggyFrog: Animal = {
   shaping: { removed: ['hairBrows', 'hairBelly'], sizes: { hairHead: { length: 1.4, width: 0.8 }, tongue: { length: 1.7, width: 1 } } },
 };
 
+/** Sits with a raised paw and a tail as light as a feather. */
+const sittingDog: Animal = {
+  selection: uniformSelection('dog'),
+  shaping: { ...NATURAL, pose: { torso: [-28, 0, 0], body: [0.5, -22, 0], stepFrontLeft: [0, 34, 14], neck: [-10, 30, 0] }, weights: { tail: -4, head: 3 } },
+};
+
+/** Every joint moved as far as it goes and every part weighted. */
+const everywhere = {
+  pose: Object.fromEntries(JOINT_IDS.map((joint, i) => [joint, POSE_LIMITS[joint].map((range) => range[i % 2] || range[0] || range[1])])) as Pose,
+  weights: Object.fromEntries(WEIGHT_SLOTS.map((slot, i) => [slot, i % 2 ? 4 : -4])),
+};
+
 const read = (text: string) => {
   const link = readLink(text);
   if (!link?.ok) throw new Error(`Not readable: ${text}`);
@@ -56,6 +68,7 @@ describe('old links', () => {
     ['tier1-AEDRAAAQUASRCJICAIQQAAYDBWVDEBABAICRGR3SYO3MHH3UMVZCARTJOBZSB4E7SCMKSNA', sorted(mixed), 'Größter Fips 🐘'],
     ['tier1-AEERICQAAAHRMGAWDUBAGAAABABQGEEMKADAGAAAAQCQSSDBNZSHAZTFOJSNDXY', handHorse, 'Handpferd'],
     ['tier1-AEFB2HIAAAYBEBAPFESQEBAAABAAEAYGCSGFAHFKMQCQYWTPOR2GK3DGOJXXGY3I3TDA', shaggyFrog, 'Zottelfrosch'],
+    ['tier1-AEDB2AIAAAAAABYPEIFQABAAADFQYAOU4T3B4RA4BADB2EBAAAAHABIIKNUXI6TIOVXGJIF5', sittingDog, 'Sitzhund'],
   ])('%s', (text, animal, name) => {
     expect(read(text)).toEqual({ animal, name, replaced: [] });
   });
@@ -63,7 +76,8 @@ describe('old links', () => {
   test('numbers never change, new ones are only appended', () => {
     const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin mammoth';
     const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings footFrontLeft footFrontRight footHindLeft footHindRight hairHead hairFace hairBrows hairArms hairLegs hairBelly hairRump hairTail tongue';
-    for (const [codes, first] of [[SPECIES_CODES, species], [SLOT_CODES, slots]] as [Record<string, number>, string][]) {
+    const joints = 'body torso back neck nape head tail0 tail1 tail2 trunk0 trunk1 trunk2 earLeft earRight wingLeft wingRight wingTipLeft wingTipRight stepFrontLeft stepFrontRight stepHindLeft stepHindRight kneeFrontLeft kneeFrontRight kneeHindLeft kneeHindRight armLeft armRight elbowLeft elbowRight finFrontLeft finFrontRight finHindLeft finHindRight';
+    for (const [codes, first] of [[SPECIES_CODES, species], [SLOT_CODES, slots], [JOINT_CODES, joints]] as [Record<string, number>, string][]) {
       const byCode = Object.entries(codes).sort((a, b) => a[1] - b[1]);
       expect(byCode.slice(0, first.split(' ').length).map(([id]) => id).join(' ')).toBe(first);
       expect(new Set(Object.values(codes)).size).toBe(byCode.length);
@@ -73,7 +87,7 @@ describe('old links', () => {
 
   test('every property of a stored animal has its place in the link', () => {
     // If this fails, add a section to animalLink.ts, a check to isSameAnimal's test and a fixture above.
-    expect(Object.keys(writeAnimal(largest)).sort()).toEqual(['parts', 'removed', 'sizes', 'stance', 'swapped', 'version']);
+    expect(Object.keys(writeAnimal({ ...largest, shaping: { ...largest.shaping, ...everywhere } })).sort()).toEqual(['parts', 'pose', 'removed', 'sizes', 'stance', 'swapped', 'version', 'weights']);
   });
 
   test('parts that did not exist yet follow the rules for old animals', () => {
@@ -110,6 +124,9 @@ describe('there and back', () => {
         ...(next(2) && { stance: next(2) ? 2 : 4 }),
         ...(swapped.length > 0 && { swapped }),
       };
+      const pose = tidyPose(Object.fromEntries(JOINT_IDS.filter(() => next(3) === 0).map((joint) => [joint, POSE_LIMITS[joint].map(([low, high]) => (next(3) ? low + ((high - low) * next(100)) / 99 : 0))])) as unknown as Pose);
+      const weights = tidyWeights(Object.fromEntries(WEIGHT_SLOTS.map((slot) => [slot, next(9) - 4])));
+      Object.assign(shaping, pose && { pose }, weights && { weights });
       expect(read(`#${encodeAnimal({ selection, shaping })}`)).toEqual({ animal: { selection, shaping }, name: null, replaced: [] });
     }
   });
@@ -129,6 +146,9 @@ describe('there and back', () => {
     expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, sizes: {} } })).toBe(false);
     const hand: Animal = { selection: { ...uniformSelection('dog'), footHindLeft: 'human' }, shaping: NATURAL };
     expect(isSameAnimal(hand, { ...hand, shaping: { ...NATURAL, swapped: ['footHindLeft'] } })).toBe(false);
+    expect(isSameAnimal(sittingDog, { ...sittingDog, shaping: { ...sittingDog.shaping, weights: { tail: -4 } } })).toBe(false);
+    expect(isSameAnimal(sittingDog, { ...sittingDog, shaping: { ...NATURAL, weights: sittingDog.shaping.weights } })).toBe(false);
+    expect(isSameAnimal(elephant, { ...elephant, shaping: { ...NATURAL, pose: { head: [0.2, 0, 0] }, weights: { tail: 0 } } })).toBe(true);
   });
 
   test('links are short and survive messengers', () => {
@@ -166,7 +186,7 @@ describe('damaged links', () => {
   test('strictly checked content', () => {
     const parts = [1, 4, 16, 1, 0, 0];
     expect(readLink(craft(...parts))).toMatchObject({ ok: true });
-    for (const bad of [[...parts, ...parts], [...parts, 3, 2, 1, 100], [...parts, 2, 2, 0, 4], [...parts, 4, 9, 2], [...parts, 5, 1, 255], [1, 3, 16, 1, 0], [1, 5, 8, 1, 0, 3, 3], [2, 1, 1], [...parts, 5, 255, 255, 255, 255]]) {
+    for (const bad of [[...parts, ...parts], [...parts, 3, 2, 1, 100], [...parts, 2, 2, 0, 4], [...parts, 4, 9, 2], [...parts, 5, 1, 255], [1, 3, 16, 1, 0], [1, 5, 8, 1, 0, 3, 3], [2, 1, 1], [...parts, 5, 255, 255, 255, 255], [...parts, 7, 3, 8, 1, 7], [...parts, 7, 4, 8, 0, 1, 1], [...parts, 7, 6, 8, 1, 7, 1, 2, 3, 4], [...parts, 8, 2, 8, 1], [...parts, 8, 4, 8, 1, 8, 8], [...parts, 8, 3, 4, 16, 8]]) {
       expect(readLink(craft(...bad)), String(bad)).toEqual({ ok: false, problem: 'damaged' });
     }
   });
@@ -202,6 +222,11 @@ test('even the largest animal fits into a code that is easy to scan', () => {
   expect(modules(mixed, 'Fips')).toBeLessThanOrEqual(41);
   expect(modules(largest, 'Ein Name mit genau vierzig Buchstaben ok')).toBeLessThanOrEqual(61);
   expect(modules(largest, '🐘'.repeat(40))).toBeLessThanOrEqual(77);
+  // Joints and weights need more room, but even all of them at once stay readable.
+  const posed: Animal = { selection: uniformSelection('dog'), shaping: { ...NATURAL, ...everywhere } };
+  expect(modules(sittingDog, 'Sitzhund')).toBeLessThanOrEqual(41);
+  expect(modules(posed, 'Fips')).toBeLessThanOrEqual(61);
+  expect(modules({ ...largest, shaping: { ...largest.shaping, ...everywhere } }, 'Ein Name mit genau vierzig Buchstaben ok')).toBeLessThanOrEqual(77);
   expect(() => qrPath('A'.repeat(5000))).toThrow();
 });
 

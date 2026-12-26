@@ -1,10 +1,13 @@
 import { Quaternion, Vector3 } from 'three';
-import { catalog, footOf, type MotionDef, type SlotId } from '../catalog';
+import { catalog, footOf, type MotionDef, type Posture, type SlotId } from '../catalog';
 import { ARM_SPREAD, boneName, placeOnPart, type LegSlot, type Skeleton } from '../skeleton/build';
 import { LEVEL, restOn, soleOf, type Rest, type Sole, type Terrain } from '../scenery/terrain';
 import { Figure } from './figure';
+import { fittedPosture } from './fit';
 import { holdsAt, legIndex, stepAt, type Footholds } from './gait';
-import { smooth, type MotionState } from './motion';
+import { Heft } from './heft';
+import { motionState, smooth, type MotionState } from './motion';
+import { PostureRig, strideOf } from './posture';
 import { tongueAt } from './tongue';
 
 const X = new Vector3(1, 0, 0);
@@ -28,6 +31,8 @@ interface LegRig {
   lower: number;
   foot: number;
   contact: Vector3;
+  /** The same point without any changes to the pose. */
+  natural: Vector3;
   /** Ankle relative to the contact point. */
   ankle: Vector3;
   upperDir: Vector3;
@@ -36,7 +41,7 @@ interface LegRig {
   lowerLength: number;
   /** Distance from hip to ankle while standing. */
   restLength: number;
-  /** Position of the hip along the body at rest. */
+  /** Position of the hip along the body at rest, in the pose that somebody has given it. */
   hipZ: number;
   /** Direction from hip to ankle at rest. */
   restDir: Vector3;
@@ -55,8 +60,12 @@ interface LegRig {
 const LYING: Sole = { front: 0.4, back: 0.4, side: 0.3, give: 1 };
 /** Shoulders and hips slide no further along the body than this; beyond it the leg bends or straightens. */
 const MAX_SLIDE = 0.24;
+/** Angle by which the toes of a lifted foot hang down. */
+const DROOP = 0.55;
 const UNDER: Rest = { y: 0, across: 0, along: 0 };
 const LANDING: Rest = { y: 0, across: 0, along: 0 };
+/** Moment in which a pose is measured: nothing moves. */
+const QUIET = motionState('stand');
 const HOLDS: Footholds = { from: 0, to: 0, share: -1 };
 
 /** Part of the body that may not sink into the ground. */
@@ -106,6 +115,20 @@ export class Poser {
   /** Way by which the motion has moved the middle of the body, for the camera. */
   readonly carry = new Vector3();
 
+  /** Moved joints and parts that are heavier or lighter than natural. */
+  readonly rig: PostureRig;
+  readonly heft: Heft;
+  /** Share of all idle waves, less while somebody moves the joints. */
+  ease = 1;
+  /** Length of the steps compared to an elephant. */
+  stride: number;
+  /** Where the pose holds the root while standing. */
+  private readonly rootAt = new Vector3();
+  private readonly rootTurn = new Quaternion();
+  private readonly bodyTurn = new Quaternion();
+  /** Turn of the root by the motion alone. */
+  private readonly moving = new Quaternion();
+
   /** Holds the tongue out, so that it can be seen while somebody chooses another one. */
   showTongue = false;
   private shown = 0;
@@ -137,6 +160,8 @@ export class Poser {
     private readonly skeleton: Skeleton,
     /** May be exchanged at any time. */
     public terrain: Terrain = LEVEL,
+    /** Moved joints and weights that this body can hold; by default those of the animal. */
+    posture: Posture | null = fittedPosture(skeleton),
   ) {
     const { bones, legs } = skeleton;
     const rest = bones.map((b) => new Vector3(...b.rest));
@@ -161,6 +186,7 @@ export class Poser {
         index: legIndex(slot),
         side: slot.endsWith('Left') ? 1 : -1,
         contact: new Vector3(...contact),
+        natural: new Vector3(...contact),
         ankle: rest[foot].clone().sub(new Vector3(...contact)),
         restLength: line.length(),
         hipZ: rest[upper].z,
@@ -180,6 +206,57 @@ export class Poser {
     }
     this.heart.set(0, (skeleton.belly[0] + skeleton.chest[0]) / 2 - rest[0].y, (skeleton.belly[1] + rest[1].z + skeleton.chest[1]) / 3 - rest[0].z);
     this.collectHull(rest);
+    this.rig = new PostureRig(skeleton);
+    this.heft = new Heft(skeleton);
+    this.stride = skeleton.stride;
+    this.rootAt.copy(this.offsets[0]);
+    if (posture?.pose || posture?.weights) this.setPosture(posture);
+  }
+
+  /** Changes joints and weights at any time; everything else stays as it is. `attach` and `detach` need it measured. */
+  setPosture({ pose, weights }: Posture, measured = true): void {
+    const { rig, heft, skeleton } = this;
+    rig.set(pose);
+    heft.set(weights);
+    this.stride = strideOf(skeleton, pose);
+    for (const leg of this.legAt.values()) {
+      leg.contact.copy(leg.natural).add(rig.steps[leg.index]);
+      leg.hipZ = skeleton.bones[leg.upper].rest[2];
+    }
+    if (rig.active) {
+      // The hips belong wherever the pose puts them.
+      for (let i = 0; i < skeleton.bones.length; i++) this.placeStill(i);
+      for (const leg of this.legAt.values()) leg.hipZ = this.hipOf(leg, skeleton.bones[leg.upper].parent, this.knee).z;
+    }
+    if (!measured) return;
+    this.rootAt.copy(this.offsets[0]);
+    this.rootTurn.identity();
+    if (!rig.active && !heft.active) return;
+    const { tongueMove, shown, shownAt } = this;
+    const { out, open, hang, curl } = tongueMove;
+    heft.measuring = true;
+    this.update(QUIET);
+    heft.measuring = false;
+    this.rootAt.copy(this.worldPosition[0]);
+    this.rootTurn.copy(this.worldRotation[0]);
+    Object.assign(tongueMove, { out, open, hang, curl });
+    this.shown = shown;
+    this.shownAt = shownAt;
+  }
+
+  /** Puts a bone where the pose alone would hold it. */
+  private placeStill(i: number): void {
+    const { rig, worldPosition, worldRotation, offsets } = this;
+    const { parent } = this.skeleton.bones[i];
+    if (parent < 0) {
+      worldPosition[i].copy(offsets[i]).add(rig.shift);
+      worldRotation[i].copy(rig.torso);
+      return;
+    }
+    worldPosition[i].copy(offsets[i]).applyQuaternion(worldRotation[parent]).add(worldPosition[parent]);
+    worldRotation[i].copy(worldRotation[parent]);
+    const turn = rig.turns[i];
+    if (turn) worldRotation[i].multiply(turn);
   }
 
   private collectHull(rest: readonly Vector3[]): void {
@@ -206,8 +283,9 @@ export class Poser {
   }
 
   update(state: MotionState): void {
-    const { figure, stand } = this;
+    const { figure, stand, rig, heft } = this;
     figure.compose(state, this.terrain.medium);
+    heft.influence(figure, state.time);
     this.moveTongue(state.time);
     const breath = 0.5 + 0.5 * Math.sin(state.time * 1.5);
     this.standOn(state);
@@ -217,15 +295,29 @@ export class Poser {
     const root = this.worldRotation[0].setFromAxisAngle(X, -stand.lean);
     if (figure.yaw !== 0) root.multiply(this.turnA.setFromAxisAngle(Y, figure.yaw));
     root.multiply(this.turnA.setFromAxisAngle(X, figure.pitch)).multiply(this.turnA.setFromAxisAngle(Z, figure.roll));
+    // Whoever runs or leaps needs most of the room that legs have, so lean and crouch become smaller.
+    const strong = 1 - 0.95 * Math.min(0.5, Math.max(0, figure.effort - 1));
+    const held = (1 - figure.air) * strong;
+    this.moving.copy(root);
+    // In the air there are no feet above which the body could lean.
+    if (rig.active) root.multiply(this.bodyTurn.identity().slerp(rig.torso, strong * (1 - 0.5 * figure.air)));
     this.local[0].copy(root);
     this.worldPosition[0].copy(this.offsets[0]);
     this.worldPosition[0].x += figure.shift;
+    if (rig.active) {
+      this.rootOffset += rig.shift.y * held;
+      this.worldPosition[0].x += rig.shift.x * held;
+      this.worldPosition[0].z += rig.shift.z * held;
+    }
     this.worldPosition[0].y += this.rootOffset;
+    const floor = this.terrain.medium === 'surface' ? -Infinity : figure.air > 0 ? this.floor : stand.height;
     for (let i = 1; i < bones.length; i++) {
       if (this.legBones.has(i)) continue;
       const parent = bones[i].parent;
       this.local[i].identity();
       this.drivers[i]?.(state, figure, this.local[i]);
+      const turn = rig.turns[i];
+      if (turn) this.local[i].premultiply(turn);
       let offset = this.offsets[i];
       if (this.tongueBones.includes(i)) {
         // The rest pose shows the jaw opened, so "forward" follows its slope. All bones share the way, which stretches the tongue.
@@ -239,11 +331,12 @@ export class Poser {
       }
       this.worldPosition[i].copy(offset).applyQuaternion(this.worldRotation[parent]).add(this.worldPosition[parent]);
       this.worldRotation[i].multiplyQuaternions(this.worldRotation[parent], this.local[i]);
+      if (heft.active) heft.bend(i, this.worldRotation[parent], this.worldRotation[i], this.local[i], this.worldPosition[i], floor);
     }
-    this.carry.copy(this.heart).applyQuaternion(this.turnA.setFromAxisAngle(X, stand.lean).multiply(root)).sub(this.heart);
+    this.carry.copy(this.heart).applyQuaternion(this.turnA.setFromAxisAngle(X, stand.lean).multiply(this.moving)).sub(this.heart);
     this.carry.x += figure.shift;
     this.carry.y += figure.lift + this.keepAboveGround();
-    if (figure.air < 1) this.keepReachable();
+    if (figure.air < 1) this.keepReachable(strong);
     for (const leg of this.legAt.values()) this.solveLeg(leg, bones[leg.upper].parent);
   }
 
@@ -268,13 +361,14 @@ export class Poser {
   }
 
   /** Moves the body down if a short leg could not reach its place on the ground, and up if a knee would have to bend too far. */
-  private keepReachable(): void {
+  private keepReachable(strong: number): void {
     const held = 1 - this.figure.air;
     // A leaning body carries its hips forwards or back. Above all short legs need them back above their feet.
     let [away, weights] = [0, 0];
     for (const leg of this.legAt.values()) {
       const weight = 1 / (leg.upperLength + leg.lowerLength) ** 4;
-      away += weight * (this.hipOf(leg, this.skeleton.bones[leg.upper].parent, this.knee).z - leg.hipZ);
+      const natural = this.skeleton.bones[leg.upper].rest[2];
+      away += weight * (this.hipOf(leg, this.skeleton.bones[leg.upper].parent, this.knee).z - (leg.hipZ === natural ? natural : natural + (leg.hipZ - natural) * strong));
       weights += weight;
     }
     if (weights > 0) this.moveBody(0, (-away / weights) * held);
@@ -289,16 +383,21 @@ export class Poser {
       const share = (1 - leg.step.lift) ** 2;
       missing = Math.max(missing, (way.y - MAX_SLIDE * 0.88 - below) * share);
       const above = Math.sqrt(Math.max(0, (leg.shortest * 1.01) ** 2 - way.x * way.x - way.z * way.z));
-      close = Math.max(close, (above - way.y - MAX_SLIDE * 0.88) * share);
+      // A lifted foot may hang lower than wanted.
+      if (this.rig.raised[leg.index] === 0) close = Math.max(close, (above - way.y - MAX_SLIDE * 0.88) * share);
     }
     if (missing > 0 || close > 0) this.moveBody((close - missing) * held);
   }
 
   /** Where the ankle of a leg belongs while its foot carries; also sets the lean of the sole. */
-  private groundTarget({ rest, ankle, contact, step, index }: LegRig, out: Vector3): Vector3 {
+  private groundTarget({ rest, ankle, contact, step, index, side }: LegRig, out: Vector3): Vector3 {
     const { footWorld } = this;
     if (rest.across === 0 && rest.along === 0) footWorld.identity();
     else footWorld.setFromUnitVectors(Y, out.set(-rest.across, 1, -rest.along).normalize());
+    const { knees, raised } = this.rig;
+    // Toes follow a knee that points outwards, and a lifted foot droops.
+    if (knees[index] !== 0) footWorld.multiply(this.turnA.setFromAxisAngle(Y, 0.6 * side * knees[index]));
+    if (raised[index] !== 0) footWorld.multiply(this.turnA.setFromAxisAngle(X, DROOP * raised[index]));
     out.copy(ankle).applyQuaternion(footWorld).add(contact);
     out.x += this.figure.aside[index];
     out.y += rest.y;
@@ -350,7 +449,10 @@ export class Poser {
   /** Where the ankle of a leg belongs that hangs on the body. */
   private airTarget({ index, side, restLength }: LegRig, parent: number, hip: Vector3, out: Vector3): Vector3 {
     const { limbs } = this.figure;
-    return out.set(side * limbs[index * 4], -limbs[index * 4 + 1], limbs[index * 4 + 2]).multiplyScalar(restLength).applyQuaternion(this.worldRotation[parent]).add(hip);
+    out.set(side * limbs[index * 4], -limbs[index * 4 + 1], limbs[index * 4 + 2]).multiplyScalar(restLength);
+    // Feet that were moved stay recognisable, even when they belong to the body.
+    if (this.rig.active) out.addScaledVector(this.rig.steps[index], 0.55);
+    return out.applyQuaternion(this.worldRotation[parent]).add(hip);
   }
 
   /** Current world position of the point where a sole touches the ground. */
@@ -362,6 +464,12 @@ export class Poser {
       .add(this.worldPosition[foot]);
   }
 
+  /** Distance of an ankle from where the last update wanted it. */
+  missing(slot: LegSlot): number {
+    const leg = this.legAt.get(this.skeleton.legs[slot].upper)!;
+    return this.groundTarget(leg, this.shin).distanceTo(this.worldPosition[leg.foot]);
+  }
+
   /** Moves a point of the rest pose along with height and lean of the standing animal. */
   settle(point: Vector3): Vector3 {
     const { height, lean } = this.stand;
@@ -370,25 +478,32 @@ export class Poser {
     return point;
   }
 
-  /** Moves a point of the rest pose along with the torso, however it turns. */
+  /** Moves a point of the standing animal in its pose along with the torso, however it turns. */
   attach(point: Vector3): Vector3 {
-    return point.sub(this.offsets[0]).applyQuaternion(this.worldRotation[0]).add(this.worldPosition[0]);
+    point.sub(this.rootAt);
+    if (this.rig.active || this.heft.active) point.applyQuaternion(this.turnA.copy(this.rootTurn).invert());
+    return point.applyQuaternion(this.worldRotation[0]).add(this.worldPosition[0]);
   }
 
   /** Reverses `attach`. */
   detach(point: Vector3): Vector3 {
-    return point.sub(this.worldPosition[0]).applyQuaternion(this.turnA.copy(this.worldRotation[0]).invert()).add(this.offsets[0]);
+    return point.sub(this.worldPosition[0]).applyQuaternion(this.turnA.copy(this.worldRotation[0]).invert()).applyQuaternion(this.rootTurn).add(this.rootAt);
   }
 
   /** Finds the ground below every foot and lays the body on top of that. */
   private standOn(state: MotionState): void {
     const { terrain, stand, skeleton } = this;
-    const { stride } = skeleton;
+    const { stride, rig } = this;
     const { gait, steps, aside, air } = this.figure;
     for (const leg of this.legAt.values()) {
       stepAt(steps[leg.index], gait, leg.step);
       leg.step.z = (state.still ? state.still.feet[leg.slot] : leg.step.z) * stride;
       leg.step.lift = state.still ? 0 : leg.step.lift * gait.share;
+      if (rig.raised[leg.index] > 0) {
+        // It does not carry and only swings along a little.
+        leg.step.z *= 0.3;
+        leg.step.lift *= 0.35;
+      }
     }
     if (terrain.afloat || skeleton.swims) {
       stand.height = terrain.swell * Math.sin(state.time * 1.25);
@@ -468,17 +583,18 @@ export class Poser {
       const along = offset.dot(up);
       const across = offset.lengthSq() - along * along;
       const slideFor = (length: number) => along + Math.sqrt(Math.max(0, length * length - across));
-      const limit = MAX_SLIDE * (1 - figure.crouch);
+      // A lifted leg folds instead of pushing up its shoulder.
+      const limit = MAX_SLIDE * (1 - Math.max(figure.crouch, 0.85 * this.rig.crouch, this.rig.raised[index]));
       // A knee that is bent as far as it goes needs all the room there is.
       const natural = Math.max(Math.min(limit, Math.max(-MAX_SLIDE, slideFor(leg.restLength))), Math.min(MAX_SLIDE, slideFor(leg.shortest * 1.005)));
       this.slide[leg.upper] = Math.max(-MAX_SLIDE, Math.min(natural, slideFor((leg.upperLength + leg.lowerLength) * 0.995))) * (1 - air);
       hip.addScaledVector(up, this.slide[leg.upper]);
 
-      footWorld.multiply(upperWorld.setFromAxisAngle(X, step.lift * leg.amplitude));
+      footWorld.multiply(upperWorld.setFromAxisAngle(X, step.lift * leg.amplitude * Math.min(1.3, this.heft.lifts[index])));
       target.copy(leg.ankle).applyQuaternion(footWorld).add(leg.contact);
       target.x += figure.aside[index];
       target.z += step.z;
-      target.y += rest.y + step.lift * ((0.03 + 0.33 * leg.amplitude) * Math.min(1, this.skeleton.stride) + gait.rise);
+      target.y += rest.y + step.lift * ((0.03 + 0.33 * leg.amplitude) * Math.min(1, this.stride) + gait.rise) * this.heft.lifts[index];
     }
     if (air > 0) {
       this.airTarget(leg, parent, hip, knee);
@@ -496,6 +612,9 @@ export class Poser {
     const distance = Math.max(leg.shortest, Math.min(direction.length(), (a + b) * 0.99999));
     // The whole leg swings into its direction first and then bends in its own plane, so that knees stay hinges however far it is spread.
     const swing = upperWorld.setFromUnitVectors(leg.restDir, direction.normalize());
+    const outwards = this.rig.knees[index];
+    // The knee turns around the line from hip to ankle.
+    if (outwards !== 0) swing.premultiply(this.footAir.setFromAxisAngle(direction, -leg.side * leg.bend * outwards));
     direction.copy(leg.restDir);
     const thigh = (a * a - b * b + distance * distance) / (2 * distance);
     const height = Math.sqrt(Math.max(0, a * a - thigh * thigh));
@@ -541,9 +660,9 @@ export class Poser {
       case 'neck':
       case 'nape':
         // The neck evens out most of what the back does.
-        return (s, f, q) => q.setFromAxisAngle(X, 0.4 * RAD * wave(s, 0.24) + 0.36 * f.neck - 0.3 * f.curl * (1 - f.touch));
+        return (s, f, q) => q.setFromAxisAngle(X, 0.4 * RAD * this.ease * wave(s, 0.24) + 0.36 * f.neck - 0.3 * f.curl * (1 - f.touch));
       case 'head':
-        return (s, f, q) => also(q.setFromAxisAngle(Y, 2.5 * (1 - 0.6 * Math.min(1, f.effort)) * wave(s, 0.09) * RAD + 0.3 * f.wriggle), X, 0.28 * f.neck);
+        return (s, f, q) => also(q.setFromAxisAngle(Y, 2.5 * (1 - 0.6 * Math.min(1, f.effort)) * this.ease * wave(s, 0.09) * RAD + 0.3 * f.wriggle), X, 0.28 * f.neck);
     }
     const [slotName, bone] = name.split('.');
     if (!bone) return undefined;
@@ -578,7 +697,7 @@ export class Poser {
       const side = bone.endsWith('L') ? 1 : -1;
       const part = bone.startsWith('arm') ? 0 : bone.startsWith('hand') ? 1 : 2;
       const share = swing * [1, 1.2, 0.8][part];
-      return (s, f, q) => also(q.setFromAxisAngle(Y, part === 0 ? side * f.wingFold : 0), Z, side * share * f.wings * Math.sin(s.beat * frequency * Math.PI * 2 - part * 0.7));
+      return (s, f, q) => also(q.setFromAxisAngle(Y, part === 0 ? side * f.wingFold : 0), Z, side * share * f.wings * this.ease * this.heft.waves.wings! * Math.sin(s.beat * frequency * Math.PI * 2 - part * 0.7));
     }
     if (slot === 'tail' || (slot === 'nose' && bone.startsWith('seg'))) {
       const { shapes, bones } = this.skeleton;
@@ -591,11 +710,16 @@ export class Poser {
       const count = bones.filter((b) => b.name.startsWith(`${slot}.seg`)).length;
       const share = (1.6 * (segment + 1)) / count / 2;
       const nose = slot === 'nose';
+      const reach = (segment + 1) / count;
       return (s, f, q) => {
-        q.setFromAxisAngle(sidewaysAxis, swing * share * wave(s, frequency, segment * 0.55));
+        const wide = swing * share * this.ease * this.heft.waves[slot]!;
+        q.setFromAxisAngle(sidewaysAxis, wide * wave(s, frequency, segment * 0.55));
+        const whip = this.heft.whip[slot]!;
+        // Something light cracks like a whip, most of all at its tip.
+        if (whip > 0) also(q, sidewaysAxis, 0.5 * whip * this.ease * reach * reach * wave(s, 2.6 * Math.max(0.5, frequency), segment * 1.1) * (0.4 + 0.6 * Math.min(1.2, f.effort)));
         // A trunk also curls back and forth, a bit stronger while walking.
         if (nose) {
-          also(q, X, swing * share * (0.45 + 0.3 * Math.min(1, f.effort)) * wave(s, frequency * 0.7, segment * 0.7 + 1) + f.trunk / count);
+          also(q, X, wide * (0.45 + 0.3 * Math.min(1, f.effort)) * wave(s, frequency * 0.7, segment * 0.7 + 1) + f.trunk / count);
           return;
         }
         const run = Math.sin(s.phase * Math.PI * 2 - 0.9 - segment * 0.7);
@@ -623,7 +747,7 @@ export class Poser {
       const share = bone === 'tip' ? 0.5 : 1;
       if (ears === 'fan') {
         return (s, f, q) => {
-          const angle = s.still ? (bone === 'base' ? s.still.ears * RAD : 0) : -swing * share * (0.5 + 0.5 * wave(s, frequency, lag)) + 0.45 * share * f.earsBack;
+          const angle = s.still ? (bone === 'base' ? s.still.ears * RAD : 0) : -swing * share * this.ease * this.heft.waves[slot]! * (0.5 + 0.5 * wave(s, frequency, lag)) + 0.45 * share * f.earsBack;
           also(q.setFromAxisAngle(Y, side * angle), Z, side * share * 0.8 * f.earFlap);
         };
       }
@@ -631,7 +755,7 @@ export class Poser {
       return (s, f, q) => {
         const burst = Math.max(0, wave(s, 0.17, side)) ** 2;
         const bounce = 0.5 * Math.min(1.4, f.effort) * Math.sin(s.phase * Math.PI * 4 - lag);
-        also(q.setFromAxisAngle(Z, side * swing * share * (burst * wave(s, frequency * 2, lag) + bounce)), X, -0.6 * share * f.earsBack);
+        also(q.setFromAxisAngle(Z, side * swing * share * this.ease * this.heft.waves[slot]! * (burst * wave(s, frequency * 2, lag) + bounce)), X, -0.6 * share * f.earsBack);
       };
     }
     if (bone.endsWith('Lid')) {

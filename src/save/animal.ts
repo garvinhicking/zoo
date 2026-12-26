@@ -1,5 +1,5 @@
 import {
-  CARRIER, FOOT_SLOTS, MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, followsCarrier, hasTwoForms, isBodySlot, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
+  CARRIER, FOOT_SLOTS, MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, followsCarrier, hasTwoForms, isBodySlot, tidyPose, tidyWeights, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Pose, type Weights,
 } from '../catalog';
 
 /**
@@ -23,6 +23,10 @@ export interface StoredAnimal {
   stance?: number;
   /** Feet that have the form of the other end of their species. */
   swapped?: readonly string[];
+  /** Moved joints, see catalog/pose.ts. */
+  pose?: Record<string, readonly number[]>;
+  /** Steps from -4 to 4. */
+  weights?: Record<string, number>;
 }
 
 export interface ReadAnimal extends Animal {
@@ -32,13 +36,18 @@ export interface ReadAnimal extends Animal {
 
 export function writeAnimal({ selection, shaping }: Animal): StoredAnimal {
   const { removed, sizes, stance, swapped } = shaping;
-  return { version: ANIMAL_VERSION, parts: { ...selection }, removed: [...removed], sizes: { ...sizes }, ...(stance && { stance }), ...(swapped && swapped.length > 0 && { swapped: [...swapped] }) };
+  const [pose, weights] = [tidyPose(shaping.pose), tidyWeights(shaping.weights)];
+  return {
+    version: ANIMAL_VERSION, parts: { ...selection }, removed: [...removed], sizes: { ...sizes }, ...(stance && { stance }),
+    ...(swapped && swapped.length > 0 && { swapped: [...swapped] }), ...(pose && { pose }), ...(weights && { weights }),
+  };
 }
 
 /** Null if the data comes from a newer version or names no known species at all. */
 export function readAnimal(data: unknown): ReadAnimal | null {
   if (!isRecord(data) || isNewer(data, ANIMAL_VERSION) || !isRecord(data.parts)) return null;
   const { parts, removed, sizes, stance, swapped } = data;
+  const [pose, weights] = [readPose(data.pose), readWeights(data.weights)];
   const known = SLOT_IDS.map((slot) => parts[slot]).filter(isSpecies);
   if (known.length === 0) return null;
   const [fallback] = byFrequency(known);
@@ -51,6 +60,8 @@ export function readAnimal(data: unknown): ReadAnimal | null {
     sizes: isRecord(sizes) ? Object.fromEntries(SLOT_IDS.flatMap((slot) => (isRecord(sizes[slot]) ? [[slot, readSize(sizes[slot])]] : []))) : {},
     ...((stance === 2 || stance === 4) && { stance }),
     ...(crossed.length > 0 && { swapped: crossed }),
+    ...(pose && { pose }),
+    ...(weights && { weights }),
   };
   return { selection, shaping, replaced: SLOT_IDS.filter((slot) => parts[slot] !== undefined && !isSpecies(parts[slot])) };
 }
@@ -78,6 +89,18 @@ const isSpecies = (value: unknown): value is SpeciesId => (SPECIES_IDS as readon
 function readSize(data: Record<string, unknown>): Size {
   const read = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, value)) : 1);
   return { length: read(data.length), width: read(data.width) };
+}
+
+const numberOr0 = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+
+/** Unknown joints vanish, wrong values are natural and everything stays within its limits. */
+function readPose(data: unknown): Pose | undefined {
+  if (!isRecord(data)) return undefined;
+  return tidyPose(Object.fromEntries(Object.entries(data).flatMap(([joint, value]) => (Array.isArray(value) ? [[joint, [0, 1, 2].map((axis) => numberOr0(value[axis]))]] : []))));
+}
+
+function readWeights(data: unknown): Weights | undefined {
+  return isRecord(data) ? tidyWeights(Object.fromEntries(Object.entries(data).map(([slot, value]) => [slot, numberOr0(value)]))) : undefined;
 }
 
 function byFrequency(species: readonly SpeciesId[]): SpeciesId[] {

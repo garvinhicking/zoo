@@ -7,7 +7,7 @@ Bewahrt gebaute Tiere im Browser auf, damit sie benannt, wieder geladen und verw
 ## Requirements
 
 ### Requirement: Tier speichern
-Das System MUST das gezeigte Tier mit Arten, entfernten Teilen, Größen und Haltung unter einem Namen im Browser speichern.
+Das System MUST das gezeigte Tier mit Arten, entfernten Teilen, Größen, Zahl der Standbeine, bewegten Gelenken und Gewichten unter einem Namen im Browser speichern.
 
 #### Scenario: Ohne Tippen speichern
 - **WHEN** „Meine Tiere“ geöffnet und „Speichern“ gedrückt wird
@@ -22,7 +22,7 @@ Das System MUST jedes lesbare gespeicherte Tier vollständig wiederherstellen.
 
 #### Scenario: Laden
 - **WHEN** ein Tier in der Liste angetippt wird
-- **THEN** erscheint es mit denselben Arten, entfernten Teilen, Größen und derselben Haltung wie beim Speichern, und die Kamera zeigt es ganz
+- **THEN** erscheint es mit denselben Arten, entfernten Teilen, Größen, derselben Haltung und denselben Gewichten wie beim Speichern, und die Kamera zeigt es ganz
 
 ### Requirement: Tiere verwalten
 Das System MUST das Umbenennen und Löschen gespeicherter Tiere erlauben.

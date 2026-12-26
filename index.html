@@ -17,7 +17,9 @@
     <main id="stage" aria-label="3D-Ansicht des Tieres"></main>
     <canvas id="flat" role="img" aria-label="Tier als flaches Profilbild" hidden></canvas>
     <canvas id="dust" aria-hidden="true" hidden></canvas>
+    <canvas id="bones" aria-hidden="true" hidden></canvas>
     <div id="markers"></div>
+    <div id="handles" role="group" aria-label="Punkte des Skeletts" hidden></div>
 
     <output id="stats" hidden></output>
     <p id="busy" role="status" hidden>Tier wird umgebaut …</p>
@@ -93,7 +95,28 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
       </button>
       <button id="motion-pause">Pause</button>
+      <button id="skeleton-toggle" aria-label="Skelett bearbeiten">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.700 13.700l5-5a2.400 2.400 0 1 1 4.200-1.900 2.400 2.400 0 1 1-1.900 4.200l-5 5a2.400 2.400 0 1 1-4.200 1.900 2.400 2.400 0 1 1 1.900-4.200z" /></svg>
+        <span>Skelett</span>
+      </button>
     </div>
+
+    <section id="skeleton" class="panel" aria-labelledby="skeleton-name" hidden>
+      <div id="skeleton-head">
+        <h2 id="skeleton-name"></h2>
+        <p id="skeleton-hint"></p>
+        <label class="size" id="skeleton-weight">
+          <span>Gewicht</span><output></output><input type="range" min="-4" max="4" step="1" />
+        </label>
+      </div>
+      <div id="skeleton-actions">
+        <button id="skeleton-undo">Rück&shy;gängig</button>
+        <button id="skeleton-reset">Punkt zurück&shy;setzen</button>
+        <button id="skeleton-clear">Alles zurück&shy;setzen</button>
+        <button id="skeleton-try" aria-pressed="false"></button>
+      </div>
+      <button id="skeleton-ok">Fertig</button>
+    </section>
 
     <section id="part" class="panel" aria-labelledby="part-name" hidden>
       <div id="part-head">

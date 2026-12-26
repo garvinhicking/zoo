@@ -34,6 +34,19 @@ button { cursor: pointer; }
   box-shadow: 0 0 0 2px #a86400, 0 0 14px 8px rgb(255 190 60 / 85%), 0 0 36px 16px rgb(255 190 60 / 45%);
 }
 
+/* The animal steps back behind its skeleton. */
+#bones { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; background: rgb(255 253 247 / 46%); }
+#handles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.handle {
+  position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); padding: 0;
+  pointer-events: none; border: 3px solid var(--paper); border-radius: 50%; background: #2f6f8f; box-shadow: 0 0 0 1.5px rgb(20 40 50 / 70%); will-change: transform;
+}
+.handle.far { opacity: 0.55; }
+.handle[data-weight='heavy'] { background: #7a3b2e; }
+.handle[data-weight='light'] { background: #58b3c9; }
+.handle[aria-pressed='true'] { opacity: 1; box-shadow: 0 0 0 2px #a86400, 0 0 0 7px rgb(255 176 32 / 75%), 0 0 22px 12px rgb(255 190 60 / 60%); }
+.editing .round, .editing #notice { display: none; }
+
 .panel, #motion, .round {
   position: fixed; border: 1px solid var(--line); background: var(--paper);
   box-shadow: 0 3px 14px rgb(30 45 40 / 18%); border-radius: 14px;
@@ -54,6 +67,22 @@ legend { padding: 0 0 6px; }
 #motions-toggle svg { grid-column: 2; grid-row: 1 / 3; transition: transform 0.15s; }
 #motions-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 #motion #motion-pause { min-width: 92px; background: var(--ink); color: var(--paper); }
+#motion #skeleton-toggle { display: flex; align-items: center; gap: 6px; padding: 0 14px 0 10px; }
+#skeleton {
+  left: 50%; bottom: calc(var(--edge) + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(1120px, calc(100vw - 2 * var(--edge))); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center;
+}
+#skeleton-head { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 16px; min-width: 0; min-height: 52px; }
+#skeleton-head h2 { flex: 0 1 auto; min-width: 0; line-height: 1.2; }
+@media (min-width: 481px) { #skeleton-head:has(#skeleton-hint[hidden]) { flex-wrap: nowrap; } }
+#skeleton-hint { flex: 1 1 100%; min-width: 0; font-size: 0.9rem; line-height: 1.25; }
+#skeleton-weight { flex: 1 1 165px; max-width: 280px; grid-template-columns: auto 1fr; column-gap: 8px; }
+#skeleton-weight output { text-align: right; font-weight: 600; }
+#skeleton-actions { display: flex; gap: 6px; }
+#skeleton-actions button { min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; line-height: 1.15; font-size: 0.92rem; }
+#skeleton-actions button:disabled { opacity: 0.45; cursor: default; }
+#skeleton-actions [aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+#skeleton-ok { min-width: 88px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--ok); color: #fff; font-size: 1.1rem; font-weight: 700; }
 #motions {
   left: 50%; bottom: calc(var(--edge) + 62px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1;
   width: min(1060px, calc(100vw - 2 * var(--edge))); max-height: 45%; overflow: auto; padding: 8px; display: grid; gap: 6px;
@@ -243,6 +272,22 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #part-options { grid-column: 1 / -1; }
   #part-shape { grid-template-columns: 1fr 1fr; }
 }
+@media (max-width: 860px) {
+  #skeleton { grid-template-columns: minmax(0, 1fr) auto; }
+  #skeleton-actions { grid-column: 1 / -1; grid-row: 2; }
+  #skeleton-actions button { flex: 1 1 0; min-width: 0; padding: 0 4px; font-size: 0.85rem; }
+}
+@media (max-width: 480px) {
+  #motions-toggle { min-width: 130px; padding: 0 10px; }
+  #motion #motion-pause { min-width: 78px; padding: 0 10px; }
+  #motion #skeleton-toggle { padding: 0 11px; }
+  #skeleton-toggle span { display: none; }
+  #skeleton-weight { flex-basis: 100%; max-width: none; }
+  #skeleton-actions button { min-height: 44px; font-size: 0.78rem; }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  #skeleton-hint { display: none; }
+}
 @media (max-aspect-ratio: 1/1) {
   #share .card { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   #share-qr { width: min(560px, 100vw - 2 * var(--edge) - 36px, 100vh - 2 * var(--edge) - 330px); }
@@ -271,6 +316,15 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #part-options small { font-size: 0.75rem; line-height: 1.12; }
 }
 @media (max-height: 520px) {
+  /* One row, because the animal needs the height. */
+  #skeleton { width: calc(100vw - 2 * var(--edge)); grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 8px; padding: 6px 8px; }
+  #skeleton-head { grid-column: 1; grid-row: 1; flex-wrap: nowrap; gap: 8px; min-height: 48px; }
+  #skeleton-head h2 { flex: 0 1 auto; font-size: 0.95rem; hyphens: auto; }
+  #skeleton-hint { flex: 1; font-size: 0.78rem; }
+  #skeleton-weight { flex: 1 1 90px; }
+  #skeleton-actions { grid-column: auto; grid-row: 1; }
+  #skeleton-actions button { flex: none; width: 82px; min-height: 48px; padding: 0 3px; font-size: 0.78rem; }
+  #skeleton-ok { min-width: 70px; }
   #part { left: var(--edge); transform: none; width: calc(100vw - 2 * var(--edge) - 56px); padding: 8px 10px; gap: 5px 8px; }
   #part-head h2 { font-size: 1rem; }
   #part-shape { gap: 4px 7px; }

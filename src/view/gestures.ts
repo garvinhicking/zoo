@@ -62,6 +62,11 @@ export class GestureTracker {
   private start = { x: 0, y: 0, time: 0 };
   private moved = false;
 
+  /** Whether no finger touches the screen. */
+  get idle(): boolean {
+    return this.pointers.size === 0;
+  }
+
   down(id: number, x: number, y: number, time: number): void {
     if (this.pointers.size === 0) {
       this.start = { x, y, time };

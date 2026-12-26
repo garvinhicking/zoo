@@ -257,6 +257,42 @@ async function gallery({ page, debug, until }) {
   await until((s) => JSON.stringify(s.memory) === memory, `memory back at ${memory}`, 3000);
 }
 
+async function skeletonMode({ page, debug, until }) {
+  const start = await until((s) => s.ready, 'start');
+  await page.getByRole('button', { name: 'Skelett bearbeiten' }).click();
+  const at = async (id) => (await until((s) => s.skeleton.points.some((p) => p.id === id), id)).skeleton.points.find((p) => p.id === id);
+  await page.waitForTimeout(1100);
+  // The point stays below the finger that pulls it.
+  const trunk = await at('trunkTip');
+  await page.mouse.move(trunk.x, trunk.y);
+  await page.mouse.down();
+  await page.mouse.move(trunk.x - 50, trunk.y - 90, { steps: 8 });
+  const follows = ({ id, x, y }) => id === 'trunkTip' && Math.hypot(x - trunk.x + 50, y - trunk.y + 90) < 12;
+  await until((s) => s.skeleton.points.some(follows), 'trunk follows the finger', 4000);
+  await page.mouse.up();
+  const { view, shaping } = await until((s) => s.skeleton.steps === 1, 'one step to undo');
+  assert.ok(Object.keys(shaping.pose).every((joint) => joint.startsWith('trunk')), 'only the trunk has moved');
+  // Beside the points the same finger turns the camera, and a weight belongs to the chosen point.
+  await page.mouse.move(40, 60);
+  await page.mouse.down();
+  await page.mouse.move(140, 60, { steps: 4 });
+  await page.mouse.up();
+  assert.ok(Math.abs((await debug()).view.azimuth - view.azimuth) > 0.3, 'camera turns');
+  await page.locator('#skeleton-weight input').fill('4');
+  await until((s) => s.shaping.weights?.nose === 4 && s.skeleton.steps === 2, 'heavy trunk');
+  await page.getByRole('button', { name: /^Rück.?gängig$/ }).click();
+  await until((s) => !s.shaping.weights && s.shaping.pose, 'undo');
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  // Another part keeps the pose, a reload as well, and no skin was made for all that.
+  await page.reload();
+  await until((s) => s.ready && JSON.stringify(s.shaping.pose) === JSON.stringify(shaping.pose), 'pose is kept');
+  await page.getByRole('button', { name: 'Skelett bearbeiten' }).click();
+  await page.getByRole('button', { name: /^Alles zurück.?setzen$/ }).click();
+  await until((s) => !s.shaping.pose, 'natural again');
+  await page.keyboard.press('Escape');
+  await until((s) => !s.skeleton.open && s.spots.length === start.spots.length, 'closed');
+}
+
 async function surroundings({ page, debug, until }) {
   await until((s) => s.ready, 'start');
   await page.getByRole('button', { name: 'Umgebung' }).click();
@@ -296,7 +332,7 @@ async function surroundings({ page, debug, until }) {
 
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings];
+const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode];
 const only = process.argv.slice(2);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {

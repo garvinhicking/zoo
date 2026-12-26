@@ -6,7 +6,7 @@ import { motionState, type Motion } from '../../src/animation/motion';
 import { Poser } from '../../src/animation/poser';
 import { SWAY_TEXEL, SoftBody } from '../../src/animation/softBody';
 import { boneTransforms } from '../../src/animation/transforms';
-import { uniformSelection, type SpeciesId } from '../../src/catalog';
+import { uniformSelection, type Shaping, type SpeciesId } from '../../src/catalog';
 import { deformVertex, pullHair, type Point } from '../../src/mesh/deform';
 import { CreatureGeometry, CreatureInstance } from '../../src/render/creature';
 import { createMaterials } from '../../src/render/materials';
@@ -14,11 +14,14 @@ import { applySoftSkin } from '../../src/render/softSkin';
 import { runMeshJob } from '../../src/worker/meshJob';
 
 const SIZE = 64;
+const POSED: Shaping = {
+  removed: [], sizes: {}, pose: { torso: [-14, 0, 5], neck: [20, 30, 0], trunk1: [-60, 0, 0], kneeFrontLeft: [50, 0, 0], tail0: [50, 30, 0], stepHindLeft: [10, 0, 10] }, weights: { head: 3, belly: 4, legFrontLeft: 4 },
+};
 
 /** Largest distance between shader and reference in metres, over a sample of vertices. */
-function compare(species: SpeciesId, phase: number, offset: number, motion: Motion = 'walk', hair = false): { position: number; normal: number; moved: number } {
+function compare(species: SpeciesId, phase: number, offset: number, motion: Motion = 'walk', hair = false, shaping?: Shaping): { position: number; normal: number; moved: number } {
   const selection = uniformSelection(species);
-  const data = runMeshJob({ id: 1, selection, mode: 'highQuality', level: 1 });
+  const data = runMeshJob({ id: 1, selection, mode: 'highQuality', level: 1, shaping });
   if ('error' in data) throw new Error(data.error);
   const { mesh, tissue, skeleton, details } = data;
   const poser = new Poser(skeleton);
@@ -119,7 +122,7 @@ try {
     ...[0.1, 0.35, 0.6, 0.85].map((phase) => ({ name: `${species} at ${phase}`, ...compare(species, phase, phase < 0.5 ? 0 : 3) })),
     // Bodies in the air may be turned in any way.
     { name: `falling ${species}`, ...compare(species, 0.5, 3, 'fall') },
-  ]).concat((['gallop', 'fall'] as const).flatMap((motion) => (['horse', 'mammoth'] as const).map((species) => ({ name: `hair of ${species} in ${motion}`, ...compare(species, 0.4, 3, motion, true) }))));
+  ]).concat([false, true].map((hair) => ({ name: `${hair ? 'hair of ' : ''}posed and heavy mammoth`, ...compare('mammoth', 0.3, 3, 'trot', hair, POSED) }))).concat((['gallop', 'fall'] as const).flatMap((motion) => (['horse', 'mammoth'] as const).map((species) => ({ name: `hair of ${species} in ${motion}`, ...compare(species, 0.4, 3, motion, true) }))));
 } catch (error) {
   window.failure = String(error);
 }

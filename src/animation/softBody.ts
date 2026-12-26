@@ -5,6 +5,7 @@ import { angleBetween, legJoints, type Joint } from '../skeleton/joints';
 import { HAIR_ANCHORS, hairAnchors, type HairAnchor } from '../skeleton/hairAnchors';
 import { WALK, cycle, landing, legIndex } from './gait';
 import { motionIndex, smooth, speedOf, type MotionState } from './motion';
+import type { Weights } from '../catalog';
 import type { Poser } from './poser';
 
 /**
@@ -32,6 +33,8 @@ export class Spring {
   /** Distance to the anchor. */
   value = 0;
   private speed = 0;
+  /** Factor for the frequency. */
+  pace = 1;
 
   constructor(
     private readonly frequency: number,
@@ -40,7 +43,7 @@ export class Spring {
 
   /** Advances one fixed step; the anchor has gained `kick` in speed since the last one. */
   step(kick: number): void {
-    const omega = this.frequency * Math.PI * 2;
+    const omega = this.frequency * this.pace * Math.PI * 2;
     // Whatever hangs on the anchor lags behind when it speeds up.
     this.speed -= kick;
     this.speed -= (omega * omega * this.value + 2 * this.damping * omega * this.speed) * SPRING_STEP;
@@ -127,6 +130,8 @@ export class SoftBody {
   readonly joints: Joint[];
   readonly muscles: PlacedMuscle[];
 
+  /** Heavy bellies hang and wobble slowly, light ones hardly at all: -1 to 1 for belly and for chest and rump. */
+  private readonly heft = { belly: 0, loose: 0 };
   private readonly springs = {
     bellyY: new Spring(1.9, 0.2),
     bellyX: new Spring(1.6, 0.2),
@@ -142,7 +147,6 @@ export class SoftBody {
   private readonly turned = new Quaternion();
   private hairLeft = 0;
   private ground = NaN;
-  private readonly stride: number;
   private time = NaN;
   private left = 0;
   private readonly height = new Anchor(FASTEST.rise);
@@ -158,8 +162,16 @@ export class SoftBody {
     this.muscles = legMuscles(skeleton);
     this.looseness = 0.6 + this.joints.reduce((sum, { softness }) => sum + softness, 0) / Math.max(1, this.joints.length);
     this.chest = skeleton.bones.findIndex((b) => b.name === 'chest');
-    this.stride = skeleton.stride;
+    this.setWeights(skeleton.shaping.weights);
     this.hair = hairAnchors(skeleton).flatMap((anchor, index) => (anchor ? [{ ...anchor, index, pull: new Vector3(), speed: new Vector3(), last: new Vector3() }] : []));
+  }
+
+  setWeights(weights: Weights | undefined): void {
+    const { heft, springs } = this;
+    heft.belly = (weights?.belly ?? 0) / 4;
+    heft.loose = ((weights?.chest ?? 0) + (weights?.rump ?? 0)) / 8;
+    springs.bellyY.pace = springs.bellyX.pace = 2 ** (-0.7 * heft.belly);
+    springs.looseY.pace = springs.looseX.pace = 2 ** (-0.6 * heft.loose);
   }
 
   update(poser: Poser, state: MotionState): void {
@@ -181,7 +193,7 @@ export class SoftBody {
     const { wind, step, turned, calm } = this;
     const under = poser.terrain.medium === 'under';
     const still = Number.isNaN(dt);
-    const speed = still || dt === 0 ? speedOf(state.mix, this.stride) : (state.ground - this.ground) / dt;
+    const speed = still || dt === 0 ? speedOf(state.mix, poser.stride) : (state.ground - this.ground) / dt;
     this.ground = state.ground;
     const blow = Math.min(HEADWIND.most, Math.max(0, speed) * HEADWIND.gain) * (state.calm ? 0.6 : 1);
     wind.set(0, -1 + 1.9 * state.mix[FALL], -blow - 0.35 * state.mix[FLY]);
@@ -271,7 +283,8 @@ export class SoftBody {
   }
 
   private updateSprings(poser: Poser, dt: number): void {
-    const { springs, height, side, looseness } = this;
+    const { springs, height, side, looseness, heft } = this;
+    const [belly, loose] = [1 + 0.8 * heft.belly, 1 + 0.7 * heft.loose];
     const q = poser.worldRotation[this.chest];
     // The rolling chest pushes everything below it to the side.
     const roll = 2 * (q.x * q.y + q.w * q.z);
@@ -289,10 +302,10 @@ export class SoftBody {
         this.left -= SPRING_STEP;
         const up = height.kick() * looseness;
         const aside = side.kick() * looseness;
-        springs.bellyY.step(11 * up);
-        springs.bellyX.step(-11 * aside);
-        springs.looseY.step(13 * up);
-        springs.looseX.step(-14 * aside);
+        springs.bellyY.step(11 * up * belly);
+        springs.bellyX.step(-11 * aside * belly);
+        springs.looseY.step(13 * up * loose);
+        springs.looseX.step(-14 * aside * loose);
         springs.earLeft.step(34 * up - 12 * aside);
         springs.earRight.step(34 * up + 12 * aside);
       }
@@ -300,9 +313,9 @@ export class SoftBody {
     const cap = (value: number, limit: number) => limit * Math.tanh(value / limit);
     const at = SWAY_TEXEL * 4;
     this.data[at] = cap(springs.bellyX.value, 0.115);
-    this.data[at + 1] = cap(springs.bellyY.value, 0.115);
+    this.data[at + 1] = cap(springs.bellyY.value, 0.115) - (heft.belly > 0 ? 0.075 : 0.03) * heft.belly;
     this.data[at + 4] = cap(springs.looseX.value, 0.09);
-    this.data[at + 5] = cap(springs.looseY.value, 0.09);
+    this.data[at + 5] = cap(springs.looseY.value, 0.09) - 0.03 * heft.loose;
     this.ears[0] = cap(springs.earLeft.value, 0.32);
     this.ears[1] = cap(springs.earRight.value, 0.32);
   }

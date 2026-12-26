@@ -56,6 +56,19 @@ describe('format', () => {
     expect(suggestName({ selection: { ...selection, legFrontLeft: 'cat', footFrontLeft: 'cat', tail: 'fox', nose: 'fox' }, shaping: NATURAL }, () => false)).toBe('Hund-Mensch');
   });
 
+  test('a pose and weights survive, older animals have none and nonsense is left out', () => {
+    const animal: Animal = { selection: uniformSelection('dog'), shaping: { ...NATURAL, pose: { neck: [-20, 5, 0], stepHindLeft: [3.5, 0, -10] }, weights: { tail: -4, belly: 2 } } };
+    const stored = viaJson(writeAnimal(animal));
+    expect(readAnimal(stored)!.shaping).toEqual(animal.shaping);
+    const { pose, weights, ...old } = stored;
+    expect(readAnimal(old)!.shaping).toEqual(NATURAL);
+    // Values that a slider or an old version may leave behind are cleaned up before they are stored.
+    expect(writeAnimal({ ...animal, shaping: { ...NATURAL, pose: { head: [0.3, 0, 0] }, weights: { tail: 0 } } })).toEqual(writeAnimal({ ...animal, shaping: NATURAL }));
+    const strange = readAnimal({ ...old, pose: { neck: [999, 'x', null], antenna: [1, 2, 3], head: 7, tail0: [], back: [NaN, 3] }, weights: { head: 99, tail: 'heavy', eyes: 3, wings: 0 } })!;
+    expect(strange.shaping).toEqual({ ...NATURAL, pose: { neck: [45, 0, 0], back: [0, 3, 0] }, weights: { head: 4 } });
+    for (const nothing of [5, [], null, 'x']) expect(readAnimal({ ...old, pose: nothing, weights: nothing })!.shaping).toEqual(NATURAL);
+  });
+
   test('nonsense in single fields does no harm', () => {
     const read = readAnimal({
       version: 'x', parts: uniformSelection('dog'), stance: 3, environment: 'moon',

@@ -16,8 +16,10 @@ import { SoftBody } from '../animation/softBody';
 import type { RenderMode } from '../mesh/quality';
 import type { Scenery } from '../scenery/scenery';
 import { LEVEL, hullAt, waterline, type Hull, type Terrain } from '../scenery/terrain';
+import type { Shaping } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
 import { FIELD_OF_VIEW, viewPosition, type View } from '../view/camera';
+import { inPose } from '../view/posed';
 import type { MeshSuccess } from '../worker/meshJob';
 import { CreatureGeometry, CreatureInstance } from './creature';
 import { Ground, createBlobShadow } from './ground';
@@ -65,7 +67,12 @@ export class Stage {
   private reach = 0;
   /** Holds the tongue out while somebody chooses one. */
   showTongue = false;
+  /** Share of the idle movement; little while somebody moves the joints. */
+  idle = 1;
+  /** Nothing swings, so that a point stays below the finger that pulls it. */
+  held = false;
   private readonly aim = new Vector3();
+  private readonly spot = new Vector3();
   private readonly shifted = initialMotion();
 
   /** Throws if the browser cannot provide WebGL 2. Without a host the picture stays invisible. */
@@ -191,8 +198,37 @@ export class Stage {
     this.geometry = new CreatureGeometry(data, this.mode === 'highQuality');
     this.level = waterline(data.skeleton.shapes, data.skeleton.swims);
     this.hull = hullAt(data.skeleton.shapes, this.level);
-    this.reach = reachOf(data.skeleton);
+    this.reach = reachOf(inPose(data.skeleton));
     this.fillAnimals();
+  }
+
+  /** Moves joints and changes weights without a new skin. The pose has to fit already, see animation/fit.ts. */
+  setPosture(shaping: Shaping): void {
+    if (!this.geometry) return;
+    this.geometry.data.skeleton.shaping = shaping;
+    for (const { poser, soft } of this.animals) {
+      poser.setPosture(shaping);
+      soft.setWeights(shaping.weights);
+    }
+  }
+
+  /** Measures the animal again after its posture has changed for good. */
+  settlePosture(): void {
+    if (this.geometry) this.reach = reachOf(inPose(this.geometry.data.skeleton));
+  }
+
+  /** Length of the steps and pace of the legs, which depend on pose and weights. */
+  get stride(): number {
+    return this.animals[0]?.poser.stride ?? 1;
+  }
+
+  get tempo(): number {
+    return this.animals[0]?.poser.heft.tempo ?? 1;
+  }
+
+  /** Current share of the idle movement. */
+  get ease(): number {
+    return this.animals[0]?.poser.ease ?? 1;
   }
 
   /** Gives back all memory of the current animal. */
@@ -231,6 +267,8 @@ export class Stage {
         state.phase += timeShift;
       }
       poser.showTongue = this.showTongue;
+      poser.heft.calm = this.held;
+      if (!this.held && poser.ease !== this.idle) poser.ease = Math.abs(this.idle - poser.ease) < 0.004 ? this.idle : poser.ease + (this.idle - poser.ease) * 0.12;
       poser.update(state);
       soft.update(poser, state);
       instance.apply(poser, this.mode === 'highQuality' ? soft.ears : null);
@@ -277,6 +315,43 @@ export class Stage {
     const screen = point.clone().project(this.camera);
     if (screen.z > 1) return null;
     return { x: ((screen.x + 1) / 2) * this.width, y: ((1 - screen.y) / 2) * this.height, distance, point };
+  }
+
+  /** Like `projectBone`, but fills `out` with screen position and distance, so that it can run for many points per frame. False behind the camera. */
+  locate(bone: number, [x, y, z]: readonly [number, number, number], out: { x: number; y: number; distance: number }): boolean {
+    const poser = this.animals[0]?.poser;
+    if (!poser) return false;
+    const point = this.spot.set(x, y, z).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
+    out.distance = point.distanceTo(this.camera.position);
+    point.project(this.camera);
+    out.x = ((point.x + 1) / 2) * this.width;
+    out.y = ((1 - point.y) / 2) * this.height;
+    return point.z <= 1;
+  }
+
+  /** Pixels that a length of one metre covers at a distance. */
+  metreAt(distance: number): number {
+    return this.width / this.camera.aspect / (2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * distance);
+  }
+
+  /**
+   * Point below a place on the screen, as far away as `through`: on a plane parallel
+   * to the screen, or on a level one for `flat`. Null if the finger points past it.
+   */
+  under(x: number, y: number, through: Vector3, flat: boolean, out: Vector3): Vector3 | null {
+    const { camera } = this;
+    out.set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+    const normal = flat ? this.spot.set(0, 1, 0) : camera.getWorldDirection(this.spot);
+    const slope = normal.dot(out);
+    const way = (normal.dot(through) - normal.dot(camera.position)) / slope;
+    if (Math.abs(slope) < 1e-3 || way <= 0) return null;
+    return out.multiplyScalar(way).add(camera.position);
+  }
+
+  /** Directions to the right and up as they are on the screen. */
+  axes(right: Vector3, up: Vector3): void {
+    right.setFromMatrixColumn(this.camera.matrixWorld, 0);
+    up.setFromMatrixColumn(this.camera.matrixWorld, 1);
   }
 
   /** Screen position of a point in the rest pose and the size of one metre there, in pixels. */

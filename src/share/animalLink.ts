@@ -1,4 +1,4 @@
-import { BODY_SLOTS, SLOT_IDS, SPECIES_IDS, type SlotId, type SpeciesId } from '../catalog';
+import { BODY_SLOTS, JOINT_IDS, SLOT_IDS, SPECIES_IDS, WEIGHT_SLOTS, poseSteps, type JointId, type SlotId, type SpeciesId } from '../catalog';
 import { readAnimal, writeAnimal, type Animal, type ReadAnimal } from '../save/animal';
 import { cleanName } from '../save/library';
 import { fromBase32, toBase32 } from './code';
@@ -35,6 +35,13 @@ export const SLOT_CODES: Record<SlotId, number> = {
   footFrontLeft: 16, footFrontRight: 17, footHindLeft: 18, footHindRight: 19,
   hairHead: 20, hairFace: 21, hairBrows: 22, hairArms: 23, hairLegs: 24, hairBelly: 25, hairRump: 26, hairTail: 27, tongue: 28,
 };
+export const JOINT_CODES: Record<JointId, number> = {
+  body: 0, torso: 1, back: 2, neck: 3, nape: 4, head: 5, tail0: 6, tail1: 7, tail2: 8, trunk0: 9, trunk1: 10, trunk2: 11,
+  earLeft: 12, earRight: 13, wingLeft: 14, wingRight: 15, wingTipLeft: 16, wingTipRight: 17,
+  stepFrontLeft: 18, stepFrontRight: 19, stepHindLeft: 20, stepHindRight: 21, kneeFrontLeft: 22, kneeFrontRight: 23, kneeHindLeft: 24, kneeHindRight: 25,
+  armLeft: 26, armRight: 27, elbowLeft: 28, elbowRight: 29, finFrontLeft: 30, finFrontRight: 31, finHindLeft: 32, finHindRight: 33,
+};
+const JOINT_COUNT = Math.max(...Object.values(JOINT_CODES)) + 1;
 const SLOT_COUNT = Math.max(...Object.values(SLOT_CODES)) + 1;
 
 const SECTION = {
@@ -50,6 +57,14 @@ const SECTION = {
   name: 5,
   /** Mask of the feet that have the form of the other end of their species. */
   swapped: 6,
+  /**
+   * Number of joints, mask of those that have moved, three bits for each of
+   * them that tell which values follow, then these values as signed bytes:
+   * degrees, or half percents of the leg length.
+   */
+  pose: 7,
+  /** Number of slots, mask of those with a weight, their weights plus 4 as half bytes. */
+  weights: 8,
 } as const;
 
 export type ReadLink =
@@ -58,7 +73,7 @@ export type ReadLink =
 
 /** The part of a link behind the `#`. The same animal always gives the same text. */
 export function encodeAnimal(animal: Animal, name: string | null = null): string {
-  const { parts, removed, sizes, stance, swapped = [] } = writeAnimal(animal);
+  const { parts, removed, sizes, stance, swapped = [], pose = {}, weights = {} } = writeAnimal(animal);
   const species = new Array<number>(SLOT_COUNT).fill(-1);
   for (const slot of SLOT_IDS) species[SLOT_CODES[slot]] = SPECIES_CODES[parts[slot] as SpeciesId];
   const main = mostFrequent(species.filter((code) => code >= 0));
@@ -74,6 +89,18 @@ export function encodeAnimal(animal: Animal, name: string | null = null): string
   add(SECTION.sizes, resized.flatMap((slot) => [SLOT_CODES[slot], percent(sizes[slot].length), percent(sizes[slot].width)]));
   if (stance) add(SECTION.stance, [stance]);
   if (swapped.length > 0) add(SECTION.swapped, toMask(swapped.map((slot) => SLOT_CODES[slot as SlotId]), SLOT_COUNT));
+  // The lists of joints and slots may be sorted anew one day, the numbers never change.
+  const moved = JOINT_IDS.filter((joint) => pose[joint]).sort((a, b) => JOINT_CODES[a] - JOINT_CODES[b]);
+  if (moved.length > 0) {
+    const values = moved.map((joint) => pose[joint].map((value) => Math.round(value * poseSteps(joint))));
+    const used = values.flatMap((own, i) => own.flatMap((value, axis) => (value === 0 ? [] : [i * 3 + axis])));
+    add(SECTION.pose, [JOINT_COUNT, ...toMask(moved.map((joint) => JOINT_CODES[joint]), JOINT_COUNT), ...toMask(used, moved.length * 3), ...values.flat().filter((value) => value !== 0).map((value) => value & 255)]);
+  }
+  const weighted = WEIGHT_SLOTS.filter((slot) => weights[slot]).sort((a, b) => SLOT_CODES[a] - SLOT_CODES[b]);
+  if (weighted.length > 0) {
+    const halves = weighted.map((slot) => weights[slot] + 4);
+    add(SECTION.weights, [SLOT_COUNT, ...toMask(weighted.map((slot) => SLOT_CODES[slot]), SLOT_COUNT), ...halves.flatMap((half, i) => (i % 2 ? [] : [half | ((halves[i + 1] ?? 0) << 4)]))]);
+  }
   if (name) add(SECTION.name, new TextEncoder().encode(cleanText(name)));
   const sum = checksum(bytes);
   return `tier${VERSION}-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
@@ -167,7 +194,38 @@ function toStored(sections: Map<number, Uint8Array>): unknown {
     if (slot) sizes[slot] = { length: data[i + 1] / 100, width: data[i + 2] / 100 };
   }
   const swapped = fromMask([...(sections.get(SECTION.swapped) ?? [])]).map(slotOf);
-  return { parts, removed, sizes, swapped, stance: sections.get(SECTION.stance)?.[0] };
+
+  const pose: Record<string, number[]> = {};
+  const joints = maskedList(sections.get(SECTION.pose), (count) => Math.ceil((count * 3) / 8));
+  if (joints) {
+    const used = fromMask([...joints.rest.subarray(0, Math.ceil((joints.codes.length * 3) / 8))]);
+    const values = joints.rest.subarray(Math.ceil((joints.codes.length * 3) / 8));
+    if (values.length !== used.length || used.some((bit) => bit >= joints.codes.length * 3)) throw new Error('Bad pose');
+    joints.codes.forEach((code, i) => {
+      const joint = JOINT_IDS.find((id) => JOINT_CODES[id] === code);
+      if (joint) pose[joint] = [0, 1, 2].map((axis) => (used.includes(i * 3 + axis) ? ((values[used.indexOf(i * 3 + axis)] << 24) >> 24) / poseSteps(joint) : 0));
+    });
+  }
+  const weights: Record<string, number> = {};
+  const heavy = maskedList(sections.get(SECTION.weights), (count) => Math.ceil(count / 2));
+  if (heavy) {
+    if (heavy.rest.length !== Math.ceil(heavy.codes.length / 2)) throw new Error('Bad weights');
+    heavy.codes.forEach((code, i) => {
+      const slot = slotOf(code);
+      if (slot) weights[slot] = ((heavy.rest[i >> 1] >> (i % 2 ? 4 : 0)) & 15) - 4;
+    });
+  }
+  return { parts, removed, sizes, swapped, pose, weights, stance: sections.get(SECTION.stance)?.[0] };
+}
+
+/** Reads a count, a mask of that many bits and whatever follows, which has at least the given length. */
+function maskedList(bytes: Uint8Array | undefined, least: (codes: number) => number): { codes: number[]; rest: Uint8Array } | null {
+  if (!bytes) return null;
+  const size = Math.ceil(bytes[0] / 8);
+  const codes = fromMask([...bytes.subarray(1, 1 + size)]);
+  const rest = bytes.subarray(1 + size);
+  if (bytes.length < 1 + size || codes.some((code) => code >= bytes[0]) || rest.length < least(codes.length)) throw new Error('Bad list');
+  return { codes, rest };
 }
 
 const slotOf = (code: number): SlotId | undefined => SLOT_IDS.find((slot) => SLOT_CODES[slot] === code);

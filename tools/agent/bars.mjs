@@ -1,0 +1,90 @@
+// Measures the bars at the bottom of the built game (run `npx vite build` first) in all common screen formats:
+// how high they are, whether every control is at least 44 pixels large, and whether any text is cut off.
+// node tools/agent/bars.mjs [part|skeleton|motion] [<width>x<height>...]
+// Prints one line per bar and format; exits with 1 if something is wrong.
+import { open } from '../../tests/browser.mjs';
+const BARS = ['part', 'skeleton', 'motion'];
+const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640'];
+const args = process.argv.slice(2);
+const bars = args.some((a) => BARS.includes(a)) ? args.filter((a) => BARS.includes(a)) : BARS;
+const formats = args.some((a) => /^\d+x\d+$/.test(a)) ? args.filter((a) => /^\d+x\d+$/.test(a)) : FORMATS;
+let failed = false;
+await Promise.all(formats.map(async (format) => {
+  const [width, height] = format.split('x').map(Number);
+  const { page, until, errors, close } = await open({ width, height });
+  try {
+    await until((s) => s.ready, 'start');
+    for (const bar of bars) {
+      const { heights, bad } = await page.evaluate(async (bar) => {
+        const zoo = window.zoo;
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        const heights = [];
+        const bad = new Set();
+        const root = document.getElementById(bar);
+        const check = (name) => {
+          const box = root.getBoundingClientRect();
+          heights.push([Math.round(box.height), name]);
+          if (box.left < 0 || box.right > innerWidth + 0.5 || box.top < 0) bad.add(`${name}: outside of the screen`);
+          for (const control of root.querySelectorAll('button, .size')) {
+            const { width, height } = control.getBoundingClientRect();
+            if (height === 0) continue;
+            const label = control.id || control.innerText.replace(/\s+/g, ' ');
+            if (height < 43.9 || width < 43.9) bad.add(`${name}: ${label} ${Math.round(width)}x${Math.round(height)}`);
+            if (control.closest('#part-options')) continue;
+            // Unlike scrollWidth, a range also notices text that leaves its button to the left.
+            const range = document.createRange();
+            range.selectNodeContents(control);
+            const text = range.getBoundingClientRect();
+            const own = control.getBoundingClientRect();
+            if (text.left < own.left - 1 || text.right > own.right + 1 || text.top < own.top - 1 || text.bottom > own.bottom + 1) bad.add(`${name}: text leaves ${label}`);
+          }
+          for (const option of root.querySelectorAll('#part-options button')) {
+            const [animal, box] = [option.firstChild, option.lastChild];
+            if (animal.scrollWidth > option.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1) bad.add(`${name}: text cut off in ${option.innerText.replace(/\s+/g, ' ')}`);
+          }
+        };
+        if (bar === 'part') {
+          const before = zoo.shaping;
+          for (const slot of Object.keys(zoo.selection)) {
+            // A changed size shows all buttons.
+            zoo.shaping = { removed: [], sizes: { [slot]: { length: 1.2, width: 1 } } };
+            zoo.select(slot);
+            await frame();
+            check(slot);
+          }
+          zoo.shaping = before;
+          zoo.select(null);
+        } else if (bar === 'skeleton') {
+          document.getElementById('skeleton-toggle').click();
+          await frame();
+          check('nothing chosen');
+          for (const button of document.querySelectorAll('#handles button')) {
+            button.click();
+            // The longest word for a weight.
+            const slider = document.querySelector('#skeleton-weight input');
+            slider.value = 1;
+            slider.dispatchEvent(new Event('change'));
+            check(button.getAttribute('aria-label'));
+          }
+          document.getElementById('skeleton-try').click();
+          check('trying');
+          document.getElementById('skeleton-try').click();
+          document.getElementById('skeleton-clear').click();
+          document.getElementById('skeleton-ok').click();
+        } else {
+          check('closed');
+        }
+        await frame();
+        heights.sort((a, b) => b[0] - a[0]);
+        return { heights, bad: [...bad] };
+      }, bar);
+      const [highest, lowest] = [heights[0], heights[heights.length - 1]];
+      console.log(`${format} ${bar}: ${highest[0]} px (${highest[1]}) to ${lowest[0]} px (${lowest[1]})${bad.length ? `\n  BAD ${bad.slice(0, 8).join('\n  BAD ')}` : ', fine'}`);
+      failed ||= bad.length > 0;
+    }
+    if (errors.length) { console.log(format, 'ERRORS', errors.slice(0, 3)); failed = true; }
+  } finally {
+    await close();
+  }
+}));
+process.exit(failed ? 1 : 0);

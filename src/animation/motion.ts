@@ -110,8 +110,8 @@ export function speedOf(mix: Float32Array, stride = 1): number {
   return mix.reduce((sum, share, i) => sum + share * SPEEDS[i], steps);
 }
 
-/** Moves on by `dt` seconds towards the wanted motion. Changes and returns the given state. */
-export function advanceMotion(state: MotionState, dt: number, motion: Motion, stride = 1): MotionState {
+/** Moves on by `dt` seconds towards the wanted motion. Changes and returns the given state. `tempo` slows down heavy legs. */
+export function advanceMotion(state: MotionState, dt: number, motion: Motion, stride = 1, tempo = 1): MotionState {
   const { mix, from, calm } = state;
   const wanted = INDEX[motion];
   let pace = 1;
@@ -142,7 +142,7 @@ export function advanceMotion(state: MotionState, dt: number, motion: Motion, st
     speed += mix[i] * SPEEDS[i];
     beat += mix[i] * BEATS[i];
   }
-  cadence = moving > 0 ? (cadence / moving) * slower : 0;
+  cadence = moving > 0 ? (cadence / moving) * slower * tempo : 0;
   // Exactly the speed at which the carrying feet move backwards.
   speed = speed * slower + (gait.share > 0 ? (gait.stride * cadence * stride) / gait.duty : 0);
 

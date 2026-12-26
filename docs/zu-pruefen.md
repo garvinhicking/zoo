@@ -5,7 +5,7 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | Zeit | Build | Status | Punkt | Was zu tun ist |
 |---|---|---|---|---|
 | 26.12.2026, 00:20 | 21 | offen | Die Bildrate im Modus „Performance“ mit weicher Haut ist nicht gemessen. Bekannt sind nur rund 22 FPS in „High Quality“. | Auf dem Fire-Tablet den Geschwindigkeitstest starten und den QR-Text schicken. |
-| 26.12.2026, 00:20 | 21 | offen | Der angehobene Ellenbogen des Hundes kann in der Achsel 1 bis 2 cm in die Bauchhaut eintauchen. | Entscheiden, ob Kollisionen zwischen Körperteilen einen eigenen Change wert sind. |
+| 26.12.2026, 00:20 | 21 | erledigt (Build 33) | Der angehobene Ellenbogen des Hundes kann in der Achsel 1 bis 2 cm in die Bauchhaut eintauchen. | Nachgemessen: im Gehen kein Kontakt mehr, siehe Entscheidungen. |
 | 26.12.2026, 00:55 | 24 | offen | Aussehen der neuen Arten | Tierliste durchsehen. Mir aufgefallen: Affenohren sind kaum zu sehen, dünne Vogelbeine wirken in „Performance“ zu dick, kurze Flügel haben lange dunkle Flächen. |
 | 26.12.2026, 00:55 | 24 | offen | Bildrate der neuen Arten auf dem Fire-Tablet | Muster, Schuppen und Flügel sind dort noch nicht gemessen. Bitte Drache und Zebra ausprobieren. |
 | 26.12.2026, 01:02 | 25 | offen | Gespeicherte Tiere liegen nur im Browser des Geräts. Safari löscht sie womöglich nach sieben Tagen ohne Besuch, das Leeren der Browserdaten immer. | Auf iPhone und iPad Zoo zum Home-Bildschirm hinzufügen. Eine Sicherung ist später über den Change `tiere-teilen` möglich. |
@@ -26,3 +26,6 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 03:05 | 31 | offen | Vollbart des Menschen | Gefällt der Mensch mit Bart als Vorgabe, oder soll er glatt rasiert starten? |
 | 26.12.2026, 03:25 | 32 | offen | Scrollen und Laden der Bilder sind nur in der Sandbox geprüft, nicht auf dem Fire-Tablet. | Dort eine Körperstelle wählen, durch alle Arten wischen und melden, ob es ruckelt. |
 | 26.12.2026, 03:25 | 32 | offen | Hai und Delfin sowie Einhorn und Pegasus sehen sich in den Symbolen ähnlich, weil ihre Modelle ähnlich sind. | Nichts, solange es nicht stört. Der Change modell-qualitaet kann das verbessern, danach entstehen die Symbole neu. |
+| 26.12.2026, 03:57 | 33 | offen | Der Modus „Skelett“ ist nur mit Maus und nachgestellten Größen geprüft, nicht mit Fingern auf dem Fire-Tablet. | Dort Rüssel, Kopf und Füße ziehen, mit zwei Fingern zoomen und melden, ob es ruckelt. |
+| 26.12.2026, 03:57 | 33 | offen | Stärke der Gewichte ist nach Messwerten und Bildfolgen eingestellt, nicht im flüssigen Ablauf auf einem Gerät. | Kopf und Schwanz bleischwer und federleicht stellen, „Ausprobieren“ drücken und melden, was zu schwach oder übertrieben wirkt. |
+| 26.12.2026, 03:57 | 33 | offen | Stark bewegte Knie und Arme können in Achsel und Leiste etwa 2 cm in die Rumpfhaut eintauchen. | Nichts, solange es nicht stört. |

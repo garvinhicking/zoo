@@ -6,6 +6,7 @@
 //   click=Tiere           button by exact name       css=#parts-toggle   click by selector
 //   select=Reihenfolge|Nach Gattung                  fill=#saved-name|Fips
 //   until=s.ready && !s.active   s is window.zoo.debug      wait=500    js=document.activeElement.id   prints the value
+//   drag=tailTip|60,-90    pulls a point of the open skeleton by that many pixels; without a way it is only tapped. Ids: src/skeleton/handles.ts
 //   shot                  -> <prefix>-0.png, <prefix>-1.png ...
 import { open } from '../../tests/browser.mjs';
 const [out, size, ...steps] = process.argv.slice(2);
@@ -22,6 +23,16 @@ const actions = {
   until: (check) => until(new Function('s', `return ${check}`), check, 60000),
   wait: (ms) => page.waitForTimeout(+ms),
   js: async (code) => console.log(code, '->', JSON.stringify(await page.evaluate(code))),
+  drag: async (value) => {
+    const [id, way] = value.split('|');
+    const point = (await until((s) => s.skeleton.points.some((p) => p.id === id), `point ${id}`)).skeleton.points.find((p) => p.id === id);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    if (way) { const [dx, dy] = way.split(',').map(Number); await page.mouse.move(point.x + dx, point.y + dy, { steps: 12 }); await page.waitForTimeout(250); }
+    await page.mouse.up();
+    const after = (await page.evaluate(() => window.zoo.debug)).skeleton.points.find((p) => p.id === id);
+    if (way) console.log(`${id}: ${Math.round(after.x - point.x)},${Math.round(after.y - point.y)} of ${way}`);
+  },
   shot: async () => { await page.screenshot({ path: `${out}-${shots++}.png` }); },
 };
 let shots = 0;

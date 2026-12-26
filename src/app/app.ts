@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { advanceMotion, initialMotion, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
 import {
-  CARRIER, NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choicesFor, choosePart, hasTwoForms, isBare, isBodySlot, isExtraSlot, isFootSlot, isLegSlot, partAt, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
+  CARRIER, NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choicesFor, choosePart, hasTwoForms, isBare, isBodySlot, isExtraSlot, isFootSlot, isLegSlot, partAt, uniformSelection, withPosture, type Posture, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
 } from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
@@ -13,6 +13,7 @@ import { spotsOf } from '../skeleton/spots';
 import { CameraRig, type Clearance, type View } from '../view/camera';
 import { FairyDust } from '../view/fairyDust';
 import { focusOn, overview, samplePoint, sideView } from '../view/focus';
+import { inPose } from '../view/posed';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, pushApart, type Gesture, type HotSpot } from '../view/gestures';
 import { encodeAnimal, readLink } from '../share/animalLink';
@@ -34,6 +35,7 @@ import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
 import { SceneryPanel } from './sceneryPanel';
 import { SharePanel } from './sharePanel';
+import { SkeletonEditor } from './skeletonEditor';
 
 /** Panels at the top right, of which at most one is open. */
 const PANELS = ['settings', 'parts', 'animals', 'saved', 'scenery'] as const;
@@ -51,6 +53,9 @@ const BENCHMARK_POLAR = 1.32;
 const CLOSE = 0.7;
 /** Points that give way to others. */
 const givesWay = (slot: SlotId) => isFootSlot(slot) || isExtraSlot(slot);
+
+/** Share of the idle movement that is left while somebody moves the joints. */
+const EDIT_IDLE = 0.12;
 
 const LINK_PROBLEMS = {
   damaged: 'Dieser Link ist unvollständig oder beschädigt. Lass ihn dir noch einmal schicken.',
@@ -110,6 +115,7 @@ export class App {
   private readonly builder: MeshBuilder;
   private buildWaiter: { resolve(): void; reject(error: Error): void } | null = null;
 
+  private readonly editor: SkeletonEditor;
   private readonly gestures = new GestureTracker();
   private readonly markers: Marker[];
   private spots: HotSpot<SlotId>[] = [];
@@ -163,6 +169,19 @@ export class App {
         if (this.resting) this.drawFlat();
       },
     });
+    this.editor = new SkeletonEditor(element, {
+      stage: () => this.stage,
+      skeleton: () => this.build?.data.skeleton ?? null,
+      motion: () => this.motion,
+      show: (posture, done) => this.showPosture(posture, done),
+      closed: () => this.leaveSkeleton(),
+      trying: (on) => {
+        this.stage.idle = on ? 1 : EDIT_IDLE;
+        this.layout();
+      },
+      free: () => window.innerHeight - this.bottomInset,
+    });
+    element('skeleton-toggle').addEventListener('click', () => this.enterSkeleton());
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.motion.calm = calm.matches;
     calm.addEventListener?.('change', () => (this.motion.calm = calm.matches));
@@ -215,6 +234,7 @@ export class App {
       spots: this.spots,
       dust: this.dust.particles,
       gallery: this.gallery.debug,
+      skeleton: this.editor.debug,
     };
   }
 
@@ -242,7 +262,11 @@ export class App {
       this.remember();
     }
     this.dust.reveal();
+    // Joints may have moved while the skin was made. They do not change it.
+    const { pose, weights } = this.shaping;
+    if (!data.preview) data.skeleton.shaping = withPosture(data.skeleton.shaping, { pose, weights });
     this.stage.setAnimal(data);
+    this.editor.adopt(data.skeleton);
     const spots = spotsOf(data.skeleton);
     for (const marker of this.markers) {
       const { slot } = marker;
@@ -257,27 +281,70 @@ export class App {
       const found = MARKER_BONES[slot]!.map(find).filter((i) => i >= 0);
       marker.bones = slot === 'eyes' ? found : found.slice(0, 1);
     }
-    const field = new CreatureField(data.skeleton, 0);
-    const clearance = (this.clearance = (x, y, z) => field.distance(x, y, z));
+    this.measureBody();
+    const { clearance } = this;
+    const shown = inPose(data.skeleton);
     if (!this.rig) {
       this.layout();
-      this.rig = new CameraRig(overview(data.skeleton, this.aspect()));
+      this.rig = new CameraRig(overview(shown, this.aspect()));
       this.rig.setClearance(clearance);
       this.rig.setFloor((x, z) => this.stage.floorAt(x, z));
     } else {
       this.rig.setClearance(clearance);
       // The exchanged part may be larger or sit elsewhere.
-      if (this.active && !data.preview) this.rig.glideTo({ ...this.viewOf(data.skeleton, this.active), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
+      if (this.active && !data.preview) this.rig.glideTo({ ...this.viewOf(shown, this.active), azimuth: this.rig.view.azimuth, polar: this.rig.view.polar });
     }
     if (this.reframe && !data.preview) {
       this.reframe = false;
       // While pausing, the camera stays at the side and the flat picture fits the animal itself.
-      if (!this.active && !this.pausedFrom) this.rig.glideTo({ ...overview(data.skeleton, this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
+      if (!this.active && !this.pausedFrom) this.rig.glideTo({ ...overview(shown, this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
     }
-    this.wholeDistance = overview(data.skeleton, this.aspect()).distance;
+    this.wholeDistance = overview(shown, this.aspect()).distance;
     if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
+  }
+
+  /** Finds out where the body is now, for camera, hidden points and dust. */
+  private measureBody(): void {
+    const field = new CreatureField(inPose(this.build!.data.skeleton), 0);
+    this.clearance = (x, y, z) => field.distance(x, y, z);
+    this.rig?.setClearance(this.clearance);
+  }
+
+  // --- skeleton -----------------------------------------------------------
+
+  private enterSkeleton(): void {
+    if (!this.build || !this.rig || this.editor.isOpen) return;
+    this.select(null);
+    this.resume();
+    this.togglePanel(null);
+    this.editor.open();
+    this.stage.idle = EDIT_IDLE;
+    this.syncControls();
+    this.layout();
+    const view = overview(inPose(this.build.data.skeleton), this.aspect());
+    this.rig.glideTo({ ...view, distance: view.distance * (this.build.data.skeleton.stance === 2 ? 1.06 : 0.86), azimuth: 1.12, polar: 1.36 });
+  }
+
+  private leaveSkeleton(): void {
+    this.stage.idle = 1;
+    this.stage.held = false;
+    this.syncControls();
+    this.layout();
+    if (this.rig && this.build) this.rig.glideTo({ ...overview(inPose(this.build.data.skeleton), this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
+  }
+
+  /** Bones move without a new skin, so this may happen in every frame. */
+  private showPosture({ pose, weights }: Posture, done: boolean): void {
+    if (!this.build) return;
+    this.shaping = done ? withPosture(this.shaping, { pose, weights }) : { ...this.shaping, pose, weights };
+    this.stage.setPosture(this.shaping);
+    if (!done) return;
+    this.stage.settlePosture();
+    this.measureBody();
+    this.wholeDistance = overview(inPose(this.build.data.skeleton), this.aspect()).distance;
+    this.remember();
   }
 
   private failBuild(message: string): void {
@@ -369,6 +436,7 @@ export class App {
     this.stage.dispose();
     this.stage = new Stage(element('stage'), mode);
     this.stage.showTongue = this.active === 'tongue';
+    this.stage.idle = this.editor.isOpen && !this.editor.isTrying ? EDIT_IDLE : 1;
     // Every measurement uses the same plain meadow.
     if (!this.benchmark) this.stage.setScenery(this.scenery);
     // Keep the current animal visible until the new one is ready.
@@ -398,10 +466,12 @@ export class App {
   /** What the animal does right now: it holds still while one of its parts is being changed. */
   private get currentMotion(): Motion {
     if (this.benchmark) return 'walk';
+    if (this.editor.isOpen) return !this.editor.isTrying ? 'stand' : this.motionChoice === 'stand' ? 'walk' : this.motionChoice;
     return this.active ? 'stand' : this.motionChoice;
   }
 
   private select(slot: SlotId | null): void {
+    this.editor.close();
     if (slot === this.active) return;
     this.resume();
     this.active = slot;
@@ -410,8 +480,7 @@ export class App {
     this.syncControls();
     this.layout();
     if (!this.rig || !this.build) return;
-    const { skeleton } = this.build.data;
-    this.rig.glideTo(this.viewOf(skeleton, slot));
+    this.rig.glideTo(this.viewOf(inPose(this.build.data.skeleton), slot));
   }
 
   /** Close view of a part. Where nothing is, the whole animal is shown. */
@@ -481,6 +550,7 @@ export class App {
       else if (this.gallery.isOpen) this.gallery.close();
       else if (this.benchmark) this.benchmark.abort();
       else if (PANELS.some((id) => element(id).hidden === false)) this.togglePanel(null);
+      else if (this.editor.isOpen) this.editor.close();
       else this.select(null);
     });
     element('benchmark-start').addEventListener('click', () => void this.startBenchmark());
@@ -584,6 +654,7 @@ export class App {
 
   /** The hidden main view rests completely while the overview renders. */
   private coverByGallery(open: boolean): void {
+    if (open) this.editor.close();
     this.blockBackground(open);
     if (open) {
       this.benchmark?.abort();
@@ -719,7 +790,8 @@ export class App {
     this.syncPartList();
     const slot = this.active;
     element('part').hidden = !slot;
-    element('motion').hidden = slot !== null;
+    element('motion').hidden = slot !== null || this.editor.isOpen;
+    document.body.classList.toggle('editing', this.editor.isOpen);
     if (!slot) return;
     element('part-name').textContent = SLOT_LABELS[slot];
     this.syncShape(slot);
@@ -784,14 +856,35 @@ export class App {
         this.rig?.zoom(gesture.factor);
       }
     };
+    /** Finger that holds a point of the skeleton. */
+    let holding: { id: number; x: number; y: number } | null = null;
     stage.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       stage.setPointerCapture(e.pointerId);
+      if (holding) {
+        // With a second finger both turn to the camera.
+        this.editor.release();
+        this.gestures.down(holding.id, holding.x, holding.y, e.timeStamp);
+        holding = null;
+      } else if (this.gestures.idle && this.editor.grab(e.clientX, e.clientY)) {
+        holding = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       this.gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     });
-    stage.addEventListener('pointermove', (e) => apply(this.gestures.move(e.pointerId, e.clientX, e.clientY)));
-    stage.addEventListener('pointerup', (e) => apply(this.gestures.up(e.pointerId, e.timeStamp)));
-    stage.addEventListener('pointercancel', (e) => this.gestures.cancel(e.pointerId));
+    stage.addEventListener('pointermove', (e) => {
+      if (holding?.id !== e.pointerId) return apply(this.gestures.move(e.pointerId, e.clientX, e.clientY));
+      Object.assign(holding, { x: e.clientX, y: e.clientY });
+      this.editor.moveTo(e.clientX, e.clientY);
+    });
+    const letGo = (id: number) => {
+      if (holding?.id !== id) return false;
+      holding = null;
+      this.editor.release();
+      return true;
+    };
+    stage.addEventListener('pointerup', (e) => letGo(e.pointerId) || apply(this.gestures.up(e.pointerId, e.timeStamp)));
+    stage.addEventListener('pointercancel', (e) => letGo(e.pointerId) || this.gestures.cancel(e.pointerId));
     stage.addEventListener(
       'wheel',
       (e) => {
@@ -807,7 +900,7 @@ export class App {
   /** Height at the bottom covered by the controls that are visible right now. */
   private inset(): number {
     if (this.benchmark) return 0;
-    const bar = this.active ? element('part') : this.motions.open ? element('motions') : element('motion');
+    const bar = this.editor.isOpen ? element('skeleton') : this.active ? element('part') : this.motions.open ? element('motions') : element('motion');
     return window.innerHeight - bar.getBoundingClientRect().top;
   }
 
@@ -819,7 +912,7 @@ export class App {
   private layout(): void {
     this.bottomInset = this.inset();
     this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset);
-    if (this.build) this.wholeDistance = overview(this.build.data.skeleton, this.aspect()).distance;
+    if (this.build) this.wholeDistance = overview(inPose(this.build.data.skeleton), this.aspect()).distance;
   }
 
   /** Turns to the side, then the flat picture takes over and the loop ends. */
@@ -830,15 +923,15 @@ export class App {
     }
     // While the camera still moves, its destination counts, scaled to the screen format.
     const { goal } = this.rig;
-    this.pausedFrom = { ...goal, distance: goal.distance / overview(this.build.data.skeleton, this.aspect()).distance };
+    this.pausedFrom = { ...goal, distance: goal.distance / overview(inPose(this.build.data.skeleton), this.aspect()).distance };
     this.togglePanel(null);
     this.syncControls();
-    this.rig.glideTo(sideView(this.build.data.skeleton, this.aspect()));
+    this.rig.glideTo(sideView(inPose(this.build.data.skeleton), this.aspect()));
   }
 
   private resume(): void {
     if (!this.pausedFrom || !this.rig || !this.build) return;
-    const { skeleton } = this.build.data;
+    const skeleton = inPose(this.build.data.skeleton);
     // The screen may have been rotated: start where the flat picture is.
     if (this.resting) this.rig.jumpTo(sideView(skeleton, this.aspect()));
     this.rig.glideTo({ ...this.pausedFrom, distance: this.pausedFrom.distance * overview(skeleton, this.aspect()).distance });
@@ -877,7 +970,7 @@ export class App {
     if (!this.build) return;
     const { data } = this.build;
     const screen = { width: window.innerWidth, height: window.innerHeight, inset: this.bottomInset };
-    this.flat.draw(data, this.scenery, sideView(data.skeleton, this.aspect()), screen, this.motion, this.motionChoice);
+    this.flat.draw(data, this.scenery, sideView(inPose(data.skeleton), this.aspect()), screen, this.motion, this.motionChoice);
   }
 
   private frame(time: number): void {
@@ -896,9 +989,13 @@ export class App {
     this.lastFrame = time;
     if (this.rig) {
       this.rig.update(dt);
-      this.motion = advanceMotion(this.motion, dt, this.currentMotion, this.build?.data.skeleton.stride);
+      this.editor.update();
+      // While a finger pulls at a joint, a standing animal holds its breath.
+      const still = this.editor.dragging && this.motion.progress >= 1;
+      this.motion = advanceMotion(this.motion, still ? 0 : dt, this.currentMotion, this.stage.stride, this.stage.tempo);
       this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
       this.placeMarkers(time);
+      this.editor.draw();
       this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.dustPoint());
       this.updateStats(time);
     }
@@ -908,7 +1005,7 @@ export class App {
   }
 
   private placeMarkers(time: number): void {
-    if (this.benchmark || this.pausedFrom || !this.showMarkers) {
+    if (this.benchmark || this.pausedFrom || this.editor.isOpen || !this.showMarkers) {
       element('markers').hidden = true;
       this.spots = [];
       return;
@@ -954,7 +1051,7 @@ export class App {
   }
 
   private dustPoint(): ReturnType<Stage['projectPoint']> {
-    const { shapes, frames } = this.build!.data.skeleton;
+    const { shapes, frames } = inPose(this.build!.data.skeleton);
     const chosen = this.changing ? shapes.filter((shape) => shape.part === (isExtraSlot(this.changing!) ? CARRIER[this.changing!] : this.changing)) : shapes;
     // A part that is just coming back has no shape yet.
     return this.stage.projectPoint(samplePoint(chosen.length > 0 ? chosen : shapes, Math.random, frames));
@@ -981,6 +1078,7 @@ export class App {
 
   private async startBenchmark(): Promise<void> {
     if (this.benchmark || !this.build) return;
+    this.editor.close();
     this.resume();
     this.syncControls();
     const controller = (this.benchmark = new AbortController());
@@ -1063,7 +1161,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'saved', 'notice']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'saved', 'notice']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {
@@ -1079,7 +1177,7 @@ export class App {
 }
 
 function isNatural({ selection, shaping }: Animal): boolean {
-  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined && !shaping.swapped;
+  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined && !shaping.swapped && !shaping.pose && !shaping.weights;
 }
 
 function localStorageOrStub(): AnimalStorage {

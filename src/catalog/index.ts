@@ -7,6 +7,7 @@ import {
   type Catalog, type FootSlot, type LegSlot, type PartDef, type Selection, type Shaping, type SlotId, type SpeciesId,
 } from './types';
 
+export * from './pose';
 export * from './surfaces';
 export * from './types';
 
