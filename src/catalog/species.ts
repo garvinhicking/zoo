@@ -4,7 +4,7 @@ import { featherTail, wings } from './build/wings';
 import { dorsal, fin, fishTail, sail } from './build/fins';
 import { noLeg } from './build/legs';
 import type { newcomers } from './newcomers';
-import { beakDark, birdLegs, birdNose, black, coat, crest, ellipsoid, paws, pink, species, yellow, type Legs, type Recipe } from './recipe';
+import { beakDark, birdLegs, birdNose, black, coat, crest, ellipsoid, paws, pink, saw, species, yellow, type Legs, type Recipe } from './recipe';
 import { surface } from './surfaces';
 import type { DetailDef, PartDef, ShapeDef, SpeciesDef, SpeciesGroup, SpeciesId, SurfaceId, Vec3 } from './types';
 
@@ -27,13 +27,13 @@ const rabbit = coat('rabbit', 'fur', 0xa58a6c, 0xe9dfd0);
 const mammals = {
   cat: species('cat', {
     label: 'Katze', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Getigertes Fell', body: cat,
-    torso: torso({ surface: cat, coat: 'Getigertes Fell', chest: [0.4, 0.48], belly: [0.42, 0.46], rump: [0.42, 0.48], tuck: 0.02, span: 0.9, neck: [0, 0.22, 0.34], forms: ['Schmal und geschmeidig', 'Kompakt', 'Rund und beweglich'] }),
-    head: skull({ surface: cat, size: [0.39, 0.36, 0.35], at: [0, 0.33, 0.25], neck: [0.31, 0.28, 0.26], form: 'Rund, kurzes Gesicht', coat: 'Getigertes Fell', anchors: { mouth: [0, -0.1, 0.24], eyesFront: [0.16, 0.14, 0.2], ear: [0.19, 0.24, 0.0] } }),
-    legs: { front: paws('Schlank, weiche Pfote', 0.92, 0.62), hind: paws('Sprungstark, weiche Pfote', 0.96, 0.64) },
+    torso: torso({ surface: cat, coat: 'Getigertes Fell', chest: [0.38, 0.46], belly: [0.4, 0.44], rump: [0.41, 0.47], tuck: 0.04, span: 0.76, neck: [0, 0.22, 0.34], forms: ['Schmal und geschmeidig', 'Kompakt', 'Rund und beweglich'] }),
+    head: skull({ surface: cat, size: [0.39, 0.36, 0.35], at: [0, 0.33, 0.25], neck: [0.31, 0.28, 0.26], form: 'Rund, kurzes Gesicht', coat: 'Getigertes Fell', anchors: { mouth: [0, -0.1, 0.3], eyesFront: [0.16, 0.14, 0.2], ear: [0.19, 0.24, 0.0] } }),
+    legs: { front: paws('Schlank, weiche Pfote', 0.88, 0.64), hind: paws('Sprungstark, weiche Pfote', 0.92, 0.66) },
     feet: { front: { style: 'paw', size: 0.86, claw: 0.12, form: 'Runde Pfote, Krallen eingezogen' } },
     tail: tail('cat', { surface: cat, form: 'Lang, dick, aufwärts geschwungen', coat: 'Getigertes Fell', motion: 'Schlängelt langsam' }),
     ears: ['cat', 1.05, 'Kurze breite Dreiecke'], nose: nose('button', pink, 0.6, 'Kleines Dreieck', 'Rosa, feucht'),
-    mouth: muzzle({ surface: cat, width: 0.8, length: 0.3, pads: true, canine: 0.04, open: 1, form: 'Sehr kurz, runde Schnurrhaarkissen', coat: 'Helles Fell', motion: 'Maunzt selten' }),
+    mouth: muzzle({ surface: cat, width: 0.8, length: 0.36, pads: true, canine: 0.04, open: 1, form: 'Sehr kurz, runde Schnurrhaarkissen', coat: 'Helles Fell', motion: 'Maunzt selten' }),
     eyes: eyes('front', 0.088, 0x7fae3c, 0xb8763a, 'Groß, grün', { look: 'Leuchtend, große Pupille', yaw: 22 }),
   }),
   fox: species('fox', {
@@ -63,14 +63,14 @@ const mammals = {
   }),
   tiger: species('tiger', {
     label: 'Tiger', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Gestreiftes Fell', body: tiger,
-    torso: torso({ surface: tiger, coat: 'Schwarze Streifen auf Orange', chest: [0.46, 0.6], belly: [0.43, 0.5], rump: [0.43, 0.52], tuck: 0.08, span: 1.15, forms: ['Kräftig', 'Lang gestreckt', 'Muskulös'] }),
-    head: skull({ surface: tiger, size: [0.42, 0.39, 0.4], at: [0, 0.34, 0.66], neck: [0.44, 0.39, 0.34], form: 'Breit und kräftig', coat: 'Gestreiftes Fell' }),
-    legs: { front: paws('Stark, große Pranke', 1.2, 0.86, { tone: 0.6 }), hind: paws('Stark, große Pranke', 1.12, 0.86, { tone: 0.6 }) },
-    feet: { front: { style: 'paw', size: 1.2, claw: 1.15, form: 'Große Pranke, vier Zehen' } },
-    tail: tail('whip', { surface: tiger, size: 1.1, form: 'Lang, geringelt', coat: 'Gestreiftes Fell' }),
-    ears: ['round', 0.85, 'Rund, dunkel gerandet'], nose: nose('leather', pink, 0.8, 'Breiter Nasenspiegel', 'Rosa, feucht'),
-    mouth: muzzle({ surface: tiger, width: 1, length: 0.66, canine: 0.115, open: 6, amplitude: 4, form: 'Breites Maul, lange Reißzähne', coat: 'Helles Fell', motion: 'Brummt gelegentlich' }),
-    eyes: eyes('front', 0.075, 0xd6a32c, 0xb2631f, 'Gelb, durchdringend'),
+    torso: torso({ surface: tiger, coat: 'Schwarze Streifen auf Orange', chest: [0.52, 0.66], belly: [0.48, 0.56], rump: [0.47, 0.56], tuck: 0.05, span: 1.15, forms: ['Tief und kräftig', 'Lang gestreckt', 'Muskulös'] }),
+    head: skull({ surface: tiger, size: [0.46, 0.41, 0.39], at: [0, 0.2, 0.56], neck: [0.52, 0.47, 0.42], form: 'Breit und rund, kurzes Gesicht', coat: 'Gestreiftes Fell', anchors: { mouth: [0, -0.1, 0.3], eyesFront: [0.19, 0.16, 0.26], ear: [0.24, 0.32, 0.02] } }),
+    legs: { front: paws('Stark, große Pranke', 1.5, 0.84, { tone: 0.6 }), hind: paws('Stark, große Pranke', 1.38, 0.84, { tone: 0.6 }) },
+    feet: { front: { style: 'paw', size: 1.3, claw: 0.3, form: 'Große Pranke, vier Zehen' } },
+    tail: tail('whip', { surface: tiger, size: 1.1, thick: 1.35, form: 'Lang, dick, geringelt', coat: 'Gestreiftes Fell' }),
+    ears: ['round', 0.8, 'Rund, dunkel gerandet'], nose: nose('button', pink, 1.05, 'Breites Dreieck', 'Rosa, feucht'),
+    mouth: muzzle({ surface: tiger, width: 1.12, length: 0.46, pads: true, canine: 0.1, open: 2, amplitude: 3, form: 'Kurz und breit, Schnurrhaarkissen, lange Reißzähne', coat: 'Helles Fell', motion: 'Brummt gelegentlich' }),
+    eyes: eyes('front', 0.07, 0xd6a32c, 0xb2631f, 'Gelb, durchdringend', { yaw: 20 }),
   }),
   bear: species('bear', {
     label: 'Bär', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Dichtes braunes Fell', body: bear, upright: 68,
@@ -110,13 +110,13 @@ const mammals = {
   }),
   rabbit: species('rabbit', {
     label: 'Hase', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Graubraunes Fell', body: rabbit,
-    torso: torso({ surface: rabbit, coat: 'Graubraunes Fell', chest: [0.38, 0.46], belly: [0.45, 0.5], rump: [0.52, 0.6], span: 0.85, forms: ['Schmal', 'Weich', 'Rund, sprungkräftig'] }),
-    head: skull({ surface: rabbit, size: [0.33, 0.34, 0.38], at: [0, 0.34, 0.54], neck: [0.34, 0.3, 0.26], form: 'Oval', coat: 'Graubraunes Fell' }),
-    legs: { front: paws('Kurz und zart', 0.75, 0.6), hind: paws('Lange Sprungbeine', 1.15, 0.66) },
+    torso: torso({ surface: rabbit, coat: 'Graubraunes Fell', chest: [0.4, 0.46], belly: [0.48, 0.52], rump: [0.56, 0.62], span: 0.72, tuck: 0.06, forms: ['Schmal, geduckt', 'Runder Rücken', 'Rund, sprungkräftig'], back: { shapes: [ellipsoid('spine', [0, 0.2, -0.22], [0.4, 0.42, 0.5])] } }),
+    head: skull({ surface: rabbit, size: [0.33, 0.34, 0.38], at: [0, 0.3, 0.36], neck: [0.37, 0.33, 0.29], form: 'Oval, dicht am Körper', coat: 'Graubraunes Fell', anchors: { ear: [0.11, 0.3, -0.1] } }),
+    legs: { front: paws('Kurz und zart', 0.78, 0.42), hind: paws('Lange Sprungbeine, angewinkelt', 1.2, 0.5) },
     feet: { front: { style: 'paw', size: 0.76, claw: 0.7, form: 'Kleine Pfote' }, hind: { style: 'longPaw', size: 1.05, claw: 0.6, form: 'Lange Sprungpfote' } },
     tail: tail('stub', { surface: coat('rabbitTail', 'fur', 0xf2ede4), form: 'Weiße Blume', coat: 'Flauschig' }),
-    ears: ['long', 1.05, 'Sehr lang, aufrecht'], nose: nose('leather', pink, 0.42, 'Schnuppernase', 'Rosa'),
-    mouth: muzzle({ surface: rabbit, width: 0.74, length: 0.4, open: 2, amplitude: 2, frequency: 2.6, form: 'Kurz, Hasenscharte', coat: 'Helles Fell', motion: 'Mümmelt schnell' }),
+    ears: ['spoon', 1.1, 'Sehr lange Löffel, aufrecht'], nose: nose('button', pink, 0.5, 'Schnuppernase', 'Rosa'),
+    mouth: muzzle({ surface: rabbit, width: 0.74, length: 0.36, pads: true, open: 0.8, amplitude: 1.5, frequency: 2.6, form: 'Kurz, Hasenscharte', coat: 'Helles Fell', motion: 'Mümmelt schnell' }),
     eyes: eyes('side', 0.09, 0x3a2213, 0x8c7458, 'Groß, seitlich'),
   }),
 };
@@ -158,38 +158,41 @@ const hoofed = {
   zebra: equine('zebra', zebra, 'Zebra', 'Huftiere', 'Schwarz-weiße Streifen'),
   cow: species('cow', {
     label: 'Kuh', group: 'Huftiere', added: FIRST_BATCH, coat: 'Geflecktes Fell', body: cow,
-    torso: torso({ surface: cow, coat: 'Schwarz-weiß gefleckt', chest: [0.52, 0.66], belly: [0.62, 0.68], rump: [0.55, 0.6], tuck: -0.02, forms: ['Tief', 'Breit und schwer', 'Kantig'], back: { shapes: [ellipsoid('spine', [0, -0.6, -0.55], [0.24, 0.2, 0.26], pink)] } }),
-    head: skull({ surface: cow, size: [0.33, 0.36, 0.42], at: [0, 0.34, 0.74], neck: [0.44, 0.38, 0.31], form: 'Lang und breit', coat: 'Geflecktes Fell' }),
+    torso: torso({
+      surface: cow, coat: 'Schwarz-weiß gefleckt', chest: [0.54, 0.68], belly: [0.64, 0.7], rump: [0.56, 0.62], tuck: 0.04, depth: [0.76, 1.0, 0.68], forms: ['Tief, mit Wamme', 'Breit und schwer, mit Euter', 'Kantig'],
+      back: { shapes: [ellipsoid('spine', [0, -0.66, -0.42], [0.27, 0.25, 0.32], pink)], details: udder() },
+    }),
+    head: skull({ surface: cow, size: [0.34, 0.36, 0.42], at: [0, 0.1, 0.52], neck: [0.47, 0.41, 0.34], form: 'Lang und breit, tief getragen', coat: 'Geflecktes Fell' }),
     legs: { front: hooves('Stämmig, gespaltener Huf', 1.15, 0.86), hind: hooves('Stämmig, gespaltener Huf', 1.15, 0.86) },
     feet: { front: { style: 'cloven', size: 1.15, nail: 0x3a302a, coat: 'Dunkles Horn', form: 'Gespaltener Huf, breit' } },
     tail: tail('slim', { surface: cow, size: 1.05, form: 'Lang und dünn', coat: 'Kurzes Fell' }),
-    ears: ['sideways', 1, 'Seitlich abstehend'], nose: nose('nostrils', pink, 1.05, 'Breites Flotzmaul', 'Rosa, feucht'),
-    mouth: muzzle({ surface: cow, width: 0.92, length: 0.82, open: 4, amplitude: 4, frequency: 0.9, form: 'Breites Maul', coat: 'Geflecktes Fell', motion: 'Kaut wieder' }),
+    ears: ['sideways', 1, 'Seitlich abstehend'], nose: nose('broad', pink, 1.15, 'Breites Flotzmaul', 'Rosa, feucht'),
+    mouth: muzzle({ surface: cow, width: 1.02, length: 0.74, flare: 1.55, open: 1.5, amplitude: 3, frequency: 0.9, form: 'Breites, stumpfes Maul', coat: 'Geflecktes Fell', motion: 'Kaut wieder' }),
     eyes: eyes('side', 0.08, 0x23150c, 0x4a3a30, 'Groß und sanft'),
     horns: horns('brow', [{ color: 0xd9ccb0, points: [[0.16, -0.1, -0.12], [0.36, 0.04, -0.12], [0.48, 0.2, -0.06], [0.46, 0.36, 0]], radii: [0.07, 0.06, 0.04, 0.008] }], 'Kurze, geschwungene Hörner'),
   }),
   pig: species('pig', {
     label: 'Schwein', group: 'Huftiere', added: FIRST_BATCH, coat: 'Rosa Haut', body: pig,
-    torso: torso({ surface: pig, coat: 'Rosa Haut, Borsten', chest: [0.54, 0.58], belly: [0.62, 0.64], rump: [0.58, 0.6], forms: ['Rund', 'Rund und schwer', 'Praller Schinken'] }),
-    head: skull({ surface: pig, size: [0.4, 0.38, 0.4], at: [0, 0.02, 0.66], neck: [0.52, 0.48, 0.42], form: 'Dick, kaum Hals', coat: 'Rosa Haut' }),
+    torso: torso({ surface: pig, coat: 'Rosa Haut, Borsten', chest: [0.54, 0.6], belly: [0.62, 0.66], rump: [0.58, 0.62], tuck: 0.07, depth: [0.82, 1.05, 0.74], forms: ['Rund', 'Walze, gerader Rücken', 'Praller Schinken'] }),
+    head: skull({ surface: pig, size: [0.4, 0.4, 0.42], at: [0, -0.02, 0.6], neck: [0.52, 0.48, 0.42], form: 'Dick, kaum Hals', coat: 'Rosa Haut', anchors: { ear: [0.2, 0.33, -0.04] } }),
     legs: { front: hooves('Kurz, Klauen', 1.05, 0.55, { softness: 0.8 }), hind: hooves('Kurz, Klauen', 1.1, 0.55, { softness: 0.8 }) },
     feet: { front: { style: 'cloven', size: 1.05, nail: 0x8a6a5c, coat: 'Helles Horn', form: 'Klauen mit Afterklauen' } },
     tail: tail('curl', { surface: pig, form: 'Ringelschwanz', coat: 'Rosa Haut', motion: 'Wackelt' }),
-    ears: ['hanging', 0.62, 'Schlappohren'], nose: nose('disc', pig, 0.95, 'Rüsselscheibe', 'Rosa, feucht'),
-    mouth: muzzle({ surface: pig, width: 0.9, length: 0.62, canine: 0.05, open: 3, amplitude: 3, frequency: 1.2, form: 'Kurz unter der Rüsselscheibe', coat: 'Rosa Haut', motion: 'Schmatzt' }),
+    ears: ['flop', 1.2, 'Große Dreiecke, nach vorn gekippt'], nose: nose('disc', pig, 1.0, 'Rüsselscheibe', 'Rosa, feucht'),
+    mouth: muzzle({ surface: pig, width: 0.84, length: 0.74, canine: 0.05, open: 1.5, amplitude: 2.5, frequency: 1.2, form: 'Kegel unter der Rüsselscheibe', coat: 'Rosa Haut', motion: 'Schmatzt' }),
     eyes: eyes('side', 0.05, 0x3a2415, 0xd49a8e, 'Klein'),
   }),
   sheep: species('sheep', {
     label: 'Schaf', group: 'Huftiere', added: FIRST_BATCH, coat: 'Dichte Wolle', body: sheepWool,
-    torso: torso({ surface: sheepWool, coat: 'Dichte Wolle', chest: [0.6, 0.62], belly: [0.68, 0.66], rump: [0.62, 0.62], span: 0.85, forms: ['Wollig', 'Rund und wollig', 'Wollig'], back: { shapes: wool() } }),
-    head: skull({ surface: sheepFace, size: [0.26, 0.29, 0.36], at: [0, 0.42, 0.62], neck: [0.46, 0.4, 0.3], form: 'Schmal', coat: 'Dunkles Gesicht', extra: [ellipsoid('nape', [0, 0, 0], [0.4, 0.42, 0.4], sheepWool)] }),
+    torso: torso({ surface: sheepWool, coat: 'Dichte Wolle', chest: [0.6, 0.64], belly: [0.68, 0.68], rump: [0.62, 0.64], span: 0.85, tuck: 0.04, forms: ['Wollig', 'Rund und wollig', 'Wollig'], back: { shapes: wool() } }),
+    head: skull({ surface: sheepFace, size: [0.26, 0.29, 0.36], at: [0, 0.24, 0.5], neck: [0.5, 0.42, 0.3], form: 'Schmal, kurzer Wollhals', coat: 'Dunkles Gesicht', extra: [ellipsoid('nape', [0, 0.02, -0.12], [0.36, 0.42, 0.36], sheepWool)] }),
     legs: { front: hooves('Dünn und dunkel', 0.85, 0.68, { surface: sheepFace }), hind: hooves('Dünn und dunkel', 0.85, 0.68, { surface: sheepFace }) },
     feet: { front: { style: 'cloven', size: 0.85, nail: 0x2a2420, surface: sheepFace, coat: 'Dunkles Horn', form: 'Kleiner gespaltener Huf' } },
     tail: tail('stub', { surface: sheepWool, form: 'Kurz und wollig', coat: 'Dichte Wolle' }),
     ears: ['sideways', 0.85, 'Seitlich, hängend', sheepFace], nose: softNose(sheepFace, 0.7),
-    mouth: muzzle({ surface: sheepFace, width: 0.68, length: 0.66, open: 4, amplitude: 4, frequency: 1.3, form: 'Schmales Maul', coat: 'Dunkles Gesicht', motion: 'Kaut seitlich' }),
+    mouth: muzzle({ surface: sheepFace, width: 0.68, length: 0.62, open: 1.5, amplitude: 3, frequency: 1.3, form: 'Schmales Maul', coat: 'Dunkles Gesicht', motion: 'Kaut seitlich' }),
     eyes: eyes('side', 0.065, 0xb88b32, 0x2c2420, 'Gelb', { look: 'Querliegende Pupille' }),
-    horns: horns('brow', [{ color: hornBrown, points: [[0.12, -0.12, 0], [0.3, 0.02, -0.14], [0.46, -0.16, -0.24], [0.46, -0.4, -0.1], [0.4, -0.42, 0.12], [0.46, -0.28, 0.2]], radii: [0.09, 0.1, 0.09, 0.07, 0.045, 0.01] }], 'Eingerollte Widderhörner'),
+    horns: horns('brow', [{ color: hornBrown, ...coil([0.41, -0.28, -0.22], 0.22, 1.05, 0.12, 0.11) }], 'Eingerollte Widderhörner, hinter dem Auge'),
   }),
   goat: species('goat', {
     label: 'Ziege', group: 'Huftiere', added: FIRST_BATCH, coat: 'Raues Fell', body: goat,
@@ -252,7 +255,7 @@ const hoofed = {
   }),
   hippo: species('hippo', {
     label: 'Nilpferd', group: 'Huftiere', added: FIRST_BATCH, coat: 'Glatte dicke Haut', body: hippo,
-    torso: torso({ surface: hippo, coat: 'Glatte dicke Haut', chest: [0.72, 0.74], belly: [0.84, 0.82], rump: [0.74, 0.74], tuck: -0.06, forms: ['Tonnenförmig', 'Riesig, hängt tief', 'Rund'] }),
+    torso: torso({ surface: hippo, coat: 'Glatte dicke Haut', chest: [0.74, 0.76], belly: [0.84, 0.84], rump: [0.76, 0.76], tuck: 0.02, depth: [0.9, 1.12, 0.82], forms: ['Tonnenförmig', 'Glatte Tonne, hängt tief', 'Rund'] }),
     head: skull({
       surface: hippo, size: [0.5, 0.44, 0.46], at: [0, 0.04, 0.74], neck: [0.66, 0.6, 0.54], form: 'Riesig, Augen und Ohren auf Höckern', coat: 'Glatte dicke Haut',
       extra: [ellipsoid('head', [0.24, 0.43, 0.2], [0.15, 0.15, 0.17]), ellipsoid('head', [-0.24, 0.43, 0.2], [0.15, 0.15, 0.17])],
@@ -262,13 +265,38 @@ const hoofed = {
     feet: { front: { style: 'column', round: 0.145, nail: 0x5b4a4a, nails: [-57, -19, 19, 57], nailSize: 1.25, form: 'Rund, vier Zehen' } },
     tail: tail('stub', { surface: hippo, size: 0.8, form: 'Kurzer Stummel', coat: 'Glatte Haut' }),
     ears: ['round', 1.15, 'Klein und rund, oben am Hinterkopf'], nose: nose('nostrils', hippo, 1.5, 'Verschließbare Nüstern auf Höckern', 'Glatte Haut'),
-    mouth: muzzle({ surface: hippo, width: 1.85, length: 1.1, flare: 1.9, lobes: 0.25, canine: 0.07, tusks: 0.24, open: 5, amplitude: 14, frequency: 0.1, form: 'Breite Kastenschnauze, große Hauer unten', coat: 'Glatte Haut', motion: 'Reißt es weit auf' }),
+    mouth: muzzle({ surface: hippo, width: 1.85, length: 1.1, flare: 1.9, lobes: 0.25, chin: 0.62, canine: 0.07, tusks: 0.24, open: -5, amplitude: 13, frequency: 0.1, form: 'Breite Kastenschnauze, große Hauer unten', coat: 'Glatte Haut', motion: 'Reißt es weit auf' }),
     eyes: eyes('side', 0.06, 0x3a2415, 0x6c5a5c, 'Klein, auf Höckern', { bulge: 1.5 }),
   }),
 };
 
+/** Teats below the udder, too thin for the skin. */
+function udder(): DetailDef[] {
+  return [[0.12, -0.3], [-0.12, -0.3], [0.11, -0.54], [-0.11, -0.54]].map(([x, z]): DetailDef => ({ kind: 'limb', bone: 'spine', color: 0xc47f7c, gloss: 0.2, points: [[x, -0.8, z], [x, -0.95, z], [x, -1.03, z]], radii: [0.05, 0.036, 0.024] }));
+}
+/**
+ * Horn that rolls up beside the head: a circle in the plane of height and depth around `center`,
+ * from the forehead backwards, down and forwards again; it widens by `out` on its way.
+ */
+function coil(center: Vec3, radius: number, turns: number, out: number, thick: number): { points: Vec3[]; radii: number[] } {
+  const n = 11;
+  const ring = Array.from({ length: n }, (_, i): Vec3 => {
+    const t = i / (n - 1);
+    const angle = (0.3 + t * turns * 2) * Math.PI;
+    const r = radius * (1 - 0.22 * t);
+    return [center[0] + out * (t - 0.5), center[1] + Math.sin(angle) * r, center[2] + Math.cos(angle) * r];
+  });
+  return { points: [[0.1, -0.14, center[2] + radius * 0.9], ...ring], radii: [thick, ...ring.map((_, i) => thick * (1.05 - (0.95 * i) / (n - 1)))] };
+}
 function wool(): ShapeDef[] {
-  return [[0.42, 0.34, 0.5], [-0.42, 0.34, 0.5], [0.46, 0.3, -0.1], [-0.46, 0.3, -0.1], [0.4, 0.34, -0.6], [-0.4, 0.34, -0.6], [0, 0.52, 0.3], [0, 0.54, -0.35]].map(([x, y, z]) => ellipsoid('spine', [x, y, z], [0.24, 0.2, 0.26], sheepWool));
+  // Tufts all over the back and the flanks, so that the outline is a cloud instead of a barrel.
+  const tufts: Vec3[] = [];
+  for (let i = 0; i < 5; i++) {
+    const z = 0.78 - i * 0.37;
+    const wide = 0.5 - 0.035 * Math.abs(i - 2);
+    tufts.push([0, 0.56 - 0.03 * Math.abs(i - 2), z + 0.1], [wide * 0.72, 0.4, z - 0.06], [-wide * 0.72, 0.4, z - 0.06], [wide, 0.06, z + 0.08], [-wide, 0.06, z + 0.08]);
+  }
+  return tufts.map(([x, y, z], i) => ellipsoid('spine', [x, y, z], [0.2 + 0.02 * (i % 3), 0.18 + 0.015 * (i % 2), 0.21], sheepWool));
 }
 function antlers(color: number) {
   const beam: Vec3[] = [[0.08, -0.12, -0.05], [0.18, 0.2, -0.12], [0.4, 0.5, -0.18], [0.5, 0.86, -0.06], [0.42, 1.1, 0.08]];
@@ -289,14 +317,14 @@ const trousers = coat('trousers', 'smooth', 0x3b4252);
 
 const primates = {
   monkey: species('monkey', {
-    label: 'Affe', group: 'Menschen und Affen', added: FIRST_BATCH, stance: 2, upright: 58, coat: 'Dunkelbraunes Fell', body: monkey,
-    torso: torso({ surface: monkey, coat: 'Dunkelbraunes Fell', chest: [0.44, 0.38], belly: [0.4, 0.36], rump: [0.38, 0.36], span: 0.62, forms: ['Breite Schultern', 'Rundlich', 'Schmal'] }),
-    head: skull({ surface: monkey, size: [0.36, 0.38, 0.36], at: [0, 0.4, 0.34], neck: [0.26, 0.22, 0.22], form: 'Rund, nacktes Gesicht', coat: 'Fell und helle Haut', extra: [ellipsoid('head', [0, 0.02, 0.26], [0.27, 0.28, 0.18], monkeySkin)] }),
-    legs: { front: { style: 'sole', footSurface: monkeySkin, form: 'Lange Greifarme', thick: 0.75, reach: 0.95, armLength: 0.95 }, hind: { style: 'sole', footSurface: monkeySkin, form: 'Kurz, Greiffuß', thick: 0.85, reach: 0.72 } },
+    label: 'Affe', group: 'Menschen und Affen', added: FIRST_BATCH, stance: 2, upright: 44, coat: 'Dunkelbraunes Fell', body: monkey,
+    torso: torso({ surface: monkey, coat: 'Dunkelbraunes Fell', chest: [0.46, 0.42], belly: [0.42, 0.4], rump: [0.38, 0.36], span: 0.62, forms: ['Breite Schultern, vornübergebeugt', 'Rundlich', 'Schmal'] }),
+    head: skull({ surface: monkey, size: [0.36, 0.37, 0.36], at: [0, 0.26, 0.4], neck: [0.3, 0.26, 0.24], form: 'Rund, nacktes Gesicht', coat: 'Fell und helle Haut', extra: [ellipsoid('head', [0, 0.0, 0.27], [0.27, 0.27, 0.18], monkeySkin)] }),
+    legs: { front: { style: 'sole', footSurface: monkeySkin, form: 'Sehr lange Greifarme', thick: 0.78, reach: 1.0, armLength: 1.14 }, hind: { style: 'sole', footSurface: monkeySkin, form: 'Kurz und krumm, Greiffuß', thick: 0.9, reach: 0.6 } },
     feet: { front: { style: 'apeHand', size: 1.12, surface: monkeySkin, coat: 'Helle Haut', form: 'Greifhand, lange Finger' }, hind: { style: 'apeFoot', size: 1.15, surface: monkeySkin, coat: 'Helle Haut', form: 'Greiffuß, abstehender großer Zeh' } },
-    tail: tail('whip', { surface: monkey, size: 1.2, form: 'Langer Greifschwanz', coat: 'Dunkelbraunes Fell', motion: 'Ringelt sich' }),
-    ears: ['human', 1.4, 'Rund, abstehend', monkeySkin], nose: nose('human', monkeySkin, 0.6, 'Flach, breite Löcher', 'Helle Haut'),
-    mouth: muzzle({ surface: monkeySkin, width: 0.72, length: 0.36, canine: 0.05, open: 4, amplitude: 4, frequency: 0.7, form: 'Vorgewölbt', coat: 'Helle Haut', motion: 'Schnattert' }),
+    tail: tail('cat', { surface: monkey, size: 1.45, thick: 0.62, form: 'Langer Greifschwanz, aufwärts gebogen', coat: 'Dunkelbraunes Fell', motion: 'Ringelt sich' }),
+    ears: ['human', 1.7, 'Groß und rund, abstehend', monkeySkin], nose: nose('human', monkeySkin, 0.5, 'Flach, breite Löcher', 'Helle Haut'),
+    mouth: muzzle({ surface: monkeySkin, width: 0.86, length: 0.5, canine: 0.05, open: 1.5, amplitude: 3, frequency: 0.7, form: 'Vorspringende, runde Schnauze', coat: 'Helle Haut', motion: 'Schnattert' }),
     eyes: eyes('front', 0.07, 0x4a2a14, 0xa87c60, 'Groß, nach vorn', { yaw: 12 }),
   }),
   human: species('human', {
@@ -391,13 +419,20 @@ const sprawl = (form: string, thick: number, reach: number): Legs => ({ style: '
 const reptiles = {
   crocodile: species('crocodile', {
     label: 'Krokodil', group: 'Reptilien und Frösche', added: FIRST_BATCH, coat: 'Gepanzerte Schuppen', body: croc,
-    torso: torso({ surface: croc, coat: 'Gepanzerte Schuppen', chest: [0.5, 0.38], belly: [0.56, 0.4], rump: [0.46, 0.36], span: 1.25, forms: ['Flach', 'Flach und breit', 'Flach'], back: { details: [crest('spine', [0.16, 0.32, 1.0], [0.16, 0.32, -1.1], 0.16, 0x4a5530), crest('spine', [-0.16, 0.32, 1.0], [-0.16, 0.32, -1.1], 0.16, 0x4a5530)] } }),
-    head: skull({ surface: croc, size: [0.34, 0.24, 0.4], at: [0, 0.02, 0.66], neck: [0.38, 0.35, 0.32], form: 'Flach, Augenhöcker', coat: 'Gepanzerte Schuppen', anchors: { eyesSide: [0.14, 0.17, 0.05] } }),
-    legs: { front: sprawl('Kurz, Krallen', 0.95, 0.32), hind: sprawl('Kurz, Schwimmhäute', 1, 0.34) },
+    torso: torso({
+      surface: croc, coat: 'Gepanzerte Schuppen', chest: [0.5, 0.36], belly: [0.6, 0.4], rump: [0.5, 0.37], span: 1.25, tuck: 0.05, depth: [0.8, 1.25, 0.75], forms: ['Flach', 'Flach und breit, Rückenschilde', 'Flach'],
+      back: { details: [0.34, 0.12, -0.12, -0.34].map((x) => saw('spine', [x, 0.37 - Math.abs(x) * 0.22, 1.25], [x, 0.37 - Math.abs(x) * 0.22, -1.3], 0.15, 9, 0x4a5530)) },
+    }),
+    head: skull({
+      surface: croc, size: [0.34, 0.24, 0.4], at: [0, 0.02, 0.66], neck: [0.4, 0.36, 0.32], form: 'Flach, Augenhöcker', coat: 'Gepanzerte Schuppen',
+      extra: [ellipsoid('head', [0.15, 0.2, 0.06], [0.1, 0.09, 0.13]), ellipsoid('head', [-0.15, 0.2, 0.06], [0.1, 0.09, 0.13])],
+      anchors: { eyesSide: [0.15, 0.22, 0.08] },
+    }),
+    legs: { front: { style: 'sprawl', form: 'Kurz, seitlich abgespreizt, Krallen', thick: 0.95, reach: 0.32, softness: 0.6 }, hind: { style: 'sprawl', form: 'Kurz, seitlich abgespreizt, Schwimmhäute', thick: 1, reach: 0.34, softness: 0.6 } },
     feet: { front: { style: 'crocodile', size: 1.05, nail: 0x2a2a20, form: 'Fünf gespreizte Finger, Krallen' }, hind: { style: 'crocodileWeb', size: 1.1, nail: 0x2a2a20, form: 'Vier Zehen, Schwimmhäute' } },
-    tail: tail('reptile', { surface: croc, size: 1.05, form: 'Mächtiger Ruderschwanz', coat: 'Gepanzerte Schuppen', details: [] }),
+    tail: tail('reptile', { surface: croc, size: 1.05, thick: 1.22, saw: { height: 0.2, color: 0x4a5530 }, form: 'Mächtiger Ruderschwanz mit Schuppenkamm', coat: 'Gepanzerte Schuppen', details: [] }),
     ears: ['none', 1, 'Schlitze hinter den Augen'], nose: nose('nostrils', croc, 0.7, 'Nüstern auf der Schnauzenspitze', 'Schuppen'),
-    mouth: muzzle({ surface: croc, width: 0.82, length: 1.75, canine: 0.09, open: 9, amplitude: 7, frequency: 0.15, form: 'Sehr lang, viele Zähne', coat: 'Gepanzerte Schuppen', motion: 'Klappt langsam auf' }),
+    mouth: muzzle({ surface: croc, width: 0.82, length: 1.75, canine: 0.09, open: 4, amplitude: 7, frequency: 0.15, form: 'Sehr lang, viele Zähne', coat: 'Gepanzerte Schuppen', motion: 'Klappt langsam auf' }),
     eyes: eyes('side', 0.07, 0xc7a52a, 0x55602f, 'Gelb, hoch sitzend', { look: 'Senkrechte Pupille', frequency: 0.1 }),
   }),
   turtle: species('turtle', {
@@ -468,19 +503,20 @@ const sea = {
   dolphin: species('dolphin', {
     label: 'Delfin', group: 'Wassertiere', added: FIRST_BATCH, coat: 'Glatte Haut', body: dolphin,
     torso: torso({
-      surface: dolphin, coat: 'Glatte blaugraue Haut', chest: [0.4, 0.42], belly: [0.46, 0.49], rump: [0.26, 0.28], span: 0.95, depth: [0.75, 1.2, 0.9], neck: [0, 0.03, 0.3], tailAt: [0, 0.02, -0.3],
+      surface: dolphin, coat: 'Glatte blaugraue Haut', chest: [0.42, 0.45], belly: [0.46, 0.5], rump: [0.31, 0.34], span: 0.86, depth: [0.8, 1.15, 1.0], neck: [0, 0.03, 0.3], tailAt: [0, 0.02, -0.3],
       forms: ['Glatte Spindel', 'Glatt und hell, Sichelflosse am Rücken', 'Kräftiger Schwanzstiel'],
-      back: { details: dorsal('dolphin', 0x506477, 0x3f5161, [0, 0.36, -0.05], 1) },
+      back: { details: dorsal('dolphin', 0x506477, 0x3f5161, [0, 0.36, -0.05], 1.15) },
     }),
     head: skull({
-      surface: dolphin, size: [0.32, 0.3, 0.4], at: [0, 0.02, 0.58], neck: [0.42, 0.4, 0.36], form: 'Gewölbte Melone', coat: 'Glatte Haut',
-      anchors: { mouth: [0, -0.16, 0.3], eyesSide: [0.14, -0.04, 0.22], nose: [0, 0.3, 0.1] },
+      surface: dolphin, size: [0.31, 0.3, 0.38], at: [0, 0.0, 0.5], neck: [0.43, 0.41, 0.36], form: 'Gewölbte Melone über dem Schnabel', coat: 'Glatte Haut',
+      extra: [ellipsoid('head', [0, 0.1, 0.3], [0.22, 0.2, 0.2])],
+      anchors: { mouth: [0, -0.17, 0.34], eyesSide: [0.14, -0.06, 0.2], nose: [0, 0.3, 0.1] },
     }),
-    legs: { front: fin('front', 'paddle', 0x506477, 0x3f5161, 1.05, 'Gebogener Flipper'), hind: noLeg('Keine') },
+    legs: { front: fin('front', 'paddle', 0x506477, 0x3f5161, 1.5, 'Langer, gebogener Flipper'), hind: noLeg('Keine') },
     feet: { front: { style: 'flipper', size: 0.95, coat: 'Glatte Haut', form: 'Runde Paddelflosse' } },
-    tail: fishTail('fluke', { surface: dolphin, size: 1.35, stem: [0.24, 0.075], length: 0.9, color: 0x506477, tip: 0x3f5161, form: 'Schwanzstiel mit waagerechter Fluke', coat: 'Glatte Haut', motion: 'Schlägt auf und ab', frequency: 0.5, amplitude: 14 }),
+    tail: fishTail('fluke', { surface: dolphin, size: 1.45, stem: [0.25, 0.07], length: 0.85, color: 0x506477, tip: 0x3f5161, form: 'Schwanzstiel mit waagerechter Fluke', coat: 'Glatte Haut', motion: 'Schlägt auf und ab', frequency: 0.5, amplitude: 14 }),
     ears: ['none', 0.4, 'Kaum sichtbar'], nose: nose('nostrils', dolphin, 0.4, 'Blasloch auf dem Kopf', 'Glatte Haut'),
-    mouth: muzzle({ surface: dolphin, width: 0.5, length: 0.95, open: 5, amplitude: 4, frequency: 0.6, blend: 0.07, form: 'Schlanker Schnabel, Dauerlächeln', coat: 'Glatte Haut', motion: 'Schnattert' }),
+    mouth: muzzle({ surface: dolphin, width: 0.44, length: 0.82, open: 2, amplitude: 3, frequency: 0.6, blend: 0.05, form: 'Schlanker Schnabel, Dauerlächeln', coat: 'Glatte Haut', motion: 'Schnattert' }),
     eyes: eyes('side', 0.05, 0x1c1310, 0x506477, 'Freundlich, seitlich', { yaw: 80 }),
   }),
 };

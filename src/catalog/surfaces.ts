@@ -40,9 +40,14 @@ export function patternAt(kind: PatternKind, x: number, y: number, z: number): n
   const wave = Math.sin(y * 3.1 + z * 1.7) + Math.sin(z * 2.9 - x * 2.3 + y * 1.3);
   switch (kind) {
     case 'stripes': {
-      // Around the torso, but across the legs.
+      // Around the torso, but across the legs. Both sets of stripes are mixed, not their places: a place that slides
+      // from depth to height within a few centimetres would draw fine rings on every belly at that height.
       const leg = step(1.35, 0.95, y);
-      return step(-0.1, 0.25, Math.sin((z * (1 - leg) + y * leg) * 24 + 1.5 * wave));
+      // Every stripe swells and thins out along its way, as on a tiger; it never breaks, as on a zebra.
+      const lean = 0.2 + 0.45 * Math.sin(y * 4.7 + x * 3.1 + z * 3.7);
+      const around = step(lean - 0.3, lean + 0.05, Math.sin(z * 24 + 1.5 * wave));
+      const across = step(lean - 0.3, lean + 0.05, Math.sin(y * 24 + 1.5 * wave));
+      return around + (across - around) * leg;
     }
     case 'spots':
       return step(0.3, 0.42, Math.sin(x * 15 + wave) * Math.sin(y * 15 - wave * 1.3) * Math.sin(z * 15 + wave * 0.9) + 0.1 * wave);

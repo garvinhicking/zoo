@@ -1,7 +1,7 @@
 import { surfaceOf } from '../surfaces';
 import type { DetailDef, MuscleDef, PartDef, SurfaceId, Vec3 } from '../types';
 
-export type LegStyle = 'paw' | 'hoof' | 'sole' | 'column' | 'bird' | 'frog' | 'hopper' | 'stilt' | 'insect' | 'claw';
+export type LegStyle = 'paw' | 'hoof' | 'sole' | 'column' | 'bird' | 'frog' | 'hopper' | 'stilt' | 'insect' | 'claw' | 'sprawl';
 
 /** Too thin for the grid, so only the hip is part of the skin. */
 type SlimStyle = 'stilt' | 'insect' | 'claw';
@@ -61,6 +61,11 @@ const GEOMETRY: Record<LegStyle, { front: Geometry; hind: Geometry }> = {
   frog: {
     front: { knee: [-0.45, -0.1], ankle: [-0.88, 0.04], radii: [0.105, 0.075, 0.07, 0.055], sole: 0.02, amplitude: 30 },
     hind: { knee: [-0.02, 1.9], ankle: [-0.72, -0.25], radii: [0.13, 0.105, 0.075, 0.05], sole: -0.2, amplitude: 46 },
+  },
+  // Crocodile: the upper leg points out of the flank, the lower one stands below the knee, so that the belly hangs between the feet.
+  sprawl: {
+    front: { knee: [-0.25, -0.2], ankle: [-0.86, 0.06], radii: [0.2, 0.14, 0.12, 0.07], sole: 0.06, amplitude: 22, out: [0.2, 0.26] },
+    hind: { knee: [-0.25, 0.24], ankle: [-0.86, -0.04], radii: [0.24, 0.16, 0.13, 0.07], sole: -0.02, amplitude: 24, out: [0.22, 0.28] },
   },
   bird: {
     front: { knee: [-0.3, 0.1], ankle: [-0.62, -0.12], radii: [0.15, 0.08, 0.045, 0.034], sole: 0, amplitude: 40 },
@@ -155,21 +160,25 @@ export function leg(end: 'front' | 'hind', options: LegOptions): PartDef {
       armLength: options.armLength,
     };
   }
+  // Only a sprawling leg leaves the plane below its hip.
+  const [kneeX, ankleX] = style === 'sprawl' ? g.out ?? [0, 0] : [0, 0];
   return {
     traits: { form: options.form, surface: options.coat, motion: options.motion },
     surface,
     motion: { frequency: 0.5, amplitude: g.amplitude },
     bones: [
       { name: 'upper', at: [0, 0, 0] },
-      { name: 'lower', parent: 'upper', at: [0, ...g.knee] },
-      { name: 'foot', parent: 'lower', at: [0, ...g.ankle] },
+      { name: 'lower', parent: 'upper', at: [kneeX, ...g.knee] },
+      { name: 'foot', parent: 'lower', at: [ankleX, ...g.ankle] },
     ],
     shapes: [
-      { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [0, ...g.knee], radii: [r0, r1] },
-      { kind: 'capsule', bone: 'lower', from: [0, ...g.knee], to: [0, ...g.ankle], radii: [r2, r3], surface: style === 'bird' ? footSurface : surface },
+      { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [kneeX, ...g.knee], radii: [r0, r1] },
+      { kind: 'capsule', bone: 'lower', from: [kneeX, ...g.knee], to: [ankleX, ...g.ankle], radii: [r2, r3], surface: style === 'bird' ? footSurface : surface },
     ],
     end: { radius: r3, depth: g.sole, surface: footSurface },
-    muscles: style === 'bird' || style === 'frog' ? [] : muscles(end === 'front', g, tone),
+    // A sprawling thigh stays a haunch of its own beside the belly.
+    blend: style === 'sprawl' ? 0.14 : undefined,
+    muscles: style === 'bird' || style === 'frog' || style === 'sprawl' ? [] : muscles(end === 'front', g, tone),
     softness,
     tone,
     reach,

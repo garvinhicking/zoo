@@ -103,7 +103,9 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     tongue: tongue('Breit', { reach: 0.1, every: 9 }),
   },
   sheep: {
-    hairHead: hair('Wollschopf', 'Dichte Wolle', 0xeae3d3, undefined, g.wool(0.17), STIFF),
+    hairHead: hair('Wollschopf und Wollkragen', 'Dichte Wolle', 0xeae3d3, undefined, [...g.wool(0.17), { place: 'neck', along: [0.25, 1.05], rows: 4, around: [0, 180], columns: 6, length: 0.15, comb: [0.5, 0.25, -0.6], lift: 0.42, droop: 0.6, soft: 0.06, full: 2.4, stout: 0.42, wave: [0.02, 1] }], STIFF),
+    hairBelly: hair('Wollvlies', 'Dichte Wolle', 0xeae3d3, 0xf6f1e6, g.fleece(0.15), STIFF),
+    hairRump: hair('Wollvlies', 'Dichte Wolle', 0xeae3d3, 0xf6f1e6, g.fleeceRump(0.15), STIFF),
     hairLegs: hair('Wollige Hosen', 'Dichte Wolle', 0xeae3d3, undefined, g.shag(0.16, [0.02, 0.4]).map((part) => ({ ...part, stout: 0.3 })), STIFF),
     hairArms: hair('Wollige Manschetten', 'Dichte Wolle', 0xeae3d3, undefined, g.shag(0.16, [0.02, 0.4]).map((part) => ({ ...part, stout: 0.3 })), STIFF),
     tongue: tongue('Schmal', { reach: 0.09, every: 11 }),

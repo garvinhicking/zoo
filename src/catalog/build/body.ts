@@ -65,6 +65,8 @@ export type TailStyle = 'whip' | 'cat' | 'slim' | 'stub' | 'bushy' | 'dock' | 'r
 export interface TailOptions {
   surface: SurfaceId;
   size?: number;
+  /** Thickness compared to the usual one of the style. */
+  thick?: number;
   /** Colour of feathers or fins at the end. */
   accent?: number;
   accentTip?: number;
@@ -74,6 +76,8 @@ export interface TailOptions {
   frequency?: number;
   amplitude?: number;
   details?: readonly DetailDef[];
+  /** Saw of upright scutes along the top, as high as given in metres at the root. */
+  saw?: { height: number; color: number; tip?: number };
 }
 
 const PATHS: Record<Exclude<TailStyle, 'none'>, { points: Vec3[]; radii: number[]; frequency: number; amplitude: number }> = {
@@ -101,12 +105,31 @@ export function tail(style: TailStyle, o: TailOptions): PartDef {
   if (style === 'none') return { traits: { ...traits, motion: '–' }, surface: o.surface, motion: { frequency: 0.5, amplitude: 0 }, bones: [], shapes: [] };
   const { points, radii, frequency, amplitude } = PATHS[style];
   const s = o.size ?? 1;
+  const thick = o.thick ?? 1;
   const at = points.map(([x, y, z]): Vec3 => [x * s, y * s, z * s]);
   const last = at[at.length - 1];
   const end = `seg${at.length - 2}`;
   const accent = o.accent ?? 0x2a2523;
   const details: DetailDef[] = [...(o.details ?? [])];
   const sheet = (rows: Vec3[][], tip?: number) => details.push({ kind: 'sheet', bone: end, color: accent, tipColor: tip, rows });
+  if (o.saw) {
+    // One row per station; every other one is a tooth. The rows follow the bones, so the saw bends with the tail.
+    const rows: Vec3[][] = [];
+    const bones: string[] = [];
+    const steps = 4;
+    for (let i = 0; i < at.length - 1; i++) {
+      for (let k = 0; k < steps; k++) {
+        const t = k / steps;
+        const [y, z] = [1, 2].map((a) => at[i][a] + (at[i + 1][a] - at[i][a]) * t);
+        const r = (radii[i] + (radii[i + 1] - radii[i]) * t) * s * thick;
+        const share = 1 - 0.75 * ((i + t) / (at.length - 1));
+        const tooth = (i * steps + k) % 2 === 1 ? o.saw.height * share : 0.02;
+        rows.push([[0, y + r - 0.05, z], [0, y + r + tooth, z - 0.5 * tooth]]);
+        bones.push(`seg${i}`);
+      }
+    }
+    details.push({ kind: 'sheet', bone: 'seg0', bones, color: o.saw.color, tipColor: o.saw.tip, rows });
+  }
   if (style === 'spiral') {
     // One and a half turns downwards and inwards, too tight for the grid.
     const { color } = surfaceOf(o.surface);
@@ -145,7 +168,7 @@ export function tail(style: TailStyle, o: TailOptions): PartDef {
     surface: o.surface,
     motion: { frequency: o.frequency ?? frequency, amplitude: o.amplitude ?? amplitude },
     bones: at.slice(0, -1).map((p, i) => ({ name: `seg${i}`, parent: i > 0 ? `seg${i - 1}` : undefined, at: p })),
-    shapes: at.slice(0, -1).map((p, i) => ({ kind: 'capsule', bone: `seg${i}`, from: p, to: at[i + 1], radii: [radii[i] * s, radii[i + 1] * s] })),
+    shapes: at.slice(0, -1).map((p, i) => ({ kind: 'capsule', bone: `seg${i}`, from: p, to: at[i + 1], radii: [radii[i] * s * thick, radii[i + 1] * s * thick] })),
     details,
   };
 }

@@ -84,11 +84,13 @@ export interface MuzzleOptions {
   tusks?: number;
   /** How widely the snout fuses with the head, if not as usual. */
   blend?: number;
+  /** Height of the lower jaw compared to the usual one; less keeps a wide jaw from hanging like a pouch. */
+  chin?: number;
 }
 
 /** Snout with a lower jaw, teeth and room for a tongue. */
 export function muzzle(o: MuzzleOptions): PartDef {
-  const { width: w, length: l, surface, lips = surface, canine = 0, flare = 1, lobes = 0, pads = false, tusks = canine * 0.92 } = o;
+  const { width: w, length: l, surface, lips = surface, canine = 0, flare = 1, lobes = 0, pads = false, tusks = canine * 0.92, chin = 1 } = o;
   const p = (x: number, y: number, z: number): Vec3 => [x * w, y * w, z * l];
   const tip = 0.55 * l;
   const roomy = l >= 0.6;
@@ -101,7 +103,7 @@ export function muzzle(o: MuzzleOptions): PartDef {
         { kind: 'capsule', bone: 'snout', from: p(-0.13, -0.03, 0.12), to: p(-0.085, -0.03, 0.57), radii: [0.1 * w, 0.078 * w], surface: lips },
       ];
   const box: ShapeDef[] = lobes > 0
-    ? [corner(0.26 - lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(-0.26 + lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(0.24 - lobes * 0.5, -0.12, 0.42, 'jaw', lobes * 0.6), corner(-0.24 + lobes * 0.5, -0.12, 0.42, 'jaw', lobes * 0.6)]
+    ? [corner(0.26 - lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(-0.26 + lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(0.24 - lobes * 0.5, -0.12 * chin, 0.42, 'jaw', lobes * 0.6 * chin), corner(-0.24 + lobes * 0.5, -0.12 * chin, 0.42, 'jaw', lobes * 0.6 * chin)]
     : [];
   return {
     traits: { form: o.form, surface: o.coat, motion: o.motion },
@@ -116,7 +118,7 @@ export function muzzle(o: MuzzleOptions): PartDef {
     shapes: [
       { kind: 'capsule', bone: 'snout', from: p(0, 0.1, 0), to: p(0, 0.06, 0.6), radii: [0.27 * w, front] },
       ...cheeks,
-      { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.02), to: p(0, -0.12, pads ? 0.5 : 0.55), radii: [0.21 * w, (pads ? 0.11 : 0.14) * Math.max(1, flare * 0.8) * w] },
+      { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.02), to: p(0, -0.12, pads ? 0.5 : 0.55), radii: [0.21 * w * (0.5 + 0.5 * chin), (pads ? 0.11 : 0.14) * Math.max(1, flare * 0.8) * w * chin] },
       ...box,
     ],
     details: [
@@ -351,16 +353,26 @@ export function underMouth({ surface, width: w, length: l, teeth, open, amplitud
   };
 }
 
-export type NoseStyle = 'leather' | 'disc' | 'nostrils' | 'human' | 'button';
+/** Colour of a surface, darkened. */
+const shade = (surface: SurfaceId, by: number): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.round(((surfaceOf(surface).color >> shift) & 255) * by) << shift), 0);
+const drumColor = (surface: SurfaceId): number => shade(surface, 0.62);
+
+export type NoseStyle = 'leather' | 'disc' | 'nostrils' | 'human' | 'button' | 'broad';
 
 export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: string, coat: string): PartDef {
   const hole = (x: number, y: number, z: number, r = 0.022): DetailDef[] =>
     [1, -1].map((side) => ({ kind: 'stud', bone: 'tip', color: 0x0c0808, from: [x * side * size, y * size, z * size], yaw: 24 * side, radii: [r * size, r * 0.85 * size, 0.012] }));
   const styles: Record<NoseStyle, { shapes: ShapeDef[]; details: DetailDef[] }> = {
     leather: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0.02, 0.02], radii: [0.13 * size, 0.1 * size, 0.12 * size] }], details: hole(0.05, 0.02, 0.05) },
-    disc: { shapes: [{ kind: 'capsule', bone: 'tip', from: [0, -0.07, -0.12], to: [0, -0.07, 0.0], radii: [0.17 * size, 0.2 * size] }], details: hole(0.075, -0.06, 0.1, 0.04) },
+    // Flat plate at the end of the snout; its darker face is a detail, because the skin would round it off.
+    disc: {
+      shapes: [{ kind: 'capsule', bone: 'tip', from: [0, -0.07, -0.14], to: [0, -0.07, 0.01], radii: [0.15 * size, 0.215 * size] }],
+      details: [{ kind: 'ball', bone: 'tip', color: shade(surface, 0.86), center: [0, -0.07, 0.19 * size], radii: [0.19 * size, 0.17 * size, 0.035] }, ...hole(0.07, -0.06, 0.1, 0.036)],
+    },
     // Small triangle that lies flat in the face, like that of a cat.
     button: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0.0, -0.035 * size], radii: [0.105 * size, 0.07 * size, 0.07 * size] }], details: hole(0.04, -0.015, 0.0, 0.016) },
+    // Wide, flat and bare across the whole front of a blunt snout, like that of a cow.
+    broad: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.1 * size, -0.06 * size], radii: [0.2 * size, 0.125 * size, 0.09 * size] }], details: hole(0.095, -0.07, 0.0, 0.032) },
     nostrils: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.07, 0], radii: [0.14 * size, 0.1 * size, 0.1 * size] }], details: hole(0.075, -0.05, 0.02, 0.03) },
     human: {
       shapes: [
@@ -376,14 +388,13 @@ export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: s
     surface,
     motion: { frequency: 1.5, amplitude: 4 },
     bones: [{ name: 'tip', at: [0, 0, 0] }],
-    blend: style === 'human' || style === 'disc' || style === 'button' ? 0.05 : undefined,
+    blend: style === 'human' || style === 'disc' || style === 'button' || style === 'broad' ? 0.05 : undefined,
     ...styles[style],
   };
 }
 
-const drumColor = (surface: SurfaceId): number => [16, 8, 0].reduce((sum, shift) => sum + (Math.round(((surfaceOf(surface).color >> shift) & 255) * 0.62) << shift), 0);
 
-export type EarStyle = 'round' | 'pointed' | 'cat' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'none';
+export type EarStyle = 'round' | 'pointed' | 'cat' | 'long' | 'hanging' | 'sideways' | 'human' | 'drum' | 'leaf' | 'tuft' | 'flop' | 'spoon' | 'none';
 
 export function ear(style: EarStyle, surface: SurfaceId, size: number, form: string, coat: string): PartDef {
   const v = (x: number, y: number, z: number): Vec3 => [x * size, y * size, z * size];
@@ -398,6 +409,10 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
     sideways: { tip: v(0.2, 0.03, -0.03), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0, 0, 0), to: v(0.2, 0.04, -0.03), radii: [0.06 * size, 0.1 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.2, 0.04, -0.03), to: v(0.42, 0.03, -0.06), radii: [0.1 * size, 0.03 * size] }] },
     // Broad blade on a short stem, open to the front.
     leaf: { tip: v(0.05, 0.2, 0), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.01, 0, 0), to: v(0.06, 0.2, -0.01), radii: [0.085 * size, 0.1 * size] }, { kind: 'ellipsoid', bone: 'tip', center: v(0.1, 0.38, -0.02), radii: v(0.13, 0.3, 0.06) }] },
+    // Wide triangle that stands up and tips over to the front, like that of a pig.
+    flop: { tip: v(0.1, 0.24, 0.04), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.02, 0, 0), to: v(0.1, 0.24, 0.04), radii: [0.12 * size, 0.16 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.1, 0.24, 0.04), to: v(0.17, 0.3, 0.42), radii: [0.16 * size, 0.03 * size] }] },
+    // Long blade that is widest in its middle and stands upright, like that of a hare.
+    spoon: { tip: v(0.03, 0.34, -0.04), shapes: [root, { kind: 'capsule', bone: 'base', from: v(0.0, 0, 0), to: v(0.03, 0.36, -0.04), radii: [0.075 * size, 0.125 * size] }, { kind: 'ellipsoid', bone: 'tip', center: v(0.04, 0.6, -0.09), radii: v(0.1, 0.36, 0.15) }] },
     // Feathers that only look like an ear.
     tuft: { tip: v(0.05, 0.1, -0.02), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.03, -0.03, 0.03), to: v(0.06, 0.12, -0.02), radii: [0.12 * size, 0.09 * size] }, { kind: 'capsule', bone: 'tip', from: v(0.06, 0.12, -0.02), to: v(0.17, 0.42, -0.1), radii: [0.09 * size, 0.02 * size] }] },
     human: { tip: v(0.04, 0.02, -0.02), shapes: [{ kind: 'ellipsoid', bone: 'base', center: v(0.03, 0, -0.02), radii: v(0.045, 0.12, 0.075) }] },

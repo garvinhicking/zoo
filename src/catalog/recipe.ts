@@ -81,6 +81,17 @@ export const crest = (bone: string, from: Vec3, to: Vec3, height: number, color:
   })),
 });
 
+/** Row of upright, pointed scutes on a back: every other station of the sheet is a tooth. */
+export const saw = (bone: string, from: Vec3, to: Vec3, height: number, teeth: number, color: number): DetailDef => ({
+  kind: 'sheet', bone, color,
+  rows: Array.from({ length: teeth * 2 + 1 }, (_, i): Vec3[] => {
+    const u = i / (teeth * 2);
+    const at: Vec3 = [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u - 0.3 * (2 * u - 1) ** 2 * Math.abs(to[1] - from[1] || 0.12), from[2] + (to[2] - from[2]) * u];
+    const tooth = i % 2 === 1 ? height * (0.7 + 0.3 * Math.sin(Math.PI * u)) : 0.015;
+    return [[at[0], at[1] - 0.06, at[2]], [at[0] * 1.04, at[1] + tooth, at[2] - 0.4 * tooth]];
+  }),
+});
+
 export const paws = (form: string, thick: number, reach: number, more: Partial<Legs> = {}): Legs => ({ style: 'paw', form, thick, reach, ...more });
 export const yellow = surface('birdLeg', { kind: 'scales', color: 0xe0a02c });
 export const beakDark = surface('beakDark', { kind: 'smooth', color: 0x3a3532 });

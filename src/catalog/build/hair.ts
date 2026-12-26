@@ -52,6 +52,13 @@ export const growths = {
   wool: (length: number): Growth[] => [
     { place: 'crown', along: [26, 88], rows: 4, around: [0, 180], columns: 6, length, comb: [0.5, 0.2, -0.6], lift: 0.4, droop: 0.6, soft: 0.08, full: 2.6, stout: 0.42, wave: [0.02, 1] },
   ],
+  /** Curls of wool all over back and flanks. */
+  fleece: (length: number): Growth[] => [
+    { place: 'torso', along: [-0.34, 1.14], rows: 10, around: [0, 136], columns: 7, length, comb: [0.5, 0.25, -0.6], lift: 0.42, droop: 0.6, soft: 0.06, full: 2.4, stout: 0.42, wave: [0.02, 1] },
+  ],
+  fleeceRump: (length: number): Growth[] => [
+    { place: 'rump', along: [-30, 70], rows: 4, around: [100, 180], columns: 5, length, comb: [0.4, 0.2, -0.7], lift: 0.42, droop: 0.6, soft: 0.06, full: 2.4, stout: 0.42, wave: [0.02, 1] },
+  ],
   /** Human haircut with a hairline, combed to the side. */
   haircut: (length: number): Growth[] => [
     { place: 'crown', along: [46, 90], rows: 4, around: [0, 180], columns: 8, length: length * 1.15, comb: [0.75, 0, -0.45], lift: 0.22, droop: 0.35, soft: 0.2, full: 2.1 },

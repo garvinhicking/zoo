@@ -443,7 +443,9 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       continue;
     }
     // Thick legs need more room than a narrow torso offers.
-    const thickness = Math.max(...partOf(slot).shapes.map((s) => (s.kind === 'capsule' ? Math.abs(s.from[0]) + (s.bone === 'upper' ? (s.radii[0] + s.radii[1]) / 2 : Math.max(...s.radii)) : 0)), footRoom(slot));
+    // A lower leg that stands beside the body, like that of a crocodile, needs none of its room.
+    const kneeX = Math.abs(partOf(slot).bones.find((b) => b.name === 'lower')?.at[0] ?? 0);
+    const thickness = Math.max(...partOf(slot).shapes.map((s) => (s.kind === 'capsule' ? (s.bone === 'upper' ? Math.abs(s.from[0]) + (s.radii[0] + s.radii[1]) / 2 : Math.max(0, Math.abs(s.from[0]) - kneeX) + Math.max(...s.radii)) : 0)), footRoom(slot));
     const x = Math.max(isFront ? chest.legX * chestFrame.width : rump.legX * rumpFrame.width, thickness * size.width * LEG_LENGTH + 0.07);
     const foot = partOf(slot).bones.find((b) => b.name === 'foot')!.at;
     const ankle: [number, number] = [partOf(slot).stretchAbove ?? foot[1], partOf(slot).stretchAbove === undefined ? foot[2] : 0];

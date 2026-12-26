@@ -31,7 +31,10 @@ export function applyPattern(shader: Shader): void {
         float share = 0.0;
         if (kinds.x > 0.0) {
           float leg = 1.0 - smoothstep(0.95, 1.35, p.y);
-          share += kinds.x * smoothstep(-0.1, 0.25, sin((p.z * (1.0 - leg) + p.y * leg) * 24.0 + 1.5 * wave));
+          float lean = 0.2 + 0.45 * sin(p.y * 4.7 + p.x * 3.1 + p.z * 3.7);
+          float around = smoothstep(lean - 0.3, lean + 0.05, sin(p.z * 24.0 + 1.5 * wave));
+          float across = smoothstep(lean - 0.3, lean + 0.05, sin(p.y * 24.0 + 1.5 * wave));
+          share += kinds.x * mix(around, across, leg);
         }
         if (kinds.y > 0.0) {
           share += kinds.y * smoothstep(0.3, 0.42, sin(p.x * 15.0 + wave) * sin(p.y * 15.0 - wave * 1.3) * sin(p.z * 15.0 + wave * 0.9) + 0.1 * wave);
