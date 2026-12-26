@@ -40,13 +40,15 @@ const VIEWS: Record<PartSheet, readonly [azimuth: number, polar: number, least: 
   hairTail: [130, 82, 0.5],
   tongue: [50, 88, 0.55],
 };
+/** A wheel shows its eyes to the front. */
+const FROM_THE_FRONT = [[42, 78]] as const;
 const INTO_THE_MOUTH = [[5, 86], [90, 90], [25, 70], [25, 92], [50, 74], [50, 92], [75, 88]] as const;
 
 const FACE: readonly SlotId[] = ['mouth', 'nose', 'eyes', 'horns', 'hairFace', 'hairBrows'];
 /** Nothing of an ear can be seen here, so the picture shows the whole head without one. */
 const earless = (species: SpeciesId) => catalog[species].parts.earLeft.shapes.length === 0;
 /** Nostrils without a nose of their own are shown together with the beak or muzzle. */
-const NOSELESS: readonly SpeciesId[] = ['chicken', 'eagle', 'penguin', 'ostrich', 'griffin', 'turtle', 'frog', 'triceratops', 'stegosaurus'];
+const NOSELESS: readonly SpeciesId[] = ['owl', 'flamingo', 'peacock', 'chameleon', 'chicken', 'eagle', 'penguin', 'ostrich', 'griffin', 'turtle', 'frog', 'triceratops', 'stegosaurus'];
 /** Pale whiskers only stand out from the fur behind them. */
 const WHISKERED: readonly SpeciesId[] = ['cat', 'mouse', 'rabbit'];
 const LOOSE: readonly SlotId[] = ['wings', 'hairHead', 'hairArms', 'hairLegs', 'hairTail'];
@@ -69,7 +71,7 @@ export function viewFor(sheet: SheetId, cell: string): PictureView {
     : sheet === 'hairBrows' ? (['hairBrows', 'eyes'] as const)
     : [slot, ...followersOf(slot)];
   const frame = sheet === 'hairFace' ? (['hairFace'] as const) : sheet === 'belly' ? ([...parts, 'chest', 'rump'] as const) : parts;
-  return { parts, frame, angles: sheet === 'tongue' ? INTO_THE_MOUTH : [[azimuth, polar]], least };
+  return { parts, frame, angles: sheet === 'tongue' ? INTO_THE_MOUTH : cell === 'peacock' && sheet === 'tail' ? FROM_THE_FRONT : [[azimuth, polar]], least };
 }
 
 const walks = (species: SpeciesId, end: 'Front' | 'Hind') => catalog[species].parts[`leg${end}Left`].end !== undefined;

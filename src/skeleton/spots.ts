@@ -30,6 +30,8 @@ export function spotsOf(skeleton: Skeleton): Partial<Record<SlotId, Spot>> {
   if (eye >= 0) put('hairBrows', eye, [bones[eye].rest[0] + 0.03, bones[eye].rest[1] + 0.2, bones[eye].rest[2]]);
   else if (first && first.kind !== 'capsule') put('hairBrows', find('head'), leave(skull, first.center, [0.35, 0.35, 0.85]));
 
+  const bud = jaw ? undefined : shapes.find((s) => s.bone === find('mouth.snout'));
+  if (bud?.kind === 'capsule') put('hairFace', bud.bone, [bud.to[0], bud.to[1] - bud.radii[1] - 0.1, bud.to[2]]);
   const chin = shapes.find((s) => s.bone === jaw?.bone);
   if (jaw && chin) {
     const [down, ahead] = [onJaw([0, -1, 0], skeleton), onJaw([0, 0, 1], skeleton)];

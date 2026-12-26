@@ -106,15 +106,19 @@ export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View 
   const part = framedPart(slot, skeleton);
   let shapes = skeleton.shapes.filter((s) => s.part === part);
   // A removed foot leaves a stump that belongs to the leg.
+  const drawn = skeleton.details.filter((d) => d.slot === part);
+  // Below a thin leg everything is a detail.
+  const thin = isFootSlot(slot) && shapes.length === 0 && drawn.length > 0;
   if (shapes.length === 0 && isFootSlot(slot)) shapes = skeleton.shapes.filter((s) => s.bone === skeleton.legs[legOf(slot)].foot);
-  if (shapes.length === 0) shapes = skeleton.shapes.filter((s) => s.part === (slot === 'hairTail' ? 'rump' : 'head'));
+  if (shapes.length === 0 && !thin) shapes = skeleton.shapes.filter((s) => s.part === (slot === 'hairTail' ? 'rump' : 'head'));
   const { center, radius } = boundingSphere(
     shapes,
-    skeleton.details.filter((d) => d.slot === part),
+    drawn,
     skeleton.frames,
   );
   // Wings that fold lie in thirds against the body while the animal stands.
-  const folded = slot === 'wings' && catalog[skeleton.selection.wings].parts.wings.fold ? 0.55 : 1;
+  const { fold } = catalog[skeleton.selection.wings].parts.wings;
+  const folded = slot === 'wings' && fold && !fold.tall ? 0.55 : 1;
   return {
     target: center,
     // The sphere around a long, narrow muzzle leaves much unused space.

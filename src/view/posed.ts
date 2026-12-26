@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { fittedPosture } from '../animation/fit';
 import { motionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
-import type { DetailDef, Shaping, Vec3 } from '../catalog';
+import { catalog, type DetailDef, type Shaping, type Vec3 } from '../catalog';
 import { boneName, placeOnPart, type PlacedDetail, type PlacedShape, type Skeleton } from '../skeleton/build';
 import type { Frame } from '../skeleton/frame';
 
@@ -11,11 +11,13 @@ const known = new WeakMap<Skeleton, { shaping: Shaping; result: Skeleton }>();
 
 /**
  * The animal the way it stands after somebody has moved its joints, for camera, dust and
- * whatever else asks where a part is. Without changes this is the skeleton itself.
+ * whatever else asks where a part is. Without changes this is the skeleton itself, unless its
+ * wings stand higher than they were built.
  */
 export function inPose(skeleton: Skeleton): Skeleton {
   const { shaping } = skeleton;
-  if (!shaping.pose && !shaping.weights) return skeleton;
+  const tall = !shaping.removed.includes('wings') && catalog[skeleton.selection.wings].parts.wings.fold?.tall;
+  if (!shaping.pose && !shaping.weights && !tall) return skeleton;
   const last = known.get(skeleton);
   if (last?.shaping === shaping) return last.result;
 

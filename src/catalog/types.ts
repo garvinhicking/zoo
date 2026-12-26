@@ -45,6 +45,7 @@ export const SPECIES_IDS = [
   'trex', 'triceratops', 'brachiosaurus', 'stegosaurus',
   'dragon', 'unicorn', 'pegasus', 'griffin',
   'mammoth',
+  'kangaroo', 'hedgehog', 'owl', 'flamingo', 'peacock', 'chameleon', 'butterfly', 'lobster',
 ] as const;
 export type SpeciesId = (typeof SPECIES_IDS)[number];
 
@@ -98,7 +99,7 @@ interface DetailBase {
 }
 /** Small rigid extras. Eyes and studs are pushed along `yaw` until they sit on the skin. */
 export type DetailDef =
-  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number })
+  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number; plain?: true })
   | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
   | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[]; gum?: boolean })
   /** Finger, palm or hoof: `flat` compares height to width, `level` keeps all rings horizontal and ends in a flat sole. */
@@ -265,6 +266,10 @@ export interface EyeDef {
   lidColor: number;
   /** Radii of the bulge around the eyeball. */
   bulge: Vec3;
+  /** Lifts the eyes off the head: way from its skin to the eyeball, radii at the root and below the eye. */
+  stalk?: { to: Vec3; radii: readonly [number, number]; surface?: SurfaceId };
+  /** One dark lens without pupil and white, like the eyes of insects. */
+  plain?: true;
 }
 
 /** Points inside of torso and head from which other parts start, in part coordinates. */
@@ -282,6 +287,8 @@ export interface HeadDef {
   /** From the start of the neck to the head. */
   at: Vec3;
   neckRadii: readonly [number, number, number];
+  /** Leaves the straight line from chest to head: ways [up, ahead] in metres at one, two and three quarters of the neck. */
+  neckCurve?: readonly (readonly [number, number])[];
   eyesSide: Vec3;
   eyesFront: Vec3;
   ear: Vec3;
@@ -300,6 +307,8 @@ export interface LegEnd {
   depth: number;
   /** Surface between ankle and foot, if not that of the leg. */
   surface?: SurfaceId;
+  /** Drawn as details below the hip and therefore thinner than the grid can show. Whatever foot it carries becomes a detail as well. */
+  slim?: true;
 }
 
 export interface FootDef {
@@ -325,6 +334,8 @@ export interface WingFold {
   hand: readonly Turn[];
   tip: readonly Turn[];
   fit: number;
+  /** Folded it stands higher than it was built, so camera and portraits have to look at the folded wing. */
+  tall?: true;
 }
 
 export interface PartDef {
@@ -375,7 +386,7 @@ export interface PartDef {
   noseAnchor?: { bone?: string; at: Vec3 };
 }
 
-export type SpeciesGroup = 'Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen';
+export type SpeciesGroup = 'Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen' | 'Insekten und Krebse';
 
 export interface SpeciesDef {
   label: string;

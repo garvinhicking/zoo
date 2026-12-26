@@ -12,7 +12,8 @@ export type FootStyle =
   | 'paw' | 'longPaw' | 'bear' | 'mouseHand' | 'mouseFoot' | 'hoof' | 'cloven' | 'camel' | 'column'
   | 'chicken' | 'talon' | 'webbed' | 'ostrich' | 'raptor' | 'claws'
   | 'crocodile' | 'crocodileWeb' | 'turtle' | 'frogHand' | 'frogFoot'
-  | 'hand' | 'foot' | 'apeHand' | 'apeFoot' | 'fan' | 'flipper';
+  | 'hand' | 'foot' | 'apeHand' | 'apeFoot' | 'fan' | 'flipper'
+  | 'kangaroo' | 'grip' | 'insect' | 'pincer';
 
 export interface FootOptions {
   style: FootStyle;
@@ -65,7 +66,7 @@ function build(o: FootOptions): Built {
   const { style, surface, nail = 0x2b2421, claw = 1 } = o;
   const color = surfaceOf(surface).color;
   const cap = (from: Vec3, to: Vec3, a: number, b = a): ShapeDef => ({ kind: 'capsule', bone: 'foot', from, to, radii: [a, b] });
-  const limb = (points: Vec3[], radii: number[], flat = 1, more: { color?: number; level?: boolean } = {}): DetailDef => ({ kind: 'limb', bone: 'foot', color, points, radii, flat, ...more });
+  const limb = (points: Vec3[], radii: number[], flat = 1, more: { color?: number; level?: boolean; gloss?: number } = {}): DetailDef => ({ kind: 'limb', bone: 'foot', color, points, radii, flat, ...more });
   const digit = ({ x, z, y = 0.04, angle = 0, length, r, lift = 0.05, claw: long = 0, bulb = 0.85 }: Digit): DetailDef[] => {
     const at = (d: number, h: number): Vec3 => [x + Math.sin(angle * RAD) * d, h, z + Math.cos(angle * RAD) * d];
     const tip = r * bulb;
@@ -262,6 +263,55 @@ function build(o: FootOptions): Built {
           // The big toe stands apart like a thumb.
           limb([[-0.026, 0.038, 0.02], [-0.07, 0.036, 0.06], [-0.1, 0.028, 0.1], [-0.108, 0.022, 0.13]], [0.03, 0.026, 0.021, 0.019]),
           ...digits([[-0.033, -5, 0.085], [-0.008, 0, 0.095], [0.018, 5, 0.088], [0.043, 11, 0.07]].map(([x, angle, length]) => ({ x, z: 0.12, y: 0.034, angle, length, r: 0.0165, lift: 0.04, bulb: 0.9 }))),
+        ],
+      };
+    case 'kangaroo':
+      return {
+        foot: { neck: [0.06, 0], radius: 0.056 },
+        shapes: [cap([0, 0.05, -0.02], [0, 0.044, 0.06], 0.056, 0.05)],
+        details: [
+          limb([[0, 0.055, -0.02], [0, 0.052, 0.08], [0.004, 0.044, 0.2], [0.006, 0.039, 0.27]], [0.04, 0.05, 0.047, 0.044], 0.82),
+          // The fourth toe carries the animal, the others lie beside it.
+          ...digits([
+            { x: 0.006, z: 0.26, y: 0.036, angle: 2, length: 0.12, r: 0.032, lift: 0.036, claw: 0.075 * claw },
+            { x: 0.042, z: 0.23, y: 0.03, angle: 10, length: 0.1, r: 0.02, lift: 0.03, claw: 0.035 * claw },
+            { x: -0.034, z: 0.21, y: 0.032, angle: -8, length: 0.07, r: 0.015, lift: 0.03, claw: 0.022 * claw },
+          ]),
+        ],
+      };
+    case 'grip':
+      // Toes grown together to two mittens that close around a branch like tongs.
+      return {
+        foot: { neck: [0.06, 0], radius: 0.05 },
+        shapes: [cap([0, 0.05, 0], [0, 0.042, 0.02], 0.05, 0.046)],
+        details: [[1, 0.17, 2], [-1, 0.15, 3]].flatMap(([side, long, toes]) => [
+          limb([[0.012 * side, 0.05, 0.005], [0.05 * side, 0.05, 0.05], [0.082 * side, 0.038, long * 0.72], [0.088 * side, 0.028, long]], [0.036, 0.043, 0.037, 0.027], 1),
+          ...Array.from({ length: toes }, (_, i): DetailDef => {
+            const x = (0.088 + (i - (toes - 1) / 2) * 0.022) * side;
+            return { kind: 'tube', bone: 'foot', color: nail, points: [[x, 0.03, long + 0.015], [x, 0.026, long + 0.045], [x - 0.006 * side, 0.004, long + 0.062]], radii: [0.012, 0.008, 0.0015] };
+          }),
+        ]),
+      };
+    case 'insect':
+      return {
+        foot: { neck: [0.05, 0], radius: 0.026 },
+        shapes: [cap([0, 0.045, 0], [0, 0.024, 0.03], 0.026, 0.022)],
+        details: [
+          limb([[0, 0.03, 0.01], [0, 0.022, 0.06], [0.004, 0.016, 0.11]], [0.022, 0.018, 0.013]),
+          ...[1, -1].map((side): DetailDef => ({ kind: 'tube', bone: 'foot', color: nail, points: [[0.004, 0.018, 0.11], [0.02 * side, 0.02, 0.145], [0.024 * side, 0.004, 0.16]], radii: [0.009, 0.007, 0.0015] })),
+        ],
+      };
+    case 'pincer':
+      // Broad palm with a fixed outer and a movable inner finger; the gap between them stays open.
+      return {
+        foot: { neck: [0.07, 0], radius: 0.05, hand: true },
+        shapes: [cap([0, 0.06, 0], [0, 0.056, 0.05], 0.05, 0.056)],
+        details: [
+          limb([[0, 0.06, -0.02], [0.004, 0.066, 0.05], [0.008, 0.066, 0.13], [0.012, 0.06, 0.21]], [0.05, 0.08, 0.088, 0.066], 0.74, { gloss: 0.6 }),
+          limb([[0.05, 0.06, 0.18], [0.1, 0.056, 0.26], [0.1, 0.05, 0.35], [0.05, 0.046, 0.43]], [0.046, 0.042, 0.032, 0.01], 1, { gloss: 0.6 }),
+          limb([[-0.036, 0.06, 0.17], [-0.085, 0.056, 0.235], [-0.09, 0.05, 0.31], [-0.045, 0.046, 0.38]], [0.038, 0.034, 0.025, 0.009], 1, { gloss: 0.6 }),
+          // A few blunt teeth on the inner edges.
+          ...[[0.062, 0.265], [0.068, 0.325], [-0.055, 0.25], [-0.065, 0.305]].map(([x, z]): DetailDef => limb([[x * 1.25, 0.055, z], [x, 0.055, z]], [0.013, 0.012], 1, { color: nail, gloss: 0.6 })),
         ],
       };
     case 'fan': {

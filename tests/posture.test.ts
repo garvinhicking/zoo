@@ -154,6 +154,8 @@ describe('poses', () => {
   });
 
   test('do not tear or crush the skin', () => {
+    // The same poses however many species the tests before have used.
+    seed = 237858733;
     const volume = (p: Float32Array, indices: Uint32Array) => {
       const v = (i: number) => new Vector3().fromArray(p, indices[i] * 3);
       let sum = 0;

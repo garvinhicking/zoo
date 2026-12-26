@@ -12,6 +12,7 @@ import {
   isBodySlot,
   legOf,
   partAt,
+  surfaceOf,
   type BodySlot,
   type Catalog,
   type DetailDef,
@@ -154,6 +155,26 @@ export interface Skeleton extends Creature {
 const capsule = (bone: number, surface: SurfaceId, slot: SlotId | null, part: SlotId, from: Vec3, to: Vec3, radii: readonly [number, number]): PlacedShape =>
   ({ bone, surface, slot, part, kind: 'capsule', from, to, radii });
 
+/** Frame of points that are already in the world. */
+const WORLD: Frame = { kind: 'whole', origin: [0, 0, 0], scale: 1, side: 1, length: 1, width: 1 };
+/** Skin of a thin leg or its foot as a closed detail on the ankle bone. */
+const asLimb = (slot: SlotId, points: readonly Vec3[], radii: readonly number[], surface: SurfaceId): PlacedDetail => {
+  const [a, b] = points;
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
+  // Rounds the start, which is open otherwise.
+  const start = [0.9, 0.5].map((t): Vec3 => between(a, b, (-t * radii[0]) / length));
+  return {
+    detail: { kind: 'limb', bone: 'foot', color: surfaceOf(surface).color, points: [...start, ...points], radii: [radii[0] * 0.3, radii[0] * 0.85, ...radii] },
+    slot, frame: WORLD, turn: null,
+  };
+};
+
+/** Round, upright foot with a flat sole. */
+const asPost = (slot: SlotId, [x, y, z]: Vec3, radius: number, ground: number, surface: SurfaceId): PlacedDetail => ({
+  detail: { kind: 'limb', bone: 'foot', color: surfaceOf(surface).color, gloss: 0, level: true, points: [[x, y + radius * 0.95, z], [x, y + radius * 0.6, z], [x, y, z], [x, ground, z]], radii: [radius * 0.3, radius * 0.8, radius, radius * 0.94] },
+  slot, frame: WORLD, turn: null,
+});
+
 const between = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 const BODY_BONES: Record<BodySlot, string> = { chest: 'chest', belly: 'spine', rump: 'pelvis', head: 'head' };
@@ -233,7 +254,13 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const neckLean = neckAngle + ((88 * Math.PI) / 180 - neckAngle) * Math.min(1, pitch / 1.4) * 0.9;
   const neckLength = Math.hypot(head.at[1], head.at[2]) * sizeOf('head').length;
   const headAt: Vec3 = [0, neckAt[1] + Math.sin(neckLean) * neckLength, neckAt[2] + Math.cos(neckLean) * neckLength];
-  const napeAt: Vec3 = [0, (neckAt[1] + headAt[1]) / 2, (neckAt[2] + headAt[2]) / 2];
+  // Stations of a bent neck, which leans together with its straight line.
+  const neckPath = [neckAt, ...(head.neckCurve ?? [[0, 0]]).map(([up, ahead], i, { length }): Vec3 => {
+    const [t, turn, size] = [(i + 1) / (length + 1), neckLean - neckAngle, sizeOf('head').length];
+    const [y, z] = [up * Math.cos(turn) + ahead * Math.sin(turn), ahead * Math.cos(turn) - up * Math.sin(turn)];
+    return [0, neckAt[1] + (headAt[1] - neckAt[1]) * t + y * size, neckAt[2] + (headAt[2] - neckAt[2]) * t + z * size];
+  }), headAt];
+  const napeAt = neckPath[(neckPath.length - 1) / 2];
   const headFrame = torso('head', headAt, 'whole');
   const chestWidth = Math.max(...partOf('chest').shapes.map((s) => (s.kind === 'capsule' ? Math.max(...s.radii) : s.radii[0]))) * chestFrame.width;
   const chestHeight = Math.max(...partOf('chest').shapes.map((s) => (s.kind === 'capsule' ? Math.max(...s.radii) : s.radii[1])));
@@ -253,8 +280,9 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     for (const detail of part.details ?? []) details.push({ detail, slot, frame: frames[slot]!, turn: null });
   }
   const [r0, r1, r2] = head.neckRadii.map((r) => r * headFrame.width);
-  shapes.push(capsule(boneIndex('neck'), partOf('head').surface, null, 'head', neckAt, napeAt, [r0, r1]));
-  shapes.push(capsule(boneIndex('nape'), partOf('head').surface, null, 'head', napeAt, headAt, [r1, r2]));
+  const half = (neckPath.length - 1) / 2;
+  const neckRadius = (i: number) => (i <= half ? r0 + ((r1 - r0) * i) / half : r1 + ((r2 - r1) * (i - half)) / half);
+  for (let i = 0; i < half * 2; i++) shapes.push(capsule(boneIndex(i < half ? 'neck' : 'nape'), partOf('head').surface, null, 'head', neckPath[i], neckPath[i + 1], [neckRadius(i), neckRadius(i + 1)]));
 
   /** Walks from inside of the given shapes to their skin. */
   const skinOf = (inside: readonly PlacedShape[], from: Vec3, direction: Vec3): Vec3 => {
@@ -316,6 +344,10 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     const skin = end.surface ?? leg.surface;
     /** `other` covers the last `cuff` metres, so that a foot changes into the leg above its toes. */
     const shank = (points: (readonly [Vec3, number])[], other = skin, cuff = 0) => {
+      if (thin) {
+        details.push(asLimb(slot, points.map(([p]) => p), points.map(([, r]) => r), skin));
+        return;
+      }
       const [[from, r0], [to, r1]] = points.slice(-2);
       const length = Math.hypot(...to.map((v, a) => v - from[a]));
       const t = other === skin ? 1 : Math.max(0, 1 - cuff / length);
@@ -324,6 +356,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
         shapes.push(capsule(bone, i === points.length - 1 ? other : skin, slot, slot, points[i - 1][0], points[i][0], [points[i - 1][1], points[i][1]]));
       }
     };
+    const thin = end.slim === true;
     const height = heightOnLeg(frame, leg.bones.find((b) => b.name === 'foot')!.at);
     // A foot stands below its ankle, which a folded leg carries beside the body.
     const ankleX = leg.bones.find((b) => b.name === 'foot')!.at[0];
@@ -342,8 +375,11 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     // Feet of others grow or shrink a bit towards the size of the leg.
     const fit = natural ? 1 : Math.min(1.5, Math.max(0.75, Math.sqrt(end.radius / wrist)));
     const size = sizeOf(footSlot);
-    const width = frame.width * size.width * fit;
-    const at = (frames[footSlot] = footFrame(width, frame.width * size.length * fit, Math.min(width, (0.85 * height) / neck[0])));
+    const wide = frame.width * size.width * fit;
+    const rise = Math.min(wide, (0.85 * height) / neck[0]);
+    // Toes cannot be flattened by the grid below a thin leg, so foreign feet become smaller as a whole.
+    const width = thin && !natural ? Math.min(wide, rise * 1.1) : wide;
+    const at = (frames[footSlot] = footFrame(width, (frame.width * size.length * fit * width) / wide, rise));
     if (part.foot.hand && frame.spread !== undefined) {
       at.wrist = neck[0];
       at.origin = toWorld(frame, [0, -0.95, end.depth * 0.5]);
@@ -358,6 +394,29 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       shank([[ankle, ankleRadius], [between(ankle, neckAt, t), ankleRadius * 1.08], [neckAt, neckRadius]], part.surface, 0.3);
     } else {
       shank([[ankle, ankleRadius], [neckAt, neckRadius]], part.surface, 0.3);
+    }
+    if (thin) {
+      // Heel and ball would lie apart from the skin of the body, so they become details, too.
+      for (const shape of part.shapes) {
+        const placed = placeShape(shape, bone, shape.surface ?? part.surface, slot, footSlot, at, null);
+        if (placed.kind !== 'capsule') continue;
+        const { from, to, radii: [r] } = placed;
+        const long = Math.hypot(...to.map((v, a) => v - from[a]));
+        // Toes and paws lie, the round foot of an elephant stands like a post.
+        details.push(long > 0.6 * r ? asLimb(footSlot, [from, to], placed.radii, placed.surface) : asPost(footSlot, from, r, frame.spread === undefined ? 0 : from[1] - r, placed.surface));
+      }
+      const round = part.foot.radius;
+      for (const detail of part.details ?? []) {
+        // Nails look for the skin of the foot, which does not exist here.
+        const side = detail.kind === 'stud' ? (detail.yaw * Math.PI) / 180 : 0;
+        details.push({
+          detail: detail.kind === 'stud'
+            ? { kind: 'ball', bone: detail.bone, color: detail.color, center: [detail.from[0] + Math.sin(side) * round, detail.from[1], detail.from[2] + Math.cos(side) * round], radii: [detail.radii[1], detail.radii[1], detail.radii[1]] }
+            : detail,
+          slot: footSlot, frame: at, turn: null,
+        });
+      }
+      return;
     }
     if (!natural && neckRadius < ankleRadius * 0.6) {
       // A thick leg tapers above a delicate foot instead of ending in a block.
@@ -466,16 +525,20 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     const skin = skinOfHead(inside, yaw);
     const size = sizeOf('eyes');
     const deep = eye.radius * size.width * 0.5;
-    const at: Vec3 = [skin[0] - Math.sin(yaw) * deep, skin[1], skin[2] - Math.cos(yaw) * deep];
+    const { stalk } = eye;
+    const root: Vec3 = [skin[0] - Math.sin(yaw) * deep, skin[1], skin[2] - Math.cos(yaw) * deep];
+    const at: Vec3 = stalk ? [root[0] + stalk.to[0] * size.width, root[1] + stalk.to[1] * size.width, root[2] + stalk.to[2] * size.width] : root;
     for (const [name, side] of [['left', 1], ['right', -1]] as const) {
       const center: Vec3 = [at[0] * side, at[1], at[2]];
-      const frame: Frame = { kind: 'whole', origin: [inside[0] * side, inside[1], inside[2]], scale: 1, side, ...size };
+      // The eyeball is pushed to the skin from here, on a stalk from its end.
+      const frame: Frame = { kind: 'whole', origin: stalk ? center : [inside[0] * side, inside[1], inside[2]], scale: 1, side, ...size };
       if (side === 1) frames.eyes = frame;
       addBone(`eyes.${name}`, 'head', center);
       addBone(`eyes.${name}Lid`, `eyes.${name}`, center);
       shapes.push({ kind: 'ellipsoid', slot: 'eyes', part: 'eyes', surface: partOf('head').surface, bone: boneIndex(`eyes.${name}`), center, radii: toRadii(frame, eye.bulge), yaw: 0, pitch: 0 });
+      if (stalk) shapes.push(capsule(boneIndex(`eyes.${name}`), stalk.surface ?? partOf('head').surface, 'eyes', 'eyes', [root[0] * side, root[1], root[2]], center, [toRadius(frame, stalk.radii[0]), toRadius(frame, stalk.radii[1])]));
       details.push({
-        detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor },
+        detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor, plain: eye.plain },
         slot: 'eyes', frame, turn: null,
       });
     }

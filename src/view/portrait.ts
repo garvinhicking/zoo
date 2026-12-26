@@ -1,4 +1,7 @@
 import { Vector3 } from 'three';
+import { motionState } from '../animation/motion';
+import { Poser } from '../animation/poser';
+import { catalog } from '../catalog';
 import type { MeshSuccess } from '../worker/meshJob';
 import { FIELD_OF_VIEW, viewPosition, type View } from './camera';
 
@@ -7,9 +10,24 @@ const POLAR = 1.5;
 /** Share of the picture that the animal may fill; the rest leaves room for its pose. */
 const FILL = 0.9;
 
+/** Points of all details; wings that stand above the back are taken as they stand. */
+function folded({ details, skeleton }: MeshSuccess): Float32Array {
+  const { bones, selection } = skeleton;
+  if (!catalog[selection.wings].parts.wings.fold?.tall) return details.positions;
+  const poser = new Poser(skeleton);
+  poser.update(motionState('stand'));
+  const points = details.positions.slice();
+  const p = new Vector3();
+  details.bones.forEach((bone, i) => {
+    const { name, rest } = bones[bone];
+    if (name.startsWith('wings.')) p.fromArray(points, i * 3).sub(new Vector3(...rest)).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]).toArray(points, i * 3);
+  });
+  return points;
+}
+
 /** Left side of an animal, as close as possible without cutting off any point of it. */
-export function portraitView({ mesh, details }: Pick<MeshSuccess, 'mesh' | 'details'>, aspect: number): View {
-  const clouds = [mesh.positions, details.positions];
+export function portraitView(data: MeshSuccess, aspect: number): View {
+  const clouds = [data.mesh.positions, folded(data)];
   const min = new Vector3(Infinity, Infinity, Infinity);
   const max = min.clone().negate();
   const p = new Vector3();

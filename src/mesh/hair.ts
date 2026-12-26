@@ -197,7 +197,8 @@ class Barber {
         return [{ field: this.fieldOf(FACE), own: this.fieldOf(['head', 'mouth', 'eyes'], true), ...ball(skull.center), turn: same, anchor: () => HAIR_ANCHOR.head }];
       }
       case 'neck': {
-        const points = ['head', 'nape', 'neck'].map((name) => this.rest(name)!);
+        // From the head down, along all bends of the neck.
+        const points = shapes.flatMap((s) => (s.kind === 'capsule' && BODY_BONES.includes(bones[s.bone].name) ? [s.from] : [])).concat([this.rest('head')!]).reverse();
         return [{ field: this.fieldOf(FACE), own: this.fieldOf(['head', 'chest', 'belly']), ...path(points, [0, 1, -0.6]), turn: same, anchor: (u) => (u < 0.25 ? HAIR_ANCHOR.head : HAIR_ANCHOR.neck) }];
       }
       case 'torso': {
@@ -227,10 +228,11 @@ class Barber {
       case 'limb':
         return LEG_SLOTS.filter((leg) => leg.startsWith('legFront') === (slot === 'hairArms')).flatMap((leg) => this.limb(leg) ?? []);
       case 'chin': {
-        const jaw = shapes.find((s) => s.kind === 'capsule' && s.bone === skeleton.jaw?.bone);
+        // Without a jaw the beard grows from below the mouth.
+        const jaw = shapes.find((s) => s.kind === 'capsule' && s.bone === (skeleton.jaw?.bone ?? this.bone('mouth.snout')));
         if (jaw?.kind !== 'capsule') return [];
         const turn = (v: Vec3) => onJaw(v, skeleton);
-        return [{ field: this.fieldOf(['mouth', 'head']), own: this.fieldOf(['mouth', 'head'], true), ...path([jaw.from, jaw.to], turn([0, -1, 0])), turn, anchor: () => HAIR_ANCHOR.jaw, bone: jaw.bone }];
+        return [{ field: this.fieldOf(['mouth', 'head']), own: this.fieldOf(['mouth', 'head'], true), ...path([jaw.from, jaw.to], turn([0, -1, 0])), turn, anchor: () => (skeleton.jaw ? HAIR_ANCHOR.jaw : HAIR_ANCHOR.head), bone: jaw.bone }];
       }
       case 'snout': {
         const bone = this.bone('mouth.snout');

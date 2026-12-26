@@ -4,4 +4,4 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| danach | zusätzliche Tierelemente |
+| – | Keine geplanten Changes. Ideen: Qualitätsrunde für die letzten zehn Arten der Rangfolge, weitere Arten mit eigenen Formen |

@@ -1,4 +1,4 @@
-import type { DetailDef, TeethDef, Vec3 } from '../catalog';
+import { isFootSlot, legOf, type DetailDef, type TeethDef, type LegSlot, type Vec3 } from '../catalog';
 import { boneName, placeOnPart, type Skeleton } from '../skeleton/build';
 import { toRadius } from '../skeleton/frame';
 import { linearRgb } from './colors';
@@ -47,17 +47,21 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     const thick = (radius: number) => toRadius(frame, radius);
     const find = (name: string) => skeleton.bones.findIndex((b) => b.name === boneName(slot, name));
     const bone = find(detail.bone);
+    // Soles are cut at the ground, like those of the skin.
+    const floor = detail.bone === 'foot' && skeleton.legSlots.includes(isFootSlot(slot) ? legOf(slot) : (slot as LegSlot)) ? 0 : -Infinity;
     const inside = detail.kind === 'teeth' || (detail.kind === 'tube' && detail.gum);
     const place = (p: Vec3): Vec3 =>
       placeOnPart(placed, inside ? [p[0] - Math.sign(p[0]) * Math.min(Math.abs(p[0]) * 0.4, inset), p[1], p[2] - inset] : p);
     if (detail.kind === 'tube') {
-      out.tube(detail.points.map(place), detail.radii.map(thick), segments, linearRgb(detail.color), bone);
+      const radii = detail.radii.map(thick);
+      out.tube(detail.points.map(place).map(([x, y, z], i): Vec3 => [x, Math.max(y, floor + Math.min(radii[i], 0.02)), z]), radii, segments, linearRgb(detail.color), bone);
       continue;
     }
     if (detail.kind === 'limb') {
       const tip = detail.tipColor === undefined ? undefined : linearRgb(detail.tipColor);
-      if (detail.round) out.limb({ ...detail, points: detail.points.map(place), radii: detail.radii.map(thick) }, (p) => p, side, segments, linearRgb(detail.color), bone, tip);
-      else out.limb(detail, place, side, segments, linearRgb(detail.color), bone, tip);
+      // These points are already mirrored, so the rings run as on the left.
+      if (detail.round) out.limb({ ...detail, points: detail.points.map(place), radii: detail.radii.map(thick) }, (p) => p, 1, segments, linearRgb(detail.color), bone, tip);
+      else out.limb(detail, place, side, segments, linearRgb(detail.color), bone, tip, floor);
       continue;
     }
     if (detail.kind === 'teeth') {
@@ -78,7 +82,9 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
       continue;
     }
     if (detail.kind === 'ball') {
-      out.ellipsoid(place(detail.center), detail.radii.map(thick) as unknown as Vec3, 0, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
+      const radii = detail.radii.map(thick) as unknown as Vec3;
+      const [x, y, z] = place(detail.center);
+      out.ellipsoid([x, Math.max(y, floor + radii[1]), z], radii, 0, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
       continue;
     }
     if (detail.kind === 'sheet') {
@@ -90,7 +96,7 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     if (detail.kind === 'stud') {
       const radii = detail.radii.map(thick) as unknown as Vec3;
       // Nails and claws are tiny, so few triangles are enough.
-      out.ellipsoid(skin, radii, yaw, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
+      out.ellipsoid([skin[0], Math.max(skin[1], floor + radii[1]), skin[2]], radii, yaw, Math.max(6, Math.round(segments * 0.6)), () => linearRgb(detail.color), bone, GLOSS.stud);
       continue;
     }
     const radius = thick(detail.radius);
@@ -98,7 +104,7 @@ export function buildDetails(skeleton: Skeleton, mesh: CreatureMesh, segments: n
     const iris = linearRgb(detail.color);
     const pupil = linearRgb(PUPIL);
     const sclera = linearRgb(SCLERA);
-    out.ellipsoid(center, [radius, radius, radius], yaw, Math.max(segments, 12), (a) => (a < 0.42 ? pupil : a < 0.95 ? iris : sclera), bone, GLOSS.eye);
+    out.ellipsoid(center, [radius, radius, radius], yaw, Math.max(segments, 12), (a) => (detail.plain ? iris : a < 0.42 ? pupil : a < 0.95 ? iris : sclera), bone, GLOSS.eye);
     const lid = skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.lidBone}`);
     const lidColor = linearRgb(detail.lidColor);
     const r = radius * 1.07;
@@ -220,7 +226,7 @@ class Writer {
    * Finger, palm or hoof with a closed tip. It is drawn in the coordinates of
    * its part, so that it stays flat on the back of a hand however the arm hangs.
    */
-  limb({ points, radii, flat = 1, level, widths, across, gloss }: Extract<DetailDef, { kind: 'limb' }>, place: (p: Vec3) => Vec3, side: number, segments: number, color: readonly number[], bone: number, tip?: readonly number[]): void {
+  limb({ points, radii, flat = 1, level, widths, across, gloss }: Extract<DetailDef, { kind: 'limb' }>, place: (p: Vec3) => Vec3, side: number, segments: number, color: readonly number[], bone: number, tip?: readonly number[], floor = -Infinity): void {
     const around = Math.max(6, Math.round(segments / 2));
     const last = points.length - 1;
     const rings = points.map((p, i) => ({ p, r: radii[i], w: widths ? widths[i] : radii[i] * flat, t: unit([0, 1, 2].map((k) => points[Math.min(last, i + 1)][k] - points[Math.max(0, i - 1)][k])), cap: 0, s: i / last }));
@@ -249,7 +255,8 @@ class Writer {
         const n = unit([tilted[0] - at[0], tilted[1] - at[1], tilted[2] - at[2]]);
         // The same light and dark as on the skin next to it.
         const shade = level ? 1 : 0.92 * (0.86 + 0.14 * n[1]);
-        this.vertex(place(out(c * w, s * r, 0)), n, tint.map((e) => e * shade), bone, shine);
+        const [x, y, z] = place(out(c * w, s * r, 0));
+        this.vertex([x, Math.max(y, floor), z], n, tint.map((e) => e * shade), bone, shine);
       }
     });
     // The rings run the other way round when the two directions are not right-handed with the limb.
@@ -360,6 +367,8 @@ class Writer {
         const u = i === last ? 0.5 : k / (corners - 1);
         const [x, h] = [-Math.cos(u * Math.PI), Math.sin(u * Math.PI)];
         const p = at.map((v, a) => v + across[a] * x * halfWidth + out[a] * h * thickness);
+        // Wide locks at the feet end at the ground.
+        p[1] = Math.max(p[1], 0.002);
         this.vertex(p, unit(out.map((v, a) => v + across[a] * x * 0.75)), mixed, bones[0], -1 - u);
         const v = this.bones.length - 1;
         for (let b = 0; b < 4; b++) {

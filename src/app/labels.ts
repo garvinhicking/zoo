@@ -89,7 +89,8 @@ export function shortLabel(slot: SlotId, from: SlotId): string {
 }
 
 /** What the list says about a place that does not exist on this animal. */
-export const missingPlace = (slot: SlotId): string => (slot === 'tongue' || slot === 'hairFace' ? 'ohne Maul' : 'ohne Bein');
+export const missingPlace = (slot: SlotId, removed: readonly SlotId[]): string =>
+  slot !== 'tongue' && slot !== 'hairFace' ? 'ohne Bein' : removed.includes('mouth') ? 'ohne Maul' : 'kein Platz';
 
 /** Names of both sliders; null where a direction makes no sense. */
 export function sizeLabels(slot: SlotId): { length: string | null; width: string } {

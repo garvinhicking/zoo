@@ -50,9 +50,10 @@ const archAt = (u: number): number => (ARCH * Math.sin(Math.PI * ((u * 3) % 1)))
 /**
  * Pair of wings with shoulder, wrist and hand; authored for the left side and
  * spread out flat: x along the span, z forwards. While the animal stands,
- * `fold` lays them against the body.
+ * `fold` lays them against the body. `back` turns tucked wings backwards, which
+ * upright bodies need more than others.
  */
-export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string, rest: 'tucked' | 'raised' = style === 'leather' ? 'raised' : 'tucked'): PartDef {
+export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string, rest: 'tucked' | 'raised' = style === 'leather' ? 'raised' : 'tucked', back = 8): PartDef {
   const s = size;
   if (style === 'flipper') {
     const span = 0.9 * s;
@@ -123,7 +124,7 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
   // the flank: the arm points up and back, hand and tip close in that plane like a fan, so that feathers and skin hang down from them.
   const fold: WingFold = rest === 'raised'
     ? { arm: [['z', 76], ['x', style === 'leather' ? -30 : -48]], hand: [['y', style === 'leather' ? 56 : 42], ['z', style === 'leather' ? -24 : -8]], tip: [['y', style === 'leather' ? 36 : 30], ['z', style === 'leather' ? 24 : 8]], fit: 0 }
-    : { arm: [['z', -84], ['x', 8]], hand: [['y', FAN[0]], ['z', -174]], tip: [['y', FAN[1] - FAN[0]], ['z', 174]], fit: 30 };
+    : { arm: [['z', -84], ['x', back]], hand: [['y', FAN[0]], ['z', -174]], tip: [['y', FAN[1] - FAN[0]], ['z', 174]], fit: 30 };
   return {
     traits: { form, surface: coat, motion: rest === 'raised' ? 'Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken' : 'Schlagen beim Fliegen, liegen im Stand am Körper' },
     surface: 'mouthInside',
@@ -139,7 +140,7 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
   };
 }
 
-export type FeatherTailStyle = 'fan' | 'plume' | 'wedge';
+export type FeatherTailStyle = 'fan' | 'plume' | 'wedge' | 'wheel';
 
 export interface FeatherTailOptions {
   surface: SurfaceId;
@@ -157,7 +158,31 @@ export function featherTail(style: FeatherTailStyle, o: FeatherTailOptions): Par
   const at: Vec3[] = [[0, 0, 0.12 * s], [0, 0.0, -0.1 * s], [0, 0.0, -0.26 * s]];
   const radii = (style === 'wedge' ? [0.2, 0.15, 0.08] : [0.2, 0.15, 0.09]).map((r) => r * s);
   const details: DetailDef[] = [];
-  if (style === 'plume') {
+  if (style === 'wheel') {
+    // Feathers in a half-open umbrella: upright behind the back, those at the sides sweep backwards, so that it is wide from every side.
+    const eye = (root: Vec3, dir: Vec3, up: Vec3, at: number, r: number, lift: number, color: number): DetailDef => {
+      const across = [dir[1] * up[2] - dir[2] * up[1], dir[2] * up[0] - dir[0] * up[2], dir[0] * up[1] - dir[1] * up[0]];
+      return { kind: 'sheet', bone: 'seg1', color, rows: [[-1, 0.45], [-0.35, 1], [0.35, 1], [1, 0.45]].map(([d, w]) => [-1, 1].map((e): Vec3 => [0, 1, 2].map((k) => root[k] + dir[k] * (at + d * r * 1.2) + across[k] * e * w * r + up[k] * lift) as unknown as Vec3)) };
+    };
+    for (const [count, long, tilt, back] of [[17, 1.62, 0, 0], [14, 1.18, 0.12, 0.05], [9, 0.72, 0.22, 0.09]] as const) {
+      for (let i = 0; i < count; i++) {
+        const u = (i / (count - 1)) * 2 - 1;
+        const a = u * 1.9;
+        const raw = [Math.sin(a) * 0.95, Math.cos(a) + 0.1, -0.22 - tilt - 0.75 * Math.sin(a) ** 2];
+        const size = Math.hypot(...raw);
+        const dir = raw.map((v) => v / size) as unknown as Vec3;
+        // Seen from the front, outside of the wheel.
+        const front = [dir[0] * dir[2], dir[1] * dir[2], dir[2] * dir[2] - 1];
+        const length = Math.hypot(...front) || 1;
+        const up = front.map((v) => -v / length) as unknown as Vec3;
+        const root: Vec3 = [Math.sin(a) * 0.1 * s, (0.02 + 0.06 * Math.cos(a)) * s, (-0.02 + back) * s];
+        const reach = long * s * (1 - 0.1 * u * u);
+        const dark = i % 2 ? 0.86 : 1;
+        details.push(feather('seg1', shade(o.color, dark), shade(o.tip, dark), root, dir, reach, 0.27 * s * (0.55 + 0.27 * long), 0.1, up));
+        for (const [r, lift, color] of [[0.095, 0.012, 0xb8862e], [0.066, 0.02, 0x1fa39a], [0.036, 0.028, 0x1a2468]] as const) details.push(eye(root, dir, up, reach * 0.86 - (0.095 - r) * 0.4 * s, r * s, lift * s, color));
+      }
+    }
+  } else if (style === 'plume') {
     // Sickle feathers of a hen rise steeply and arch over backwards.
     for (let i = 0; i < 9; i++) {
       const u = i / 8 - 0.5;

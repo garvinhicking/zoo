@@ -56,7 +56,7 @@ Neue Funktionen MUST sich in die bestehende Aufteilung einfügen, in der Kernlog
 
 | Ort | Aufgabe |
 |---|---|
-| `src/catalog/` | Alle Arten als Daten. `species.ts` beschreibt sie mit den Bauformen aus `build/`; `surfaces.ts` hält Farben, Muster und Oberflächenarten; `types.ts` alle Datentypen, Körperstellen (`SLOT_IDS`) und Formänderungen (`Shaping`); `pose.ts` Gelenke, Grenzen und Gewichte einer Haltung |
+| `src/catalog/` | Alle Arten als Daten. `species.ts` und `newcomers.ts` beschreiben sie mit den Bauformen aus `build/`, `recipe.ts` setzt jede Beschreibung zusammen; `surfaces.ts` hält Farben, Muster und Oberflächenarten; `types.ts` alle Datentypen, Körperstellen (`SLOT_IDS`) und Formänderungen (`Shaping`); `pose.ts` Gelenke, Grenzen und Gewichte einer Haltung |
 | `src/skeleton/` | `build.ts` setzt aus Auswahl und Formänderung ein Skelett zusammen (Knochen, Formen, Details, Ansatzpunkte, Haltung); `frame.ts` rechnet Teil- in Weltkoordinaten um; `joints.ts` Gelenke der Beine; `handles.ts` Griffe und Knochenlinien des Modus „Skelett“, `ends.ts` Ende eines Knochens |
 | `src/mesh/` | Distanzfeld (`field.ts`), Vermaschung (`surfaceNets.ts`), Farben, Details, weiches Gewebe (`tissue.ts`), CPU-Referenz der Verformung (`deform.ts`), Detailstufen (`quality.ts`) |
 | `src/worker/` | Berechnung eines Tieres abseits der Oberfläche; `meshBuilder.ts` hält nur den neuesten Auftrag |
@@ -343,3 +343,32 @@ Das Projektwissen MUST die Bauweise von Flügeln, Flossen, Fischkörpern und gef
 | Breite Mäuler | `wideMouth` (Frosch) und `underMouth` (Hai) bauen den Unterkiefer als flaches Ellipsoid; `spotsOf` setzt Bart und Zunge auch daran |
 | Rangfolge | `src/catalog/quality.ts` führt alle Arten von der besten zur schwächsten; `tests/gallery.test.ts` prüft, dass jede genau einmal vorkommt. Die Rangfolge ist ein Urteil aus Bildern und wird nach größeren Änderungen an Modellen durch ein unabhängiges Review neu geschrieben |
 | Kniegrenze im Test | `tests/motion.test.ts` erlaubt 125° Beugung, für gefaltet gebaute Beine die eigene Ruhefaltung plus 10° |
+
+### Requirement: Regeln für neue Arten und dünne Formen
+Das Projektwissen MUST festhalten, wie neue Arten entstehen und wie Formen gebaut werden, die feiner sind als das Raster.
+
+#### Scenario: Art ergänzen
+- **WHEN** eine Art hinzukommt
+- **THEN** sind diese Stellen zu ergänzen: `SPECIES_IDS` am Ende, `newcomers.ts`, `EXTRAS`, `SPECIES_CODES` (samt Liste und neuem Link in `tests/animalLink.test.ts`), `QUALITY_ORDER`, Artentabelle über `catalog.mjs`, Listen in `tests/gallery.test.ts`, `NOSELESS` in `pictures/views.ts` bei Nasenlöchern ohne eigene Nase, Bilder über `pictures.mjs`. Springt sie mit beiden Hinterbeinen, auch `JUMPERS` in `figure.ts`
+
+#### Scenario: Feine Formen bauen
+- **WHEN** ein Teil dünner als etwa 24 cm sein soll
+- **THEN** gilt:
+
+| Thema | Regel |
+|---|---|
+| Dünne Beine | Stile `stilt`, `insect` und `claw`: `LegEnd.slim` legt nur die Hüfte ins Feld, alles darunter sind `limb`-Details. Fremde Füße wandelt `attachFoot` mit `asLimb` und `asPost` um. Ein Fuß hat dort keine Formen; wer Formen eines Fußes sucht, muss Details mitnehmen (`focusOn`) |
+| Verlorene Inseln | Das Feld muss ein Stück bleiben (`mesh falls apart`). Ein Fuß im Feld unter einem dünnen Bein wäre eine Insel |
+| Sehr kurze Beine | Beine unter etwa 0,4 Beinlängen halten in wilden Mischungen ihre Füße nicht immer am Boden (Krokodil, Hummer); `PoseCheck.fits({})` über `manySelections` zeigt die Quote |
+| Stelzen | Fußgelenk nicht tiefer als bei -0,86, sonst gilt der Fuß als ganz nachgiebig (`Sole.give`) und schwebt auf Steinen; längere Beine als 1,12 tauchen beim Fallen in den Boden |
+| Boden | `buildDetails` schneidet Details am Fußknochen und Strähnen am Boden ab wie das Feld |
+| Gebogener Hals | `HeadDef.neckCurve`: drei Wege [hoch, vor] in Metern. Haare am Hals folgen den Kapseln der Knochen `neck` und `nape` |
+| Augen auf Stielen | `EyeDef.stalk`, Facettenaugen mit `plain` |
+| Schnabel und Maul | Das Maul schneidet einen Keil ab dem Scharnier durch den ganzen Kopf. Bei breiten Gesichtern (Eule) gehört der Ansatz `mouth` deshalb vor die Haut. Feine Schnäbel sind Details (`slimBeak`, `bentBeak`), sonst werden sie in „Performance“ zum Entenschnabel |
+| Maul ohne Kiefer | `palps` hat weder `jaw` noch `bed`; `skeleton.jaw` ist dann `null` und `canCarry` verneint die Zunge |
+| Bemalte Flächen | Farbzellen nebeneinander statt aufeinander legen, Flecken 6 mm abheben. `sheet` hat zwei Seiten am selben Ort |
+| Hohe Flügel | Stehen gefaltete Flügel höher als gebaut, braucht `fold` den Eintrag `tall`, sonst schneidet die Kamera sie ab. `photo.mjs` und `herd.sh` messen nur Formen: dort `ZOOM=0.6` |
+| Stacheln | Haare mit `soft: 0.02`, `droop: 0` und kleinem `stout`. Mit `soft: 0` erkennen Tests die einzelnen Strähnen nicht |
+| `limb` mit `flat` | Bei liegenden Gliedern vergleicht `flat` die Höhe mit der Breite: unter 1 ist flach, über 1 hochkant |
+| Verborgene Teile | `pictures.mjs` bricht ohne Ergebnis ab, wenn ein Teil in seinem Bild nicht zu sehen ist, etwa eine Zunge in einem geschlossenen Schnabel |
+| Zufall in Tests | Weitere Arten verschieben gemeinsame Zufallsfolgen. Tests mit fester Grenze setzen ihren Startwert selbst |

@@ -155,7 +155,8 @@ async function modesAndMemory({ page, debug, until }) {
     const mode = i % 2 ? 'performance' : 'highQuality';
     await page.getByRole('radio', { name: i % 2 ? 'Performance' : 'High Quality' }).check();
     const state = await until((s) => s.ready && s.mode === mode && s.memory.geometries > 0, mode);
-    await page.waitForTimeout(100);
+    // The GPU only knows an animal once it was drawn; under load that takes longer than any fixed time.
+    await until((s) => s.frames > state.frames + 3, `${mode} drawn`);
     memory[mode] ??= [];
     memory[mode].push(JSON.stringify((await debug()).memory));
     assert.equal(state.selection.legFrontLeft, 'dog');
@@ -241,19 +242,21 @@ async function gallery({ page, debug, until }) {
   await page.getByRole('button', { name: 'Tiere', exact: true }).click();
   await page.getByRole('button', { name: 'Alle Modelle ansehen' }).click();
   await until((s) => s.gallery.done >= 3, 'first pictures');
+  const species = await page.locator('.model').count();
+  assert.ok(species >= 50, 'a card for every species');
   // Sorting in the middle keeps the pictures, leaving stops the work and the main view rests meanwhile.
   await page.getByLabel('Reihenfolge').selectOption('Nach Gattung');
   const { frames } = await debug();
   await page.goBack();
   const left = await until((s) => !s.gallery.open && !s.gallery.busy, 'back button');
-  assert.ok(left.gallery.done < 42, 'rendering stopped early');
+  assert.ok(left.gallery.done < species, 'rendering stopped early');
   await until((s) => s.frames > frames, 'main view continues');
   await page.evaluate(() => (location.hash = '#modelle'));
   const covered = await until((s) => s.gallery.open, 'opened by address');
-  await until((s) => s.gallery.done === 42 && !s.gallery.busy, 'all pictures', 40000);
+  await until((s) => s.gallery.done === species && !s.gallery.busy, 'all pictures', 40000);
   await page.getByLabel('Reihenfolge').selectOption('Alphabetisch');
   const all = await debug();
-  assert.deepEqual([all.gallery.frames, all.gallery.failed], [42, 0], 'one frame each');
+  assert.deepEqual([all.gallery.frames, all.gallery.failed], [species, 0], 'one frame each');
   assert.ok(all.frames <= covered.frames + 1, 'no frames of the main view');
   await page.locator('.model').filter({ hasText: 'Giraffe' }).click();
   await until((s) => s.ready && s.selection.head === 'giraffe' && !s.gallery.open, 'giraffe from the overview');

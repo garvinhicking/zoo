@@ -41,7 +41,15 @@
   "unicorn": "1d0smptzve7",
   "pegasus": "20vi0u0ei6m",
   "griffin": "1pdealm3hlz",
-  "mammoth": "18tq5j12t7l"
+  "mammoth": "18tq5j12t7l",
+  "kangaroo": "27cpc0z14o",
+  "hedgehog": "97w74rc4ct",
+  "owl": "ii2uf5o86b",
+  "flamingo": "28pxayf1s9f",
+  "peacock": "5y9wdjiyot",
+  "chameleon": "cqk1dt8g14",
+  "butterfly": "tuwhgpmc0b",
+  "lobster": "2708q5sni3u"
  },
  "legFront": {
   "elephant": "impzsilpl1",
@@ -81,7 +89,12 @@
   "unicorn": "2atpv0x47eo",
   "pegasus": "smzywmup4u",
   "griffin": "qs0wdtre3a",
-  "mammoth": "42jjx9t6c9"
+  "mammoth": "42jjx9t6c9",
+  "kangaroo": "11jsnd89zs",
+  "hedgehog": "1mot8dsiq0i",
+  "chameleon": "1esu0o9slgp",
+  "butterfly": "s0kqtbmtrs",
+  "lobster": "10b3yr4ptnd"
  },
  "legHind": {
   "elephant": "hsytailin1",
@@ -124,7 +137,15 @@
   "unicorn": "1mk97bz29d8",
   "pegasus": "1u17cqm6w3z",
   "griffin": "8myhjuthk9",
-  "mammoth": "2f3f1fc47st"
+  "mammoth": "2f3f1fc47st",
+  "kangaroo": "1m5ufi9730g",
+  "hedgehog": "2011x0fdh5e",
+  "owl": "16j1ipjvofh",
+  "flamingo": "4knvb9taps",
+  "peacock": "hl21ib4zhd",
+  "chameleon": "24vvmls6405",
+  "butterfly": "1klzed4xkk3",
+  "lobster": "yfr9kjccsj"
  },
  "feet": {
   "elephant": "11yka6l41cp",
@@ -176,7 +197,18 @@
   "pegasus": "gn6awdj33k",
   "griffin": "1wcyf0h7a4h",
   "griffin:hind": "l6awhzlmf5",
-  "mammoth": "238ta919g60"
+  "mammoth": "238ta919g60",
+  "kangaroo": "26otsezkyob",
+  "kangaroo:hind": "1nb4r2v9n0v",
+  "hedgehog": "1zbnpl5715k",
+  "hedgehog:hind": "1x05wmj9ov3",
+  "owl": "1woqxu58hj4",
+  "flamingo": "1j54a1nlukd",
+  "peacock": "r59a97kuia",
+  "chameleon": "18qlbt4icrf",
+  "butterfly": "n4akouqq2c",
+  "lobster": "1zo9uv3s1kv",
+  "lobster:hind": "aodbkrbp0q"
  },
  "tail": {
   "elephant": "8qrgzf8ntw",
@@ -218,7 +250,15 @@
   "unicorn": "1kkc96u7lbn",
   "pegasus": "1azgs6u2o85",
   "griffin": "1fxnzt2xy7v",
-  "mammoth": "6fiqdqmx8z"
+  "mammoth": "6fiqdqmx8z",
+  "kangaroo": "1k4wfxo3qbp",
+  "hedgehog": "zyc4ebaexv",
+  "owl": "sznzekkf6j",
+  "flamingo": "2d2n3v0juo9",
+  "peacock": "jd7859qwd5",
+  "chameleon": "uerca4atn3",
+  "butterfly": "tohy5x67e",
+  "lobster": "23cy2dk3ba4"
  },
  "nose": {
   "elephant": "19qazzi8jzy",
@@ -262,7 +302,15 @@
   "unicorn": "11dk1ovj0yc",
   "pegasus": "1od11jx4qst",
   "griffin": "9fvvu2f26r",
-  "mammoth": "1xdbz9cy42n"
+  "mammoth": "1xdbz9cy42n",
+  "kangaroo": "qqr2lfil5g",
+  "hedgehog": "ydp1ggemdb",
+  "owl": "rfq4dtpo3w",
+  "flamingo": "1gw3sjaum62",
+  "peacock": "2exp6tl6xju",
+  "chameleon": "bty7vuy62y",
+  "butterfly": "uw1vd1ic6x",
+  "lobster": "tn82ljuopp"
  },
  "mouth": {
   "elephant": "15kx8b7cksr",
@@ -306,7 +354,15 @@
   "unicorn": "1bynh6rdr0n",
   "pegasus": "164bih0sm1t",
   "griffin": "1ragt978rd9",
-  "mammoth": "t1wtblqywl"
+  "mammoth": "t1wtblqywl",
+  "kangaroo": "1l7hhsw97jg",
+  "hedgehog": "28ju7h6tcve",
+  "owl": "21wuy6qc4fp",
+  "flamingo": "2ec1nm9bazo",
+  "peacock": "1ogqmztt4z8",
+  "chameleon": "7d6m5ds2vf",
+  "butterfly": "1jvybboiaw0",
+  "lobster": "lswbveo0q1"
  },
  "eyes": {
   "elephant": "12i3trxj4cf",
@@ -350,7 +406,15 @@
   "unicorn": "1yfay0r3qmi",
   "pegasus": "1d3fll3xjhv",
   "griffin": "1aenw5ezq6m",
-  "mammoth": "eteur5ohpk"
+  "mammoth": "eteur5ohpk",
+  "kangaroo": "16n9hd2f5oq",
+  "hedgehog": "rr2hc6pk6z",
+  "owl": "1c0h10a3cja",
+  "flamingo": "3ghsoehibu",
+  "peacock": "51jlgrc4h6",
+  "chameleon": "1j8qumbyixn",
+  "butterfly": "1ogox444t1u",
+  "lobster": "20hr4s26o3k"
  },
  "ear": {
   "elephant": "t6qgx5tzwc",
@@ -394,7 +458,15 @@
   "unicorn": "g5gfdrr6zl",
   "pegasus": "8wslycjg9q",
   "griffin": "7mtpvoppx5",
-  "mammoth": "v8l1sqbf5f"
+  "mammoth": "v8l1sqbf5f",
+  "kangaroo": "1mphx0x8vzb",
+  "hedgehog": "2c77jr3oetu",
+  "owl": "1p35j2q5jeb",
+  "flamingo": "1gw8atd7li4",
+  "peacock": "ua1ngj9dt7",
+  "chameleon": "yv95m4028x",
+  "butterfly": "20dlccwze4v",
+  "lobster": "kllmahvdbu"
  },
  "chest": {
   "elephant": "14awt4lh122",
@@ -438,7 +510,15 @@
   "unicorn": "zrqbht1wmc",
   "pegasus": "1tef67u5owh",
   "griffin": "8ew8x85ps7",
-  "mammoth": "a3p1cesyyb"
+  "mammoth": "a3p1cesyyb",
+  "kangaroo": "3djrgqau30",
+  "hedgehog": "dqvtppi7bp",
+  "owl": "zveu8v76zt",
+  "flamingo": "2e9p39mzwuk",
+  "peacock": "8lk56zghh",
+  "chameleon": "1ni928kht3p",
+  "butterfly": "12ctmrdc5xv",
+  "lobster": "2bktkz1az62"
  },
  "belly": {
   "elephant": "18s7d1irten",
@@ -482,7 +562,15 @@
   "unicorn": "1ch54oz6b9a",
   "pegasus": "xa9rsutnie",
   "griffin": "2chzgedevlm",
-  "mammoth": "1vdut2gy1sz"
+  "mammoth": "1vdut2gy1sz",
+  "kangaroo": "wx9lwti8d8",
+  "hedgehog": "27vl1s3a8cm",
+  "owl": "w0jegaspxt",
+  "flamingo": "1fseucrmzuw",
+  "peacock": "f78h00qoma",
+  "chameleon": "2bhmj8p7o00",
+  "butterfly": "1ix1ylx4vbf",
+  "lobster": "iq1wqylayj"
  },
  "rump": {
   "elephant": "7jt4mnc30h",
@@ -526,7 +614,15 @@
   "unicorn": "1b69aikx4rz",
   "pegasus": "1gjcztzmd77",
   "griffin": "jng3koa2iu",
-  "mammoth": "26b99b88egl"
+  "mammoth": "26b99b88egl",
+  "kangaroo": "ongitezo26",
+  "hedgehog": "jo9h1uw4bm",
+  "owl": "13okpdxfxep",
+  "flamingo": "5u1awjuhc4",
+  "peacock": "1xpt07mib4t",
+  "chameleon": "2dlu664omly",
+  "butterfly": "21kzkojvbki",
+  "lobster": "p4en3r1fme"
  },
  "head": {
   "elephant": "1yuw09modou",
@@ -570,7 +666,15 @@
   "unicorn": "20yxrmgv8v6",
   "pegasus": "1sit30ggj05",
   "griffin": "ryaam32eon",
-  "mammoth": "1je3187kxy4"
+  "mammoth": "1je3187kxy4",
+  "kangaroo": "31bbp62fbr",
+  "hedgehog": "2dg6k3wulcq",
+  "owl": "161p1pemm0c",
+  "flamingo": "2flgl8y6qox",
+  "peacock": "38btzrwztj",
+  "chameleon": "1pomqr7515",
+  "butterfly": "1rh1mw28idv",
+  "lobster": "p55dvs4at4"
  },
  "horns": {
   "cow": "jzq2b1f2e2",
@@ -581,7 +685,9 @@
   "rhino": "q162c452mp",
   "triceratops": "1lgolwrobiv",
   "dragon": "92fymch6nm",
-  "unicorn": "1zxh53teg2s"
+  "unicorn": "1zxh53teg2s",
+  "butterfly": "1yadg1o5pwf",
+  "lobster": "1amktd14e6u"
  },
  "wings": {
   "chicken": "1vhmp7mbkkk",
@@ -590,7 +696,11 @@
   "ostrich": "1k2o81d3xfm",
   "dragon": "23u6b5q7qng",
   "pegasus": "150xfemvz2p",
-  "griffin": "1rpm1f1rknc"
+  "griffin": "1rpm1f1rknc",
+  "owl": "48bx0kx7x3",
+  "flamingo": "u22o64fk2e",
+  "peacock": "urvhd1pcuf",
+  "butterfly": "ugfjdtdies"
  },
  "hairHead": {
   "lion": "1agma7knerz",
@@ -609,7 +719,9 @@
   "ostrich": "n9bzyq6c2",
   "unicorn": "29ggotp6as2",
   "pegasus": "soy0v6vs3y",
-  "mammoth": "88oxr9wm5d"
+  "mammoth": "88oxr9wm5d",
+  "hedgehog": "1trn0fojb1i",
+  "butterfly": "msaagyi71"
  },
  "hairFace": {
   "dog": "gfd3xr8akm",
@@ -626,7 +738,8 @@
   "human": "1wbel5p5uwj",
   "dragon": "2ga2z8gfs1h",
   "unicorn": "mhkqn7lvgi",
-  "mammoth": "17thls49crs"
+  "mammoth": "17thls49crs",
+  "hedgehog": "mlmhmqsu5a"
  },
  "hairBrows": {
   "elephant": "8t44r5lb8m",
@@ -639,7 +752,8 @@
   "monkey": "nxavs2qodv",
   "human": "3ly0e47cmk",
   "ostrich": "mp2a2rsc11",
-  "mammoth": "wr65h1p0gs"
+  "mammoth": "wr65h1p0gs",
+  "kangaroo": "1jej936pvv"
  },
  "hairArms": {
   "lion": "1z9k7rpi7gk",
@@ -666,14 +780,16 @@
   "bear": "qnr2tk061e",
   "goat": "2dn8i2m51sc",
   "monkey": "1gfy2th7bic",
-  "mammoth": "tjt8nopfb3"
+  "mammoth": "tjt8nopfb3",
+  "hedgehog": "1lrbc9uwn97"
  },
  "hairRump": {
   "fox": "177eup3icg8",
   "bear": "2dnszdy4tmd",
   "deer": "pggyondibh",
   "monkey": "ajmh3amors",
-  "mammoth": "2wmdvid4uo"
+  "mammoth": "2wmdvid4uo",
+  "hedgehog": "21oz0ditgxw"
  },
  "hairTail": {
   "elephant": "83r2xor70m",
@@ -730,6 +846,12 @@
   "unicorn": "glnm07zmu1",
   "pegasus": "1hl1j8grrss",
   "griffin": "27mrdvgy0df",
-  "mammoth": "oev51qbm65"
+  "mammoth": "oev51qbm65",
+  "kangaroo": "1l805i8vk42",
+  "hedgehog": "1wmgvptl4ai",
+  "owl": "12vprlbaqev",
+  "flamingo": "2pk2ojs8gq",
+  "peacock": "1dxg3kmtcvl",
+  "chameleon": "qqweh39lse"
  }
 }

@@ -754,7 +754,7 @@ export class App {
       const slot = button.dataset.slot as SlotId;
       const missing = !canCarry(slot, this.selection, this.shaping);
       button.disabled = missing;
-      button.querySelector('small')!.textContent = missing ? missingPlace(slot) : this.isBare(slot) ? 'keine' : this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
+      button.querySelector('small')!.textContent = missing ? missingPlace(slot, this.shaping.removed) : this.isBare(slot) ? 'keine' : this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
     }
   }
 

@@ -26,6 +26,8 @@ const SHAGGY = 0x7a4c2a;
 const GOAT = 0xd9ccb4;
 const BEAR = 0x4e301b;
 const MONKEY = 0x4c3425;
+const SPINE = 0x5a4331;
+const SPINE_TIP = 0xe9dcc0;
 
 export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = Object.fromEntries(Object.entries({
   elephant: {
@@ -182,4 +184,18 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
   },
   pegasus: horse(0xc9d3de, 0xf4f6f8, 0.52, 'Langes silbernes Haar'),
   griffin: { hairTail: hair('Löwenquaste', 'Dunkles Haar', 0x54301a, undefined, g.tassel(0.34)), tongue: bird },
+  kangaroo: { hairBrows: lashes(), tongue: tongue('Schmal', { reach: 0.1, every: 10 }) },
+  hedgehog: {
+    hairHead: hair('Stachelhaube', 'Spitze, helle Stacheln', SPINE, SPINE_TIP, g.spines(0.2, 'head'), STIFF),
+    hairFace: hair('Struppiger heller Backenbart', 'Borstiges Fell', 0xd8c3a0, undefined, [...g.cheeks(0.1), ...g.whiskers(0.2, 0x2b1d14, 0.005)], STIFF),
+    hairRump: hair('Stachelkleid über den ganzen Rücken', 'Spitze, helle Stacheln', SPINE, SPINE_TIP, g.spines(0.27, 'back'), 'Starr, sträuben sich nach hinten'),
+    hairBelly: hair('Borstiger Saum', 'Struppiges Fell', 0xb99c74, 0xe0cda8, g.fringe(0.13, 6, 120)),
+    tongue: tongue('Schmal und rosa', { width: 0.8, reach: 0.08, every: 8 }),
+  },
+  owl: { tongue: bird },
+  flamingo: { tongue: tongue('Dick und fleischig', { reach: 0.04, every: 12, color: 0xd87f7c }, 'Pumpt Wasser durch den Schnabel') },
+  peacock: { tongue: bird },
+  chameleon: { tongue: tongue('Schleuderzunge, länger als der Körper', { habit: 'shoot', reach: 1.15, every: 5, color: 0xe07a86 }, 'Schießt blitzartig heraus', 'Rosa, klebrig') },
+  butterfly: { hairHead: hair('Pelziger Kragen', 'Feine dunkle Haare', 0x2b2320, 0x6b5a4a, [{ place: 'neck', along: [0.1, 1.3], rows: 5, around: [0, 130], columns: 6, length: 0.13, comb: [0.2, 0, -1], lift: 0.45, droop: 0.1, soft: 0.1, full: 2 }]) },
+  lobster: {},
 } satisfies Record<SpeciesId, Extras>).map(([species, given]) => [species, extras(given)])) as Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>>;

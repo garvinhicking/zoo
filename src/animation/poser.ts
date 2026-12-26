@@ -800,10 +800,16 @@ export class Poser {
         also(also(q, X, f.tail / count + f.fluke * share * run), Y, f.tailWave * share * run);
       };
     }
+    if (slot === 'horns') {
+      // Feelers sway, horns do not move.
+      return amplitude === 0 ? undefined : (s, f, q) => q.setFromAxisAngle(X, swing * this.ease * (wave(s, frequency) + 0.6 * wave(s, frequency * 2.7, 1)) - 0.12 * f.earsBack);
+    }
     if (slot === 'nose') {
       // Sniffing comes in short bursts.
       return (s, _f, q) => q.setFromAxisAngle(X, swing * wave(s, frequency) * Math.max(0, wave(s, 0.15)));
     }
+    // Mouths without a jaw feel around with their limbs.
+    if (slot === 'mouth' && !this.skeleton.jaw) return (s, _f, q) => q.setFromAxisAngle(X, swing * this.ease * wave(s, frequency) * Math.max(0, wave(s, 0.21)));
     if (bone === 'jaw') {
       const motion = this.motionOf('mouth');
       const rest = this.skeleton.jaw?.angle ?? 0;

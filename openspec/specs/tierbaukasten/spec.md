@@ -150,6 +150,10 @@ Das System MUST Kopfhaare, Gesichtshaare, Augenbrauen, Armhaare, Beinhaare, Bauc
 - **WHEN** ein Tier ohne Schwanz Schwanzhaare bekommt
 - **THEN** wachsen sie direkt aus dem Po
 
+#### Scenario: Maul ohne Kiefer
+- **WHEN** ein Tier das Maul von Schmetterling oder Hummer trägt
+- **THEN** ist die Zunge als „kein Platz“ gekennzeichnet und nicht wählbar, ein Bart wächst weiterhin unter dem Maul
+
 ### Requirement: Haare im Dreiecksbudget
 Der Modus „Performance“ MUST auch das zotteligste Mischwesen mit höchstens 15.000 Dreiecken und ohne zusätzlichen Zeichenaufruf darstellen.
 

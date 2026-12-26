@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { footOf, uniformSelection } from '../src/catalog';
+import { NATURAL, footOf, partAt, uniformSelection } from '../src/catalog';
 import { LEG_LENGTH } from '../src/skeleton/body';
 import { buildSkeleton, placeOnPart } from '../src/skeleton/build';
+import { toRadius } from '../src/skeleton/frame';
 import { manySelections, elephantWith } from './helpers';
 
 test('1,024 combinations give a valid hierarchy with feet on the ground', () => {
@@ -27,6 +28,8 @@ test('1,024 combinations give a valid hierarchy with feet on the ground', () => 
         ),
         // Hooves are details.
         ...details.flatMap((d) => (d.slot === footOf(slot) && d.detail.kind === 'limb' && d.detail.level ? d.detail.points.map((p) => placeOnPart(d, p)[1]) : [])),
+        // Thin legs consist of nothing else.
+        ...(partAt(slot, selection, NATURAL).end?.slim ? details : []).flatMap((d) => (d.slot === footOf(slot) && d.detail.kind === 'limb' ? d.detail.points.map((p, i) => placeOnPart(d, p)[1] - toRadius(d.frame, (d.detail as { radii: readonly number[] }).radii[i])) : [])),
       );
       if (lowest > 0.01 * LEG_LENGTH) problems.push(`${slot} hovers by ${lowest}`);
     }

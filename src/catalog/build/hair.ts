@@ -61,6 +61,14 @@ export const growths = {
   bristles: (length: number, rows: number): Growth[] => [
     { place: 'neck', along: [-0.2, 1.1], rows, around: [-16, 16], columns: 2, mirror: false, length, comb: [0, 0, -1], lift: 0.6, droop: 0, soft: 0.1, full: 1.3 },
   ],
+  /** Stiff spines that stand off the skin and point backwards: over the whole back or on the head. */
+  spines: (length: number, where: 'back' | 'head'): Growth[] => where === 'head'
+    ? [{ place: 'crown', along: [26, 88], rows: 5, around: [48, 180], columns: 8, length, comb: [0.1, 0.1, -1], lift: 0.55, droop: 0, soft: 0.02, full: 1, stout: 0.09 }]
+    : [
+        { place: 'neck', along: [-0.2, 0.9], rows: 5, around: [0, 100], columns: 5, length: length * 0.9, comb: [0.1, 0, -1], lift: 0.6, droop: 0, soft: 0.02, full: 1, stout: 0.085 },
+        { place: 'torso', along: [-0.36, 1.12], rows: 13, around: [0, 104], columns: 10, length, comb: [0.1, -0.05, -1], lift: 0.62, droop: 0, soft: 0.02, full: 1, stout: 0.085 },
+        { place: 'rump', along: [-14, 62], rows: 4, around: [110, 180], columns: 5, length, comb: [0.2, 0.1, -1], lift: 0.75, droop: 0, soft: 0.02, full: 1, stout: 0.085 },
+      ],
   /** Longer fur on the throat and below the neck. */
   throat: (length: number, from = 0.15): Growth[] => [
     { place: 'neck', along: [from, 0.95], rows: 9, around: [128, 180], columns: 3, length, comb: [0.1, -1, -0.2], lift: 0.12, droop: 0.9, soft: 0.6, full: 2 },

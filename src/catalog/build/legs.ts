@@ -1,7 +1,11 @@
 import { surfaceOf } from '../surfaces';
-import type { MuscleDef, PartDef, SurfaceId, Vec3 } from '../types';
+import type { DetailDef, MuscleDef, PartDef, SurfaceId, Vec3 } from '../types';
 
-export type LegStyle = 'paw' | 'hoof' | 'sole' | 'column' | 'bird' | 'frog';
+export type LegStyle = 'paw' | 'hoof' | 'sole' | 'column' | 'bird' | 'frog' | 'hopper' | 'stilt' | 'insect' | 'claw';
+
+/** Too thin for the grid, so only the hip is part of the skin. */
+type SlimStyle = 'stilt' | 'insect' | 'claw';
+const isSlim = (style: LegStyle): style is SlimStyle => style === 'stilt' || style === 'insect' || style === 'claw';
 
 export interface LegOptions {
   style: LegStyle;
@@ -16,6 +20,8 @@ export interface LegOptions {
   softness?: number;
   tone?: number;
   armLength?: number;
+  /** Shine of thin legs, up to 1. */
+  gloss?: number;
   form: string;
   coat: string;
   motion: string;
@@ -30,6 +36,8 @@ interface Geometry {
   sole: number;
   amplitude: number;
   stretchAbove?: number;
+  /** Distance of knee and ankle to the side of the hip. */
+  out?: readonly [number, number];
 }
 
 const GEOMETRY: Record<LegStyle, { front: Geometry; hind: Geometry }> = {
@@ -57,6 +65,26 @@ const GEOMETRY: Record<LegStyle, { front: Geometry; hind: Geometry }> = {
   bird: {
     front: { knee: [-0.3, 0.1], ankle: [-0.62, -0.12], radii: [0.15, 0.08, 0.045, 0.034], sole: 0, amplitude: 40 },
     hind: { knee: [-0.3, 0.1], ankle: [-0.62, -0.12], radii: [0.17, 0.09, 0.045, 0.034], sole: 0, amplitude: 40 },
+  },
+  // Kangaroo: small arms, a heavy thigh and a heel far behind the knee.
+  hopper: {
+    front: { knee: [-0.45, -0.05], ankle: [-0.86, 0.04], radii: [0.13, 0.09, 0.08, 0.05], sole: 0.05, amplitude: 34 },
+    hind: { knee: [-0.42, 0.2], ankle: [-0.86, -0.17], radii: [0.29, 0.15, 0.115, 0.062], sole: -0.16, amplitude: 46 },
+  },
+  // Wading bird: what looks like a knee is the heel in the middle of the leg, and it bends backwards.
+  stilt: {
+    front: { knee: [-0.45, -0.05], ankle: [-0.86, 0], radii: [0.12, 0.034, 0.03, 0.024], sole: 0, amplitude: 40 },
+    hind: { knee: [-0.45, -0.05], ankle: [-0.86, 0], radii: [0.12, 0.034, 0.03, 0.024], sole: 0, amplitude: 40 },
+  },
+  // Up and out to the knee, then down.
+  insect: {
+    front: { knee: [-0.16, 0.12], ankle: [-0.94, 0.3], radii: [0.09, 0.034, 0.03, 0.018], sole: 0.3, amplitude: 34, out: [0.2, 0.34] },
+    hind: { knee: [-0.16, -0.12], ankle: [-0.94, -0.3], radii: [0.09, 0.034, 0.03, 0.018], sole: -0.3, amplitude: 34, out: [0.2, 0.34] },
+  },
+  // Arm of a lobster, which stretches its pincer ahead.
+  claw: {
+    front: { knee: [-0.3, 0.2], ankle: [-0.8, 0.62], radii: [0.13, 0.085, 0.09, 0.075], sole: 0.62, amplitude: 26, out: [0.26, 0.3] },
+    hind: { knee: [-0.3, -0.1], ankle: [-0.8, 0.1], radii: [0.13, 0.085, 0.09, 0.075], sole: 0.1, amplitude: 26, out: [0.26, 0.3] },
   },
 };
 
@@ -99,6 +127,32 @@ export function leg(end: 'front' | 'hind', options: LegOptions): PartDef {
       softness,
       tone,
       reach,
+    };
+  }
+  if (isSlim(style)) {
+    const [kneeX, ankleX] = g.out ?? [0, 0];
+    const [knee, ankle]: Vec3[] = [[kneeX, ...g.knee], [ankleX, ...g.ankle]];
+    const along = (from: Vec3, to: Vec3, t: number): Vec3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
+    const hue = surfaceOf(footSurface).color;
+    const hip = along([0, 0, 0], knee, style === 'stilt' ? 0.4 : 0.3);
+    const limb = (bone: string, points: Vec3[], radii: number[]): DetailDef => ({ kind: 'limb', bone, color: hue, gloss: options.gloss ?? 0.15, round: true, points, radii });
+    return {
+      traits: { form: options.form, surface: options.coat, motion: options.motion },
+      surface,
+      motion: { frequency: 0.5, amplitude: g.amplitude },
+      bones: [{ name: 'upper', at: [0, 0, 0] }, { name: 'lower', parent: 'upper', at: knee }, { name: 'foot', parent: 'lower', at: ankle }],
+      shapes: [{ kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: hip, radii: [r0, r0 * 0.6] }],
+      details: [
+        limb('upper', [along([0, 0, 0], knee, 0.05), along([0, 0, 0], knee, 0.3), along([0, 0, 0], knee, 0.65), knee], [r1 * 0.6, r1 * 1.2, r1 * 1.05, r1]),
+        // The joint is a little thicker than what it connects.
+        limb('lower', [along(knee, ankle, -0.04), along(knee, ankle, 0.05), along(knee, ankle, 0.18), along(knee, ankle, 0.6), ankle], [r2 * 1.1, r2 * 1.35, r2, r3 + (r2 - r3) * 0.4, r3]),
+      ],
+      end: { radius: r3, depth: g.sole, surface: footSurface, slim: true },
+      muscles: [],
+      softness,
+      tone,
+      reach,
+      armLength: options.armLength,
     };
   }
   return {

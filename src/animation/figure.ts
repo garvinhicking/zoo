@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { catalog } from '../catalog';
+import { catalog, type SpeciesId } from '../catalog';
 import { LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { HANGING } from '../skeleton/frame';
 import { waterline, type Medium } from '../scenery/terrain';
@@ -46,13 +46,16 @@ export interface BodyPlan {
   tuck: number;
 }
 
+/** Species whose hind legs leap together. */
+const JUMPERS: readonly SpeciesId[] = ['frog', 'rabbit', 'kangaroo'];
+
 export function planOf(skeleton: Skeleton): BodyPlan {
   const { selection, legSlots, stance, pitch, swims, shapes, bones } = skeleton;
   const upright = stance === 2;
   const fronts = legSlots.filter((slot) => slot.startsWith('legFront')).length;
   const hinds = legSlots.length - fronts;
   const mean = legSlots.reduce((sum, slot) => sum + catalog[selection[slot]].parts[slot].motion.amplitude, 0) / max(1, legSlots.length);
-  const jumper = (['legHindLeft', 'legHindRight'] as const).every((slot) => legSlots.includes(slot) && (selection[slot] === 'frog' || selection[slot] === 'rabbit'));
+  const jumper = (['legHindLeft', 'legHindRight'] as const).every((slot) => legSlots.includes(slot) && JUMPERS.includes(selection[slot]));
   const prone = max(0, pitch - 0.14);
   const root = new Vector3(...bones[0].rest);
   const turned = new Quaternion().setFromAxisAngle(X, prone);

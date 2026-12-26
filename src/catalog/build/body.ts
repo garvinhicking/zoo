@@ -1,3 +1,4 @@
+import { surfaceOf } from '../surfaces';
 import type { DetailDef, PartDef, ShapeDef, SurfaceId, Vec3 } from '../types';
 
 export interface TorsoOptions {
@@ -59,7 +60,7 @@ export function torso(o: TorsoOptions): { chest: PartDef; belly: PartDef; rump: 
   };
 }
 
-export type TailStyle = 'whip' | 'cat' | 'slim' | 'stub' | 'bushy' | 'dock' | 'reptile' | 'curl' | 'fan' | 'fluke' | 'fish' | 'none';
+export type TailStyle = 'whip' | 'cat' | 'slim' | 'stub' | 'bushy' | 'dock' | 'reptile' | 'curl' | 'fan' | 'fluke' | 'fish' | 'prop' | 'spiral' | 'abdomen' | 'none';
 
 export interface TailOptions {
   surface: SurfaceId;
@@ -86,6 +87,12 @@ const PATHS: Record<Exclude<TailStyle, 'none'>, { points: Vec3[]; radii: number[
   curl: { points: [[0, 0, 0.05], [0, 0.1, -0.12], [0.1, 0.2, -0.16], [0.04, 0.27, -0.1], [-0.06, 0.2, -0.14]], radii: [0.07, 0.05, 0.045, 0.04, 0.03], frequency: 1.4, amplitude: 10 },
   fan: { points: [[0, 0, 0.1], [0, 0.03, -0.12], [0, 0.05, -0.25]], radii: [0.17, 0.12, 0.07], frequency: 0.5, amplitude: 8 },
   fluke: { points: [[0, -0.02, 0.25], [0, -0.08, -0.35], [0, -0.08, -0.9], [0, -0.02, -1.3]], radii: [0.36, 0.27, 0.15, 0.08], frequency: 0.5, amplitude: 14 },
+  // Heavy third leg of a kangaroo: down to the ground and along it.
+  prop: { points: [[0, -0.12, 0.2], [0, -0.42, -0.3], [0, -0.82, -0.72], [0, -1.12, -1.2], [0, -1.18, -1.85]], radii: [0.31, 0.24, 0.175, 0.125, 0.06], frequency: 0.3, amplitude: 5 },
+  // Runs out into a coil, which is a detail.
+  spiral: { points: [[0, 0, 0.12], [0, -0.03, -0.3], [0, -0.1, -0.66], [0, -0.14, -0.98]], radii: [0.17, 0.13, 0.1, 0.075], frequency: 0.25, amplitude: 7 },
+  // Slender hind body of an insect.
+  abdomen: { points: [[0, 0, 0.12], [0, -0.02, -0.28], [0, -0.1, -0.68], [0, -0.22, -1.02]], radii: [0.15, 0.19, 0.17, 0.08], frequency: 0.35, amplitude: 6 },
   fish: { points: [[0, 0, 0.25], [0, 0, -0.25], [0, 0, -0.6], [0, 0, -0.8]], radii: [0.36, 0.23, 0.11, 0.07], frequency: 0.7, amplitude: 20 },
 };
 
@@ -100,6 +107,29 @@ export function tail(style: TailStyle, o: TailOptions): PartDef {
   const accent = o.accent ?? 0x2a2523;
   const details: DetailDef[] = [...(o.details ?? [])];
   const sheet = (rows: Vec3[][], tip?: number) => details.push({ kind: 'sheet', bone: end, color: accent, tipColor: tip, rows });
+  if (style === 'spiral') {
+    // One and a half turns downwards and inwards, too tight for the grid.
+    const { color } = surfaceOf(o.surface);
+    const coil = Array.from({ length: 23 }, (_, i): Vec3 => {
+      const t = i / 22;
+      const angle = 0.12 + t * 1.62 * 2 * Math.PI;
+      const r = 0.36 * (1 - 0.8 * t ** 0.9) * s;
+      return [0.05 * t * s, last[1] - 0.36 * s + Math.cos(angle) * r, last[2] - Math.sin(angle) * r];
+    });
+    const start: Vec3 = [0, last[1] + 0.01 * s, last[2] + 0.12 * s];
+    details.push({ kind: 'limb', bone: end, color, gloss: 0.15, points: [start, ...coil], radii: [0.078 * s, ...coil.map((_, i) => (0.079 - 0.0024 * i) * s)] });
+  }
+  if (style === 'abdomen') {
+    // Pale rings between the segments.
+    for (let i = 0; i < 6; i++) {
+      const t = 0.08 + i * 0.15;
+      const k = Math.min(at.length - 2, Math.floor(t * (at.length - 1)));
+      const u = t * (at.length - 1) - k;
+      const r = (radii[k] + (radii[k + 1] - radii[k]) * u) * s;
+      const [cy, cz] = [1, 2].map((a) => at[k][a] + (at[k + 1][a] - at[k][a]) * u);
+      details.push({ kind: 'tube', bone: `seg${k}`, color: accent, points: Array.from({ length: 13 }, (_, j): Vec3 => [Math.sin((j / 12) * 2 * Math.PI) * r, cy + Math.cos((j / 12) * 2 * Math.PI) * r, cz - 0.1 * r * Math.cos((j / 12) * 2 * Math.PI)]), radii: Array.from({ length: 13 }, () => 0.02 * s) });
+    }
+  }
   if (style === 'fan') {
     // Tail feathers side by side, seen from above and below.
     sheet([0, 0.5, 1].map((t) => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((u): Vec3 => [u * (0.07 + 0.3 * t) * s, last[1] + (0.02 + 0.14 * t) * s, last[2] - (0.62 * t * (1 - 0.18 * u * u)) * s + 0.04])), o.accentTip);

@@ -28,6 +28,7 @@ export const SPECIES_CODES: Record<SpeciesId, number> = {
   monkey: 21, human: 22, chicken: 23, eagle: 24, penguin: 25, ostrich: 26, crocodile: 27, turtle: 28, frog: 29,
   goldfish: 30, shark: 31, dolphin: 32, trex: 33, triceratops: 34, brachiosaurus: 35, stegosaurus: 36,
   dragon: 37, unicorn: 38, pegasus: 39, griffin: 40, mammoth: 41,
+  kangaroo: 42, hedgehog: 43, owl: 44, flamingo: 45, peacock: 46, chameleon: 47, butterfly: 48, lobster: 49,
 };
 export const SLOT_CODES: Record<SlotId, number> = {
   legFrontLeft: 0, legFrontRight: 1, legHindLeft: 2, legHindRight: 3, tail: 4, nose: 5, mouth: 6, eyes: 7,

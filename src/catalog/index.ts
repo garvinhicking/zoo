@@ -1,6 +1,7 @@
 import { dog } from './dog';
 import { elephant } from './elephant';
 import { mammoth } from './mammoth';
+import { newcomers } from './newcomers';
 import { moreSpecies } from './species';
 import {
   CARRIER, FOOT_SLOTS, SLOT_IDS, SPECIES_IDS, followersOf, isExtraSlot, isFootSlot, legOf,
@@ -12,7 +13,7 @@ export * from './quality';
 export * from './surfaces';
 export * from './types';
 
-export const catalog: Catalog = { elephant, dog, mammoth, ...moreSpecies };
+export const catalog: Catalog = { elephant, dog, mammoth, ...moreSpecies, ...newcomers };
 
 export function uniformSelection(species: SpeciesId): Selection {
   return Object.fromEntries(SLOT_IDS.map((slot) => [slot, species])) as Selection;
@@ -48,7 +49,9 @@ export function canCarry(slot: SlotId, selection: Selection, { removed }: Shapin
   if (isFootSlot(slot)) return ends(legOf(slot));
   if (slot === 'hairArms') return ends('legFrontLeft') || ends('legFrontRight');
   if (slot === 'hairLegs') return ends('legHindLeft') || ends('legHindRight');
-  return !(slot === 'tongue' || slot === 'hairFace') || !removed.includes('mouth');
+  // Insects have a mouth, but no room in it.
+  if (slot === 'tongue') return !removed.includes('mouth') && data[selection.mouth].parts.mouth.bed !== undefined;
+  return slot !== 'hairFace' || !removed.includes('mouth');
 }
 
 /** Exchanges one part. Feet, hair and tongue follow the part below them until they get a form of their own. */
