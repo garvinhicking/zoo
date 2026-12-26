@@ -16,14 +16,20 @@ export interface Terrain {
   readonly afloat: boolean;
   /** Metres by which floating animals rise and sink. */
   readonly swell: number;
+  readonly medium: Medium;
+  /** Height of whatever could be in the way of a body above the path, compared to `base`. */
+  readonly ridge: number;
 }
 
-const FLAT = { period: 48, flat: true, height: () => 0, base: () => 0, afloat: false, swell: 0 } as const;
+/** Land, on the water or below it: movements in water are slower and need no ground. */
+export type Medium = 'land' | 'surface' | 'under';
+
+const FLAT = { period: 48, flat: true, height: () => 0, base: () => 0, afloat: false, swell: 0, medium: 'land', ridge: 0 } as const;
 /** Ground of the overview and of all measurements. */
 export const LEVEL: Terrain = FLAT;
 export const LAND: Terrain = { ...FLAT, swell: 0.035 };
-export const SEABED: Terrain = { ...FLAT, swell: 0.12 };
-export const SEA: Terrain = { ...FLAT, afloat: true, swell: 0.05 };
+export const SEABED: Terrain = { ...FLAT, swell: 0.12, medium: 'under' };
+export const SEA: Terrain = { ...FLAT, afloat: true, swell: 0.05, medium: 'surface' };
 
 export const wrap = (value: number, period: number): number => ((((value + period / 2) % period) + period) % period) - period / 2;
 
@@ -88,6 +94,7 @@ export const STEPPING_STONES: Terrain = {
   },
   // Middle between the ground and the highest stones.
   base: () => 0.09,
+  ridge: 0.16,
 };
 
 // --- mountain path -----------------------------------------------------------
@@ -134,6 +141,7 @@ export const MOUNTAIN_PATH: Terrain = {
     return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   },
   base: pathHeight,
+  ridge: 0.05,
 };
 
 // --- feet --------------------------------------------------------------------

@@ -10,20 +10,23 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import type { MotionState } from '../animation/motion';
+import { initialMotion, type MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SoftBody } from '../animation/softBody';
 import type { RenderMode } from '../mesh/quality';
 import type { Scenery } from '../scenery/scenery';
 import { LEVEL, hullAt, waterline, type Hull, type Terrain } from '../scenery/terrain';
+import type { Skeleton } from '../skeleton/build';
 import { FIELD_OF_VIEW, viewPosition, type View } from '../view/camera';
 import type { MeshSuccess } from '../worker/meshJob';
 import { CreatureGeometry, CreatureInstance } from './creature';
 import { Ground, createBlobShadow } from './ground';
 import { createMaterials, type CreatureMaterials } from './materials';
-import { Surroundings } from './surroundings';
+import { Surroundings, paleness } from './surroundings';
 
 const SKY = 0xcfe3ee;
+/** Seconds within which the camera has caught up with most of a movement; it follows a tumbling animal even more calmly. */
+const FOLLOWING = 0.38;
 const NO_HULL: Hull = { z: 0, halfWidth: 1, halfLength: 1 };
 
 interface Animal {
@@ -55,6 +58,13 @@ export class Stage {
   private travel = 0;
   private level = 0;
   private hull = NO_HULL;
+  /** How far the camera has followed the animal, and at which time. */
+  private readonly follow = new Vector3();
+  private followed = NaN;
+  /** Farthest point of the animal from its middle. */
+  private reach = 0;
+  private readonly aim = new Vector3();
+  private readonly shifted = initialMotion();
 
   /** Throws if the browser cannot provide WebGL 2. Without a host the picture stays invisible. */
   constructor(
@@ -136,8 +146,12 @@ export class Stage {
   }
 
   /** Point of the rest pose that belongs to a point in the current picture. */
-  unsettle(point: Vector3): Vector3 {
-    return this.animals[0]?.poser.unsettle(point) ?? point;
+  detach(point: Vector3): Vector3 {
+    return this.animals[0]?.poser.detach(point) ?? point;
+  }
+
+  get eye(): Vector3 {
+    return this.camera.position;
   }
 
   /** GPU name for the benchmark report. */
@@ -175,6 +189,7 @@ export class Stage {
     this.geometry = new CreatureGeometry(data, this.mode === 'highQuality');
     this.level = waterline(data.skeleton.shapes, data.skeleton.swims);
     this.hull = hullAt(data.skeleton.shapes, this.level);
+    this.reach = reachOf(data.skeleton);
     this.fillAnimals();
   }
 
@@ -207,7 +222,12 @@ export class Stage {
 
   render(view: View, motion: MotionState): void {
     for (const { instance, poser, soft, timeShift } of this.animals) {
-      const state = timeShift ? { ...motion, time: motion.time + timeShift, phase: motion.phase + timeShift } : motion;
+      const state = timeShift ? Object.assign(this.shifted, motion) : motion;
+      if (timeShift) {
+        state.time += timeShift;
+        state.beat += timeShift;
+        state.phase += timeShift;
+      }
       poser.update(state);
       soft.update(poser, state);
       instance.apply(poser, this.mode === 'highQuality' ? soft.ears : null);
@@ -216,11 +236,33 @@ export class Stage {
     this.ground?.update(motion.ground);
     // On a slope the camera follows the animal, whose views are all planned for level ground.
     const poser = this.count === 1 ? this.animals[0]?.poser : undefined;
-    const target = poser ? poser.settle(view.target.clone()) : view.target;
-    this.camera.position.copy(viewPosition({ ...view, target }));
+    const target = this.aim.copy(view.target);
+    let { distance } = view;
+    if (poser) {
+      const { figure, carry } = poser;
+      poser.settle(target);
+      this.catchUp(carry, motion.time, FOLLOWING + 0.9 * figure.spin);
+      target.add(this.follow);
+      distance = Math.max(distance * figure.room, figure.spin * this.reach);
+    }
+    this.camera.position.copy(viewPosition({ ...view, distance, target }));
+    if (this.follow.y !== 0) {
+      const { position } = this.camera;
+      position.y = Math.max(position.y, this.floorAt(position.x, position.z) + 0.25);
+    }
     this.camera.lookAt(target);
-    this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull });
+    const height = poser?.carry.y ?? 0;
+    if (this.blobTemplate) this.blobTemplate.material.opacity = paleness(height);
+    this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull, height });
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** A leap or a flight stays in the picture, but the camera only follows softly. */
+  private catchUp(carry: Vector3, time: number, seconds: number): void {
+    const dt = time - this.followed;
+    this.followed = time;
+    if (!(dt >= 0 && dt < 0.5)) this.follow.copy(carry);
+    else this.follow.lerp(carry, 1 - Math.exp(-dt / seconds));
   }
 
   /** Screen position of a joint and its distance to the camera. */
@@ -236,7 +278,7 @@ export class Stage {
 
   /** Screen position of a point in the rest pose and the size of one metre there, in pixels. */
   projectPoint(point: Vector3): { x: number; y: number; metre: number } | null {
-    const posed = this.animals[0]?.poser.settle(point.clone()) ?? point;
+    const posed = this.animals[0]?.poser.attach(point.clone()) ?? point;
     const distance = posed.distanceTo(this.camera.position);
     const screen = posed.project(this.camera);
     if (screen.z > 1) return null;
@@ -290,4 +332,15 @@ export class Stage {
     }
     this.animals = [];
   }
+}
+
+/** Distance that keeps the camera out of an animal that turns over. */
+function reachOf({ shapes, bones }: Skeleton): number {
+  const root = new Vector3(...bones[0].rest);
+  const at = new Vector3();
+  let reach = 0;
+  for (const shape of shapes) {
+    for (const p of shape.kind === 'capsule' ? [shape.from, shape.to] : [shape.center]) reach = Math.max(reach, at.set(...p).distanceTo(root) + Math.max(...shape.radii));
+  }
+  return reach + 0.9;
 }

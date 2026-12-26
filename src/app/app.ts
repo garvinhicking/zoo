@@ -8,7 +8,7 @@ import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { FlatView } from '../render/flatView';
 import { Stage } from '../render/stage';
-import { CameraRig, viewPosition, type Clearance, type View } from '../view/camera';
+import { CameraRig, type Clearance, type View } from '../view/camera';
 import { FairyDust } from '../view/fairyDust';
 import { focusOn, overview, samplePoint, sideView } from '../view/focus';
 import { isBehindBody } from '../view/occlusion';
@@ -20,10 +20,11 @@ import { loadScenery, saveScenery, type Scenery } from '../scenery/scenery';
 import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
-import { browserName, loadMode, loadShowMarkers, saveMode, saveShowMarkers, suggestMode } from './device';
+import { browserName, loadMode, loadMotion, loadShowMarkers, saveMode, saveMotion, saveShowMarkers, suggestMode } from './device';
 import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, sizeLabels } from './labels';
+import { MotionPanel } from './motionPanel';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
 import { SceneryPanel } from './sceneryPanel';
@@ -66,7 +67,8 @@ export class App {
   private mode: RenderMode;
   private level: DetailLevel = DEFAULT_DETAIL;
   private scenery: Scenery = loadScenery(localStorageOrStub());
-  private motionChoice: Motion = 'stand';
+  private motionChoice: Motion = loadMotion(localStorageOrStub());
+  private readonly motions: MotionPanel;
   private motion = initialMotion();
   /** View to return to after the pause; null while everything moves. */
   private pausedFrom: View | null = null;
@@ -124,6 +126,18 @@ export class App {
       },
       close: () => this.togglePanel(null),
     });
+    this.motions = new MotionPanel(element, {
+      choose: (motion) => this.chooseMotion(motion),
+      pause: (paused) => (paused ? this.pause() : this.resume()),
+      toggled: () => {
+        if (this.motions.open) this.togglePanel(null, true);
+        this.layout();
+        if (this.resting) this.drawFlat();
+      },
+    });
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.motion.calm = calm.matches;
+    calm.addEventListener?.('change', () => (this.motion.calm = calm.matches));
     new SceneryPanel(element('scenery'), this.scenery, (scenery) => this.setScenery(scenery));
     this.gallery = new Gallery({
       createWorker,
@@ -294,10 +308,24 @@ export class App {
     this.scenery = scenery;
     saveScenery(localStorageOrStub(), scenery);
     this.stage.setScenery(scenery);
+    this.syncMotion();
     if (!this.resting) return;
     // A colour picker reports many colours while it is dragged.
     clearTimeout(this.redraw);
     this.redraw = window.setTimeout(() => this.resting && this.drawFlat(), 60);
+  }
+
+  private chooseMotion(motion: Motion): void {
+    this.motionChoice = motion;
+    saveMotion(localStorageOrStub(), motion);
+    this.resume();
+    this.syncMotion();
+  }
+
+  /** What the animal does right now: it holds still while one of its parts is being changed. */
+  private get currentMotion(): Motion {
+    if (this.benchmark) return 'walk';
+    return this.active ? 'stand' : this.motionChoice;
   }
 
   private select(slot: SlotId | null): void {
@@ -325,16 +353,6 @@ export class App {
   }
 
   private bindControls(): void {
-    for (const input of document.querySelectorAll<HTMLInputElement>('input[name=motion]')) {
-      input.addEventListener('change', () => {
-        if (input.value === 'pause') {
-          this.pause();
-          return;
-        }
-        this.motionChoice = input.value as Motion;
-        this.resume();
-      });
-    }
     for (const input of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) {
       input.addEventListener('change', () => {
         this.setMode(input.value as RenderMode);
@@ -385,7 +403,8 @@ export class App {
     element('benchmark-copy').addEventListener('click', () => void this.copyReport());
   }
 
-  private togglePanel(name: (typeof PANELS)[number] | null): void {
+  private togglePanel(name: (typeof PANELS)[number] | null, keepMotions = false): void {
+    if (!keepMotions) this.motions.show(false);
     for (const id of PANELS) {
       const open = id === name && element(id).hidden === true;
       element(id).hidden = !open;
@@ -552,8 +571,12 @@ export class App {
     element('part-remove').textContent = removed ? 'Einsetzen' : 'Entfernen';
   }
 
+  private syncMotion(): void {
+    this.motions.sync(this.motionChoice, this.pausedFrom !== null, this.stage.terrain.medium);
+  }
+
   private syncControls(): void {
-    for (const input of document.querySelectorAll<HTMLInputElement>('input[name=motion]')) input.checked = input.value === (this.pausedFrom ? 'pause' : this.motionChoice);
+    this.syncMotion();
     for (const input of document.querySelectorAll<HTMLInputElement>('input[name=mode]')) input.checked = input.value === this.mode;
     element<HTMLInputElement>('level').value = String(this.level);
     element('level-value').textContent = `${this.level} von 5`;
@@ -624,7 +647,7 @@ export class App {
   /** Height at the bottom covered by the controls that are visible right now. */
   private inset(): number {
     if (this.benchmark) return 0;
-    const bar = this.active ? element('part') : element('motion');
+    const bar = this.active ? element('part') : this.motions.open ? element('motions') : element('motion');
     return window.innerHeight - bar.getBoundingClientRect().top;
   }
 
@@ -648,6 +671,7 @@ export class App {
     const { goal } = this.rig;
     this.pausedFrom = { ...goal, distance: goal.distance / overview(this.build.data.skeleton, this.aspect()).distance };
     this.togglePanel(null);
+    this.syncControls();
     this.rig.glideTo(sideView(this.build.data.skeleton, this.aspect()));
   }
 
@@ -692,7 +716,7 @@ export class App {
     if (!this.build) return;
     const { data } = this.build;
     const screen = { width: window.innerWidth, height: window.innerHeight, inset: this.bottomInset };
-    this.flat.draw(data, this.scenery, sideView(data.skeleton, this.aspect()), screen, this.motion);
+    this.flat.draw(data, this.scenery, sideView(data.skeleton, this.aspect()), screen, this.motion, this.motionChoice);
   }
 
   private frame(time: number): void {
@@ -711,7 +735,7 @@ export class App {
     this.lastFrame = time;
     if (this.rig) {
       this.rig.update(dt);
-      this.motion = advanceMotion(this.motion, dt, this.benchmark ? 'walk' : this.motionChoice, this.build?.data.skeleton.stride);
+      this.motion = advanceMotion(this.motion, dt, this.currentMotion, this.build?.data.skeleton.stride);
       this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
       this.placeMarkers(time);
       this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.dustPoint());
@@ -740,9 +764,9 @@ export class App {
     });
     if (time - this.occlusionCheck > OCCLUSION_INTERVAL) {
       this.occlusionCheck = time;
-      // The shape of the body is only known for level ground.
-      const eye = viewPosition(this.rig!.view);
-      this.occluded = new Set(placed.filter(({ slot, spot }) => spot && slot !== this.active && isBehindBody(this.stage.unsettle(spot.point.clone()), eye, this.clearance)).map(({ slot }) => slot));
+      // The shape of the body is only known for its rest pose.
+      const eye = this.stage.detach(this.stage.eye.clone());
+      this.occluded = new Set(placed.filter(({ slot, spot }) => spot && slot !== this.active && isBehindBody(this.stage.detach(spot.point.clone()), eye, this.clearance)).map(({ slot }) => slot));
     }
     this.spots = [];
     for (const { slot, button, spot } of placed) {
@@ -759,10 +783,10 @@ export class App {
   }
 
   private dustPoint(): ReturnType<Stage['projectPoint']> {
-    const { shapes } = this.build!.data.skeleton;
+    const { shapes, frames } = this.build!.data.skeleton;
     const chosen = this.changing ? shapes.filter((shape) => shape.part === this.changing) : shapes;
     // A part that is just coming back has no shape yet.
-    return this.stage.projectPoint(samplePoint(chosen.length > 0 ? chosen : shapes, Math.random));
+    return this.stage.projectPoint(samplePoint(chosen.length > 0 ? chosen : shapes, Math.random, frames));
   }
 
   private updateStats(time: number): void {
@@ -868,7 +892,7 @@ export class App {
 
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
-    for (const id of ['stage', 'markers', 'motion', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'replaced']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'replaced']) element(id).inert = blocked;
   }
 
   private showBenchmarkMessage(status: string): void {

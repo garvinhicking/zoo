@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import type { SlotId } from '../catalog';
 import { placeOnPart, type PlacedDetail, type PlacedShape, type Skeleton } from '../skeleton/build';
+import { hang } from '../skeleton/frame';
 import { fitDistance, type View } from './camera';
 
 /** Side from which each part is best seen, in degrees. */
@@ -23,12 +24,13 @@ const AZIMUTH: Record<SlotId, number> = {
   wings: 60,
 };
 
-function boundingSphere(shapes: readonly PlacedShape[], details: readonly PlacedDetail[]): { center: Vector3; radius: number } {
+function boundingSphere(shapes: readonly PlacedShape[], details: readonly PlacedDetail[], frames: Skeleton['frames']): { center: Vector3; radius: number } {
   const min = new Vector3(Infinity, Infinity, Infinity);
   const max = min.clone().negate();
   for (const s of shapes) {
     const radius = Math.max(...s.radii);
-    for (const p of s.kind === 'capsule' ? [s.from, s.to] : [s.center]) {
+    for (const built of s.kind === 'capsule' ? [s.from, s.to] : [s.center]) {
+      const p = frames[s.part] ? hang(built, frames[s.part]!) : built;
       min.min(new Vector3(...p).subScalar(radius));
       max.max(new Vector3(...p).addScalar(radius));
     }
@@ -38,7 +40,7 @@ function boundingSphere(shapes: readonly PlacedShape[], details: readonly Placed
     const { detail } = placed;
     const points = detail.kind === 'tube' ? detail.points : detail.kind === 'sheet' ? detail.rows.flat() : [];
     for (const point of points) {
-      const p = new Vector3(...placeOnPart(placed, point));
+      const p = new Vector3(...hang(placeOnPart(placed, point), placed.frame));
       min.min(p);
       max.max(p);
     }
@@ -47,8 +49,14 @@ function boundingSphere(shapes: readonly PlacedShape[], details: readonly Placed
 }
 
 /** Random point on or in the given shapes, for effects that hug a part. */
-export function samplePoint(shapes: readonly PlacedShape[], random: () => number): Vector3 {
+export function samplePoint(shapes: readonly PlacedShape[], random: () => number, frames: Skeleton['frames'] = {}): Vector3 {
   const s = shapes[Math.floor(random() * shapes.length)];
+  const point = pointIn(s, random);
+  const frame = frames[s.part];
+  return frame?.spread ? point.set(...hang([point.x, point.y, point.z], frame)) : point;
+}
+
+function pointIn(s: PlacedShape, random: () => number): Vector3 {
   const spread = () => (random() * 2 - 1) * 0.8;
   if (s.kind === 'capsule') {
     const t = random();
@@ -63,7 +71,7 @@ export function samplePoint(shapes: readonly PlacedShape[], random: () => number
 const OVERVIEW_POLAR = 1.43;
 
 export function overview(skeleton: Skeleton, aspect: number): View {
-  const { center, radius } = boundingSphere(skeleton.shapes, skeleton.details);
+  const { center, radius } = boundingSphere(skeleton.shapes, skeleton.details, skeleton.frames);
   return { target: center, distance: fitDistance(radius * 0.9, aspect), azimuth: 0.85, polar: OVERVIEW_POLAR };
 }
 
@@ -76,6 +84,7 @@ export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View 
   const { center, radius } = boundingSphere(
     skeleton.shapes.filter((s) => s.part === slot),
     skeleton.details.filter((d) => d.slot === slot),
+    skeleton.frames,
   );
   return {
     target: center,

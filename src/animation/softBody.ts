@@ -1,7 +1,8 @@
+import { Quaternion } from 'three';
 import { legMuscles, MAX_MUSCLES, type PlacedMuscle } from '../mesh/tissue';
 import { LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { angleBetween, legJoints, type Joint } from '../skeleton/joints';
-import { DUTY, footStep } from './gait';
+import { WALK, cycle, landing, legIndex } from './gait';
 import { smooth, type MotionState } from './motion';
 import type { Poser } from './poser';
 
@@ -19,6 +20,8 @@ export const DATA_MATRICES = Math.ceil((SWAY_TEXEL + 2) / 4);
 /** Seconds over which muscles tense and relax. */
 const TENSING = 0.07;
 const SPRING_STEP = 1 / 120;
+/** Faster movements shake the skin hardly more; otherwise a leap would tear it off. */
+const FASTEST = { rise: 0.32, roll: 0.45 };
 
 /** Damped spring that follows a moving anchor. */
 export class Spring {
@@ -47,13 +50,16 @@ export class Spring {
 
 /** Splits a movement that is known once per frame into fixed steps. */
 class Anchor {
+  constructor(private readonly fastest: number) {}
+
   private last = NaN;
   private slope = 0;
   private speed = 0;
 
   /** Starts a frame that ends at `value` after `dt` seconds. */
   moveTo(value: number, dt: number): void {
-    this.slope = Number.isNaN(this.last) || !(dt > 0) ? 0 : (value - this.last) / dt;
+    const speed = Number.isNaN(this.last) || !(dt > 0) ? 0 : (value - this.last) / dt;
+    this.slope = this.fastest * Math.tanh(speed / this.fastest);
     this.last = value;
   }
 
@@ -70,15 +76,15 @@ class Anchor {
   }
 }
 
-/** Share of the body weight on a leg, 0 while its foot is in the air. */
-export function legLoad(slot: LegSlot, phase: number): number {
-  const { z, lift } = footStep(slot, phase);
-  if (lift > 0) return 0;
-  // The foot moves evenly backwards while it carries, so z tells the time.
-  const progress = 0.5 - z / 0.8;
-  const t = Math.min(1, Math.min(progress, 1 - progress) * DUTY * 9);
-  return smooth(Math.max(0, t));
+/** Share of the body weight on a leg `p` cycles after it landed, 0 while its foot is in the air. */
+export function loadAt(p: number, duty: number): number {
+  if (p >= duty) return 0;
+  const progress = p / duty;
+  return smooth(Math.max(0, Math.min(1, Math.min(progress, 1 - progress) * 6)));
 }
+
+/** The same for a walking animal. */
+export const legLoad = (slot: LegSlot, phase: number): number => loadAt(cycle(phase - landing(WALK, 'steps', legIndex(slot))), WALK.duty);
 
 /** Tension from -1 (stretched and flat) to 1 (tense and thick). */
 export function tension(role: PlacedMuscle['role'], flexion: number, load: number, walk: number): number {
@@ -106,9 +112,11 @@ export class SoftBody {
   };
   private time = NaN;
   private left = 0;
-  private readonly height = new Anchor();
-  private readonly side = new Anchor();
+  private readonly height = new Anchor(FASTEST.rise);
+  private readonly side = new Anchor(FASTEST.roll);
   private readonly chest: number;
+  private readonly between = new Quaternion();
+  private readonly down: [number, number] = [0, 0];
   /** Loose skin swings further than firm skin. */
   private readonly looseness: number;
 
@@ -124,7 +132,7 @@ export class SoftBody {
     const jump = !(dt >= 0 && dt < 0.5);
     this.time = state.time;
     this.updateJoints(poser);
-    this.updateMuscles(state, jump ? 1 : 1 - Math.exp(-dt / TENSING));
+    this.updateMuscles(poser, state, jump ? 1 : 1 - Math.exp(-dt / TENSING));
     this.updateSprings(poser, jump ? NaN : dt);
   }
 
@@ -140,15 +148,15 @@ export class SoftBody {
   private updateJoints(poser: Poser): void {
     this.joints.forEach((joint) => {
       const j = joint.index;
-      const direction = ([y, z]: readonly [number, number], bone: number): [number, number] => {
-        const q = poser.worldRotation[bone];
-        // Second and third component of the vector (0, y, z) turned by q.
-        return [
-          (1 - 2 * (q.x * q.x + q.z * q.z)) * y + 2 * (q.y * q.z - q.w * q.x) * z,
-          2 * (q.y * q.z + q.w * q.x) * y + (1 - 2 * (q.x * q.x + q.y * q.y)) * z,
-        ];
-      };
-      const now = angleBetween(direction(joint.up, joint.upper), direction(joint.down, joint.lower), joint.turn);
+      // Seen from the upper bone, so that it does not matter how the animal turns.
+      const between = this.between.copy(poser.worldRotation[joint.upper]).invert().multiply(poser.worldRotation[joint.lower]);
+      const [y, z] = joint.down;
+      const { x: qx, y: qy, z: qz, w: qw } = between;
+      const down = this.down;
+      // Second and third component of the vector (0, y, z) turned by that.
+      down[0] = (1 - 2 * (qx * qx + qz * qz)) * y + 2 * (qy * qz - qw * qx) * z;
+      down[1] = 2 * (qy * qz + qw * qx) * y + (1 - 2 * (qx * qx + qy * qy)) * z;
+      const now = angleBetween(joint.up, down, joint.turn);
       const pivot = poser.worldPosition[joint.lower];
       const q = poser.worldRotation[joint.lower];
       this.data.set([pivot.x, pivot.y, pivot.z, joint.angle - now], j * 8);
@@ -157,11 +165,12 @@ export class SoftBody {
     });
   }
 
-  private updateMuscles(state: MotionState, blend: number): void {
-    const walk = state.still ? 0 : smooth(state.walk);
+  private updateMuscles({ figure }: Poser, state: MotionState, blend: number): void {
+    const effort = state.still ? 0 : figure.effort;
+    const grounded = figure.gait.share * (1 - figure.air);
     this.muscles.forEach((muscle, m) => {
       const flexion = this.flexion(LEG_SLOTS.indexOf(muscle.slot) * 2);
-      const work = tension(muscle.role, flexion, legLoad(muscle.slot, state.phase), walk);
+      const work = tension(muscle.role, flexion, grounded * loadAt(figure.steps[legIndex(muscle.slot)], figure.gait.duty), effort);
       // A muscle that is stretched loses its tone, one that works can only reach its maximum.
       const target = work > 0 ? muscle.tone + (1 - muscle.tone) * work : muscle.tone * (1 + work) + work;
       const at = JOINT_TEXELS * 4 + m;
@@ -198,11 +207,11 @@ export class SoftBody {
     }
     const cap = (value: number, limit: number) => limit * Math.tanh(value / limit);
     const at = SWAY_TEXEL * 4;
-    this.data[at] = cap(springs.bellyX.value, 0.09);
-    this.data[at + 1] = cap(springs.bellyY.value, 0.09);
-    this.data[at + 4] = cap(springs.looseX.value, 0.07);
-    this.data[at + 5] = cap(springs.looseY.value, 0.07);
-    this.ears[0] = cap(springs.earLeft.value, 0.22);
-    this.ears[1] = cap(springs.earRight.value, 0.22);
+    this.data[at] = cap(springs.bellyX.value, 0.115);
+    this.data[at + 1] = cap(springs.bellyY.value, 0.115);
+    this.data[at + 4] = cap(springs.looseX.value, 0.09);
+    this.data[at + 5] = cap(springs.looseY.value, 0.09);
+    this.ears[0] = cap(springs.earLeft.value, 0.32);
+    this.ears[1] = cap(springs.earRight.value, 0.32);
   }
 }

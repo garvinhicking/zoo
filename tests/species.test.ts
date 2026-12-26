@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { NATURAL, SPECIES_IDS, catalog, patternAt, surfaceOf, uniformSelection, type Selection } from '../src/catalog';
-import { initialMotion } from '../src/animation/motion';
+import { motionState } from '../src/animation/motion';
 import { Poser } from '../src/animation/poser';
 import { SoftBody } from '../src/animation/softBody';
 import { DETAIL_LEVELS, PERFORMANCE_TRIANGLE_LIMIT } from '../src/mesh/quality';
@@ -51,7 +51,7 @@ test.each(SPECIES_IDS)('%s is whole, stands firmly and can walk', (species) => {
   const poser = new Poser(skeleton);
   const soft = new SoftBody(skeleton);
   for (let i = 0; i < 24; i++) {
-    const state = { ...initialMotion(), time: i * 0.07, phase: i / 24, walk: 1 };
+    const state = motionState('walk', { time: i * 0.07, phase: i / 24 });
     poser.update(state);
     soft.update(poser, state);
     expect(poser.worldPosition.every((p) => Number.isFinite(p.x + p.y + p.z))).toBe(true);

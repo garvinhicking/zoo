@@ -1,0 +1,155 @@
+## ADDED Requirements
+
+### Requirement: Gangarten
+Das System MUST Schritt, Trab, Galopp und rasendes Rennen mit eigenen Schrittfolgen zeigen, bei denen Rumpf, Kopf und Schwanz mitgehen.
+
+#### Scenario: Schrittfolge auf vier Beinen
+- **WHEN** ein Tier auf vier Beinen geht oder läuft
+- **THEN** gilt:
+
+| Gangart | Füße | Schwebephase |
+|---|---|---|
+| Langsam, Normal | einzeln, der Vorderfuß folgt dem Hinterfuß derselben Seite | keine, zwei bis vier Füße tragen |
+| Trabend | diagonale Paare | zwei kurze je Schrittzyklus |
+| Galoppierend | erst beide Hinterfüße, dann beide Vorderfüße | eine mit gesammelten Beinen |
+| Rasend schnell | wie Galopp, mit gebeugtem und gestrecktem Rücken | zwei, gestreckt und gesammelt |
+
+#### Scenario: Zweibeiner
+- **WHEN** ein Tier auf zwei Beinen läuft
+- **THEN** wechseln sich die Beine ab, die Arme schwingen gegengleich mit gebeugten Ellenbogen, und der Rumpf neigt sich mit dem Tempo nach vorn
+
+#### Scenario: Kein Rutschen
+- **WHEN** ein Fuß in einer beliebigen Gangart, beim Springen oder Stolpern trägt
+- **THEN** bleibt er an seiner Stelle auf dem Boden, auch auf Steinen und am Hang
+
+### Requirement: Springen, Stolpern, Rollen und Fallen
+Das System MUST Bewegungen mit Schwung zeigen, bei denen der Körper den Boden verlässt oder auf ihm landet, ohne in ihn einzusinken.
+
+#### Scenario: Springend
+- **WHEN** „Springend“ gewählt ist
+- **THEN** geht das Tier in die Knie, stößt sich mit allen tragenden Beinen ab, fliegt eine Wurfbahn und federt die Landung ab
+
+#### Scenario: Stolpernd
+- **WHEN** „Stolpernd“ gewählt ist
+- **THEN** torkelt das Tier, setzt die Füße unregelmäßig, sackt immer wieder nach vorn weg und fängt sich
+
+#### Scenario: Rollend
+- **WHEN** „Rollend“ gewählt ist
+- **THEN** rollt sich das Tier ein und schlägt Purzelbäume über den Boden
+
+#### Scenario: Fallend
+- **WHEN** „Fallend“ gewählt ist
+- **THEN** fällt das Tier mit rudernden Gliedmaßen auf den Bauch, federt hoch und fällt wieder
+
+### Requirement: Fliegen und Schweben
+Das System MUST jedes Tier fliegen und schweben lassen, auch wenn es keine Flügel hat.
+
+#### Scenario: Mit Flügeln
+- **WHEN** ein Tier mit Flügeln fliegt
+- **THEN** schlagen sie kräftig, der Körper hebt sich im Takt, und die Beine sind angelegt
+
+#### Scenario: Elefant ohne Flügel
+- **WHEN** ein Elefant fliegt
+- **THEN** rudert er mit abgespreizten Beinen und wedelt mit den Ohren
+
+#### Scenario: Aufrechte Tiere
+- **WHEN** ein Mensch fliegt
+- **THEN** liegt er waagerecht in der Luft und schlägt mit den Armen
+
+#### Scenario: Schwebend
+- **WHEN** „Schwebend“ gewählt ist
+- **THEN** treibt das Tier sanft auf der Stelle und seine Beine hängen locker
+
+### Requirement: Schwimmen und Tauchen
+Das System MUST Schwimmen und Tauchen im Wasser glaubwürdig und an Land verständlich zeigen.
+
+#### Scenario: Auf dem Wasser
+- **WHEN** ein Tier auf dem Wasser schwimmt
+- **THEN** bleibt sein Rücken an der Oberfläche, Vierbeiner paddeln, aufrechte Tiere kraulen waagerecht, und Fische schlagen mit dem Schwanz
+
+#### Scenario: Tauchen
+- **WHEN** ein Tier taucht
+- **THEN** gleitet es in Bögen ab und auf, die Nase zeigt in die Richtung der Bewegung, und auf dem Wasser verschwindet es dabei zeitweise unter der Oberfläche
+
+#### Scenario: An Land
+- **WHEN** an Land „Schwimmend“ oder „Tauchend“ gewählt ist
+- **THEN** bewegt sich das Tier genauso durch die Luft, und ein Hinweis erklärt das
+
+### Requirement: Jede Bewegung für jedes Tier
+Das System MUST jede Bewegungsart mit jeder Kombination von Körperteilen zeigen.
+
+#### Scenario: Ungewöhnliche Körper
+- **WHEN** ein Tier drei Beine, ein Bein, keine Beine, Flossen, Arme oder verschieden lange Beine hat
+- **THEN** bewegt es sich in jeder Bewegungsart passend dazu: Einbeiner hüpfen, Beinlose robben, Schwimmer schlängeln sich, und kein Gelenk überschreitet seine Grenze
+
+### Requirement: Weiche Übergänge
+Das System MUST von jeder Bewegungsart zu jeder anderen ohne Sprung wechseln, auch wenn der vorige Wechsel noch läuft.
+
+#### Scenario: Aus dem Purzelbaum
+- **WHEN** ein rollendes Tier eine andere Bewegungsart bekommt
+- **THEN** dreht es sich erst zügig auf die Füße
+
+### Requirement: Rücksicht auf Bewegungsempfindliche
+Das System MUST schwindelerregende Bewegungen abschwächen, wenn das Gerät „Bewegung reduzieren“ meldet.
+
+#### Scenario: Rollend
+- **WHEN** die Einstellung aktiv ist und „Rollend“ gewählt wird
+- **THEN** schaukelt das Tier sanft auf der Stelle, statt sich zu überschlagen, und schnelle Gangarten laufen langsamer
+
+### Requirement: Bewegungsart bedienen
+Das System MUST alle Bewegungsarten über einen Knopf anbieten, der die aktuelle nennt.
+
+#### Scenario: Touch
+- **WHEN** die Auswahl auf einem schmalen Bildschirm im Hochformat geöffnet ist
+- **THEN** sind alle 14 Bewegungsarten ohne Scrollen zu sehen (ab 700 Pixeln Höhe), jede Schaltfläche ist mindestens 44 CSS-Pixel hoch, und das Tier bleibt darüber ganz sichtbar
+
+#### Scenario: Ausprobieren
+- **WHEN** eine Bewegungsart gewählt wird
+- **THEN** wirkt sie sofort, und die Auswahl bleibt offen
+
+## MODIFIED Requirements
+
+### Requirement: Bewegungsart wählen
+Das System MUST die Bewegungsarten Stehend, Langsam, Normal, Trabend, Galoppierend, Rasend schnell, Springend, Stolpernd, Rollend, Fallend, Fliegend, Schwebend, Schwimmend und Tauchend anbieten.
+
+#### Scenario: Startzustand
+- **WHEN** die Anwendung zum ersten Mal geladen ist
+- **THEN** ist „Stehend“ aktiv
+
+#### Scenario: Neu laden
+- **WHEN** die Anwendung danach neu geladen wird
+- **THEN** ist die zuletzt gewählte Bewegungsart aktiv
+
+#### Scenario: Wechsel
+- **WHEN** „Normal“ gewählt wird
+- **THEN** beginnt das Tier ohne sichtbaren Sprung zu gehen
+
+### Requirement: Pause
+Das System MUST neben den Bewegungsarten eine „Pause“ anbieten, die das Tier als unbewegtes, flaches 2D-Bild im Profil zeigt.
+
+#### Scenario: Pause einschalten
+- **WHEN** „Pause“ gewählt wird
+- **THEN** schwenkt die Ansicht zur Seite und geht innerhalb von zwei Sekunden in ein flaches 2D-Profilbild derselben Tierkombination über
+
+#### Scenario: Passende Haltung
+- **WHEN** ein laufendes, fliegendes, tauchendes oder anders bewegtes Tier pausiert
+- **THEN** zeigt das Profilbild einen typischen Moment dieser Bewegung vollständig im Bild
+
+#### Scenario: Flacher Stil
+- **WHEN** das Profilbild eines stehenden oder gehenden Tieres gezeigt wird
+- **THEN** besteht das Tier aus wenigen einheitlichen Farbflächen mit Umrisslinie, und alle vier Beine sind erkennbar
+
+#### Scenario: Umgebung im Profilbild
+- **WHEN** das Profilbild gezeigt wird
+- **THEN** zeigt es Ort, Tageszeit und Himmel der gewählten Umgebung, und die Füße stehen auf deren Boden
+
+### Requirement: Pause beenden
+Das System MUST die Pause beenden, sobald eine Bewegungsart oder ein Körperteil gewählt wird.
+
+#### Scenario: Weiter in 3D
+- **WHEN** in der Pause „Weiter“ oder eine Bewegungsart gewählt wird
+- **THEN** erscheint das Tier wieder in 3D und die Kamera kehrt zur Ansicht vor der Pause zurück
+
+#### Scenario: Körperteil wählen
+- **WHEN** in der Pause ein Körperteil aus der Teileliste gewählt wird
+- **THEN** endet die Pause und die Körperstelle wird wie gewohnt herangezoomt

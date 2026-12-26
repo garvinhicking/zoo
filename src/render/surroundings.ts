@@ -19,6 +19,8 @@ export interface SurroundingsState {
   /** Height of the water around the animal; only used at sea. */
   level: number;
   hull: Hull;
+  /** How far the motion has lifted the animal. */
+  height: number;
 }
 
 const color = ([r, g, b]: Rgb) => new Color().setRGB(r, g, b);
@@ -37,6 +39,10 @@ export class Surroundings {
     drift: { value: 0 },
   };
   private readonly hull = { value: new Vector3(0, 1, 1) };
+  /** Strength of the ripples around the body and of the soft spot below it. */
+  private readonly wet = { value: 1 };
+  private readonly spot: { value: number };
+  private readonly shade: number;
 
   constructor(scenery: Scenery, high: boolean) {
     this.atmosphere = atmosphereOf(scenery, high);
@@ -46,9 +52,12 @@ export class Surroundings {
     this.uniforms.period.value = this.landscape.period;
     this.uniforms.swell.value = this.atSea ? 0.07 : 0;
 
+    // Real shadows replace the soft spot in high quality.
+    this.shade = high || this.atSea ? 0 : 0.78;
+    this.spot = { value: this.shade };
     this.sky = this.add(this.skyGeometry(scenery), this.skyMaterial(), 0);
     if (this.landscape.mesh) {
-      const land = this.add(this.landGeometry(), this.landMaterial(scenery, high), 0);
+      const land = this.add(this.landGeometry(), this.landMaterial(scenery), 0);
       land.receiveShadow = high;
     } else if (high) {
       const floor = this.add(new PlaneGeometry(24, 24).rotateX(-Math.PI / 2), new ShadowMaterial({ opacity: 0.32 }), 1);
@@ -59,7 +68,7 @@ export class Surroundings {
     if (kind) this.add(this.particleGeometry(kind, high), this.particleMaterial(kind), 3);
   }
 
-  update({ travel, time, eye, level, hull }: SurroundingsState): void {
+  update({ travel, time, eye, level, hull, height }: SurroundingsState): void {
     const { uniforms, landscape } = this;
     uniforms.travel.value = travel % landscape.period;
     // Small numbers keep the graphics card precise.
@@ -68,6 +77,8 @@ export class Surroundings {
     uniforms.eye.value.set(eye.x, eye.z);
     uniforms.drift.value = (time * DRIFT_SPEED) % (Math.PI * 2);
     this.hull.value.set(hull.z, hull.halfWidth, hull.halfLength);
+    this.wet.value = Math.max(0, 1 - Math.abs(height) / 0.9);
+    this.spot.value = this.shade * paleness(height);
     this.sky.position.copy(eye);
   }
 
@@ -128,13 +139,12 @@ export class Surroundings {
     return geometryOf({ position: [position, 3], normal: [normal, 3], color: [color, 3], place: [place, 4], trait: [trait, 3] });
   }
 
-  private landMaterial(scenery: Scenery, high: boolean): MeshLambertMaterial {
+  private landMaterial(scenery: Scenery): MeshLambertMaterial {
     const { tint, glow, snow } = this.atmosphere;
     const material = new MeshLambertMaterial({ vertexColors: true, color: color(tint) });
     const own = {
       glow: { value: glow }, snow: { value: snow },
-      // Real shadows replace the soft spot in high quality.
-      spot: { value: high || this.atSea ? 0 : 0.78 },
+      spot: this.spot,
       caustics: { value: scenery.backdrop === 'underwater' ? 0.2 : 0 },
     };
     material.onBeforeCompile = (shader) => {
@@ -192,7 +202,7 @@ export class Surroundings {
     const light = color(sky[2]).lerp(color(below), 0.45);
     return new ShaderMaterial({
       uniforms: {
-        travel: this.uniforms.travel, time: this.uniforms.time, lift: this.uniforms.lift, hull: this.hull,
+        travel: this.uniforms.travel, time: this.uniforms.time, lift: this.uniforms.lift, hull: this.hull, wet: this.wet,
         deep: { value: color(below) }, light: { value: light }, horizon: { value: color(sky[0]) }, foam: { value: color(sky[0]).lerp(new Color(1, 1, 1), 0.45) },
         haze: { value: new Vector4(fog[0], fog[1], 0, 0) },
       },
@@ -213,7 +223,7 @@ export class Surroundings {
       fragmentShader: /* glsl */ `
         uniform vec3 deep, light, horizon, foam, hull;
         uniform vec4 haze;
-        uniform float time, travel;
+        uniform float time, travel, wet;
         varying vec2 vAt;
         varying float vWave;
         varying float vFar;
@@ -230,7 +240,7 @@ export class Surroundings {
           float away = (around - 1.0) * min(hull.y, hull.z);
           float rings = smoothstep(0.72, 0.9, sin(away * 9.0 - time * 2.2)) * smoothstep(1.3, 0.1, away) * step(0.0, away);
           float edge = smoothstep(0.14, 0.02, abs(away));
-          float white = max(max(strokes * 0.75, rings * 0.7), edge * 0.85);
+          float white = max(strokes * 0.75, wet * max(rings * 0.7, edge * 0.85));
           vec3 mixed = mix(mix(shade, foam, white), horizon, smoothstep(haze.x, haze.y, vFar));
           gl_FragColor = vec4(mixed, max(white, mix(0.74, 1.0, smoothstep(5.0, 20.0, vFar))));
           #include <colorspace_fragment>
@@ -325,6 +335,9 @@ export class Surroundings {
     });
   }
 }
+
+/** The soft shadow gets paler the higher the animal is. */
+export const paleness = (height: number): number => 1 / (1 + 0.55 * Math.max(0, height));
 
 function geometryOf(attributes: Record<string, [Float32Array, number]>): BufferGeometry {
   const geometry = new BufferGeometry();

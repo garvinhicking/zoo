@@ -39,3 +39,14 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 01:36 | 27 | Kamera | Die Gesamtansicht schaut etwas flacher als bisher, damit der Himmel zu sehen ist. Der Geschwindigkeitstest behält seine alte Kamerafahrt und die alte schlichte Wiese. |
 | 26.12.2026, 01:36 | 27 | Freie Sicht | Häuser, Bäume und Möbel zwischen Kamera und Tier schrumpfen weg, Wände sind nur von innen sichtbar. |
 | 26.12.2026, 01:36 | 27 | Hochformat | Auf schmalen Bildschirmen öffnet sich die Umgebung unten, damit das Tier beim Ausprobieren sichtbar bleibt. |
+| 26.12.2026, 02:05 | 28 | Bewegungsarten | „Normal“ ist der bisherige Schritt „Gehend“. Der Vorderfuß folgt jetzt dem Hinterfuß derselben Seite wie bei Elefant und Pferd, vorher war es die andere Seite. Beim ersten Start steht das Tier. |
+| 26.12.2026, 02:05 | 28 | Rollend | Das Tier rollt sich ein und schlägt Purzelbäume nach vorn, weil auch die Landschaft nur nach vorn zieht. Vor einem Wechsel dreht es sich erst auf die Füße, das dauert höchstens etwa eine Sekunde. |
+| 26.12.2026, 02:05 | 28 | Fallend | Das Tier fällt auf den Bauch, federt wie auf einem Trampolin hoch und fällt wieder. Ein endloser freier Fall wäre ohne senkrecht ziehende Landschaft kaum zu erkennen. |
+| 26.12.2026, 02:05 | 28 | Fliegend ohne Flügel | Vierbeiner rudern mit abgespreizten Beinen, breite Ohren wedeln mit, Aufrechte liegen waagerecht und schlagen mit den Armen. |
+| 26.12.2026, 02:05 | 28 | Schwimmen und Tauchen an Land | Das Tier bewegt sich genauso durch die Luft, ein Hinweis in der Auswahl erklärt es. Die Umgebung wechselt nie von selbst. |
+| 26.12.2026, 02:05 | 28 | Bedienung der Bewegungen | Ein Knopf unten nennt die aktuelle Bewegung und öffnet alle 14. Die Auswahl bleibt beim Ausprobieren offen und das Tier rückt nach oben ins freie Bild. Pause heißt während der Pause „Weiter“. |
+| 26.12.2026, 02:05 | 28 | Bearbeiten in Bewegung | Ist ein Körperteil gewählt, steht das Tier still. Nach „OK“ läuft die gewählte Bewegung weiter. |
+| 26.12.2026, 02:05 | 28 | Bewegung und Tier | Die Bewegungsart ist wie die Umgebung eine Einstellung der Anwendung und nicht Teil eines gespeicherten Tieres. |
+| 26.12.2026, 02:05 | 28 | Pause | Das 2D-Bild zeigt je Bewegung immer denselben typischen Moment, nicht den zufälligen Augenblick des Antippens. |
+| 26.12.2026, 02:05 | 28 | Bewegung reduzieren | Meldet das Gerät diese Einstellung, schaukelt das Tier statt zu rollen, fällt weniger tief und rennt langsamer. |
+| 26.12.2026, 02:05 | 28 | Arme | Arme werden abgespreizt gebaut und hängen erst in der Haltung. Vorher verwuchs ihre Haut mit dem Rumpf und spannte sich beim Schwingen wie ein Tuch. |

@@ -68,6 +68,10 @@ Das System MUST einen Test anbieten, der beide Modi nacheinander mit demselben T
 - **WHEN** der Test läuft
 - **THEN** zeigt er unabhängig von der gewählten Umgebung immer dieselbe schlichte Wiese, und danach erscheint die gewählte wieder
 
+#### Scenario: Vergleichbare Bewegung
+- **WHEN** der Test läuft
+- **THEN** geht das Tier unabhängig von der gewählten Bewegungsart im Schritt, und danach gilt die gewählte wieder
+
 ### Requirement: Ergebnisse per QR-Code weitergeben
 Das System MUST Testergebnisse zusätzlich als QR-Code zeigen, der einen kopierbaren, komprimierten Text ohne Internetverbindung überträgt.
 

@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
 import { WALK_SPEED, footStep } from '../src/animation/gait';
-import { advanceMotion, initialMotion, type Motion } from '../src/animation/motion';
+import { advanceMotion, initialMotion, motionIndex, motionState, type Motion } from '../src/animation/motion';
 import { Poser } from '../src/animation/poser';
 import { NATURAL, SPECIES_IDS, uniformSelection, type Selection, type Shaping } from '../src/catalog';
 import { atmosphereOf } from '../src/scenery/atmosphere';
@@ -34,6 +34,7 @@ describe('ground and feet', () => {
       for (let t = 0; t < duration; t += DT) {
         poser.update((state = advanceMotion(state, DT, motion, skeleton.stride)));
         const base = terrain.base(state.ground);
+        const walk = state.mix[motionIndex('walk')];
         const now: typeof last = {};
         for (const slot of skeleton.legSlots) {
           const { foot, contact, upper } = skeleton.legs[slot];
@@ -46,12 +47,12 @@ describe('ground and feet', () => {
               const at = new Vector3(x, 0, z).applyQuaternion(poser.worldRotation[foot]).add(p);
               const ground = terrain.height(at.x, at.z + state.ground) - base;
               // A foot may brush the edge of a stone while it swings, but it never sinks in while it carries.
-              if (carries || state.walk === 0) worst.through = Math.max(worst.through, ground - at.y);
+              if (carries || walk === 0) worst.through = Math.max(worst.through, ground - at.y);
               gap = Math.min(gap, at.y - ground);
             }
           }
-          if (carries || state.walk === 0) worst.above = Math.max(worst.above, gap);
-          if (state.walk === 1 && carries && last[slot]?.carries) worst.slip = Math.max(worst.slip, Math.abs(p.z - last[slot].z + WALK_SPEED * skeleton.stride * DT));
+          if (carries || walk === 0) worst.above = Math.max(worst.above, gap);
+          if (walk === 1 && carries && last[slot]?.carries) worst.slip = Math.max(worst.slip, Math.abs(p.z - last[slot].z + WALK_SPEED * skeleton.stride * DT));
           worst.slide = Math.max(worst.slide, Math.abs(poser.slide[upper]));
           now[slot] = { z: p.z, carries };
         }
@@ -89,7 +90,7 @@ describe('ground and feet', () => {
       const terrain = terrainOf(place);
       if (!terrain.flat || terrain.afloat) continue;
       const poser = new Poser(buildSkeleton(uniformSelection('dog')), terrain);
-      poser.update({ ...initialMotion(), walk: 1, phase: 0.1, ground: 5, time: 2 });
+      poser.update(motionState('walk', { phase: 0.4, ground: 5, time: 2 }));
       expect(poser.stand).toEqual({ height: 0, lean: 0 });
       expect(poser.contactPoint('legFrontLeft').y).toBeCloseTo(0, 3);
     }

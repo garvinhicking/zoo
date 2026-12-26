@@ -1,7 +1,7 @@
 import { Quaternion, Ray, Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { STRIDE, footStep } from '../src/animation/gait';
-import { advanceMotion, initialMotion, type Motion, type MotionState } from '../src/animation/motion';
+import { WALK, footStep } from '../src/animation/gait';
+import { advanceMotion, initialMotion, motionState, type Motion } from '../src/animation/motion';
 import { Poser } from '../src/animation/poser';
 import { JOINT_TEXELS, SWAY_TEXEL, SoftBody, legLoad, tension } from '../src/animation/softBody';
 import { boneTransforms } from '../src/animation/transforms';
@@ -47,11 +47,11 @@ function volume(p: Float32Array, indices: Uint32Array): number {
 }
 
 /** Poses over one walk cycle with settled muscles. */
-function cycle(data: MeshSuccess, _selection: Selection, steps: number) {
+function cycle(data: MeshSuccess, _selection: Selection, steps: number, motion: Motion = 'walk') {
   const poser = new Poser(data.skeleton);
   const soft = new SoftBody(data.skeleton);
   return Array.from({ length: steps }, (_, i) => {
-    const state: MotionState = { time: i * 100, phase: i / steps, walk: 1, ground: 0 };
+    const state = motionState(motion, { time: i * 100, phase: i / steps, turn: motion === 'roll' ? (i / steps) * Math.PI * 2 : 0 });
     return {
       state,
       apply() {
@@ -144,7 +144,7 @@ describe.each(SAMPLES)('%s', (name, selection) => {
       const legVolume = Math.PI * ((joints[0].radius + joints[1].radius) / 2) ** 2 * length;
       let worst = 0;
       for (let i = 0; i < 16; i++) {
-        poser.update({ time: 0, phase: i / 16, walk: 1, ground: 0 });
+        poser.update(motionState('walk', { phase: i / 16 }));
         // Bend only this leg below the hip, so that nothing else changes the volume.
         const rotation = skeleton.bones.map(() => new Quaternion());
         const position = skeleton.bones.map((b) => new Vector3(...b.rest));
@@ -152,7 +152,7 @@ describe.each(SAMPLES)('%s', (name, selection) => {
         rotation[foot].copy(rotation[lower]).multiply(poser.local[foot]);
         position[foot].sub(position[lower]).applyQuaternion(rotation[lower]).add(position[lower]);
         const values = new Float32Array(soft.data.length);
-        soft.update({ worldRotation: rotation, worldPosition: position, rootOffset: 0 } as Poser, { time: i * 10, phase: 0, walk: 0, ground: 0 });
+        soft.update({ worldRotation: rotation, worldPosition: position, rootOffset: 0, figure: poser.figure } as Poser, motionState('stand', { time: i * 10 }));
         values.set(soft.data.subarray(0, JOINT_TEXELS * 4));
         const now = volume(deformAll(data, { worldRotation: rotation, worldPosition: position }, values), mesh.indices);
         worst = Math.max(worst, Math.abs(now - before) / legVolume);
@@ -274,6 +274,31 @@ test.each(['elephant', 'dog'] as const)('no skin of the %s passes through other 
   }
 });
 
+test.each(['elephant', 'dog'] as const)('skin of the %s holds together in the wildest movements', (species) => {
+  const selection = uniformSelection(species);
+  const job = build(species === 'dog' ? 'dog parts' : species, selection);
+  const { mesh, skeleton } = job;
+  const legs = new Set(LEG_SLOTS.flatMap((slot) => [skeleton.legs[slot].upper, skeleton.legs[slot].lower, skeleton.legs[slot].foot]));
+  const free = Array.from({ length: mesh.indices.length / 3 }, (_, t) => t).filter((t) => [0, 1, 2].every((k) => {
+    const v = mesh.indices[t * 3 + k];
+    return [0, 1, 2, 3].reduce((sum, i) => sum + (legs.has(mesh.boneIndices[v * 4 + i]) ? mesh.boneWeights[v * 4 + i] : 0), 0) > 0.9;
+  }));
+  const before = volume(mesh.positions, mesh.indices);
+  for (const motion of ['race', 'jump', 'roll', 'fall', 'fly', 'swim'] as const) {
+    for (const { state, apply } of cycle(job, selection, 6, motion)) {
+      const { poser, soft } = apply();
+      const moved = deformAll(job, poser, soft.data);
+      const width = 2 * Math.min(...soft.joints.filter((j) => j.kind === 'knee').map((j) => j.radius));
+      // Within each leg; when the animal curls up, one leg may touch another.
+      for (const slot of LEG_SLOTS) {
+        const own = free.filter((t) => Object.values(skeleton.legs[slot]).includes(mesh.boneIndices[mesh.indices[t * 3] * 4]));
+        expect(deepestCrossing(moved, mesh.indices, own) / width, `${slot}, ${motion} ${state.phase}`).toBeLessThan(0.02);
+      }
+      expect(Math.abs(volume(moved, mesh.indices) / before - 1), `volume: ${motion} ${state.phase}`).toBeLessThan(0.1);
+    }
+  }
+});
+
 test.each(['elephant', 'dog'] as const)('muscles of the %s fade out softly', (species) => {
   const job = runMeshJob({ id: 1, selection: uniformSelection(species), mode: 'highQuality', level: 1 });
   if ('error' in job) throw new Error(job.error);
@@ -335,7 +360,7 @@ test('flexors and extensors work against each other, carriers with the load', ()
   }
   expect(legLoad('legHindLeft', 0.34)).toBe(1);
   expect(legLoad('legHindLeft', 0.85)).toBe(0);
-  expect(STRIDE).toBe(0.8);
+  expect(WALK.stride).toBe(0.8);
 });
 
 test('muscles tense without sudden jumps', () => {
@@ -368,7 +393,7 @@ describe('what the viewer sees', () => {
     const data = build(name, selection);
     const poser = new Poser(data.skeleton);
     const soft = new SoftBody(data.skeleton);
-    const state = { time: 0, phase, walk: 1, ground: 0 };
+    const state = motionState('walk', { phase });
     poser.update(state);
     soft.update(poser, state);
     const changed = soft.data.slice();
@@ -414,7 +439,7 @@ describe('what the viewer sees', () => {
   });
 
   test('a bent leg does not get thinner on its outer side', () => {
-    const { data, soft, poser, on } = moves('dog parts', 'dog', 0.6, () => {});
+    const { data, soft, poser, on } = moves('dog parts', 'dog', 0.1, () => {});
     const joint = LEG_SLOTS.indexOf('legFrontLeft') * 2;
     const pivot = poser.worldPosition[soft.joints[joint].lower];
     const rest = soft.joints[joint].pivot;
@@ -484,7 +509,7 @@ describe('swinging parts', () => {
     const poser = new Poser(skeleton);
     const soft = new SoftBody(skeleton);
     for (const time of [0, 0.016, 9, 9.016, 9.032]) {
-      const state = { ...initialMotion(), time, walk: 1, phase: time };
+      const state = motionState('walk', { time, phase: time });
       poser.update(state);
       soft.update(poser, state);
     }

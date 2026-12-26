@@ -47,7 +47,19 @@ legend { padding: 0 0 6px; }
 .segments input:checked + span { background: var(--ink); color: var(--paper); }
 .segments input:focus-visible + span { outline: 3px solid #1c6dd0; outline-offset: 2px; }
 
-#motion { left: 50%; bottom: calc(var(--edge) + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 4px; }
+#motion { left: 50%; bottom: calc(var(--edge) + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 4px; display: flex; gap: 4px; }
+#motion button { min-height: 46px; padding: 0 16px; border: 0; border-radius: 10px; background: none; white-space: nowrap; }
+#motions-toggle { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; min-width: 176px; text-align: left; line-height: 1.15; }
+#motions-toggle small, #motions-toggle strong { grid-column: 1; }
+#motions-toggle svg { grid-column: 2; grid-row: 1 / 3; transition: transform 0.15s; }
+#motions-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+#motion #motion-pause { min-width: 92px; background: var(--ink); color: var(--paper); }
+#motions {
+  left: 50%; bottom: calc(var(--edge) + 62px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1;
+  width: min(900px, calc(100vw - 2 * var(--edge))); max-height: 45%; overflow: auto; padding: 8px; display: grid; gap: 6px;
+}
+.motions { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+#motions-hint { padding: 0 4px 2px; font-size: 0.9rem; }
 .round { top: calc(var(--edge) + env(safe-area-inset-top)); right: var(--edge); width: 50px; height: 50px; display: grid; place-items: center; }
 #settings {
   top: calc(var(--edge) + env(safe-area-inset-top)); right: calc(var(--edge) + 58px); width: min(320px, calc(100vw - 2 * var(--edge) - 58px));
@@ -206,6 +218,8 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #scenery { top: auto; left: var(--edge); right: var(--edge); bottom: calc(var(--edge) + 66px + env(safe-area-inset-bottom)); width: auto; max-height: 38%; }
 }
 @media (max-height: 520px) {
+  .motions { grid-template-columns: repeat(7, 1fr); font-size: 0.85rem; }
+  .motions span { padding: 0 4px; }
   .round { width: 44px; height: 44px; }
   #parts-toggle { top: calc(var(--edge) + 50px); }
   #animals-toggle { top: calc(var(--edge) + 100px); }

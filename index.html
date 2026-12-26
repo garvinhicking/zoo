@@ -85,13 +85,14 @@
       <small id="build"></small>
     </section>
 
-    <fieldset id="motion" aria-label="Bewegung">
-      <div class="segments">
-        <label><input type="radio" name="motion" value="stand" /><span>Stehend</span></label>
-        <label><input type="radio" name="motion" value="walk" /><span>Gehend</span></label>
-        <label><input type="radio" name="motion" value="pause" /><span>Pause</span></label>
-      </div>
-    </fieldset>
+    <section id="motions" class="panel" aria-label="Bewegungen" hidden></section>
+    <div id="motion" role="group" aria-label="Bewegung">
+      <button id="motions-toggle" aria-expanded="false" aria-controls="motions">
+        <small>Bewegung</small><strong></strong>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+      </button>
+      <button id="motion-pause">Pause</button>
+    </div>
 
     <section id="part" class="panel" aria-labelledby="part-name" hidden>
       <h2 id="part-name"></h2>

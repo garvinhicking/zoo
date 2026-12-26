@@ -22,6 +22,8 @@ export interface FlatFrame {
   time: number;
   level: number;
   hull: Hull;
+  /** The body touches the water. */
+  wet: boolean;
 }
 
 /** Nothing closer to the camera is drawn. */
@@ -68,7 +70,7 @@ export class FlatScenery {
       const middle = width / 2 + (center[0] - hull.z) * metre;
       context.strokeStyle = css(mix(atmosphere.sky[0], [1, 1, 1], 0.5), 0.9);
       context.lineCap = 'round';
-      for (const [reach, below, thick] of [[1.12, 0, 0.05], [0.8, 0.16, 0.035], [0.5, 0.29, 0.03]]) {
+      for (const [reach, below, thick] of !frame.wet ? [] : [[1.12, 0, 0.05], [0.8, 0.16, 0.035], [0.5, 0.29, 0.03]]) {
         const half = hull.halfLength * metre * reach;
         context.lineWidth = metre * thick;
         context.beginPath();

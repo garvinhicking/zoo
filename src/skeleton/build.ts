@@ -18,6 +18,8 @@ import { shapeDistance } from '../mesh/shapeDistance';
 import { BODY_BLEND, LEG_LENGTH, isRemoved, sockets, type Creature } from './body';
 import { toRadii, toRadius, toWorld, type Frame, type FrameKind } from './frame';
 
+/** Arms are built away from the body, or their skin would grow together with it. The pose lets them hang down. */
+export const ARM_SPREAD = 0.65;
 /** Height of chest and rump above shoulders and hips. */
 const CHEST_RISE = 0.3;
 const RUMP_RISE = 0.25;
@@ -276,7 +278,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       const reach = 0.3 * Math.sin(pitch);
       attach(slot, 'chest', {
         kind: 'leg', origin: [(chestWidth * 0.98 + 0.02) * side, chestAt[1] + reach, chestAt[2] + 0.3 * Math.cos(pitch)],
-        scale: LEG_LENGTH, side, length: length * share, width: size.width * Math.min(1, share + 0.15), ankle, blend: 0.14,
+        scale: LEG_LENGTH, side, length: length * share, width: size.width * Math.min(1, share + 0.15), ankle, blend: 0.14, spread: ARM_SPREAD,
       });
       legs[slot] = { upper: boneIndex(`${slot}.upper`), lower: boneIndex(`${slot}.lower`), foot: boneIndex(`${slot}.foot`), contact: [0, 0, 0] };
       continue;

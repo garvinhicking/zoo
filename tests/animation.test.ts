@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { catalog, uniformSelection } from '../src/catalog';
-import { DUTY, WALK_SPEED, footStep } from '../src/animation/gait';
-import { advanceMotion, initialMotion, type Motion } from '../src/animation/motion';
+import { WALK, WALK_SPEED, footStep } from '../src/animation/gait';
+import { advanceMotion, initialMotion, motionState, type Motion } from '../src/animation/motion';
 import { Poser, blinkAt } from '../src/animation/poser';
 import { LEG_SLOTS, buildSkeleton } from '../src/skeleton/build';
 import { SAMPLES, elephantWith } from './helpers';
@@ -28,7 +28,7 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
   test('carrying feet move with the ground while walking', () => {
     const poser = new Poser(skeleton);
     const phaseOf = (slot: (typeof LEG_SLOTS)[number], phase: number) => footStep(slot, phase).lift === 0;
-    let state = { ...initialMotion(), walk: 1 };
+    let state = motionState('walk');
     let slip = 0;
     let sink = 0;
     let previous: number[] | null = null;
@@ -85,7 +85,7 @@ test('elephant legs stay straight while carrying, dog legs bend', () => {
     const skeleton = buildSkeleton(selection);
     const poser = new Poser(skeleton);
     const result = { carrying: 0, swinging: 0 };
-    let state = { ...initialMotion(), walk };
+    let state = motionState(walk ? 'walk' : 'stand');
     for (let i = 0; i < 240; i++) {
       poser.update((state = advanceMotion(state, DT, walk ? 'walk' : 'stand')));
       for (const slot of LEG_SLOTS) {
@@ -146,5 +146,5 @@ test('walking keeps mixed legs in one rhythm', () => {
   }).sort((a, b) => a - b);
   const gaps = landings.map((p, i) => (i ? p - landings[i - 1] : p + 1 - landings[3]));
   for (const gap of gaps) expect(gap).toBeCloseTo(0.25, 1);
-  expect(DUTY).toBeGreaterThan(0.5);
+  expect(WALK.duty).toBeGreaterThan(0.5);
 });

@@ -188,7 +188,7 @@ export class CreatureInstance {
       this.bones[i].position.y = this.heights[i] + poser.slide[i];
       this.bones[i].position.z = this.depths[i] + poser.push[i];
     }
-    this.bones[0].position.y += poser.rootOffset;
+    this.bones[0].position.copy(poser.worldPosition[0]);
     if (ears) this.earTips.forEach((tip, i) => tip?.rotateZ(i === 0 ? ears[i] : -ears[i]));
   }
 

@@ -2,6 +2,7 @@
 import {
   BufferAttribute, DepthTexture, FloatType, MeshLambertMaterial, NearestFilter, PerspectiveCamera, Scene, SkinnedMesh, WebGLRenderTarget, WebGLRenderer,
 } from 'three';
+import { motionState, type Motion } from '../../src/animation/motion';
 import { Poser } from '../../src/animation/poser';
 import { SoftBody } from '../../src/animation/softBody';
 import { boneTransforms } from '../../src/animation/transforms';
@@ -15,7 +16,7 @@ import { runMeshJob } from '../../src/worker/meshJob';
 const SIZE = 64;
 
 /** Largest distance between shader and reference in metres, over a sample of vertices. */
-function compare(species: SpeciesId, phase: number, offset: number): { position: number; normal: number; moved: number } {
+function compare(species: SpeciesId, phase: number, offset: number, motion: Motion = 'walk'): { position: number; normal: number; moved: number } {
   const selection = uniformSelection(species);
   const data = runMeshJob({ id: 1, selection, mode: 'highQuality', level: 1 });
   if ('error' in data) throw new Error(data.error);
@@ -24,7 +25,7 @@ function compare(species: SpeciesId, phase: number, offset: number): { position:
   const soft = new SoftBody(skeleton);
   // Two frames, so that the springs are in motion as well.
   for (const time of [0, 0.03]) {
-    const state = { time, phase: phase + time * 0.55, walk: 1, ground: 0 };
+    const state = motionState(motion, { time, phase: phase + time * 0.55 });
     poser.update(state);
     soft.update(poser, state);
   }
@@ -107,9 +108,11 @@ declare global {
 }
 
 try {
-  window.result = (['elephant', 'dog'] as const).flatMap((species) =>
-    [0.1, 0.35, 0.6, 0.85].map((phase) => ({ name: `${species} at ${phase}`, ...compare(species, phase, phase < 0.5 ? 0 : 3) })),
-  );
+  window.result = (['elephant', 'dog'] as const).flatMap((species) => [
+    ...[0.1, 0.35, 0.6, 0.85].map((phase) => ({ name: `${species} at ${phase}`, ...compare(species, phase, phase < 0.5 ? 0 : 3) })),
+    // Bodies in the air may be turned in any way.
+    { name: `falling ${species}`, ...compare(species, 0.5, 3, 'fall') },
+  ]);
 } catch (error) {
   window.failure = String(error);
 }

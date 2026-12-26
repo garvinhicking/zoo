@@ -1,3 +1,4 @@
+import { isMotion, type Motion } from '../animation/motion';
 import type { RenderMode } from '../mesh/quality';
 
 export interface DeviceInfo {
@@ -41,6 +42,25 @@ export function browserName(userAgent: string): string {
   if (chrome) return `Chrome ${chrome[1]}`;
   const safari = /Version\/([\d.]+).*Safari/i.exec(userAgent);
   return safari ? `Safari ${safari[1]}` : userAgent;
+}
+
+const MOTION_KEY = 'zoo.motion';
+
+export function loadMotion(storage: Pick<Storage, 'getItem'>): Motion {
+  try {
+    const value = storage.getItem(MOTION_KEY);
+    return isMotion(value) ? value : 'stand';
+  } catch {
+    return 'stand';
+  }
+}
+
+export function saveMotion(storage: Pick<Storage, 'setItem'>, motion: Motion): void {
+  try {
+    storage.setItem(MOTION_KEY, motion);
+  } catch {
+    // See saveMode.
+  }
 }
 
 const MARKERS_KEY = 'zoo.showMarkers';

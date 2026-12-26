@@ -6,6 +6,11 @@ const chooseAnimal = async (page, name) => {
   await page.getByRole('button', { name: 'Tiere', exact: true }).click();
   await page.locator('#animals').getByRole('button', { name, exact: true }).click();
 };
+const move = async (page, name) => {
+  await page.locator('#motions-toggle').click();
+  await page.locator('#motions').getByRole('radio', { name, exact: true }).check();
+  await page.locator('#motions-toggle').click();
+};
 const swapLeg = async ({ page, until }) => {
   await until((s) => s.ready, 'start');
   await page.getByRole('button', { name: 'Körperteile' }).click();
@@ -38,9 +43,9 @@ async function selectionAndPause({ page, debug, until }) {
   await page.waitForFunction(() => document.fullscreenElement === null);
 
   // Pause: no frames at all, then back to the same view in 3D.
-  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await move(page, 'Normal');
   const moving = await until((s) => Math.abs(s.view.distance - start.view.distance) < 0.01, 'overview');
-  await page.getByRole('radio', { name: 'Pause' }).check();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await until((s) => s.resting, 'pause', 4000);
   await page.waitForTimeout(700);
   const frames = (await debug()).frames;
@@ -51,7 +56,7 @@ async function selectionAndPause({ page, debug, until }) {
   assert.deepEqual(await page.evaluate(() => [document.getElementById('flat').width, document.getElementById('flat').height]), [1000, 700], 'picture is redrawn');
   assert.ok(!(await page.locator('#stage').isVisible()));
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await page.waitForTimeout(1200);
   const resumed = await debug();
   assert.ok(resumed.frames > frames && !resumed.resting, '3D continues');
@@ -61,7 +66,7 @@ async function selectionAndPause({ page, debug, until }) {
 async function shapeAndSpecies({ page, until }) {
   await until((s) => s.ready, 'start');
   // Shape: longer leg, removed tail, then back to a natural animal.
-  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await move(page, 'Normal');
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: 'Linkes Hinterbein' }).click();
   await page.locator('#size-length input').fill('150');
@@ -102,12 +107,12 @@ async function pauseDuringMove({ page, debug, until }) {
   await page.locator('#parts').getByRole('button', { name: /^Augen/ }).click();
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'OK', exact: true }).click();
-  await page.getByRole('radio', { name: 'Pause' }).check();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await until((s) => s.resting, 'pause during a move', 4000);
-  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await move(page, 'Normal');
   await page.waitForTimeout(1100);
   assert.ok(Math.abs((await debug()).view.distance - start.view.distance) < 0.05, 'overview returns');
-  await page.getByRole('radio', { name: 'Pause' }).check();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await until((s) => s.resting, 'second pause', 4000);
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('radio', { name: 'High Quality' }).check();
@@ -122,7 +127,7 @@ async function pauseDuringMove({ page, debug, until }) {
 
 async function modesAndMemory({ page, debug, until }) {
   await swapLeg({ page, until });
-  await page.getByRole('radio', { name: 'Gehend' }).check();
+  await move(page, 'Normal');
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   const memory = {};
   for (let i = 0; i < 10; i++) {
@@ -158,12 +163,14 @@ async function savedAnimals({ page, debug, until }) {
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('checkbox', { name: 'Punkte anzeigen' }).uncheck();
   await until((s) => s.spots.length === 0, 'hidden points');
+  await move(page, 'Fliegend');
   await page.reload();
   assert.equal((await until((s) => s.ready, 'reload')).mode, 'performance', 'chosen mode is kept');
   const restored = await debug();
   assert.deepEqual([restored.selection.head, restored.selection.legFrontLeft, restored.shaping.stance], ['elephant', 'dog', 4], 'last animal is back');
   await page.waitForTimeout(300);
   assert.equal((await debug()).spots.length, 0, 'points stay hidden');
+  assert.equal(restored.motion, 'fly', 'chosen motion is kept');
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: /^Schwanz/ }).click();
   await until((s) => s.active === 'tail', 'selection by list');
@@ -224,7 +231,7 @@ async function surroundings({ page, debug, until }) {
   const { scenery } = await until((s) => s.ready, 'reload');
   assert.deepEqual([scenery.backdrop, scenery.time, scenery.weather, scenery.body], ['mountains', 'night', 'snow', 'mars'], 'choice is kept');
   // Even during the pause another place appears without the loop.
-  await page.getByRole('radio', { name: 'Pause' }).check();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await until((s) => s.resting, 'pause', 4000);
   const picture = () => page.evaluate(() => document.getElementById('flat').toDataURL().length);
   const [before, { frames }] = [await picture(), await debug()];
