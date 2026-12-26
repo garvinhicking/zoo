@@ -1,4 +1,5 @@
 import {
+  type Camera,
   Color,
   DirectionalLight,
   Fog,
@@ -19,9 +20,11 @@ import { LEVEL, hullAt, waterline, type Hull, type Terrain } from '../scenery/te
 import type { Shaping } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
 import { FIELD_OF_VIEW, viewPosition, type View } from '../view/camera';
+import { flatWindow } from '../view/flatWindow';
 import { inPose } from '../view/posed';
 import type { MeshSuccess } from '../worker/meshJob';
-import { CreatureGeometry, CreatureInstance } from './creature';
+import { CreatureGeometry, CreatureInstance, boxesOfBones } from './creature';
+import { FlatLook } from './flatLook';
 import { Ground, createBlobShadow } from './ground';
 import { createMaterials, type CreatureMaterials } from './materials';
 import { Surroundings, paleness } from './surroundings';
@@ -57,8 +60,19 @@ export class Stage {
   private count = 1;
   private width = 1;
   private height = 1;
+  /** Height that is not covered by controls. */
+  private free = 1;
   private travel = 0;
   private level = 0;
+  /** Style of the 2D mode; null in 3D. */
+  private flat: FlatLook | null = null;
+  /** For the 2D mode: the skin around every bone, and the view of the whole animal in which the surroundings are seen. */
+  private boxes: Float32Array = new Float32Array(0);
+  private whole: View | null = null;
+  /** Pixels per metre in the 2D mode, and a viewer straight to the side of whatever is asked for. */
+  private flatMetre = 1;
+  private readonly aside = new Vector3();
+  private scenery: Scenery | null = null;
   private hull = NO_HULL;
   /** How far the camera has followed the animal, and at which time. */
   private readonly follow = new Vector3();
@@ -86,6 +100,8 @@ export class Stage {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.shadowMap.enabled = high;
     this.renderer.shadowMap.type = PCFSoftShadowMap;
+    // The 2D mode draws twice per frame, both belong to the same count.
+    this.renderer.info.autoReset = false;
     this.canvas = this.renderer.domElement;
     host?.append(this.canvas);
 
@@ -104,12 +120,14 @@ export class Stage {
   /** Exchanges everything around the animal. Null is the same plain meadow for every measurement. */
   setScenery(scenery: Scenery | null): void {
     const high = this.mode === 'highQuality';
+    this.scenery = scenery;
     this.surroundings?.dispose();
     this.ground?.group.removeFromParent();
     this.ground?.dispose();
     this.surroundings = this.ground = null;
     if (scenery) {
-      this.surroundings = new Surroundings(scenery, high);
+      // The pause knows one look for both modes.
+      this.surroundings = this.flat ? new Surroundings(scenery, false, true) : new Surroundings(scenery, high);
       this.scene.add(this.surroundings.group);
       const { sky, fog, fill, sun } = this.surroundings.atmosphere;
       const horizon = new Color().setRGB(...sky[0]);
@@ -137,6 +155,38 @@ export class Stage {
       animal.poser.terrain = this.terrain;
       if (animal.blob) animal.blob.visible = this.showsBlob;
     }
+    if (this.flat) this.flat.shadow.visible = this.terrain.flat && !this.terrain.afloat;
+  }
+
+  get isFlat(): boolean {
+    return this.flat !== null;
+  }
+
+  /** Switches between 3D and the flat style. In that, `render` only heeds target and distance of a view and looks from the left. */
+  setFlat(on: boolean): void {
+    if (on === this.isFlat) return;
+    this.clearAnimals();
+    if (on) {
+      const ratio = this.renderer.getPixelRatio();
+      this.flat = new FlatLook(this.mode === 'highQuality' && ratio < 2 ? 2 : 1);
+      this.scene.add(this.flat.picture, this.flat.shadow);
+    } else {
+      this.flat?.dispose();
+      this.flat = null;
+      this.fit();
+    }
+    this.sun.castShadow = !on && this.mode === 'highQuality';
+    this.setScenery(this.scenery);
+    if (!this.geometry) return;
+    const { data } = this.geometry;
+    this.geometry.dispose();
+    this.shape(data);
+    this.fillAnimals();
+  }
+
+  /** View of the whole animal; the surroundings of the 2D mode are always seen from there. */
+  setWhole(view: View): void {
+    this.whole = view;
   }
 
   get terrain(): Terrain {
@@ -160,7 +210,9 @@ export class Stage {
   }
 
   get eye(): Vector3 {
-    return this.camera.position;
+    if (!this.flat) return this.camera.position;
+    const { y, z } = this.flat.lens.position;
+    return this.aside.set(1000, y, z);
   }
 
   /** GPU name for the benchmark report. */
@@ -195,11 +247,18 @@ export class Stage {
 
   setAnimal(data: MeshSuccess): void {
     this.clear();
-    this.geometry = new CreatureGeometry(data, this.mode === 'highQuality');
+    this.shape(data);
     this.level = waterline(data.skeleton.shapes, data.skeleton.swims);
     this.hull = hullAt(data.skeleton.shapes, this.level);
     this.reach = reachOf(inPose(data.skeleton));
     this.fillAnimals();
+  }
+
+  private shape(data: MeshSuccess): void {
+    this.geometry = new CreatureGeometry(data, this.flat ? 'flat' : this.mode);
+    if (!this.flat) return;
+    this.flat.setSurfaces(data.skeleton.surfaces);
+    this.boxes = boxesOfBones(data);
   }
 
   /** Moves joints and changes weights without a new skin. The pose has to fit already, see animation/fit.ts. */
@@ -253,12 +312,17 @@ export class Stage {
     if (width !== this.width || height !== this.height) this.renderer.setSize(width, height, false);
     this.width = width;
     this.height = height;
-    const free = Math.max(1, height - inset);
-    this.camera.aspect = width / free;
-    this.camera.setViewOffset(width, free, 0, 0, width, height);
+    this.free = Math.max(1, height - inset);
+    this.fit();
+  }
+
+  private fit(): void {
+    this.camera.aspect = this.width / this.free;
+    this.camera.setViewOffset(this.width, this.free, 0, 0, this.width, this.height);
   }
 
   render(view: View, motion: MotionState): void {
+    this.renderer.info.reset();
     for (const { instance, poser, soft, timeShift } of this.animals) {
       const state = timeShift ? Object.assign(this.shifted, motion) : motion;
       if (timeShift) {
@@ -286,16 +350,33 @@ export class Stage {
       target.add(this.follow);
       distance = Math.max(distance * figure.room, figure.spin * this.reach);
     }
-    this.camera.position.copy(viewPosition({ ...view, distance, target }));
-    if (this.follow.y !== 0) {
-      const { position } = this.camera;
-      position.y = Math.max(position.y, this.floorAt(position.x, position.z) + 0.25);
+    let wide: number | undefined;
+    if (this.flat && poser) {
+      wide = this.aimFlat(this.flat, target, distance, view, poser);
+    } else {
+      this.camera.position.copy(viewPosition({ ...view, distance, target }));
+      if (this.follow.y !== 0) {
+        const { position } = this.camera;
+        position.y = Math.max(position.y, this.floorAt(position.x, position.z) + 0.25);
+      }
+      this.camera.lookAt(target);
     }
-    this.camera.lookAt(target);
     const height = poser?.carry.y ?? 0;
     if (this.blobTemplate) this.blobTemplate.material.opacity = paleness(height);
-    this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull, height });
+    this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull, height, wide });
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Returns the tangent of half the angle that the whole view covers sideways. */
+  private aimFlat(flat: FlatLook, target: Vector3, distance: number, view: View, poser: Poser): number {
+    const whole = this.whole ?? view;
+    const eye = poser.settle(this.spot.copy(whole.target)).add(this.follow);
+    const window = flatWindow({ target, distance }, { target: eye, distance: whole.distance * poser.figure.room }, this.width, this.height, this.free);
+    this.flatMetre = window.metre;
+    flat.aim(this.camera, window, this.geometry!.data.skeleton.pitch, this.renderer.getPixelRatio());
+    flat.shadow.material.opacity = 0.3 * paleness(poser.carry.y);
+    flat.draw(this.renderer, poser, this.boxes);
+    return (this.width / this.free) * Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
   }
 
   /** A leap or a flight stays in the picture, but the camera only follows softly. */
@@ -311,8 +392,8 @@ export class Stage {
     const poser = this.animals[0]?.poser;
     if (!poser) return null;
     const point = offset.clone().applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
-    const distance = point.distanceTo(this.camera.position);
-    const screen = point.clone().project(this.camera);
+    const distance = point.distanceTo(this.eye);
+    const screen = point.clone().project(this.lens);
     if (screen.z > 1) return null;
     return { x: ((screen.x + 1) / 2) * this.width, y: ((1 - screen.y) / 2) * this.height, distance, point };
   }
@@ -322,15 +403,21 @@ export class Stage {
     const poser = this.animals[0]?.poser;
     if (!poser) return false;
     const point = this.spot.set(x, y, z).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
-    out.distance = point.distanceTo(this.camera.position);
-    point.project(this.camera);
+    out.distance = point.distanceTo(this.eye);
+    point.project(this.lens);
     out.x = ((point.x + 1) / 2) * this.width;
     out.y = ((1 - point.y) / 2) * this.height;
     return point.z <= 1;
   }
 
+  /** Camera that shows the animal. */
+  private get lens(): Camera {
+    return this.flat?.lens ?? this.camera;
+  }
+
   /** Pixels that a length of one metre covers at a distance. */
   metreAt(distance: number): number {
+    if (this.flat) return this.flatMetre;
     return this.width / this.camera.aspect / (2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * distance);
   }
 
@@ -340,6 +427,7 @@ export class Stage {
    */
   under(x: number, y: number, through: Vector3, flat: boolean, out: Vector3): Vector3 | null {
     const { camera } = this;
+    if (this.flat) return out.set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2, 0).unproject(this.lens).setX(through.x);
     out.set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
     const normal = flat ? this.spot.set(0, 1, 0) : camera.getWorldDirection(this.spot);
     const slope = normal.dot(out);
@@ -357,16 +445,15 @@ export class Stage {
   /** Screen position of a point in the rest pose and the size of one metre there, in pixels. */
   projectPoint(point: Vector3): { x: number; y: number; metre: number } | null {
     const posed = this.animals[0]?.poser.attach(point.clone()) ?? point;
-    const distance = posed.distanceTo(this.camera.position);
-    const screen = posed.project(this.camera);
+    const metre = this.metreAt(posed.distanceTo(this.camera.position));
+    const screen = posed.project(this.lens);
     if (screen.z > 1) return null;
-    const free = this.width / this.camera.aspect;
-    const metre = free / (2 * Math.tan((FIELD_OF_VIEW * Math.PI) / 360) * distance);
     return { x: ((screen.x + 1) / 2) * this.width, y: ((1 - screen.y) / 2) * this.height, metre };
   }
 
   dispose(): void {
     this.clear();
+    this.flat?.dispose();
     this.materials.dispose();
     this.ground?.dispose();
     this.surroundings?.dispose();
@@ -386,13 +473,13 @@ export class Stage {
     const rows = Math.ceil(this.count / columns);
     for (let i = 0; i < this.count; i++) {
       const soft = new SoftBody(geometry.data.skeleton);
-      const instance = new CreatureInstance(geometry, this.materials, soft, this.mode === 'highQuality');
+      const instance = new CreatureInstance(geometry, this.flat?.materials ?? this.materials, soft, !this.flat && this.mode === 'highQuality');
       const x = ((i % columns) - (columns - 1) / 2) * 2.8;
       const z = (Math.floor(i / columns) - (rows - 1) / 2) * 5.8;
       instance.group.position.set(x, 0, z);
-      this.scene.add(instance.group);
+      (this.flat?.scene ?? this.scene).add(instance.group);
       let blob: Mesh | null = null;
-      if (this.blobTemplate) {
+      if (this.blobTemplate && !this.flat) {
         blob = this.blobTemplate.clone();
         blob.position.x += x;
         blob.position.z += z;

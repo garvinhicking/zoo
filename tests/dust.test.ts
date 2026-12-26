@@ -3,7 +3,7 @@ import { uniformSelection } from '../src/catalog';
 import { buildSkeleton } from '../src/skeleton/build';
 import { DustParticles } from '../src/view/dustParticles';
 import { samplePoint } from '../src/view/focus';
-import { loadShowMarkers, saveShowMarkers } from '../src/app/device';
+import { MARKERS } from '../src/app/device';
 
 const DT = 1 / 60;
 const source = () => ({ x: 100, y: 100, metre: 200 });
@@ -59,7 +59,7 @@ test('dust hugs the changed part', () => {
 test('hidden markers are remembered', () => {
   const data = new Map<string, string>();
   const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
-  expect(loadShowMarkers(storage)).toBe(true);
-  saveShowMarkers(storage, false);
-  expect(loadShowMarkers(storage)).toBe(false);
+  expect(MARKERS.load(storage)).toBe(true);
+  MARKERS.save(storage, false);
+  expect(MARKERS.load(storage)).toBe(false);
 });

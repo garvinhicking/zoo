@@ -1,10 +1,10 @@
 // Measures the bars at the bottom of the built game (run `npx vite build` first) in all common screen formats:
 // how high they are, whether every control is at least 44 pixels large, and whether any text is cut off.
-// node tools/agent/bars.mjs [part|skeleton|motion] [<width>x<height>...]
+// node tools/agent/bars.mjs [part|skeleton|motion|toolbar] [<width>x<height>...]
 // Prints one line per bar and format; exits with 1 if something is wrong.
 import { open } from '../../tests/browser.mjs';
-const BARS = ['part', 'skeleton', 'motion'];
-const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640'];
+const BARS = ['part', 'skeleton', 'motion', 'toolbar'];
+const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640', '320x600', '740x340'];
 const args = process.argv.slice(2);
 const bars = args.some((a) => BARS.includes(a)) ? args.filter((a) => BARS.includes(a)) : BARS;
 const formats = args.some((a) => /^\d+x\d+$/.test(a)) ? args.filter((a) => /^\d+x\d+$/.test(a)) : FORMATS;
@@ -64,6 +64,8 @@ await Promise.all(formats.map(async (format) => {
             zoo.select(slot);
             await frame();
             check(slot);
+            const [mine, other] = [root, document.getElementById('toolbar')].map((e) => e.getBoundingClientRect());
+            if (mine.top < other.bottom && mine.right > other.left && mine.left < other.right) bad.add(`${slot}: covers the toolbar`);
           }
           zoo.shaping = before;
           zoo.select(null);
@@ -90,6 +92,12 @@ await Promise.all(formats.map(async (format) => {
           document.getElementById('skeleton-ok').click();
         } else {
           check('closed');
+          if (bar === 'toolbar') {
+            document.getElementById('toolbar-toggle').click();
+            await frame();
+            check('folded');
+            document.getElementById('toolbar-toggle').click();
+          }
         }
         await frame();
         heights.sort((a, b) => b[0] - a[0]);

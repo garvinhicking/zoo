@@ -7,7 +7,7 @@ import { Figure } from './figure';
 import { fittedPosture } from './fit';
 import { holdsAt, legIndex, stepAt, type Footholds } from './gait';
 import { Heft } from './heft';
-import { motionState, smooth, type MotionState } from './motion';
+import { apartOf, motionState, smooth, type MotionState } from './motion';
 import { PostureRig, strideOf } from './posture';
 import { tongueAt } from './tongue';
 
@@ -510,7 +510,7 @@ export class Poser {
     const { gait, steps, aside, air } = this.figure;
     for (const leg of this.legAt.values()) {
       stepAt(steps[leg.index], gait, leg.step);
-      leg.step.z = (state.still ? state.still.feet[leg.slot] : leg.step.z) * stride;
+      leg.step.z = (state.still ? state.still.feet[leg.slot] : leg.step.z + apartOf(state, leg.slot)) * stride;
       leg.step.lift = state.still ? 0 : leg.step.lift * gait.share;
       if (rig.raised[leg.index] > 0) {
         // It does not carry and only swings along a little.

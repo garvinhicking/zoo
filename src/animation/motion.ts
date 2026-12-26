@@ -54,6 +54,8 @@ export interface MotionState {
   progress: number;
   /** Less turning, height and speed. */
   calm: boolean;
+  /** Share of `LEGS_APART` while standing: 1 in the 2D mode, where the far legs would hide behind the near ones. */
+  apart?: number;
   /** Fixed stance for still pictures; replaces the steps. */
   still?: {
     /** Forward offsets of the feet. */
@@ -62,6 +64,9 @@ export interface MotionState {
     ears: number;
   };
 }
+
+/** Forward offsets of the feet with which all four legs are seen from the side. */
+export const LEGS_APART: Record<LegSlot, number> = { legFrontLeft: 0.3, legFrontRight: -0.38, legHindLeft: -0.3, legHindRight: 0.38 };
 
 const TRANSITION_SECONDS = 0.8;
 
@@ -102,6 +107,9 @@ export function blendGaits(mix: Float32Array, out: BlendedGait): BlendedGait {
 }
 
 const gait: BlendedGait = { share: 0, cadence: 0, duty: 0, stride: 0, reach: 0, rise: 0 };
+
+/** Forward offset of a standing foot in the 2D mode. */
+export const apartOf = ({ apart = 0, mix }: MotionState, slot: LegSlot): number => (apart === 0 ? 0 : apart * mix[STAND] * LEGS_APART[slot]);
 
 /** Metres per second at which an animal moves forward, for pictures of a single moment. */
 export function speedOf(mix: Float32Array, stride = 1): number {

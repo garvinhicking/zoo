@@ -3,13 +3,13 @@
 // job: species|motion|surroundings|azimuth|selection as JSON|shaping as JSON   e.g. 'elephant|fly', 'dog|gallop|stones,dusk|1.57'
 //   motion may be a change such as walk>roll; the pictures then begin with the change
 // Variables: FRAMES=8, STEP=seconds between two pictures (default: one cycle over the row), LEAD=seconds before the first one (2),
-//   ZOOM=1 shows the picture of the game, smaller values come closer (0.72), CALM=1 (reduced motion), PART=tongue (selected part, shown as closely as in the game), PAUSE=1 (adds the flat picture as the last column)
+//   FLAT=1 shows the 2D mode, ZOOM=1 shows the picture of the game, smaller values come closer (0.72), CALM=1 (reduced motion), PART=tongue (selected part, shown as closely as in the game), PAUSE=1 (adds the flat picture as the last column)
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { open } from '../../tests/browser.mjs';
-const { FRAMES = 8, STEP, LEAD = 2, CALM, PART, PAUSE, ZOOM = 0.72 } = process.env;
+const { FRAMES = 8, STEP, LEAD = 2, CALM, FLAT, PART, PAUSE, ZOOM = 0.72 } = process.env;
 const CYCLES = { stand: 4, slow: 3.1, walk: 1.8, trot: 0.95, gallop: 0.91, race: 0.65, jump: 1.28, stumble: 4.4, roll: 1.7, fall: 1.8, fly: 1.1, hover: 5, swim: 1.33, dive: 3.7 };
 const [out, mode, size, ...jobs] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
@@ -21,7 +21,7 @@ const workers = Math.min(5, rows.length);
 await Promise.all(Array.from({ length: workers }, async (_, w) => {
   const { page, until, errors, close } = await open({ width, height });
   try {
-    await page.evaluate((m) => { localStorage.setItem('zoo.renderMode', m); localStorage.setItem('zoo.showMarkers', 'no'); }, mode);
+    await page.evaluate(([m, flat]) => { localStorage.setItem('zoo.renderMode', m); localStorage.setItem('zoo.showMarkers', 'no'); localStorage.setItem('zoo.flat', flat); }, [mode, FLAT ? 'yes' : 'no']);
     await page.reload();
     await until((s) => s.ready, 'start');
     await page.addStyleTag({ content: 'button,.panel,#motion,#dust,#stats,#replaced{visibility:hidden!important}#part{height:8px!important;padding:0!important;overflow:hidden;bottom:0!important}' });

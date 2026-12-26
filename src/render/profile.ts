@@ -1,4 +1,4 @@
-import { motionState, type Motion, type MotionState } from '../animation/motion';
+import { LEGS_APART, motionState, type Motion, type MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SWAY_TEXEL, SoftBody } from '../animation/softBody';
 import { boneTransforms } from '../animation/transforms';
@@ -27,18 +27,17 @@ export interface Standpoint {
   motion?: Motion;
 }
 
-const OUTLINE = [58, 48, 44] as const;
+export const OUTLINE = [58, 48, 44] as const;
 /** Everything on the far side of the body is darker, which separates the legs. */
-const FAR_SIDE = 0.74;
+export const FAR_SIDE = 0.74;
 /** Difference between two tones of hair, of 255. */
-const HAIR_TONE = 22;
+export const HAIR_TONE = 22;
+/** Thickness of the outline in metres. */
+export const LINE_WIDTH = 1 / 95;
 /** Depth difference in metres that counts as an edge. */
-const EDGE = 0.09;
+export const EDGE = 0.09;
 /** Standing with legs apart, so that all four are visible; eyes and mouth are open. */
-const STANDING: MotionState = motionState('walk', {
-  time: 1,
-  still: { feet: { legFrontLeft: 0.3, legFrontRight: -0.38, legHindLeft: -0.3, legHindRight: 0.38 }, ears: 20 },
-});
+const STANDING: MotionState = motionState('walk', { time: 1, still: { feet: LEGS_APART, ears: 20 } });
 /** Most telling moment of every motion that does not simply stand on its feet. */
 const MOMENTS: Partial<Record<Motion, Partial<MotionState>>> = {
   trot: { phase: 0.96 }, gallop: { phase: 0.36 }, race: { phase: 0.38 }, jump: { phase: 0.68 }, stumble: { phase: 1.42 }, roll: { turn: 0.9 }, fall: { phase: 0.45 },
@@ -81,7 +80,7 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number, { terrain
     top = Math.max(top, positions[v * 3 + 1]);
     bottom = Math.min(bottom, positions[v * 3 + 1]);
   }
-  const line = Math.max(1, Math.round(pixelsPerMetre / 95));
+  const line = Math.max(1, Math.round(pixelsPerMetre * LINE_WIDTH));
   const margin = (line + 2) / pixelsPerMetre;
   front += margin;
   top += margin;
@@ -126,7 +125,7 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number, { terrain
   }
 
   // Pass 2: one flat colour per pixel, then lines at every edge.
-  const farBones = Uint8Array.from(skeleton.bones, ({ name }) => (/Right\./.test(name) ? 1 : 0));
+  const farBones = farSide(skeleton);
   const pixels = new Uint8ClampedArray(width * height * 4);
   const stride = skeleton.surfaces.length;
   const flat = skeleton.surfaces.map((id) => {
@@ -196,6 +195,9 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number, { terrain
   return { width, height, pixels, front, top };
 }
 
+/** 1 for every bone on the right side of the body, which is the far one in the picture. */
+export const farSide = ({ bones }: Skeleton): Uint8Array => Uint8Array.from(bones, ({ name }) => (/Right\./.test(name) ? 1 : 0));
+
 /** Lines lie on the side that is further away, so that near parts keep their full shape. */
 function isEdge(depth: Float32Array, width: number, height: number, x: number, y: number, line: number): boolean {
   const own = depth[y * width + x];
@@ -213,7 +215,8 @@ function isEdge(depth: Float32Array, width: number, height: number, x: number, y
 const rgb = (hex: number): readonly number[] => [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
 const mix = (a: readonly number[], b: readonly number[]): readonly number[] => (a === b ? a : a.map((v, i) => (v + b[i]) / 2));
 
-function srgb(linear: number): number {
+/** Linear share of light as a value of 255 on the screen. */
+export function srgb(linear: number): number {
   return 255 * (linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055);
 }
 

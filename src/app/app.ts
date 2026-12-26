@@ -12,6 +12,7 @@ import type { Skeleton } from '../skeleton/build';
 import { spotsOf } from '../skeleton/spots';
 import { CameraRig, type Clearance, type View } from '../view/camera';
 import { FairyDust } from '../view/fairyDust';
+import { fromSide } from '../view/flatWindow';
 import { focusOn, overview, samplePoint, sideView } from '../view/focus';
 import { inPose } from '../view/posed';
 import { isBehindBody } from '../view/occlusion';
@@ -25,7 +26,7 @@ import { loadScenery, saveScenery, type Scenery } from '../scenery/scenery';
 import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
-import { browserName, loadMode, loadMotion, loadShowMarkers, saveMode, saveMotion, saveShowMarkers, suggestMode } from './device';
+import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, saveMotion, suggestMode } from './device';
 import { copyField } from './copy';
 import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
@@ -108,6 +109,14 @@ export class App {
   /** Choices in the list right now and the place to which they belong. */
   private options: { slot: SlotId; choices: { button: HTMLButtonElement; isChosen: () => boolean }[] } | null = null;
   private motion = initialMotion();
+  /** The 2D mode is on: the moving animal is seen from the side in the style of the pause. */
+  private flatMode = FLAT.load(localStorageOrStub());
+  /** 3D view to return to after the 2D mode; its distance is relative to the view of the whole animal. */
+  private before3d: View | null = null;
+  /** Wish of the player for the round buttons at the top right. */
+  private toolbarOpen = TOOLBAR.load(localStorageOrStub());
+  /** On a narrow screen the round buttons make room for a chosen part, until somebody asks for them. */
+  private toolbarPeek = false;
   /** View to return to after the pause; null while everything moves. */
   private pausedFrom: View | null = null;
   private redraw = 0;
@@ -132,7 +141,7 @@ export class App {
   private frameWaiters: ((time: number) => void)[] = [];
   private benchmarkView: View | null = null;
   private benchmark: AbortController | null = null;
-  private showMarkers = loadShowMarkers(localStorageOrStub());
+  private showMarkers = MARKERS.load(localStorageOrStub());
   private readonly dust = new FairyDust(element<HTMLCanvasElement>('dust'));
   /** Part that is being exchanged; null covers the whole animal. */
   private changing: SlotId | null = null;
@@ -153,6 +162,7 @@ export class App {
     this.mode = loadMode(localStorageOrStub()) ?? suggestMode({ userAgent: navigator.userAgent, gpu: this.gpu });
     this.stage = new Stage(element('stage'), this.mode);
     this.stage.setScenery(this.scenery);
+    this.stage.setFlat(this.flatMode);
     this.builder = new MeshBuilder(createWorker(), (data) => this.showBuild(data), (message) => this.failBuild(message));
     this.trail = new Trail({
       count: () => this.openThings,
@@ -255,6 +265,7 @@ export class App {
       active: this.active,
       motion: this.motionChoice,
       resting: this.resting,
+      flat: { on: this.flatMode, shown: this.stage.isFlat },
       frames: this.frames,
       level: this.level,
       scenery: this.scenery,
@@ -315,7 +326,8 @@ export class App {
     const shown = inPose(data.skeleton);
     if (!this.rig) {
       this.layout();
-      this.rig = new CameraRig(overview(shown, this.aspect()));
+      this.rig = new CameraRig(this.seen(overview(shown, this.aspect())));
+      this.rig.setFree(this.flatMode);
       this.rig.setClearance(clearance);
       this.rig.setFloor((x, z) => this.stage.floorAt(x, z));
     } else {
@@ -328,10 +340,17 @@ export class App {
       // While pausing, the camera stays at the side and the flat picture fits the animal itself.
       if (!this.active && !this.pausedFrom) this.rig.glideTo({ ...overview(shown, this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
     }
-    this.wholeDistance = overview(shown, this.aspect()).distance;
+    this.measureWhole();
     if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
+  }
+
+  /** Remembers how the whole animal is seen. */
+  private measureWhole(): void {
+    const whole = overview(inPose(this.build!.data.skeleton), this.aspect());
+    this.wholeDistance = whole.distance;
+    this.stage.setWhole(whole);
   }
 
   /** Finds out where the body is now, for camera, hidden points and dust. */
@@ -354,7 +373,7 @@ export class App {
     this.layout();
     const view = overview(inPose(this.build.data.skeleton), this.aspect());
     const room = this.build.data.skeleton.stance === 2 ? 1.06 : this.aspect() < 1 ? 1 : 0.86;
-    this.rig.glideTo({ ...view, distance: view.distance * room, azimuth: 1.12, polar: 1.36 });
+    this.rig.glideTo(this.seen({ ...view, distance: view.distance * room, azimuth: 1.12, polar: 1.36 }));
   }
 
   private leaveSkeleton(): void {
@@ -376,7 +395,7 @@ export class App {
     if (!done) return;
     this.stage.settlePosture();
     this.measureBody();
-    this.wholeDistance = overview(inPose(this.build.data.skeleton), this.aspect()).distance;
+    this.measureWhole();
     this.remember();
   }
 
@@ -477,12 +496,14 @@ export class App {
   private setMode(mode: RenderMode): void {
     if (mode === this.stage.mode) return;
     this.mode = mode;
+    const wasFlat = this.stage.isFlat;
     this.stage.dispose();
     this.stage = new Stage(element('stage'), mode);
     this.stage.showTongue = this.active === 'tongue';
     this.stage.idle = this.editor.isOpen && !this.editor.isTrying ? EDIT_IDLE : 1;
     // Every measurement uses the same plain meadow.
     if (!this.benchmark) this.stage.setScenery(this.scenery);
+    this.stage.setFlat(this.wantsFlat && wasFlat);
     // Keep the current animal visible until the new one is ready.
     if (this.build) this.stage.setAnimal(this.build.data);
     this.layout();
@@ -522,12 +543,19 @@ export class App {
     if (slot === this.active) return;
     this.resume();
     this.active = slot;
+    this.toolbarPeek = false;
+    this.syncToolbar();
     this.stage.showTongue = slot === 'tongue';
     this.togglePanel(null);
     this.syncControls();
     this.layout();
     if (!this.rig || !this.build) return;
-    this.rig.glideTo(this.viewOf(inPose(this.build.data.skeleton), slot));
+    this.rig.glideTo(this.seen(this.viewOf(inPose(this.build.data.skeleton), slot)));
+  }
+
+  /** The 2D mode sees everything from the side. */
+  private seen(view: View): View {
+    return this.flatMode ? fromSide(view) : view;
   }
 
   /** Close view of a part. Where nothing is, the whole animal is shown. */
@@ -563,12 +591,16 @@ export class App {
       this.requestBuild();
     });
     for (const id of PANELS) element(`${id}-toggle`).addEventListener('click', () => this.togglePanel(id));
+    element('flat-toggle').addEventListener('click', () => this.setFlatMode(!this.flatMode));
+    this.syncFlatMode();
+    element('toolbar-toggle').addEventListener('click', () => this.toggleToolbar());
+    this.syncToolbar();
     const markersToggle = element('markers-toggle');
     markersToggle.setAttribute('aria-pressed', String(this.showMarkers));
     markersToggle.addEventListener('click', () => {
       this.showMarkers = !this.showMarkers;
       markersToggle.setAttribute('aria-pressed', String(this.showMarkers));
-      saveShowMarkers(localStorageOrStub(), this.showMarkers);
+      MARKERS.save(localStorageOrStub(), this.showMarkers);
     });
     element<HTMLInputElement>('stats-toggle').addEventListener('change', (event) => {
       element('stats').hidden = !(event.target as HTMLInputElement).checked;
@@ -925,9 +957,9 @@ export class App {
         if (slot) this.select(slot);
         else this.togglePanel(null);
       } else if (gesture.kind === 'drag') {
-        this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
+        if (!this.flatMode) this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
       } else {
-        this.rig?.zoom(gesture.factor);
+        this.zoom(gesture.factor);
       }
     };
     /** Finger that holds a point of the skeleton. */
@@ -963,10 +995,105 @@ export class App {
       'wheel',
       (e) => {
         e.preventDefault();
-        if (!this.benchmark && !this.pausedFrom) this.rig?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.002));
+        if (!this.benchmark && !this.pausedFrom) this.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.002));
       },
       { passive: false },
     );
+  }
+
+  private zoom(factor: number): void {
+    // While the camera still turns to the side, a pinch would stop it halfway.
+    if (this.flatMode && !this.stage.isFlat) return;
+    this.rig?.zoom(factor);
+  }
+
+  // --- 2D mode and toolbar -------------------------------------------------
+
+  /** Measurements always show the 3D picture. */
+  private get wantsFlat(): boolean {
+    return this.flatMode && !this.benchmark;
+  }
+
+  private setFlatMode(on: boolean): void {
+    if (on === this.flatMode) return;
+    this.flatMode = on;
+    FLAT.save(localStorageOrStub(), on);
+    this.syncFlatMode();
+    if (!this.rig || !this.build) return;
+    const skeleton = inPose(this.build.data.skeleton);
+    const whole = overview(skeleton, this.aspect());
+    const back = this.before3d;
+    if (on) {
+      // A close view of a part or of the skeleton belongs to what is open, not to what comes afterwards.
+      const { goal } = this.rig;
+      this.before3d = this.pausedFrom ?? (this.active || this.editor.isOpen ? null : { ...goal, distance: goal.distance / whole.distance });
+    } else {
+      this.before3d = null;
+    }
+    if (this.pausedFrom) {
+      // The picture of the pause stays; only what follows is another.
+      this.pausedFrom = on ? fromSide({ ...whole, distance: 1 }) : back ?? { ...whole, distance: 1 };
+      return;
+    }
+    if (on) {
+      this.rig.glideTo(fromSide(this.active ? this.viewOf(skeleton, this.active) : whole));
+      return;
+    }
+    this.switchLook(true);
+    this.rig.glideTo(this.active ? this.viewOf(skeleton, this.active) : back ? { ...back, target: whole.target, distance: back.distance * whole.distance } : whole);
+  }
+
+  private syncFlatMode(): void {
+    const button = element('flat-toggle');
+    button.setAttribute('aria-pressed', String(this.flatMode));
+    button.querySelector('span')!.textContent = this.flatMode ? '2D an' : '2D aus';
+  }
+
+  /** Changes between the two looks while the camera stands at the side, where both show the same. */
+  private switchLook(fade = false): void {
+    if (this.wantsFlat === this.stage.isFlat) return;
+    if (fade) this.fadeOut();
+    this.stage.setFlat(this.wantsFlat);
+    this.rig?.setFree(this.wantsFlat);
+  }
+
+  /** The last picture stays on top for a moment and disappears softly. */
+  private fadeOut(): void {
+    const { canvas } = this.stage;
+    const last = document.createElement('canvas');
+    [last.width, last.height] = [canvas.width, canvas.height];
+    last.className = 'fading';
+    // The browser only holds a frame until the next pause.
+    this.stage.render(this.rig!.view, this.motion);
+    last.getContext('2d')?.drawImage(canvas, 0, 0);
+    element('stage').append(last);
+    setTimeout(() => {
+      last.remove();
+      last.width = last.height = 0;
+    }, 450);
+  }
+
+  private get toolbarGivesWay(): boolean {
+    return this.active !== null && window.matchMedia('(max-width: 480px)').matches;
+  }
+
+  private toggleToolbar(): void {
+    if (this.toolbarGivesWay) {
+      this.toolbarPeek = !this.toolbarPeek;
+    } else {
+      this.toolbarOpen = !this.toolbarOpen;
+      TOOLBAR.save(localStorageOrStub(), this.toolbarOpen);
+    }
+    this.syncToolbar();
+    if (document.body.classList.contains('folded') && PANELS.some((id) => !element(id).hidden)) this.togglePanel(null);
+    this.layout();
+  }
+
+  private syncToolbar(): void {
+    const open = this.toolbarGivesWay ? this.toolbarPeek : this.toolbarOpen;
+    element('toolbar-toggle').setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('folded', !open);
+    if (!open) element('hint').hidden = true;
   }
 
   // --- layout and frames --------------------------------------------------
@@ -989,12 +1116,13 @@ export class App {
 
   /** Reads the page layout, so it only runs when something has changed. */
   private layout(): void {
+    this.syncToolbar();
     this.bottomInset = this.inset();
     const aspect = this.aspect();
     this.rig?.refit(this.framed, aspect);
     this.framed = aspect;
     this.stage.resize(window.innerWidth, window.innerHeight, this.bottomInset);
-    if (this.build) this.wholeDistance = overview(inPose(this.build.data.skeleton), this.aspect()).distance;
+    if (this.build) this.measureWhole();
   }
 
   /** Turns to the side, then the flat picture takes over and the loop ends. */
@@ -1015,7 +1143,10 @@ export class App {
     if (!this.pausedFrom || !this.rig || !this.build) return;
     const skeleton = inPose(this.build.data.skeleton);
     // The screen may have been rotated: start where the flat picture is.
-    if (this.resting) this.rig.jumpTo(sideView(skeleton, this.aspect()));
+    if (this.resting) {
+      this.rig.jumpTo(sideView(skeleton, this.aspect()));
+      this.switchLook();
+    }
     this.rig.glideTo({ ...this.pausedFrom, distance: this.pausedFrom.distance * overview(skeleton, this.aspect()).distance });
     this.pausedFrom = null;
     element('flat').hidden = true;
@@ -1070,7 +1201,9 @@ export class App {
     const dt = Math.min(0.1, Math.max(0, (time - this.lastFrame) / 1000));
     this.lastFrame = time;
     if (this.rig) {
+      if (!this.rig.gliding || !this.wantsFlat) this.switchLook(true);
       this.rig.update(dt);
+      this.motion.apart = this.spreadLegs(dt);
       this.editor.update();
       // While a finger pulls at a joint, a standing animal holds its breath.
       const still = this.editor.dragging && this.motion.progress >= 1;
@@ -1084,6 +1217,12 @@ export class App {
     const waiters = this.frameWaiters;
     this.frameWaiters = [];
     for (const resolve of waiters) resolve(time);
+  }
+
+  /** Seen flat from the side, a standing animal puts its far legs beside the near ones, as in the pause. */
+  private spreadLegs(dt: number): number {
+    const before = this.motion.apart ?? 0;
+    return this.wantsFlat ? Math.min(1, before + dt * 1.4) : this.benchmark ? 0 : Math.max(0, before - dt * 1.4);
   }
 
   private placeMarkers(time: number): void {
@@ -1168,6 +1307,7 @@ export class App {
     this.togglePanel(null);
     this.layout();
     this.showBenchmark('Test startet …', false);
+    this.switchLook();
     this.stage.setScenery(null);
     element('benchmark-close').focus();
 
@@ -1197,6 +1337,7 @@ export class App {
         const changed = this.mode !== before.mode || this.level !== before.level;
         this.setMode(before.mode);
         this.stage.setScenery(this.scenery);
+        this.switchLook();
         this.level = before.level;
         this.syncControls();
         this.layout();
@@ -1244,7 +1385,7 @@ export class App {
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
     this.trail.changed();
-    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'parts-toggle', 'animals-toggle', 'saved-toggle', 'scenery-toggle', 'settings-toggle', 'fullscreen', 'saved', 'notice']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'toolbar', 'saved', 'notice']) element(id).inert = blocked;
   }
 
   private closeBenchmark(): void {

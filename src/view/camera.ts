@@ -50,6 +50,7 @@ export class CameraRig {
   private progress = 1;
   private clearance: Clearance = () => Infinity;
   private floor: Floor = () => 0;
+  private free = false;
 
   constructor(view: View) {
     this.from = this.to = limit(view);
@@ -74,6 +75,11 @@ export class CameraRig {
 
   setFloor(floor: Floor): void {
     this.floor = floor;
+  }
+
+  /** Without limits by ground and animal, for the 2D mode, in which coming closer only enlarges the picture. */
+  setFree(free: boolean): void {
+    this.free = free;
   }
 
   glideTo(view: View): void {
@@ -126,6 +132,7 @@ export class CameraRig {
 
   /** Keeps the camera above the ground and outside of the animal. */
   private constrain(view: View): View {
+    if (this.free) return view;
     let { distance } = view;
     const polarFor = (d: number) => {
       // Uneven ground may be higher at the place to which the camera gives way.

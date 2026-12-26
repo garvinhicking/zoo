@@ -109,7 +109,7 @@ function build({ selection, shaping }: ReturnType<typeof animalFor>): Model {
   }
 
   const data = { id: 0, skeleton, mesh, tissue, paint, details, preview: false, duration: 0 };
-  const geometry = new CreatureGeometry(data, true);
+  const geometry = new CreatureGeometry(data, 'highQuality');
   const soft = new SoftBody(skeleton);
   return {
     skeleton, geometry, soft, owners, distances, instance: new CreatureInstance(geometry, materials, soft, false), poser: new Poser(skeleton),

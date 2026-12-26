@@ -62,6 +62,45 @@ async function selectionAndPause({ page, debug, until }) {
   assert.ok(Math.abs(resumed.view.azimuth - moving.view.azimuth) < 0.01, 'camera returns');
 }
 
+async function flatMode({ page, debug, until }) {
+  const start = await until((s) => s.ready && s.spots.length >= 8, 'start');
+  await move(page, 'Normal');
+  const { frames } = await debug();
+  const { memory } = await until((s) => s.frames > frames + 2, 'drawn');
+  const button = page.getByRole('button', { name: '2D-Modus' });
+  await button.click();
+  const flat = await until((s) => s.flat.shown && s.spots.length >= 8, '2D');
+  assert.ok(Math.abs(flat.view.azimuth - Math.PI / 2) < 1e-6, 'seen from the side');
+  await until((s) => s.frames > flat.frames + 2, 'it moves on');
+  assert.ok((await debug()).drawn.calls <= 6, 'few draw calls');
+  // Turning is off; tapping a point and exchanging a part work as ever.
+  await page.mouse.move(60, 300);
+  await page.mouse.down();
+  await page.mouse.move(200, 330, { steps: 4 });
+  await page.mouse.up();
+  assert.equal((await debug()).view.azimuth, flat.view.azimuth, 'no turning');
+  const tail = (await debug()).spots.find((s) => s.id === 'tail');
+  await page.touchscreen.tap(tail.x, tail.y);
+  await until((s) => s.active === 'tail' && s.view.distance < start.view.distance * 0.8, 'close view in 2D');
+  await page.getByRole('button', { name: /^Hund/ }).click();
+  await until((s) => s.ready && s.selection.tail === 'dog' && s.flat.shown, 'swap in 2D');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  // The pause returns to the 2D mode. The arrow leaves nothing but itself, and both choices survive a reload.
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await until((s) => s.resting, 'pause', 4000);
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await until((s) => !s.resting && s.flat.shown, '2D after the pause');
+  await page.getByRole('button', { name: 'Menüleiste' }).click();
+  assert.equal(await page.locator('#toolbar button:visible').count(), 1);
+  await page.reload();
+  await until((s) => s.ready && s.flat.shown, '2D after a reload');
+  assert.equal(await page.locator('#toolbar button:visible').count(), 1, 'still folded');
+  await page.getByRole('button', { name: 'Menüleiste' }).click();
+  await button.click();
+  await until((s) => !s.flat.shown && Math.abs(s.view.azimuth - start.view.azimuth) < 0.01, 'back in 3D');
+  await until((s) => JSON.stringify(s.memory) === JSON.stringify(memory), '2D mode gives its memory back', 3000);
+}
+
 async function shapeAndSpecies({ page, debug, until }) {
   await until((s) => s.ready, 'start');
   // Shape: longer leg, removed tail, then back to a natural animal.
@@ -344,7 +383,7 @@ async function surroundings({ page, debug, until }) {
 
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode];
+const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode];
 const only = process.argv.slice(2);
 const results = await Promise.allSettled(
   parts.filter(({ name }) => only.length === 0 || only.includes(name)).map(async (part) => {

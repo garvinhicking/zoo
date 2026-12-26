@@ -3,13 +3,14 @@
 // job: species|selection as JSON|shaping as JSON|azimuth|polar|zoom, "head" or a foot such as footFrontLeft|motion|surroundings
 // motion: any id of MOTIONS in src/animation/motion.ts; for movements over time use moves.mjs
 // surroundings: backdrop,time,clouds,weather,body e.g. mountains,dusk,few,snow,mars; SCENE sets them for all jobs; motion "pause" shows the flat picture
+// FLAT=1 shows the 2D mode: azimuth and polar have no effect
 // TRAVEL sets the distance already walked in metres (changes the ground below the feet)
 // e.g. 'dog|{"head":"giraffe"}|{"removed":["tail"],"stance":2}|0.9|1.42||walk'  -> <prefix>-0.png, <prefix>-1.png ...
 import { open } from '../../tests/browser.mjs';
 const [out, mode, W, H, ...jobs] = process.argv.slice(2);
 const { page, until, errors, close } = await open({ width: +W, height: +H });
 try {
-  await page.evaluate((m) => { localStorage.setItem('zoo.renderMode', m); localStorage.setItem('zoo.showMarkers', 'no'); }, mode); await page.reload(); await until((s) => s.ready, 'start');
+  await page.evaluate(([m, flat]) => { localStorage.setItem('zoo.renderMode', m); localStorage.setItem('zoo.showMarkers', 'no'); localStorage.setItem('zoo.flat', flat); }, [mode, process.env.FLAT ? 'yes' : 'no']); await page.reload(); await until((s) => s.ready, 'start');
   await page.addStyleTag({ content: 'button,.panel,#motion,#dust,#stats{visibility:hidden!important}' });
   let k = 0;
   for (const job of jobs) {

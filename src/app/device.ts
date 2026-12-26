@@ -63,20 +63,35 @@ export function saveMotion(storage: Pick<Storage, 'setItem'>, motion: Motion): v
   }
 }
 
-const MARKERS_KEY = 'zoo.showMarkers';
-
-export function loadShowMarkers(storage: Pick<Storage, 'getItem'>): boolean {
-  try {
-    return storage.getItem(MARKERS_KEY) !== 'no';
-  } catch {
-    return true;
-  }
+/** A choice between on and off that survives a reload. */
+export interface Switch {
+  load(storage: Pick<Storage, 'getItem'>): boolean;
+  save(storage: Pick<Storage, 'setItem'>, on: boolean): void;
 }
 
-export function saveShowMarkers(storage: Pick<Storage, 'setItem'>, show: boolean): void {
-  try {
-    storage.setItem(MARKERS_KEY, show ? 'yes' : 'no');
-  } catch {
-    // See saveMode.
-  }
+function switchOf(key: string, initial: boolean): Switch {
+  return {
+    load(storage) {
+      try {
+        const value = storage.getItem(key);
+        return value === 'yes' ? true : value === 'no' ? false : initial;
+      } catch {
+        return initial;
+      }
+    },
+    save(storage, on) {
+      try {
+        storage.setItem(key, on ? 'yes' : 'no');
+      } catch {
+        // See saveMode.
+      }
+    },
+  };
 }
+
+/** Points at the animal. */
+export const MARKERS = switchOf('zoo.showMarkers', true);
+/** The flat look of the pause while playing. */
+export const FLAT = switchOf('zoo.flat', false);
+/** The column of round buttons is unfolded. */
+export const TOOLBAR = switchOf('zoo.toolbar', true);

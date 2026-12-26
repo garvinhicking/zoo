@@ -53,3 +53,11 @@ export function applyPattern(shader: Shader): void {
     )
     .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vPatternColor, patternShare(vPatternPlace, vPatternMix));');
 }
+
+/** `float patternShare(vec3 place, vec4 kinds)` alone, for shaders that are not built on a material of three.js. */
+export function patternFunction(): string {
+  const shader = { vertexShader: '', fragmentShader: 'void main() {' };
+  applyPattern(shader);
+  const { fragmentShader } = shader;
+  return fragmentShader.slice(fragmentShader.indexOf('float patternShare('), fragmentShader.indexOf('void main() {'));
+}

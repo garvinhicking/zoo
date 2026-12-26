@@ -32,7 +32,7 @@ function compare(species: SpeciesId, phase: number, offset: number, motion: Moti
     poser.update(state);
     soft.update(poser, state);
   }
-  const geometry = new CreatureGeometry(data, true);
+  const geometry = new CreatureGeometry(data, 'highQuality');
   const materials = createMaterials('highQuality');
   const instance = new CreatureInstance(geometry, materials, soft, false);
   instance.group.position.set(offset, 0, -offset);

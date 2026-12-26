@@ -9,9 +9,11 @@ import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
 import type { Poser } from '../animation/poser';
 import { surfaceOf, type SurfaceId, type SurfaceKind } from '../catalog';
 import type { MeshSuccess } from '../worker/meshJob';
+import { packInk } from './flatInk';
 import type { Paint } from '../mesh/colors';
 import type { Tissue } from '../mesh/tissue';
 import type { CreatureMaterials } from './materials';
+import { farSide, srgb } from './profile';
 import { AnimalBones } from './softSkin';
 
 /** Channels of the shader attributes: skin, fur, folds, moist areas and scales, feathers. */
@@ -29,16 +31,19 @@ const MIX: Record<SurfaceKind, readonly [number, number, number, number, number,
   feathers: [0, 0, 0, 0, 0, 1],
 };
 
+/** How an animal is drawn: in one of the two 3D modes or in the flat style of the 2D mode. */
+export type Look = 'highQuality' | 'performance' | 'flat';
+
 /** Geometry of one animal, shared by all of its copies. */
 export class CreatureGeometry {
   readonly body = new BufferGeometry();
-  /** Null in performance mode, where everything is drawn in a single call. */
+  /** Only in high quality; everything else is drawn in a single call. */
   readonly details: BufferGeometry | null;
   readonly triangles: number;
 
   constructor(
     readonly data: MeshSuccess,
-    highQuality: boolean,
+    look: Look,
   ) {
     const { mesh, paint, details, skeleton } = data;
     const { colors } = paint;
@@ -46,7 +51,7 @@ export class CreatureGeometry {
     const { boneIndices, boneWeights } = details;
     this.triangles = (mesh.indices.length + details.indices.length) / 3;
 
-    if (highQuality) {
+    if (look === 'highQuality') {
       fill(this.body, mesh.positions, mesh.normals, colors, mesh.boneIndices, mesh.boneWeights, mesh.indices);
       addTissue(this.body, data.tissue, 0, true);
       const [mix, more] = surfaceMix(mesh.surfaceWeights, skeleton.surfaces);
@@ -78,7 +83,33 @@ export class CreatureGeometry {
     this.body.setAttribute('sway', new BufferAttribute(joinFloats(data.tissue.sway, details.sway), 2));
     this.body.setAttribute('hair', new BufferAttribute(joinFloats(new Float32Array(first * 4), details.hair), 4));
     this.body.setAttribute('hairGuard', new BufferAttribute(joinFloats(new Float32Array(first * 3), details.guard), 3));
-    addPattern(this.body, paint, count);
+    if (look === 'flat') this.addInk();
+    else addPattern(this.body, paint, count);
+  }
+
+  /** Replaces the painted colours by weights of plain ones, see `packInk`. */
+  private addInk(): void {
+    const { body, data: { mesh, details, skeleton } } = this;
+    const first = mesh.positions.length / 3;
+    const count = details.bones.length;
+    const { weights, slots } = packInk(mesh.surfaceWeights, skeleton.surfaces.length, mesh.indices);
+    const ink = joinFloats(weights, new Float32Array(count * 4));
+    const inkSlot = new Uint8Array(slots.length + count * 4);
+    inkSlot.set(slots);
+    // Whether it lies on the far side, and 0 for skin, 1 for a detail or 2 for hair.
+    const mark = new Uint8Array((first + count) * 2);
+    const far = farSide(skeleton);
+    for (let v = 0; v < first; v++) mark[v * 2] = far[mesh.boneIndices[v * 4]];
+    for (let i = 0; i < count; i++) {
+      const v = first + i;
+      for (let c = 0; c < 3; c++) ink[v * 4 + c] = srgb(details.colors[i * 3 + c]) / 255;
+      mark[v * 2] = far[details.bones[i]];
+      mark[v * 2 + 1] = details.gloss[i] < 0 ? 2 : 1;
+    }
+    body.deleteAttribute('color');
+    body.setAttribute('ink', new BufferAttribute(ink, 4));
+    body.setAttribute('inkSlot', new BufferAttribute(inkSlot, 4));
+    body.setAttribute('mark', new BufferAttribute(mark, 2));
   }
 
   dispose(): void {
@@ -124,6 +155,30 @@ function fill(
   geometry.setAttribute('skinIndex', new BufferAttribute(boneIndices.map((bone) => bone + DATA_MATRICES), 4));
   geometry.setAttribute('skinWeight', new BufferAttribute(boneWeights, 4));
   geometry.setIndex(new BufferAttribute(indices, 1));
+}
+
+/** Box around all skin that follows a bone, from the bone in its rest pose: middle and half size, six values each. Without any skin the size is -1. */
+export function boxesOfBones({ mesh, details, skeleton: { bones } }: Pick<MeshSuccess, 'mesh' | 'details' | 'skeleton'>): Float32Array {
+  const [min, max] = [new Float32Array(bones.length * 3).fill(Infinity), new Float32Array(bones.length * 3).fill(-Infinity)];
+  for (const { positions, boneIndices, boneWeights } of [mesh, details]) {
+    for (let i = 0; i < boneIndices.length; i++) {
+      if (boneWeights[i] === 0) continue;
+      const bone = boneIndices[i];
+      for (let k = 0; k < 3; k++) {
+        const at = positions[(i >> 2) * 3 + k] - bones[bone].rest[k];
+        if (at < min[bone * 3 + k]) min[bone * 3 + k] = at;
+        if (at > max[bone * 3 + k]) max[bone * 3 + k] = at;
+      }
+    }
+  }
+  const boxes = new Float32Array(bones.length * 6);
+  for (let i = 0; i < min.length; i++) {
+    const at = Math.floor(i / 3) * 6 + (i % 3);
+    const used = max[i] >= min[i];
+    boxes[at] = used ? (min[i] + max[i]) / 2 : 0;
+    boxes[at + 3] = used ? (max[i] - min[i]) / 2 : -1;
+  }
+  return boxes;
 }
 
 /** Splits the kinds of all surfaces into one attribute of four and one of two values. */

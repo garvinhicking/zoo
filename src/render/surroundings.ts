@@ -1,13 +1,13 @@
 import {
-  BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, ShadowMaterial, Vector2, Vector3, Vector4,
+  BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, ShaderMaterial, ShadowMaterial, Vector2, Vector3, Vector4,
   type Material, type Vector3Tuple,
 } from 'three';
 import { atmosphereOf, type Atmosphere } from '../scenery/atmosphere';
-import type { Rgb } from '../scenery/colors';
+import { luminance, mix, scale, times, type Rgb } from '../scenery/colors';
 import { buildLandscape, type Landscape } from '../scenery/landscapes';
 import { PLACEMENT_SHADER } from '../scenery/placement';
 import type { Scenery } from '../scenery/scenery';
-import { buildSky, DRIFT_SPEED } from '../scenery/sky';
+import { BODY_AZIMUTH, buildSky, DRIFT_SPEED } from '../scenery/sky';
 import type { Hull } from '../scenery/terrain';
 import { buildParticles, particleKind, type ParticleKind } from '../scenery/particles';
 
@@ -21,7 +21,12 @@ export interface SurroundingsState {
   hull: Hull;
   /** How far the motion has lifted the animal. */
   height: number;
+  /** Tangent of half the angle that the picture covers sideways; only used by the flat look. */
+  wide?: number;
 }
+
+/** Height of the waves in front of the animal in the flat look. */
+const CREST = 0.035;
 
 const color = ([r, g, b]: Rgb) => new Color().setRGB(r, g, b);
 
@@ -44,11 +49,12 @@ export class Surroundings {
   private readonly spot: { value: number };
   private readonly shade: number;
 
-  constructor(scenery: Scenery, high: boolean) {
+  /** `flat` draws everything in the plain colours of the pause, without any light. */
+  constructor(scenery: Scenery, high: boolean, flat = false) {
     this.atmosphere = atmosphereOf(scenery, high);
     this.landscape = buildLandscape(scenery.backdrop, high);
     this.atSea = scenery.backdrop === 'water';
-    this.needsBlob = !high && !this.landscape.mesh;
+    this.needsBlob = !high && !flat && !this.landscape.mesh;
     this.uniforms.period.value = this.landscape.period;
     this.uniforms.swell.value = this.atSea ? 0.07 : 0;
 
@@ -57,18 +63,20 @@ export class Surroundings {
     this.spot = { value: this.shade };
     this.sky = this.add(this.skyGeometry(scenery), this.skyMaterial(), 0);
     if (this.landscape.mesh) {
-      const land = this.add(this.landGeometry(), this.landMaterial(scenery), 0);
+      const land = this.add(this.landGeometry(), flat ? this.flatLandMaterial() : this.landMaterial(scenery), 0);
       land.receiveShadow = high;
     } else if (high) {
       const floor = this.add(new PlaneGeometry(24, 24).rotateX(-Math.PI / 2), new ShadowMaterial({ opacity: 0.32 }), 1);
       floor.receiveShadow = true;
     }
-    if (this.atSea) this.add(this.seaGeometry(high), this.seaMaterial(), 2);
+    if (this.atSea && !flat) this.add(this.seaGeometry(high), this.seaMaterial(), 2);
+    if (this.atSea && flat) this.add(new PlaneGeometry(900, 200).translate(0, -100, 0).rotateY(Math.PI / 2).translate(-100, 0, 0), this.backSeaMaterial(), 0.5);
+    if (this.atSea && flat) this.add(new PlaneGeometry(240, 60).translate(0, -30 + CREST, 0).rotateY(Math.PI / 2), this.frontSeaMaterial(), 2.7);
     const kind = particleKind(scenery);
     if (kind) this.add(this.particleGeometry(kind, high), this.particleMaterial(kind), 3);
   }
 
-  update({ travel, time, eye, level, hull, height }: SurroundingsState): void {
+  update({ travel, time, eye, level, hull, height, wide }: SurroundingsState): void {
     const { uniforms, landscape } = this;
     uniforms.travel.value = travel % landscape.period;
     // Small numbers keep the graphics card precise.
@@ -80,6 +88,8 @@ export class Surroundings {
     this.wet.value = Math.max(0, 1 - Math.abs(height) / 0.9);
     this.spot.value = this.shade * paleness(height);
     this.sky.position.copy(eye);
+    // As in the pause, the sky turns so that sun or moon can be seen in its corner.
+    if (wide !== undefined) this.sky.rotation.y = -Math.PI / 2 + 0.76 * Math.atan(wide) - BODY_AZIMUTH;
   }
 
   dispose(): void {
@@ -179,6 +189,38 @@ export class Surroundings {
     return material;
   }
 
+  /** The colours of `FlatScenery.drawLand`: one tone per triangle, only the haze changes within it. */
+  private flatLandMaterial(): MeshBasicMaterial {
+    const { sky, tint, fog, snow, glow, fill, sun } = this.atmosphere;
+    const light = times(tint, mix([1, 1, 1], scale(fill.sky, 1 / Math.max(0.2, luminance(fill.sky))), 0.35));
+    const material = new MeshBasicMaterial({ vertexColors: true, fog: false });
+    const own = {
+      light: { value: color(light) }, snowy: { value: color(scale(tint, 0.95)) }, horizon: { value: color(sky[0]) },
+      air: { value: new Vector4(fog[0], fog[1], snow, glow) }, level: { value: Math.min(1.05, 0.45 + 0.24 * sun.intensity) }, below: { value: this.atSea ? 0 : 0.45 },
+    };
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms, own);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${PLACEMENT_SHADER}\nuniform vec3 light, snowy;\nuniform vec4 air;\nuniform float level;\nvarying vec4 vPlace;\nvarying float vShine;`)
+        .replace('#include <color_vertex>', `
+          vColor.rgb = color * light;
+          if (normal.y > 0.55) vColor.rgb = mix(vColor.rgb, snowy, air.z);
+          vColor.rgb *= (0.8 + 0.2 * normal.y + 0.08 * normal.x) * level;
+          vShine = min(1.0, trait.y * air.w);`)
+        .replace('#include <begin_vertex>', 'vec3 transformed = passingBy(position);')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvPlace = vec4(transformed, -mvPosition.z);\nif (place.w < 0.5) vPlace.x = 1000.0;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 horizon;\nuniform vec4 air;\nuniform float below;\nvarying vec4 vPlace;\nvarying float vShine;')
+        .replace('#include <color_fragment>', `
+          diffuseColor.rgb = vColor.rgb;
+          float under = 1.0 - min(1.0, length(vec2(vPlace.x / 1.5, (vPlace.z - 0.2) / 2.7)));
+          if (vPlace.y < 0.6) diffuseColor.rgb *= 1.0 - below * under;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.8, 0.42), vShine);
+          diffuseColor.rgb = mix(diffuseColor.rgb, horizon, clamp((vPlace.w - air.x) / (air.y - air.x), 0.0, 1.0));`);
+    };
+    return material;
+  }
+
   // --- sea -------------------------------------------------------------------
 
   /** Rings that get wider with the distance. */
@@ -243,6 +285,71 @@ export class Surroundings {
           float white = max(strokes * 0.75, wet * max(rings * 0.7, edge * 0.85));
           vec3 mixed = mix(mix(shade, foam, white), horizon, smoothstep(haze.x, haze.y, vFar));
           gl_FragColor = vec4(mixed, max(white, mix(0.74, 1.0, smoothstep(5.0, 20.0, vFar))));
+          #include <colorspace_fragment>
+        }`,
+    });
+  }
+
+  /** Water behind the animal down to the edge of the screen, with the colours of `FlatScenery.drawSea`. */
+  private backSeaMaterial(): ShaderMaterial {
+    const { sky, below } = this.atmosphere;
+    return new ShaderMaterial({
+      uniforms: { lift: this.uniforms.lift, far: { value: color(sky[0]) }, middle: { value: color(mix(below, sky[2], 0.55)) }, near: { value: color(mix(below, sky[2], 0.25)) } },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        uniform float lift;
+        varying float vDown;
+        void main() {
+          mat4 view = projectionMatrix * viewMatrix;
+          gl_Position = view * vec4(position.x, position.y + lift, position.z, 1.0);
+          vec4 edge = view * vec4(position.x, lift, position.z, 1.0);
+          // Share of the way from the horizon to the lower edge of the screen.
+          vDown = (edge.y - gl_Position.y) / max(0.05 * edge.w, edge.y + edge.w);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 far, middle, near;
+        varying float vDown;
+        void main() {
+          gl_FragColor = vec4(vDown < 0.25 ? mix(far, middle, vDown * 4.0) : mix(middle, near, clamp((vDown - 0.25) / 0.75, 0.0, 1.0)), 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+  }
+
+  /** Water in front of the animal as an upright sheet with a wavy edge, like `FlatScenery.drawBefore`. */
+  private frontSeaMaterial(): ShaderMaterial {
+    const { sky, below } = this.atmosphere;
+    return new ShaderMaterial({
+      uniforms: {
+        time: this.uniforms.time, lift: this.uniforms.lift, hull: this.hull, wet: this.wet,
+        water: { value: color(mix(below, sky[2], 0.25)) }, foam: { value: color(mix(sky[0], [1, 1, 1], 0.5)) },
+      },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      side: 2,
+      vertexShader: /* glsl */ `
+        uniform float lift;
+        varying vec2 vAt;
+        void main() {
+          vAt = position.zy;
+          gl_Position = projectionMatrix * viewMatrix * vec4(position.x, position.y + lift, position.z, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float time, wet;
+        uniform vec3 water, foam, hull;
+        varying vec2 vAt;
+        // Foam where the body leaves the water: half length, depth and thickness.
+        float stroke(vec3 s, float down) {
+          return step(abs(vAt.x - hull.x), hull.z * s.x) * step(abs(down - s.y), s.z * 0.5);
+        }
+        void main() {
+          float down = ${CREST.toFixed(3)} * sin(vAt.x * 4.35 + time * 1.3) - vAt.y;
+          float white = stroke(vec3(1.12, 0.0, 0.05), down) + stroke(vec3(0.8, 0.16, 0.035), down) + stroke(vec3(0.5, 0.29, 0.03), down);
+          white = min(1.0, white) * wet * 0.9;
+          if (down < 0.0 && white == 0.0) discard;
+          gl_FragColor = vec4(mix(water, foam, white), max(white, 0.72 * step(0.0, down)));
           #include <colorspace_fragment>
         }`,
     });
