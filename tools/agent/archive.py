@@ -16,7 +16,9 @@ for d in sorted(C.glob('specs/*/spec.md')):
         head,rest=m.read_text().split('## Requirements\n',1); now=blocks(rest)
     else:
         if mod: sys.exit(f'{cap}: MODIFIED without main spec')
-        purpose=re.search(r'(?ms)^## Purpose\n(.*?)(?=^## )',t).group(1).strip(); head=f'# {cap} Specification\n\n## Purpose\n\n{purpose}\n\n'; now=[]
+        found=re.search(r'(?ms)^## Purpose\n(.*?)(?=^## )',t)
+        if not found: sys.exit(f'{cap}: a new spec needs "## Purpose" at the top of the delta')
+        purpose=found.group(1).strip(); head=f'# {cap} Specification\n\n## Purpose\n\n{purpose}\n\n'; now=[]
     names=[title(b) for b in now]
     for b in mod:
         if title(b) not in names: sys.exit(f'{cap}: unknown {title(b)}')

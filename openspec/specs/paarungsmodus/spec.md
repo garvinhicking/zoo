@@ -1,4 +1,10 @@
-## ADDED Requirements
+# paarungsmodus Specification
+
+## Purpose
+
+Im Paarungsmodus bekommen zwei Tiere ein Junges, das ihre Körperteile mischt. Sein Stammbaum bleibt gespeichert und wandert beim Teilen mit.
+
+## Requirements
 
 ### Requirement: Zwei Tiere gegenüber
 Das System MUST einen Spielmodus „Paaren“ bieten, in dem sich zwei Tiere gegenüberstehen, die sich einzeln umbauen und austauschen lassen.

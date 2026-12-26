@@ -132,7 +132,7 @@ Das System MUST das Tier nach jeder Änderung des Bildschirmformats so weit im B
 Das System MUST mit der Zurück-Taste des Browsers zuerst schließen, was offen ist, und den Nutzer danach das Spiel verlassen lassen.
 
 #### Scenario: Etwas ist offen
-- **WHEN** ein Dialog, die Modellübersicht, ein Menü, der Modus „Skelett“ oder die Auswahl eines Körperteils offen ist und die Zurück-Taste gedrückt wird
+- **WHEN** ein Dialog, die Modellübersicht, der Stammbaum, der Paarungsmodus, ein Menü, der Modus „Skelett“ oder die Auswahl eines Körperteils offen ist und die Zurück-Taste gedrückt wird
 - **THEN** schließt sich genau das Oberste, und das Tier bleibt, wie es ist
 
 #### Scenario: Nichts ist offen
@@ -141,7 +141,7 @@ Das System MUST mit der Zurück-Taste des Browsers zuerst schließen, was offen 
 
 #### Scenario: Neu geladen
 - **WHEN** die Seite bei offenem Menü oder gewähltem Teil neu geladen wird
-- **THEN** ist alles geschlossen, und ein einziges Zurück verlässt das Spiel
+- **THEN** ist alles geschlossen, und ein einziges Zurück verlässt das Spiel; nur der Paarungsmodus bleibt offen und schließt sich mit dem ersten Zurück
 
 #### Scenario: Vorwärts
 - **WHEN** nach dem Schließen die Vorwärts-Taste gedrückt wird
@@ -183,3 +183,14 @@ Das System MUST die runden Knöpfe rechts oben mit einem kleinen Pfeil ein- und 
 #### Scenario: Teil auf einem schmalen Bildschirm gewählt
 - **WHEN** auf einem höchstens 480 CSS-Pixel breiten Bildschirm ein Körperteil gewählt ist
 - **THEN** tritt die Leiste bis auf den Pfeil zurück, ein Tipp darauf zeigt sie über dem Tier, und nach „OK“ gilt wieder die eigene Wahl
+
+#### Scenario: Niedriger Bildschirm
+- **WHEN** der Bildschirm höchstens 470 CSS-Pixel hoch ist
+- **THEN** steht der Pfeil neben dem ersten Knopf, und alle übrigen stehen in einer Spalte
+
+### Requirement: Spielmodus wählen
+Das System MUST in der Symbolleiste einen Knopf „Modus“ bieten, der alle Spielmodi mit Namen und kurzer Beschreibung zeigt und den laufenden kennzeichnet.
+
+#### Scenario: Wechseln
+- **WHEN** ein Modus angetippt wird
+- **THEN** schließt sich die Auswahl, und der Modus beginnt
