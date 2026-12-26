@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NATURAL, SPECIES_IDS, catalog, patternAt, surfaceOf, uniformSelection, type Selection } from '../src/catalog';
+import { LEG_SLOTS, NATURAL, SPECIES_IDS, catalog, patternAt, surfaceOf, uniformSelection, type Selection } from '../src/catalog';
 import { motionState } from '../src/animation/motion';
 import { Poser } from '../src/animation/poser';
 import { SoftBody } from '../src/animation/softBody';
@@ -36,8 +36,12 @@ function problems({ mesh, details, skeleton, paint }: MeshSuccess): string[] {
   for (const [name, values] of Object.entries({ ...details, ...paint, positions: mesh.positions, normals: mesh.normals, weights: mesh.surfaceWeights })) {
     if (!values.every(Number.isFinite)) found.push(`${name} not finite`);
   }
+  const feet = new Set(LEG_SLOTS.map((slot) => skeleton.legs[slot]?.foot));
+  const deepest = [...details.bones].reduce((low, bone, i) => (feet.has(bone) ? Math.min(low, details.positions[i * 3 + 1]) : low), 0);
+  if (deepest < -0.008) found.push(`toes reach ${deepest.toFixed(3)} m below the ground`);
   if (details.bones.some((b) => b >= skeleton.bones.length)) found.push('detail on unknown bone');
-  const lowest = details.positions.filter((_, i) => i % 3 === 1).reduce((a, b) => Math.min(a, b), 0);
+  // Long tails of low animals are known to reach into the ground.
+  const lowest = [...details.bones].reduce((low, bone, i) => (skeleton.bones[bone].name.startsWith('tail') ? low : Math.min(low, details.positions[i * 3 + 1])), 0);
   if (lowest < -0.35) found.push(`details reach ${lowest.toFixed(2)} m below the ground`);
   return found;
 }

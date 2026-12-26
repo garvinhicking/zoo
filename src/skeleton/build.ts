@@ -1,11 +1,21 @@
 import {
   BODY_SLOTS,
+  LEG_SLOTS,
   MOUTH_INSIDE,
   NATURAL,
+  canCarry,
   catalog as defaultCatalog,
+  followsLeg,
+  footOf,
+  isFootSlot,
+  isBodySlot,
+  legOf,
+  partAt,
   type BodySlot,
   type Catalog,
   type DetailDef,
+  type FootSlot,
+  type LegSlot,
   type Selection,
   type ShapeDef,
   type Shaping,
@@ -16,7 +26,7 @@ import {
 } from '../catalog';
 import { shapeDistance } from '../mesh/shapeDistance';
 import { BODY_BLEND, LEG_LENGTH, isRemoved, sockets, type Creature } from './body';
-import { toRadii, toRadius, toWorld, type Frame, type FrameKind } from './frame';
+import { heightOnLeg, toRadii, toRadius, toWorld, type Frame, type FrameKind } from './frame';
 
 /** Arms are built away from the body, or their skin would grow together with it. The pose lets them hang down. */
 export const ARM_SPREAD = 0.65;
@@ -52,8 +62,10 @@ export interface Leg {
   contact: Vec3;
 }
 
-export type LegSlot = 'legFrontLeft' | 'legFrontRight' | 'legHindLeft' | 'legHindRight';
-export const LEG_SLOTS: readonly LegSlot[] = ['legFrontLeft', 'legFrontRight', 'legHindLeft', 'legHindRight'];
+export { LEG_SLOTS, type LegSlot };
+
+/** Name of the bone on which a part of a slot hangs. Feet use that of their leg. */
+export const boneName = (slot: SlotId, bone: string): string => (isBodySlot(slot) ? bone : `${isFootSlot(slot) ? legOf(slot) : slot}.${bone}`);
 
 /** Detail of a part together with the frame that places it. */
 export interface PlacedDetail {
@@ -118,6 +130,15 @@ export interface Skeleton extends Creature {
   face: { min: Vec3; max: Vec3 };
 }
 
+/**
+ * The only place that makes capsules. If they come from several literals, V8
+ * treats them as different types and the distance field gets 40 % slower.
+ */
+const capsule = (bone: number, surface: SurfaceId, slot: SlotId | null, part: SlotId, from: Vec3, to: Vec3, radii: readonly [number, number]): PlacedShape =>
+  ({ bone, surface, slot, part, kind: 'capsule', from, to, radii });
+
+const between = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
 const BODY_BONES: Record<BodySlot, string> = { chest: 'chest', belly: 'spine', rump: 'pelvis', head: 'head' };
 
 export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, catalog: Catalog = defaultCatalog): Skeleton {
@@ -129,7 +150,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   const index = new Map<string, number>();
   let jaw: JawJoint | null = null;
 
-  const partOf = (slot: SlotId) => catalog[selection[slot]].parts[slot];
+  const partOf = (slot: SlotId) => partAt(slot, selection, shaping, catalog);
   const sizeOf = (slot: SlotId) => shaping.sizes[slot] ?? { length: 1, width: 1 };
   const boneIndex = (name: string): number => {
     const found = index.get(name);
@@ -214,9 +235,8 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     for (const detail of part.details ?? []) details.push({ detail, slot, frame: frames[slot]!, turn: null });
   }
   const [r0, r1, r2] = head.neckRadii.map((r) => r * headFrame.width);
-  const neck = { slot: null, part: 'head', surface: partOf('head').surface, kind: 'capsule' } as const;
-  shapes.push({ ...neck, bone: boneIndex('neck'), from: neckAt, to: napeAt, radii: [r0, r1] });
-  shapes.push({ ...neck, bone: boneIndex('nape'), from: napeAt, to: headAt, radii: [r1, r2] });
+  shapes.push(capsule(boneIndex('neck'), partOf('head').surface, null, 'head', neckAt, napeAt, [r0, r1]));
+  shapes.push(capsule(boneIndex('nape'), partOf('head').surface, null, 'head', napeAt, headAt, [r1, r2]));
 
   /** Walks from inside of the given shapes to their skin. */
   const skinOf = (inside: readonly PlacedShape[], from: Vec3, direction: Vec3): Vec3 => {
@@ -255,6 +275,83 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     if (part.jaw && turn) jaw = { ...turn, fine: part.jaw.fine === true, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
   };
 
+  /** The foot that a leg carries, or null for a stump. */
+  const footFor = (slot: LegSlot) => (present(footOf(slot)) && canCarry(footOf(slot), selection, shaping, catalog) ? partOf(footOf(slot)) : null);
+  /** Half the width of a foot. Only those of others may push the legs apart. */
+  const footRoom = (slot: LegSlot): number => {
+    const part = footFor(slot);
+    if (!part) return 0;
+    const points = [...part.shapes, ...(followsLeg(footOf(slot), selection, shaping) ? [] : part.details ?? [])].flatMap((d) =>
+      d.kind === 'capsule' ? [d.from[0], d.to[0]].map((x, i) => Math.abs(x) + d.radii[i]) : d.kind === 'limb' ? d.points.map(([x], i) => Math.abs(x) + d.radii[i]) : []);
+    return Math.max(0, ...points) * sizeOf(footOf(slot)).width;
+  };
+  /** Lets the leg run out into its foot or into a stump. Both belong to the ankle bone, so the skin fuses as one unit. */
+  const attachFoot = (slot: LegSlot, frame: Frame) => {
+    const leg = partOf(slot);
+    const end = leg.end!;
+    const footSlot = footOf(slot);
+    const part = footFor(slot);
+    const natural = followsLeg(footSlot, selection, shaping);
+    const bone = boneIndex(`${slot}.foot`);
+    const ankle = bones[bone].rest;
+    const ankleRadius = toRadius(frame, end.radius);
+    const skin = end.surface ?? leg.surface;
+    /** `other` covers the last `cuff` metres, so that a foot changes into the leg above its toes. */
+    const shank = (points: (readonly [Vec3, number])[], other = skin, cuff = 0) => {
+      const [[from, r0], [to, r1]] = points.slice(-2);
+      const length = Math.hypot(...to.map((v, a) => v - from[a]));
+      const t = other === skin ? 1 : Math.max(0, 1 - cuff / length);
+      if (t > 0 && t < 1) points.splice(-1, 0, [between(from, to, t), r0 + (r1 - r0) * t]);
+      for (let i = 1; i < points.length; i++) {
+        shapes.push(capsule(bone, i === points.length - 1 ? other : skin, slot, slot, points[i - 1][0], points[i][0], [points[i - 1][1], points[i][1]]));
+      }
+    };
+    const height = heightOnLeg(frame, leg.bones.find((b) => b.name === 'foot')!.at);
+    const footFrame = (width: number, length: number, rise: number): Frame => ({
+      kind: 'foot', origin: toWorld(frame, [0, -1, end.depth]), pivot: frame.origin, spread: frame.spread, scale: frame.scale, side: frame.side, width, length, rise,
+    });
+    if (!part?.foot) {
+      const { width } = frame;
+      const stump = (frames[footSlot] = footFrame(width, width, width));
+      // A carrying stump reaches the ground, that of an arm ends below the wrist.
+      const arm = frame.spread !== undefined;
+      shank([[ankle, ankleRadius], [toWorld(stump, [0, arm ? height * 0.55 / width : end.radius * 0.95, 0]), ankleRadius * 1.12]]);
+      return;
+    }
+    const { neck, radius, wrist } = part.foot;
+    // Feet of others grow or shrink a bit towards the size of the leg.
+    const fit = natural ? 1 : Math.min(1.5, Math.max(0.75, Math.sqrt(end.radius / wrist)));
+    const size = sizeOf(footSlot);
+    const width = frame.width * size.width * fit;
+    const at = (frames[footSlot] = footFrame(width, frame.width * size.length * fit, Math.min(width, (0.85 * height) / neck[0])));
+    if (part.foot.hand && frame.spread !== undefined) {
+      at.wrist = neck[0];
+      at.origin = toWorld(frame, [0, -0.95, end.depth * 0.5]);
+    }
+    const neckAt = toWorld(at, [0, ...neck]);
+    const neckRadius = toRadius(at, radius);
+    const way = Math.hypot(...neckAt.map((v, a) => v - ankle[a]));
+    const flare = 1.6 * (neckRadius - ankleRadius) + 0.1;
+    if (neckRadius > ankleRadius * 1.35 && way > flare * 1.3) {
+      // A long slim leg stays slim and widens only just above a thick foot.
+      const t = 1 - flare / way;
+      shank([[ankle, ankleRadius], [between(ankle, neckAt, t), ankleRadius * 1.08], [neckAt, neckRadius]], part.surface, 0.3);
+    } else {
+      shank([[ankle, ankleRadius], [neckAt, neckRadius]], part.surface, 0.3);
+    }
+    if (!natural && neckRadius < ankleRadius * 0.6) {
+      // A thick leg tapers above a delicate foot instead of ending in a block.
+      const lower = shapes.findIndex((s) => s.part === slot && s.bone === boneIndex(`${slot}.lower`));
+      const upper = shapes.findIndex((s) => s.part === slot && s.bone === bone);
+      for (const [i, end] of [[lower, 1], [upper, 0]] as const) {
+        const shape = shapes[i];
+        if (shape?.kind === 'capsule') shapes[i] = capsule(shape.bone, shape.surface, slot, slot, shape.from, shape.to, end ? [shape.radii[0], neckRadius / 0.6] : [neckRadius / 0.6, shape.radii[1]]);
+      }
+    }
+    for (const shape of part.shapes) shapes.push(placeShape(shape, bone, shape.surface ?? part.surface, slot, footSlot, at, null));
+    for (const detail of part.details ?? []) details.push({ detail, slot: footSlot, frame: at, turn: null });
+  };
+
   for (const slot of LEG_SLOTS) {
     if (!present(slot) || partOf(slot).bones.length === 0) continue;
     const isFront = slot === 'legFrontLeft' || slot === 'legFrontRight';
@@ -267,7 +364,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       continue;
     }
     // Thick legs need more room than a narrow torso offers.
-    const thickness = Math.max(...partOf(slot).shapes.map((s) => (s.kind === 'capsule' ? Math.abs(s.from[0]) + (s.bone === 'upper' ? (s.radii[0] + s.radii[1]) / 2 : Math.max(...s.radii)) : 0)));
+    const thickness = Math.max(...partOf(slot).shapes.map((s) => (s.kind === 'capsule' ? Math.abs(s.from[0]) + (s.bone === 'upper' ? (s.radii[0] + s.radii[1]) / 2 : Math.max(...s.radii)) : 0)), footRoom(slot));
     const x = Math.max(isFront ? chest.legX * chestFrame.width : rump.legX * rumpFrame.width, thickness * size.width * LEG_LENGTH + 0.07);
     const foot = partOf(slot).bones.find((b) => b.name === 'foot')!.at;
     const ankle: [number, number] = [partOf(slot).stretchAbove ?? foot[1], partOf(slot).stretchAbove === undefined ? foot[2] : 0];
@@ -280,6 +377,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
         kind: 'leg', origin: [(chestWidth * 0.98 + 0.02) * side, chestAt[1] + reach, chestAt[2] + 0.3 * Math.cos(pitch)],
         scale: LEG_LENGTH, side, length: length * share, width: size.width * Math.min(1, share + 0.15), ankle, blend: 0.14, spread: ARM_SPREAD,
       });
+      attachFoot(slot, frames[slot]!);
       legs[slot] = { upper: boneIndex(`${slot}.upper`), lower: boneIndex(`${slot}.lower`), foot: boneIndex(`${slot}.foot`), contact: [0, 0, 0] };
       continue;
     }
@@ -288,13 +386,14 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       kind: 'leg', origin: [x * side, length * LEG_LENGTH, isFront ? chestAt[2] + 0.02 : rumpAt[2] + 0.12 * Math.sin(pitch)],
       scale: LEG_LENGTH, side, length, width: size.width, ankle,
     });
+    attachFoot(slot, frames[slot]!);
     // Next to a much longer leg a short one starts below the body; a stump closes the gap.
     const top = bones[boneIndex(`${slot}.upper`)].rest;
     const bodyAt = isFront ? chestAt : rumpAt;
     if (top[1] < bodyAt[1] - 0.45) {
       const upper = shapes.find((s) => s.part === slot && s.bone === boneIndex(`${slot}.upper`));
       const radius = upper ? upper.radii[0] : 0.2;
-      shapes.push({ kind: 'capsule', slot, part: slot, surface: partOf(slot).surface, bone: boneIndex(`${slot}.upper`), from: top, to: [top[0] * 0.7, bodyAt[1] - 0.15, bodyAt[2]], radii: [radius, radius] });
+      shapes.push(capsule(boneIndex(`${slot}.upper`), partOf(slot).surface, slot, slot, top, [top[0] * 0.7, bodyAt[1] - 0.15, bodyAt[2]], [radius, radius]));
     }
     const footBone = boneIndex(`${slot}.foot`);
     legs[slot] = {
@@ -386,13 +485,21 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   };
 }
 
+/** Middle of a foot or stump relative to its bone, where its marker sits. */
+export function footMiddle({ frames, bones, legs }: Skeleton, slot: FootSlot): Vec3 {
+  const frame = frames[slot];
+  if (!frame) return [0, 0, 0];
+  const at = toWorld(frame, [0, 0.05, 0.05]);
+  const { rest } = bones[legs[legOf(slot)].foot];
+  return [at[0] - rest[0], at[1] - rest[1], at[2] - rest[2]];
+}
+
 function placeShape(
   shape: ShapeDef, bone: number, surface: SurfaceId, slot: SlotId | null, part: SlotId, frame: Frame, turn: JawTurn | null,
 ): PlacedShape {
-  const base = { bone, surface, slot, part };
   const place = (p: Vec3) => turnPoint(toWorld(frame, p), turn);
   if (shape.kind === 'capsule') {
-    return { ...base, kind: 'capsule', from: place(shape.from), to: place(shape.to), radii: [toRadius(frame, shape.radii[0]), toRadius(frame, shape.radii[1])] };
+    return capsule(bone, surface, slot, part, place(shape.from), place(shape.to), [toRadius(frame, shape.radii[0]), toRadius(frame, shape.radii[1])]);
   }
-  return { ...base, kind: shape.kind, center: place(shape.center), radii: toRadii(frame, shape.radii), yaw: (((shape.yaw ?? 0) * Math.PI) / 180) * frame.side, pitch: frame.pitch ?? 0 };
+  return { bone, surface, slot, part, kind: shape.kind, center: place(shape.center), radii: toRadii(frame, shape.radii), yaw: (((shape.yaw ?? 0) * Math.PI) / 180) * frame.side, pitch: frame.pitch ?? 0 };
 }

@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import type { SlotId } from '../catalog';
+import { isFootSlot, legOf, type SlotId } from '../catalog';
 import { placeOnPart, type PlacedDetail, type PlacedShape, type Skeleton } from '../skeleton/build';
 import { hang } from '../skeleton/frame';
 import { fitDistance, type View } from './camera';
@@ -10,6 +10,10 @@ const AZIMUTH: Record<SlotId, number> = {
   legFrontRight: -60,
   legHindLeft: 110,
   legHindRight: -110,
+  footFrontLeft: 48,
+  footFrontRight: -48,
+  footHindLeft: 62,
+  footHindRight: -62,
   tail: 145,
   nose: 50,
   mouth: 68,
@@ -38,7 +42,7 @@ function boundingSphere(shapes: readonly PlacedShape[], details: readonly Placed
   // Tusks and tail hair reach beyond the body.
   for (const placed of details) {
     const { detail } = placed;
-    const points = detail.kind === 'tube' ? detail.points : detail.kind === 'sheet' ? detail.rows.flat() : [];
+    const points = detail.kind === 'tube' || detail.kind === 'limb' ? detail.points : detail.kind === 'sheet' ? detail.rows.flat() : [];
     for (const point of points) {
       const p = new Vector3(...hang(placeOnPart(placed, point), placed.frame));
       min.min(p);
@@ -81,17 +85,20 @@ export function sideView(skeleton: Skeleton, aspect: number): View {
 }
 
 export function focusOn(skeleton: Skeleton, slot: SlotId, aspect: number): View {
+  let shapes = skeleton.shapes.filter((s) => s.part === slot);
+  // A removed foot leaves a stump that belongs to the leg.
+  if (shapes.length === 0 && isFootSlot(slot)) shapes = skeleton.shapes.filter((s) => s.bone === skeleton.legs[legOf(slot)].foot);
   const { center, radius } = boundingSphere(
-    skeleton.shapes.filter((s) => s.part === slot),
+    shapes,
     skeleton.details.filter((d) => d.slot === slot),
     skeleton.frames,
   );
   return {
     target: center,
     // The sphere around a long, narrow muzzle leaves much unused space.
-    distance: fitDistance(Math.max(radius, 0.35) * (slot === 'mouth' ? 0.92 : 1.15), aspect),
+    distance: fitDistance(Math.max(radius, isFootSlot(slot) ? 0.28 : 0.35) * (slot === 'mouth' ? 0.92 : 1.15), aspect),
     azimuth: (AZIMUTH[slot] * Math.PI) / 180,
     // Mouths are best seen slightly from below.
-    polar: slot === 'mouth' ? 1.6 : 1.38,
+    polar: slot === 'mouth' ? 1.6 : isFootSlot(slot) ? 1.12 : 1.38,
   };
 }

@@ -14,6 +14,8 @@ const headingOf = (species: SpeciesId): string =>
 const ROWS: Record<string, SlotId[]> = {
   Vorderbeine: ['legFrontLeft', 'legFrontRight'],
   Hinterbeine: ['legHindLeft', 'legHindRight'],
+  Vorderfüße: ['footFrontLeft', 'footFrontRight'],
+  Hinterfüße: ['footHindLeft', 'footHindRight'],
   Schwanz: ['tail'],
   'Rüssel/Nase': ['nose'],
   'Schnauze/Mund': ['mouth'],
@@ -38,7 +40,7 @@ function specTable(heading: string): string[][] {
 }
 
 test('every species provides all slots', () => {
-  expect(SLOT_IDS).toHaveLength(16);
+  expect(SLOT_IDS).toHaveLength(20);
   expect(findMissingParts(catalog)).toEqual([]);
 });
 

@@ -6,7 +6,7 @@ import { Poser } from '../src/animation/poser';
 import { SWAY_TEXEL, SoftBody } from '../src/animation/softBody';
 import { loadMotion, saveMotion } from '../src/app/device';
 import { motionHint } from '../src/app/motionPanel';
-import { NATURAL, SPECIES_IDS, uniformSelection, type Selection, type Shaping } from '../src/catalog';
+import { FOOT_SLOTS, NATURAL, SPECIES_IDS, uniformSelection, type Selection, type Shaping } from '../src/catalog';
 import { LAND, MOUNTAIN_PATH, SEA, SEABED, STEPPING_STONES, type Terrain } from '../src/scenery/terrain';
 import { LEG_SLOTS, buildSkeleton, type Skeleton } from '../src/skeleton/build';
 import { manySelections } from './helpers';
@@ -27,6 +27,8 @@ const animals: [string, Selection, Shaping][] = [
   ['elephant on two legs', uniformSelection('elephant'), { ...NATURAL, stance: 2 }],
   ['human on one leg', uniformSelection('human'), { ...NATURAL, removed: ['legHindLeft'] }],
   ['human on all fours', uniformSelection('human'), { ...NATURAL, stance: 4 }],
+  ['horse on stumps', uniformSelection('horse'), { ...NATURAL, removed: FOOT_SLOTS }],
+  ['dog with foreign feet', { ...uniformSelection('dog'), footFrontLeft: 'trex', footFrontRight: 'human', footHindLeft: 'elephant', footHindRight: 'goldfish' }, NATURAL],
   ['horse with uneven legs', uniformSelection('horse'), { ...NATURAL, sizes: { legHindLeft: { length: 1.4, width: 1 }, legFrontRight: { length: 0.7, width: 1 } } }],
 ];
 const skeletons = animals.map(([name, selection, shaping]) => ({ name, skeleton: buildSkeleton(selection, shaping) }));

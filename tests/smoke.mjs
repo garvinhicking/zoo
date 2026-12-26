@@ -33,7 +33,7 @@ async function selectionAndPause({ page, debug, until }) {
 
   await page.getByRole('button', { name: /^Hund/ }).click();
   const swapped = await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'swap');
-  assert.equal(Object.values(swapped.selection).filter((species) => species === 'dog').length, 1);
+  assert.deepEqual(Object.keys(swapped.selection).filter((slot) => swapped.selection[slot] === 'dog'), ['legFrontLeft', 'footFrontLeft'], 'the foot follows its leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await until((s) => s.active === null, 'OK');
 
@@ -96,6 +96,12 @@ async function shapeAndSpecies({ page, until }) {
   await until((s) => s.ready && s.shaping.stance === 4, 'on four feet');
   await page.getByRole('button', { name: /^Hund/ }).click();
   await until((s) => s.ready && s.selection.legFrontLeft === 'dog', 'dog leg again');
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
+  // A human hand on a hind leg.
+  await page.getByRole('button', { name: 'Körperteile' }).click();
+  await page.locator('#parts').getByRole('button', { name: 'Fuß/Hand hinten links' }).click();
+  await page.locator('#part-options').getByRole('button', { name: /^Mensch.*Hand/ }).click();
+  await until((s) => s.ready && s.selection.footHindLeft === 'human' && s.shaping.swapped?.[0] === 'footHindLeft' && s.selection.legHindLeft === 'elephant', 'hand on a hind leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.waitForTimeout(900);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { uniformSelection } from '../src/catalog';
+import { buildDetails } from '../src/mesh/details';
 import { CreatureField } from '../src/mesh/field';
 import { DETAIL_LEVELS, PERFORMANCE_TRIANGLE_LIMIT, cellSize } from '../src/mesh/quality';
 import { meshCreature, type CreatureMesh } from '../src/mesh/surfaceNets';
@@ -51,6 +52,7 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
   const skeleton = buildSkeleton(selection);
   const mesh = meshCreature(skeleton, COARSE);
   const vertices = mesh.positions.length / 3;
+  const details = buildDetails(skeleton, mesh, 8, COARSE);
 
   test('is one closed surface facing outwards', () => {
     expect(openEdges(mesh)).toBe(0);
@@ -68,6 +70,8 @@ describe.each(SAMPLES)('%s', (_name, selection) => {
         const [x, y, z] = mesh.positions.subarray(i * 3, i * 3 + 3);
         if (Math.hypot(x - cx, z - cz) < 0.35) lowest = Math.min(lowest, y);
       }
+      // On the coarsest grid narrow paws rest on their toes.
+      for (let i = 0; i < details.bones.length; i++) if (details.bones[i] === skeleton.legs[slot].foot) lowest = Math.min(lowest, details.positions[i * 3 + 1]);
       expect(Math.abs(lowest), slot).toBeLessThan(0.01 * shoulder);
     }
   });

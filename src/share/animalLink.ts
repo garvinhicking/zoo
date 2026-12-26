@@ -32,6 +32,7 @@ export const SPECIES_CODES: Record<SpeciesId, number> = {
 export const SLOT_CODES: Record<SlotId, number> = {
   legFrontLeft: 0, legFrontRight: 1, legHindLeft: 2, legHindRight: 3, tail: 4, nose: 5, mouth: 6, eyes: 7,
   earLeft: 8, earRight: 9, chest: 10, belly: 11, rump: 12, head: 13, horns: 14, wings: 15,
+  footFrontLeft: 16, footFrontRight: 17, footHindLeft: 18, footHindRight: 19,
 };
 const SLOT_COUNT = Math.max(...Object.values(SLOT_CODES)) + 1;
 
@@ -46,6 +47,8 @@ const SECTION = {
   stance: 4,
   /** UTF-8. */
   name: 5,
+  /** Mask of the feet that have the form of the other end of their species. */
+  swapped: 6,
 } as const;
 
 export type ReadLink =
@@ -54,7 +57,7 @@ export type ReadLink =
 
 /** The part of a link behind the `#`. The same animal always gives the same text. */
 export function encodeAnimal(animal: Animal, name: string | null = null): string {
-  const { parts, removed, sizes, stance } = writeAnimal(animal);
+  const { parts, removed, sizes, stance, swapped = [] } = writeAnimal(animal);
   const species = new Array<number>(SLOT_COUNT).fill(-1);
   for (const slot of SLOT_IDS) species[SLOT_CODES[slot]] = SPECIES_CODES[parts[slot] as SpeciesId];
   const main = mostFrequent(species.filter((code) => code >= 0));
@@ -69,6 +72,7 @@ export function encodeAnimal(animal: Animal, name: string | null = null): string
   if (removed.length > 0) add(SECTION.removed, toMask(removed.map((slot) => SLOT_CODES[slot as SlotId]), SLOT_COUNT));
   add(SECTION.sizes, resized.flatMap((slot) => [SLOT_CODES[slot], percent(sizes[slot].length), percent(sizes[slot].width)]));
   if (stance) add(SECTION.stance, [stance]);
+  if (swapped.length > 0) add(SECTION.swapped, toMask(swapped.map((slot) => SLOT_CODES[slot as SlotId]), SLOT_COUNT));
   if (name) add(SECTION.name, new TextEncoder().encode(cleanText(name)));
   const sum = checksum(bytes);
   return `tier${VERSION}-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
@@ -161,7 +165,8 @@ function toStored(sections: Map<number, Uint8Array>): unknown {
     const slot = slotOf(data[i]);
     if (slot) sizes[slot] = { length: data[i + 1] / 100, width: data[i + 2] / 100 };
   }
-  return { parts, removed, sizes, stance: sections.get(SECTION.stance)?.[0] };
+  const swapped = fromMask([...(sections.get(SECTION.swapped) ?? [])]).map(slotOf);
+  return { parts, removed, sizes, swapped, stance: sections.get(SECTION.stance)?.[0] };
 }
 
 const slotOf = (code: number): SlotId | undefined => SLOT_IDS.find((slot) => SLOT_CODES[slot] === code);

@@ -16,6 +16,8 @@ export const LEG_LENGTH = 1.75;
 const front = { fuseWith: ['chest', 'spine'], blend: 0.35 };
 const hind = { fuseWith: ['pelvis', 'spine'], blend: 0.35 };
 const face = ['head'];
+/** Feet fuse with their leg as one unit. */
+const foot: SocketDef = { fuseWith: [], blend: 0.35 };
 /** Torso and head fuse with each other, not through a socket. */
 const body: SocketDef = { fuseWith: [], blend: BODY_BLEND };
 
@@ -24,6 +26,10 @@ export const sockets: Record<SlotId, SocketDef> = {
   legFrontRight: { ...front, mirror: true },
   legHindLeft: hind,
   legHindRight: { ...hind, mirror: true },
+  footFrontLeft: foot,
+  footFrontRight: { ...foot, mirror: true },
+  footHindLeft: foot,
+  footHindRight: { ...foot, mirror: true },
   tail: { fuseWith: ['pelvis'], blend: 0.15 },
   nose: { fuseWith: face, blend: 0.18 },
   mouth: { fuseWith: face, blend: 0.2 },

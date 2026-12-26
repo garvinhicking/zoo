@@ -33,7 +33,7 @@ Der Agent MUST jeden Change vorschlagen, umsetzen, selbst prüfen, archivieren, 
 
 | Schritt | Mittel |
 |---|---|
-| Planung | `openspec new change <name>`, Proposal, Specs, Design, Tasks auf Deutsch; `openspec validate <name> --strict` |
+| Planung | `openspec new change <name>`, Proposal, Specs, Design, Tasks auf Deutsch; `openspec validate <name> --strict`. Tabellen der Arten schreibt `node tools/agent/catalog.mjs <name>` aus dem Code in das Delta |
 | Umsetzung | Code und Bezeichner englisch, Oberfläche deutsch |
 | Prüfung | `tools/agent/check.sh` (Typen, Vitest, Shader-Vergleich, Smoke-Test), Bilder von Tieren mit `photo.mjs` und `herd.sh`, Bewegungen als Bildfolge mit `moves.mjs`, Bilder der Bedienoberfläche mit `ui.mjs` ansehen |
 | Protokoll | `python3 tools/agent/log.py entscheidungen "Thema\|Text"` und `log.py zu-pruefen "Punkt\|Was zu tun ist"` |
@@ -80,7 +80,7 @@ Jede Änderung am Körperbau MUST die folgenden Zusammenhänge einhalten.
 | Koordinaten | Y oben, Z nach vorn, X ist die linke Seite des Tieres; Teile werden für links beschrieben und gespiegelt |
 | Maßstab | Alle Tiere etwa elefantengroß, Hüfthöhe 1,75 m mal `reach` der Beine; Beine in Beinlängen, Sohle bei -1 |
 | Verschmelzen | Nur verbundene Teile verschmelzen; Rumpf und Kopf haben `slot: null`, `part` nennt immer die Körperstelle |
-| Dünne Teile | Flügel, Flossen, Kämme, Haare und Hörner sind Details (`sheet`, `tube`, `ball`, `stud`), keine Formen im Distanzfeld |
+| Dünne Teile | Flügel, Flossen, Kämme, Haare, Hörner, Zehen, Finger und Hufe sind Details (`sheet`, `tube`, `ball`, `stud`, `limb`), keine Formen im Distanzfeld. `limb` ist ein geschlossener Schlauch in Hautfarbe; sein Anfang gehört in den Körper, sonst sieht man die offene Kante |
 | Mindestdicke | Formen sind mindestens etwa eine Rasterweite dick, sonst reißt das Mesh |
 | Dreiecke | Höchstens 15.000 je Tier im Modus „Performance“, auch auf Stufe 5 und mit allen Details |
 | Bodenkontakt | In der Ruhehaltung stehen alle tragenden Füße bei Y = 0, auch bei unterschiedlich langen Beinen. In Bewegung stehen sie auf `Terrain.height` an ihrer Stelle, abzüglich `Terrain.base` |
@@ -122,6 +122,9 @@ Der Agent MUST die folgenden Erfahrungen berücksichtigen.
 | Radio-Knöpfe in Tests | `check()` klickt nicht, wenn die Bewegungsart schon gewählt ist; eine Pause beendet „Weiter“ |
 | High Quality in Bildern | Viele Bilder in kurzer Folge stauen sich in der Sandbox; wenige Aufträge und wenig `LEAD` nehmen |
 | QR-Codes prüfen | `uv run --no-project --with opencv-python-headless --with zxing-cpp python …` auf Screenshots. OpenCV scheitert ab etwa 69 Modulen je Seite öfter, ZXing nicht. Ungleich große Module stören, deshalb rundet `SharePanel.fit` auf ganze Bildpunkte |
+| Nahaufnahme eines Fußes | `photo.mjs` nimmt als Zoom auch eine Körperstelle wie `footFrontLeft`; `moves.mjs` und `photo.mjs` kennen Umgebungen nur unter den Kennungen aus `BACKDROPS`, zum Beispiel `underwater` |
+| Tempo des Distanzfelds | Formen des Skeletts immer über `capsule` oder `placeShape` erzeugen. Schon ein weiteres Objektliteral mit denselben Feldern machte die Vermaschung 40 % langsamer (mehr als vier Objekttypen in `shapeDistance`). Nach Änderungen am Skelett die Zeit von `meshCreature` mit dem alten Stand vergleichen, Kopie des alten `src/` außerhalb des Projekts genügt |
+| Zufällige Mischungen in Tests | `manySelections` ändert sich, sobald `SLOT_IDS` wächst. Knappe Grenzwerte können dann an einer neuen Mischung scheitern, ohne dass etwas kaputt ist |
 | Python-Bilder | `uv run --no-project --with pillow python …` |
 
 ### Requirement: Speicherformat erweitern
@@ -133,7 +136,7 @@ Jede Änderung an den Angaben eines Tieres MUST bereits gespeicherte Tiere lesba
 
 #### Scenario: Neue Körperstelle
 - **WHEN** `SLOT_IDS` wächst
-- **THEN** legt `readAnimal` fest, welche Art alte Tiere dort bekommen, zum Beispiel die Hand die Art ihres Beins; ohne eigene Regel gilt die häufigste Art des Tieres
+- **THEN** legt `readAnimal` fest, welche Art alte Tiere dort bekommen, wie den Fuß die Art seines Beins; ohne eigene Regel gilt die häufigste Art des Tieres
 
 #### Scenario: Unverträgliche Änderung
 - **WHEN** alter Code die neuen Daten falsch verstehen würde
@@ -200,3 +203,24 @@ Jede Änderung an den Angaben eines Tieres MUST auch das Linkformat in `src/shar
 #### Scenario: Prüfung
 - **WHEN** das Format erweitert ist
 - **THEN** bleiben alle festen Beispiel-Links in `tests/animalLink.test.ts` unverändert und bestehen, ein neuer Link mit den neuen Angaben kommt dazu, und der größte Fall passt noch in einen gut lesbaren QR-Code
+
+### Requirement: Regeln für Füße und Hände
+Änderungen an Beinen, Füßen und Händen MUST jede Fußform an jedem Bein möglich halten.
+
+#### Scenario: Fuß ändern oder ergänzen
+- **WHEN** eine Fußform, eine Art oder ein Bein geändert oder ergänzt wird
+- **THEN** gilt:
+
+| Thema | Regel |
+|---|---|
+| Aufbau | Formen stehen in `src/catalog/build/feet.ts`, in Beinlängen über der Sohle; +X ist außen, Daumen und großer Zeh liegen bei -X. Jede Art nennt `feet`, auch ohne eigene Beine |
+| Trennstelle | Alle drei Knochen gehören zum Bein. `LegEnd` sagt, wo es endet, `FootDef.neck`, wo der Fuß beginnt; `attachFoot` in `build.ts` verbindet beide |
+| Gruppe | Formen des Fußes haben `slot` des Beins und `part` des Fußes. Details liegen auf dem Knochen `leg….foot`; Namen immer über `boneName` bilden |
+| Im Distanzfeld | Nur Ballen und Ferse. In „Performance“ ist dort alles mindestens 12 cm dick, Zehen müssen darüber hinausragen |
+| Teil nachschlagen | Immer über `partAt`, nie direkt im Katalog: `Shaping.swapped` nennt Füße mit der Form des anderen Endes ihrer Art. `hasTwoForms` vergleicht dafür den Wortlaut der Form |
+| Wählen | Immer über `choosePart`, damit der Fuß seinem Bein folgt, solange beide dieselbe Art haben |
+| Größe | Breite des Beins mal Größe des Fußes mal Anpassung an fremde Knöchel (75 bis 150 %) |
+| Hände | `hand: true` baut die Hand an Armen gerade fort (`Frame.wrist`). Andere Füße knickt `Poser` um 62° |
+| Boden | `soleOf` misst Formen und `limb`-Details; die Auftrittsstelle bleibt unter dem Knöchel |
+| Punkte | `footMiddle` legt den Punkt auf den Fuß, `pushApart` schiebt nur Punkte von Füßen |
+| Prüfen | `tests/feet.test.ts` baut alle Formen an acht Beinarten |

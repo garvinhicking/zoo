@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
-import { uniformSelection } from '../src/catalog';
+import { footOf, uniformSelection } from '../src/catalog';
 import { LEG_LENGTH } from '../src/skeleton/body';
-import { buildSkeleton } from '../src/skeleton/build';
+import { buildSkeleton, placeOnPart } from '../src/skeleton/build';
 import { manySelections, elephantWith } from './helpers';
 
 test('1,024 combinations give a valid hierarchy with feet on the ground', () => {
   let count = 0;
   for (const selection of manySelections()) {
     count++;
-    const { bones, shapes, legs, legSlots } = buildSkeleton(selection);
+    const { bones, shapes, details, legs, legSlots } = buildSkeleton(selection);
     const problems: string[] = [];
     if (new Set(bones.map((b) => b.name)).size !== bones.length) problems.push('duplicate bone');
     bones.forEach((bone, i) => {
@@ -25,6 +25,8 @@ test('1,024 combinations give a valid hierarchy with feet on the ground', () => 
         ...shapes.flatMap((s) =>
           s.slot === slot && s.kind === 'capsule' ? [s.from[1] - s.radii[0], s.to[1] - s.radii[1]] : [],
         ),
+        // Hooves are details.
+        ...details.flatMap((d) => (d.slot === footOf(slot) && d.detail.kind === 'limb' && d.detail.level ? d.detail.points.map((p) => placeOnPart(d, p)[1]) : [])),
       );
       if (lowest > 0.01 * LEG_LENGTH) problems.push(`${slot} hovers by ${lowest}`);
     }
@@ -42,7 +44,7 @@ test('left and right parts mirror each other', () => {
 
 test('swapping one part leaves all other parts untouched', () => {
   const shapesOf = (s: ReturnType<typeof buildSkeleton>) =>
-    s.shapes.filter((p) => p.part !== 'legFrontLeft').map((p) => ({ ...p, bone: s.bones[p.bone].name }));
+    s.shapes.filter((p) => p.slot !== 'legFrontLeft').map((p) => ({ ...p, bone: s.bones[p.bone].name }));
   const before = buildSkeleton(uniformSelection('elephant'));
   const after = buildSkeleton(elephantWith(['legFrontLeft']));
   expect(shapesOf(after)).toEqual(shapesOf(before));

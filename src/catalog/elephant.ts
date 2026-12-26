@@ -1,5 +1,6 @@
 import { chain } from './chain';
 import { nothing } from './build/body';
+import { foot } from './build/feet';
 import { surface } from './surfaces';
 import { dentition } from './teeth';
 import type { DetailDef, PartDef, SpeciesDef, Vec3 } from './types';
@@ -10,9 +11,6 @@ surface('elephantTrunk', { kind: 'folds', color: 0x8d8680 });
 const NAIL = 0xc9bda6;
 const IVORY = 0xe9dfc4;
 const LID = 0x77716b;
-
-const nails = (yaws: number[], z: number): DetailDef[] =>
-  yaws.map((yaw) => ({ kind: 'stud', bone: 'foot', color: NAIL, from: [0, -0.955, z], yaw, radii: [0.034, 0.03, 0.012] }));
 
 const tusk = (side: number): DetailDef => ({
   kind: 'tube',
@@ -46,9 +44,8 @@ const frontLeg: PartDef = {
   shapes: [
     { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [0, -0.5, 0.03], radii: [0.2, 0.145] },
     { kind: 'capsule', bone: 'lower', from: [0, -0.5, 0.03], to: [0, -0.88, 0], radii: [0.14, 0.12] },
-    { kind: 'capsule', bone: 'foot', from: [0, -0.88, 0], to: [0, -0.94, 0.03], radii: [0.13, 0.145] },
   ],
-  details: nails([-64, -32, 0, 32, 64], 0.03),
+  end: { radius: 0.13, depth: 0 },
   softness: 0.9,
   tone: 0.1,
   muscles: [
@@ -70,9 +67,8 @@ const hindLeg: PartDef = {
   shapes: [
     { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [0, -0.48, 0.07], radii: [0.23, 0.145] },
     { kind: 'capsule', bone: 'lower', from: [0, -0.48, 0.07], to: [0, -0.88, -0.03], radii: [0.135, 0.11] },
-    { kind: 'capsule', bone: 'foot', from: [0, -0.88, -0.03], to: [0, -0.94, 0.04], radii: [0.12, 0.125] },
   ],
-  details: nails([-48, -16, 16, 48], 0.04),
+  end: { radius: 0.12, depth: 0.01 },
   softness: 0.95,
   tone: 0.1,
   muscles: [
@@ -81,6 +77,9 @@ const hindLeg: PartDef = {
     { role: 'carrier', from: [0, -0.44, 0.05], to: [0, -0.84, -0.01], height: 0.012, reach: 0.12 },
   ],
 };
+
+const frontFoot = foot({ style: 'column', form: 'Runder Säulenfuß mit Nägeln', coat: SKIN, surface: 'elephantSkin', nail: NAIL, nails: [-64, -32, 0, 32, 64], round: 0.145 }, 0.13);
+const hindFoot = foot({ style: 'column', form: 'Runder Säulenfuß mit Nägeln', coat: SKIN, surface: 'elephantSkin', nail: NAIL, nails: [-48, -16, 16, 48], round: 0.125 }, 0.12);
 
 const ear: PartDef = {
   traits: { form: 'Groß, flach, fächerförmig', surface: 'Dünne graue Haut', motion: 'Fächern langsam' },
@@ -118,6 +117,10 @@ export const elephant: SpeciesDef = {
     legFrontRight: frontLeg,
     legHindLeft: hindLeg,
     legHindRight: hindLeg,
+    footFrontLeft: frontFoot,
+    footFrontRight: frontFoot,
+    footHindLeft: hindFoot,
+    footHindRight: hindFoot,
     earLeft: ear,
     earRight: ear,
     tail: {

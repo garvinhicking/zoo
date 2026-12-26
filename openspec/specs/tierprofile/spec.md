@@ -75,3 +75,14 @@ Das System MUST melden, wenn ein Tier nicht gespeichert werden kann, und dabei b
 #### Scenario: Speichern schlägt fehl
 - **WHEN** der Speicher des Browsers voll oder gesperrt ist
 - **THEN** nennt ein Hinweis den Grund und die bisherige Liste bleibt unverändert
+
+### Requirement: Tiere aus der Zeit vor den Füßen
+Das System MUST gespeicherte Tiere und Links ohne Angaben zu Füßen mit den Füßen ihrer Beine laden.
+
+#### Scenario: Älteres Tier
+- **WHEN** ein gespeichertes Tier oder Link ein Hundebein, aber keinen Fuß nennt
+- **THEN** trägt dieses Bein eine Hundepfote, und es erscheint kein Hinweis auf ersetzte Teile
+
+#### Scenario: Hand am Hinterbein
+- **WHEN** ein Tier mit der Hand einer Art an einem Hinterbein gespeichert oder geteilt wird
+- **THEN** erscheint es wieder mit dieser Hand

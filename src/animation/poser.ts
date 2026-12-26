@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
-import { catalog, type MotionDef, type SlotId } from '../catalog';
-import { ARM_SPREAD, placeOnPart, type LegSlot, type Skeleton } from '../skeleton/build';
+import { catalog, footOf, type MotionDef, type SlotId } from '../catalog';
+import { ARM_SPREAD, boneName, placeOnPart, type LegSlot, type Skeleton } from '../skeleton/build';
 import { LEVEL, restOn, soleOf, type Rest, type Sole, type Terrain } from '../scenery/terrain';
 import { Figure } from './figure';
 import { holdsAt, legIndex, stepAt, type Footholds } from './gait';
@@ -166,7 +166,7 @@ export class Poser {
         lowerDir: lowerDir.normalize(),
         bend: Math.sign(rest[lower].z - onLine) || 1,
         amplitude: this.motionOf(slot).amplitude * RAD,
-        sole: soleOf(skeleton.shapes, foot, contact, rest[foot].y),
+        sole: soleOf(skeleton, foot, contact, rest[foot].y),
         step: { z: 0, lift: 0 },
         rest: { y: 0, across: 0, along: 0 },
       });
@@ -194,7 +194,7 @@ export class Poser {
     for (const placed of details) {
       const { detail, slot } = placed;
       if (detail.kind !== 'tube' || slot === 'wings' || slot === 'tail' || slot === 'nose') continue;
-      const bone = this.skeleton.bones.findIndex((b) => b.name === `${slot}.${detail.bone}`);
+      const bone = this.skeleton.bones.findIndex((b) => b.name === boneName(slot, detail.bone));
       if (bone >= 0) add(bone, new Vector3(...placeOnPart(placed, detail.points[detail.points.length - 1])), new Vector3().setScalar(0.02));
     }
   }
@@ -553,7 +553,9 @@ export class Poser {
         };
       }
       if (bone === 'lower') return (_s, { arms }, q) => q.setFromAxisAngle(hinge, -arms[at + 2]);
-      return (_s, _f, q) => q.setFromAxisAngle(hinge, 62 * RAD);
+      // Paws and hooves droop, hands are built in line with the arm.
+      const hand = this.skeleton.frames[footOf(slot as LegSlot)]?.wrist !== undefined;
+      return (_s, _f, q) => q.setFromAxisAngle(hinge, (hand ? -8 : 62) * RAD);
     }
     if (slot === 'wings') {
       const side = bone.endsWith('L') ? 1 : -1;

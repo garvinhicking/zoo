@@ -1,4 +1,4 @@
-import { SLOT_IDS, SPECIES_IDS, uniformSelection, type Selection, type SlotId, type SpeciesId } from '../src/catalog';
+import { NATURAL, SLOT_IDS, SPECIES_IDS, choosePart, uniformSelection, type Selection, type SlotId } from '../src/catalog';
 
 /** 1,024 combinations spread evenly over all species; the first ones are pure animals. */
 export function* manySelections(): Generator<Selection> {
@@ -9,10 +9,9 @@ export function* manySelections(): Generator<Selection> {
   }
 }
 
+/** Exchanges parts like a player does, so feet follow their legs. */
 export function elephantWith(dogSlots: SlotId[]): Selection {
-  const selection = uniformSelection('elephant');
-  for (const slot of dogSlots) selection[slot] = 'dog' satisfies SpeciesId;
-  return selection;
+  return dogSlots.reduce((selection, slot) => choosePart({ selection, shaping: NATURAL }, slot, 'dog').selection, uniformSelection('elephant'));
 }
 
 /** Small set that covers both species, mixed legs and every mouth/nose pairing. */

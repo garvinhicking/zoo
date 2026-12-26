@@ -11,14 +11,18 @@ Der Katalog MUST jede austauschbare Körperstelle mit einer eindeutigen Kennung 
 
 #### Scenario: Körperstellen des Prototyps
 - **WHEN** die Körperstellen abgefragt werden
-- **THEN** enthält der Katalog mindestens diese sechzehn Einträge:
+- **THEN** enthält der Katalog mindestens diese zwanzig Einträge:
 
 | Kennung | Körperstelle |
 |---|---|
-| `legFrontLeft` | Linkes Vorderbein mit Fuß |
-| `legFrontRight` | Rechtes Vorderbein mit Fuß |
-| `legHindLeft` | Linkes Hinterbein mit Fuß |
-| `legHindRight` | Rechtes Hinterbein mit Fuß |
+| `legFrontLeft` | Linkes Vorderbein |
+| `legFrontRight` | Rechtes Vorderbein |
+| `legHindLeft` | Linkes Hinterbein |
+| `legHindRight` | Rechtes Hinterbein |
+| `footFrontLeft` | Fuß oder Hand vorn links |
+| `footFrontRight` | Fuß oder Hand vorn rechts |
+| `footHindLeft` | Fuß oder Hand hinten links |
+| `footHindRight` | Fuß oder Hand hinten rechts |
 | `tail` | Schwanz |
 | `nose` | Rüssel/Nase |
 | `mouth` | Schnauze/Mund |
@@ -43,6 +47,8 @@ Der Katalog MUST für den Elefanten jede Körperstelle mit Form, Oberfläche und
 |---|---|---|---|
 | Vorderbeine | Säulenförmig, runder Fuß mit Nägeln | Graue, faltige Haut | Steif, geringe Beugung |
 | Hinterbeine | Säulenförmig, ovaler Fuß mit Nägeln | Graue, faltige Haut | Steif, leichte Kniebeugung |
+| Vorderfüße | Runder Säulenfuß mit Nägeln | Graue, faltige Haut | Folgt dem Bein |
+| Hinterfüße | Runder Säulenfuß mit Nägeln | Graue, faltige Haut | Folgt dem Bein |
 | Schwanz | Lang, dünn, mit Quaste | Graue Haut, dunkle Quaste | Pendelt langsam |
 | Rüssel/Nase | Langer, sich verjüngender Rüssel | Haut mit Querfalten | Schlackert, mehrgliedrig |
 | Schnauze/Mund | Kurzer Unterkiefer, zwei Stoßzähne | Haut, Elfenbein | Kaum bewegt |
@@ -66,6 +72,8 @@ Der Katalog MUST für den Hund jede Körperstelle mit Form, Oberfläche und Bewe
 |---|---|---|---|
 | Vorderbeine | Schlank, Pfote mit vier Zehen | Braunes Kurzfell | Federnd, deutliche Beugung |
 | Hinterbeine | Gewinkelt mit Sprunggelenk, Pfote | Braunes Kurzfell | Federnd, starke Beugung |
+| Vorderfüße | Pfote, vier Zehen mit Krallen | Braunes Kurzfell | Folgt dem Bein |
+| Hinterfüße | Pfote, vier Zehen mit Krallen | Braunes Kurzfell | Folgt dem Bein |
 | Schwanz | Mittellang, leicht gebogen | Braunes Kurzfell | Wedelt schnell |
 | Rüssel/Nase | Kurzer Nasenspiegel | Schwarz, feucht glänzend | Schnuppert leicht |
 | Schnauze/Mund | Längliche Schnauze mit Lefzen | Braunes Kurzfell, dunkle Lefzen | Hechelt leicht |
@@ -110,6 +118,8 @@ Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Schlank, weiche Pfote | Getigertes Fell | Federnd |
 | Hinterbeine | Sprungstark, weiche Pfote | Getigertes Fell | Federnd |
+| Vorderfüße | Weiche Pfote, feine Krallen | Getigertes Fell | Folgt dem Bein |
+| Hinterfüße | Weiche Pfote, feine Krallen | Getigertes Fell | Folgt dem Bein |
 | Schwanz | Lang und biegsam | Getigertes Fell | Schlängelt langsam |
 | Rüssel/Nase | Kleine Stupsnase | Rosa, feucht | Schnuppert leicht |
 | Schnauze/Mund | Kurze Schnauze, spitze Eckzähne | Helles Fell | Maunzt selten |
@@ -133,6 +143,8 @@ Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Zierlich, dunkle Pfote | Rotes Fell | Federnd |
 | Hinterbeine | Zierlich, dunkle Pfote | Rotes Fell | Federnd |
+| Vorderfüße | Schmale dunkle Pfote | Dunkles Fell | Folgt dem Bein |
+| Hinterfüße | Schmale dunkle Pfote | Dunkles Fell | Folgt dem Bein |
 | Schwanz | Buschig, weiße Spitze | Dichtes Fell | Pendelt |
 | Rüssel/Nase | Schmaler Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
 | Schnauze/Mund | Spitz zulaufend | Helles Fell | Hechelt selten |
@@ -156,6 +168,8 @@ Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Stark, große Pranke | Sandfarbenes Fell | Federnd |
 | Hinterbeine | Stark, große Pranke | Sandfarbenes Fell | Federnd |
+| Vorderfüße | Große Pranke, vier Zehen | Sandfarbenes Fell | Folgt dem Bein |
+| Hinterfüße | Große Pranke, vier Zehen | Sandfarbenes Fell | Folgt dem Bein |
 | Schwanz | Lang, dunkle Quaste | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Breiter Nasenspiegel | Rosabraun, feucht | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul, lange Reißzähne | Helles Fell | Gähnt gelegentlich |
@@ -179,6 +193,8 @@ Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Stark, große Pranke | Gestreiftes Fell | Federnd |
 | Hinterbeine | Stark, große Pranke | Gestreiftes Fell | Federnd |
+| Vorderfüße | Große Pranke, vier Zehen | Gestreiftes Fell | Folgt dem Bein |
+| Hinterfüße | Große Pranke, vier Zehen | Gestreiftes Fell | Folgt dem Bein |
 | Schwanz | Lang, geringelt | Gestreiftes Fell | Pendelt |
 | Rüssel/Nase | Breiter Nasenspiegel | Rosa, feucht | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul, lange Reißzähne | Helles Fell | Brummt gelegentlich |
@@ -202,6 +218,8 @@ Der Katalog MUST die Art „Bär“ (Gruppe „Säugetiere“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Dick, lange Krallen | Dichtes braunes Fell | Federnd |
 | Hinterbeine | Dick, Sohlengänger | Dichtes braunes Fell | Federnd |
+| Vorderfüße | Breite Tatze, fünf lange Krallen | Dichtes braunes Fell | Folgt dem Bein |
+| Hinterfüße | Breite Tatze, fünf lange Krallen | Dichtes braunes Fell | Folgt dem Bein |
 | Schwanz | Stummel | Dichtes Fell | Pendelt |
 | Rüssel/Nase | Großer Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
 | Schnauze/Mund | Lange, breite Schnauze | Helleres Fell | Brummt selten |
@@ -225,6 +243,8 @@ Der Katalog MUST die Art „Panda“ (Gruppe „Säugetiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Dick und schwarz | Schwarz-weißes Fell | Federnd |
 | Hinterbeine | Dick und schwarz | Schwarz-weißes Fell | Federnd |
+| Vorderfüße | Breite Tatze, fünf Zehen | Schwarzes Fell | Folgt dem Bein |
+| Hinterfüße | Breite Tatze, fünf Zehen | Schwarzes Fell | Folgt dem Bein |
 | Schwanz | Stummel | Weißes Fell | Pendelt |
 | Rüssel/Nase | Kleiner Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
 | Schnauze/Mund | Kurz und rund | Weißes Fell | Kaut gemütlich |
@@ -248,6 +268,8 @@ Der Katalog MUST die Art „Maus“ (Gruppe „Säugetiere“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Winzig, rosa Füßchen | Graues Fell | Federnd |
 | Hinterbeine | Kurz, lange Füßchen | Graues Fell | Federnd |
+| Vorderfüße | Händchen mit vier dünnen Fingern | Rosa Haut | Folgt dem Bein |
+| Hinterfüße | Langes Füßchen, fünf Zehen | Rosa Haut | Folgt dem Bein |
 | Schwanz | Lang und nackt | Rosa Haut | Pendelt |
 | Rüssel/Nase | Spitzes Näschen | Rosa | Schnuppert leicht |
 | Schnauze/Mund | Spitz, Nagezähne | Graues Fell | Knabbert schnell |
@@ -271,6 +293,8 @@ Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Kurz und zart | Graubraunes Fell | Federnd |
 | Hinterbeine | Lange Sprungbeine | Graubraunes Fell | Federnd |
+| Vorderfüße | Kleine Pfote | Graubraunes Fell | Folgt dem Bein |
+| Hinterfüße | Lange Sprungpfote | Graubraunes Fell | Folgt dem Bein |
 | Schwanz | Weiße Blume | Flauschig | Pendelt |
 | Rüssel/Nase | Schnuppernase | Rosa | Schnuppert leicht |
 | Schnauze/Mund | Kurz, Hasenscharte | Helles Fell | Mümmelt schnell |
@@ -294,6 +318,8 @@ Der Katalog MUST die Art „Pferd“ (Gruppe „Huftiere“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Lang und sehnig, Huf | Glänzendes braunes Fell | Federnd |
 | Hinterbeine | Lang und sehnig, Huf | Glänzendes braunes Fell | Federnd |
+| Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Glänzendes braunes Fell | Schnaubt selten |
@@ -317,6 +343,8 @@ Der Katalog MUST die Art „Zebra“ (Gruppe „Huftiere“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Lang und sehnig, Huf | Schwarz-weiße Streifen | Federnd |
 | Hinterbeine | Lang und sehnig, Huf | Schwarz-weiße Streifen | Federnd |
+| Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Schwarz-weiße Streifen | Schnaubt selten |
@@ -340,6 +368,8 @@ Der Katalog MUST die Art „Kuh“ (Gruppe „Huftiere“, steht natürlich auf 
 |---|---|---|---|
 | Vorderbeine | Stämmig, gespaltener Huf | Geflecktes Fell | Federnd |
 | Hinterbeine | Stämmig, gespaltener Huf | Geflecktes Fell | Federnd |
+| Vorderfüße | Gespaltener Huf, breit | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Gespaltener Huf, breit | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Dünn, mit Quaste | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Breites Flotzmaul | Rosa, feucht | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul | Geflecktes Fell | Kaut wieder |
@@ -363,6 +393,8 @@ Der Katalog MUST die Art „Schwein“ (Gruppe „Huftiere“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Kurz, Klauen | Rosa Haut | Federnd |
 | Hinterbeine | Kurz, Klauen | Rosa Haut | Federnd |
+| Vorderfüße | Klauen mit Afterklauen | Helles Horn | Folgt dem Bein |
+| Hinterfüße | Klauen mit Afterklauen | Helles Horn | Folgt dem Bein |
 | Schwanz | Ringelschwanz | Rosa Haut | Wackelt |
 | Rüssel/Nase | Rüsselscheibe | Rosa, feucht | Schnuppert leicht |
 | Schnauze/Mund | Kurz unter der Rüsselscheibe | Rosa Haut | Schmatzt |
@@ -386,6 +418,8 @@ Der Katalog MUST die Art „Schaf“ (Gruppe „Huftiere“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Dünn und dunkel | Dichte Wolle | Federnd |
 | Hinterbeine | Dünn und dunkel | Dichte Wolle | Federnd |
+| Vorderfüße | Kleiner gespaltener Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Kleiner gespaltener Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Kurz und wollig | Dichte Wolle | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Schmales Maul | Dunkles Gesicht | Kaut seitlich |
@@ -409,6 +443,8 @@ Der Katalog MUST die Art „Ziege“ (Gruppe „Huftiere“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Trittsicher | Raues Fell | Federnd |
 | Hinterbeine | Trittsicher | Raues Fell | Federnd |
+| Vorderfüße | Trittsicherer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Trittsicherer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Kurz, aufgestellt | Raues Fell | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Schmal, Ziegenbart | Raues Fell | Meckert und kaut |
@@ -432,6 +468,8 @@ Der Katalog MUST die Art „Hirsch“ (Gruppe „Huftiere“, steht natürlich a
 |---|---|---|---|
 | Vorderbeine | Sehr schlank | Rotbraunes Fell | Federnd |
 | Hinterbeine | Sehr schlank | Rotbraunes Fell | Federnd |
+| Vorderfüße | Schmaler gespaltener Huf | Schwarzes Horn | Folgt dem Bein |
+| Hinterfüße | Schmaler gespaltener Huf | Schwarzes Horn | Folgt dem Bein |
 | Schwanz | Kurzer Wedel | Rotbraunes Fell | Pendelt |
 | Rüssel/Nase | Nasenspiegel | Schwarz, feucht | Schnuppert leicht |
 | Schnauze/Mund | Schmales Maul | Helles Fell | Kaum bewegt |
@@ -455,6 +493,8 @@ Der Katalog MUST die Art „Giraffe“ (Gruppe „Huftiere“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Sehr lang | Netzmuster | Federnd |
 | Hinterbeine | Sehr lang | Netzmuster | Federnd |
+| Vorderfüße | Großer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Großer gespaltener Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Dünn, lange Quaste | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Lang, bewegliche Lippen | Helles Fell | Kaut langsam |
@@ -478,6 +518,8 @@ Der Katalog MUST die Art „Kamel“ (Gruppe „Huftiere“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Lang, breite Schwielensohle | Sandfarbene Wolle | Federnd |
 | Hinterbeine | Lang, breite Schwielensohle | Sandfarbene Wolle | Federnd |
+| Vorderfüße | Breite Schwielensohle, zwei Zehen | Sandfarbene Wolle | Folgt dem Bein |
+| Hinterfüße | Breite Schwielensohle, zwei Zehen | Sandfarbene Wolle | Folgt dem Bein |
 | Schwanz | Dünn, kleine Quaste | Kurzes Haar | Pendelt |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Hängende, gespaltene Lippe | Helle Wolle | Mahlt seitlich |
@@ -501,6 +543,8 @@ Der Katalog MUST die Art „Nashorn“ (Gruppe „Huftiere“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Säulenförmig, drei Zehen | Panzerartige Haut | Federnd |
 | Hinterbeine | Säulenförmig, drei Zehen | Panzerartige Haut | Federnd |
+| Vorderfüße | Rund, drei breite Zehen | Panzerartige Haut | Folgt dem Bein |
+| Hinterfüße | Rund, drei breite Zehen | Panzerartige Haut | Folgt dem Bein |
 | Schwanz | Kurz, kleine Quaste | Dicke Haut | Pendelt |
 | Rüssel/Nase | Breite Nüstern | Dicke graue Haut | Schnuppert leicht |
 | Schnauze/Mund | Breites Maul | Dicke graue Haut | Kaum bewegt |
@@ -524,6 +568,8 @@ Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Kurz und dick | Glatte dicke Haut | Federnd |
 | Hinterbeine | Kurz und dick | Glatte dicke Haut | Federnd |
+| Vorderfüße | Rund, vier Zehen | Glatte dicke Haut | Folgt dem Bein |
+| Hinterfüße | Rund, vier Zehen | Glatte dicke Haut | Folgt dem Bein |
 | Schwanz | Kurzer Stummel | Glatte Haut | Pendelt |
 | Rüssel/Nase | Verschließbare Nüstern | Glatte Haut | Schnuppert leicht |
 | Schnauze/Mund | Riesiges Maul, Hauer | Glatte Haut | Reißt es weit auf |
@@ -547,6 +593,8 @@ Der Katalog MUST die Art „Affe“ (Gruppe „Menschen und Affen“, steht nat�
 |---|---|---|---|
 | Vorderbeine | Lange Greifarme | Dunkelbraunes Fell | Federnd |
 | Hinterbeine | Kurz, Greiffuß | Dunkelbraunes Fell | Federnd |
+| Vorderfüße | Greifhand, lange Finger | Helle Haut | Folgt dem Bein |
+| Hinterfüße | Greiffuß, abstehender großer Zeh | Helle Haut | Folgt dem Bein |
 | Schwanz | Langer Greifschwanz | Dunkelbraunes Fell | Ringelt sich |
 | Rüssel/Nase | Flach, breite Löcher | Helle Haut | Schnuppert leicht |
 | Schnauze/Mund | Vorgewölbt | Helle Haut | Schnattert |
@@ -569,7 +617,9 @@ Der Katalog MUST die Art „Mensch“ (Gruppe „Menschen und Affen“, steht na
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
 | Vorderbeine | Arm | Haut | Federnd |
-| Hinterbeine | Langes Standbein, Schuh | Haut | Federnd |
+| Hinterbeine | Langes Standbein, Hosenbein | Haut | Federnd |
+| Vorderfüße | Hand mit vier Fingern und Daumen | Haut | Folgt dem Bein |
+| Hinterfüße | Nackter Fuß, fünf Zehen | Haut | Folgt dem Bein |
 | Schwanz | Keiner | – | – |
 | Rüssel/Nase | Gerade Nase | Haut | Schnuppert leicht |
 | Schnauze/Mund | Kleiner Mund, Lippen | Haut | Lächelt und spricht |
@@ -593,6 +643,8 @@ Der Katalog MUST die Art „Huhn“ (Gruppe „Vögel“, steht natürlich auf z
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
 | Hinterbeine | Dünn, vier Zehen | Braune Federn | Federnd |
+| Vorderfüße | Vogelfuß, vier dünne Zehen | Gelbe Schuppen | Folgt dem Bein |
+| Hinterfüße | Vogelfuß, vier dünne Zehen | Gelbe Schuppen | Folgt dem Bein |
 | Schwanz | Aufgestellte Federn | Lange Federn | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Kurzer Schnabel, Kehllappen | Glattes Horn | Klappert gelegentlich |
@@ -616,6 +668,8 @@ Der Katalog MUST die Art „Adler“ (Gruppe „Vögel“, steht natürlich auf 
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
 | Hinterbeine | Befiedert, scharfe Fänge | Dunkle Federn | Federnd |
+| Vorderfüße | Fänge mit Dolchkrallen | Gelbe Schuppen | Folgt dem Bein |
+| Hinterfüße | Fänge mit Dolchkrallen | Gelbe Schuppen | Folgt dem Bein |
 | Schwanz | Breiter weißer Fächer | Lange Federn | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Kräftiger Hakenschnabel | Glattes Horn | Klappert gelegentlich |
@@ -639,6 +693,8 @@ Der Katalog MUST die Art „Pinguin“ (Gruppe „Vögel“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
 | Hinterbeine | Sehr kurz, Schwimmhäute | Dichte kurze Federn | Federnd |
+| Vorderfüße | Watschelfuß, Schwimmhäute | Gelbe Haut | Folgt dem Bein |
+| Hinterfüße | Watschelfuß, Schwimmhäute | Gelbe Haut | Folgt dem Bein |
 | Schwanz | Kurzer Stützschwanz | Steife Federn | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Schlanker Schnabel | Glattes Horn | Klappert gelegentlich |
@@ -662,6 +718,8 @@ Der Katalog MUST die Art „Strauß“ (Gruppe „Vögel“, steht natürlich au
 |---|---|---|---|
 | Vorderbeine | Keine, dafür Flügel | – | – |
 | Hinterbeine | Sehr lang und stark, zwei Zehen | Lockere Federn | Federnd |
+| Vorderfüße | Laufbein mit zwei Zehen | Rosa Schuppen | Folgt dem Bein |
+| Hinterfüße | Laufbein mit zwei Zehen | Rosa Schuppen | Folgt dem Bein |
 | Schwanz | Weiße Schmuckfedern | Lockere Federn | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Flacher, breiter Schnabel | Glattes Horn | Klappert gelegentlich |
@@ -685,6 +743,8 @@ Der Katalog MUST die Art „Krokodil“ (Gruppe „Reptilien und Frösche“, st
 |---|---|---|---|
 | Vorderbeine | Kurz, Krallen | Gepanzerte Schuppen | Federnd |
 | Hinterbeine | Kurz, Schwimmhäute | Gepanzerte Schuppen | Federnd |
+| Vorderfüße | Fünf gespreizte Finger, Krallen | Gepanzerte Schuppen | Folgt dem Bein |
+| Hinterfüße | Vier Zehen, Schwimmhäute | Gepanzerte Schuppen | Folgt dem Bein |
 | Schwanz | Mächtiger Ruderschwanz | Gepanzerte Schuppen | Pendelt |
 | Rüssel/Nase | Nüstern auf der Schnauzenspitze | Schuppen | Schnuppert leicht |
 | Schnauze/Mund | Sehr lang, viele Zähne | Gepanzerte Schuppen | Klappt langsam auf |
@@ -708,6 +768,8 @@ Der Katalog MUST die Art „Schildkröte“ (Gruppe „Reptilien und Frösche“
 |---|---|---|---|
 | Vorderbeine | Stämmig, Krallen | Schuppige Haut | Federnd |
 | Hinterbeine | Stämmig, Krallen | Schuppige Haut | Federnd |
+| Vorderfüße | Stummelfuß, fünf Krallen | Schuppige Haut | Folgt dem Bein |
+| Hinterfüße | Stummelfuß, fünf Krallen | Schuppige Haut | Folgt dem Bein |
 | Schwanz | Kurz und spitz | Schuppige Haut | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Zahnloser Hornschnabel | Glattes Horn | Klappert gelegentlich |
@@ -731,6 +793,8 @@ Der Katalog MUST die Art „Frosch“ (Gruppe „Reptilien und Frösche“, steh
 |---|---|---|---|
 | Vorderbeine | Kurz, Finger ohne Krallen | Feuchte Haut | Federnd |
 | Hinterbeine | Lange Sprungbeine | Feuchte Haut | Federnd |
+| Vorderfüße | Vier Finger mit Haftballen | Feuchte Haut | Folgt dem Bein |
+| Hinterfüße | Sehr lange Zehen, Schwimmhäute | Feuchte Haut | Folgt dem Bein |
 | Schwanz | Keiner | – | – |
 | Rüssel/Nase | Zwei Löcher | Feuchte Haut | Schnuppert leicht |
 | Schnauze/Mund | Sehr breit, zahnlos | Feuchte Haut | Quakt |
@@ -754,6 +818,8 @@ Der Katalog MUST die Art „Goldfisch“ (Gruppe „Wassertiere“, steht natür
 |---|---|---|---|
 | Vorderbeine | Brustflosse | Dünne Flossenhaut | Rudert sanft |
 | Hinterbeine | Bauchflosse | Dünne Flossenhaut | Rudert sanft |
+| Vorderfüße | Fächerflosse | Dünne Flossenhaut | Folgt dem Bein |
+| Hinterfüße | Fächerflosse | Dünne Flossenhaut | Folgt dem Bein |
 | Schwanz | Schleierflosse | Dünne Flossenhaut | Schlägt hin und her |
 | Rüssel/Nase | Kleine Gruben | Schuppen | Schnuppert leicht |
 | Schnauze/Mund | Klein und rund | Schuppen | Schnappt nach Luft |
@@ -777,6 +843,8 @@ Der Katalog MUST die Art „Hai“ (Gruppe „Wassertiere“, steht natürlich a
 |---|---|---|---|
 | Vorderbeine | Lange Brustflosse | Dünne Flossenhaut | Rudert sanft |
 | Hinterbeine | Bauchflosse | Dünne Flossenhaut | Rudert sanft |
+| Vorderfüße | Spitze, steife Flosse | Raue Haut | Folgt dem Bein |
+| Hinterfüße | Spitze, steife Flosse | Raue Haut | Folgt dem Bein |
 | Schwanz | Sichelförmige Flosse | Raue Haut | Schlägt kraftvoll |
 | Rüssel/Nase | Empfindliche Schnauzenspitze | Raue Haut | Schnuppert leicht |
 | Schnauze/Mund | Unterständig, Zahnreihen | Raue Haut | Leicht geöffnet |
@@ -800,6 +868,8 @@ Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlic
 |---|---|---|---|
 | Vorderbeine | Brustflosse | Dünne Flossenhaut | Rudert sanft |
 | Hinterbeine | Keine | – | – |
+| Vorderfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
+| Hinterfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
 | Schwanz | Waagerechte Fluke | Glatte Haut | Schlägt auf und ab |
 | Rüssel/Nase | Blasloch auf dem Kopf | Glatte Haut | Schnuppert leicht |
 | Schnauze/Mund | Schmaler Schnabel, Dauerlächeln | Glatte Haut | Schnattert |
@@ -823,6 +893,8 @@ Der Katalog MUST die Art „Tyrannosaurus Rex“ (Gruppe „Dinosaurier“, steh
 |---|---|---|---|
 | Vorderbeine | Winzige Ärmchen, zwei Krallen | Schuppige Haut | Federnd |
 | Hinterbeine | Gewaltige Laufbeine, drei Krallen | Schuppige Haut | Federnd |
+| Vorderfüße | Zwei Finger, Hakenkrallen | Schuppige Haut | Folgt dem Bein |
+| Hinterfüße | Gewaltiger Raubfuß, drei Krallen | Schuppige Haut | Folgt dem Bein |
 | Schwanz | Langer Balanceschwanz | Schuppige Haut | Schwingt zum Ausgleich |
 | Rüssel/Nase | Große Nüstern | Schuppige Haut | Schnuppert leicht |
 | Schnauze/Mund | Gewaltiges Maul, Dolchzähne | Schuppige Haut | Brüllt gelegentlich |
@@ -846,6 +918,8 @@ Der Katalog MUST die Art „Triceratops“ (Gruppe „Dinosaurier“, steht nat�
 |---|---|---|---|
 | Vorderbeine | Stämmig, stumpfe Nägel | Dicke Schuppenhaut | Federnd |
 | Hinterbeine | Stämmig, stumpfe Nägel | Dicke Schuppenhaut | Federnd |
+| Vorderfüße | Rund, stumpfe Hufnägel | Dicke Schuppenhaut | Folgt dem Bein |
+| Hinterfüße | Rund, stumpfe Hufnägel | Dicke Schuppenhaut | Folgt dem Bein |
 | Schwanz | Kurz und dick | Dicke Schuppenhaut | Pendelt |
 | Rüssel/Nase | Große Nasenhöhlen | Schuppenhaut | Schnuppert leicht |
 | Schnauze/Mund | Papageienschnabel | Glattes Horn | Klappert gelegentlich |
@@ -869,6 +943,8 @@ Der Katalog MUST die Art „Brachiosaurus“ (Gruppe „Dinosaurier“, steht na
 |---|---|---|---|
 | Vorderbeine | Lange Säulen | Faltige Haut | Federnd |
 | Hinterbeine | Säulen, kürzer als vorn | Faltige Haut | Federnd |
+| Vorderfüße | Säulenfuß, kleine Nägel | Faltige Haut | Folgt dem Bein |
+| Hinterfüße | Säulenfuß, kleine Nägel | Faltige Haut | Folgt dem Bein |
 | Schwanz | Sehr lang, peitschenförmig | Faltige Haut | Pendelt |
 | Rüssel/Nase | Hoch auf der Stirn | Faltige Haut | Schnuppert leicht |
 | Schnauze/Mund | Breit, Löffelzähne | Faltige Haut | Kaut Blätter |
@@ -892,6 +968,8 @@ Der Katalog MUST die Art „Stegosaurus“ (Gruppe „Dinosaurier“, steht nat�
 |---|---|---|---|
 | Vorderbeine | Kurz und stämmig | Grüne Schuppen | Federnd |
 | Hinterbeine | Lang und stämmig | Grüne Schuppen | Federnd |
+| Vorderfüße | Kurzer Fuß, drei Hufnägel | Grüne Schuppen | Folgt dem Bein |
+| Hinterfüße | Kurzer Fuß, drei Hufnägel | Grüne Schuppen | Folgt dem Bein |
 | Schwanz | Mit vier Stacheln | Grüne Schuppen | Pendelt |
 | Rüssel/Nase | Schmale Nüstern | Schuppen | Schnuppert leicht |
 | Schnauze/Mund | Schmaler Hornschnabel | Glattes Horn | Klappert gelegentlich |
@@ -915,6 +993,8 @@ Der Katalog MUST die Art „Drache“ (Gruppe „Fabelwesen“, steht natürlich
 |---|---|---|---|
 | Vorderbeine | Stark, gebogene Krallen | Rote Schuppen | Federnd |
 | Hinterbeine | Stark, gebogene Krallen | Rote Schuppen | Federnd |
+| Vorderfüße | Drachenklaue, helle Krallen | Rote Schuppen | Folgt dem Bein |
+| Hinterfüße | Drachenklaue, helle Krallen | Rote Schuppen | Folgt dem Bein |
 | Schwanz | Lang, mit Pfeilspitze | Rote Schuppen | Peitscht langsam |
 | Rüssel/Nase | Rauchende Nüstern | Rote Schuppen | Schnuppert leicht |
 | Schnauze/Mund | Lang, Reißzähne | Rote Schuppen | Faucht gelegentlich |
@@ -938,6 +1018,8 @@ Der Katalog MUST die Art „Einhorn“ (Gruppe „Fabelwesen“, steht natürlic
 |---|---|---|---|
 | Vorderbeine | Lang und sehnig, Huf | Schimmernd weißes Fell | Federnd |
 | Hinterbeine | Lang und sehnig, Huf | Schimmernd weißes Fell | Federnd |
+| Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Schimmernd weißes Fell | Schnaubt selten |
@@ -961,6 +1043,8 @@ Der Katalog MUST die Art „Pegasus“ (Gruppe „Fabelwesen“, steht natürlic
 |---|---|---|---|
 | Vorderbeine | Lang und sehnig, Huf | Silberweißes Fell | Federnd |
 | Hinterbeine | Lang und sehnig, Huf | Silberweißes Fell | Federnd |
+| Vorderfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
+| Hinterfüße | Runder Huf | Dunkles Horn | Folgt dem Bein |
 | Schwanz | Langer Schweif | Langes Haar | Schlägt nach Fliegen |
 | Rüssel/Nase | Weiche Nüstern | Samtig | Schnuppert leicht |
 | Schnauze/Mund | Langes Maul, breite Zähne | Silberweißes Fell | Schnaubt selten |
@@ -984,6 +1068,8 @@ Der Katalog MUST die Art „Greif“ (Gruppe „Fabelwesen“, steht natürlich 
 |---|---|---|---|
 | Vorderbeine | Adlerfänge | Löwenfell und Federn | Federnd |
 | Hinterbeine | Löwenpranken | Löwenfell und Federn | Federnd |
+| Vorderfüße | Adlerfänge | Gelbe Schuppen | Folgt dem Bein |
+| Hinterfüße | Löwenpranke | Löwenfell und Federn | Folgt dem Bein |
 | Schwanz | Löwenschwanz mit Quaste | Kurzes Fell | Pendelt |
 | Rüssel/Nase | Zwei Nasenlöcher im Schnabel | Glattes Horn | Schnuppert leicht |
 | Schnauze/Mund | Großer Hakenschnabel | Glattes Horn | Klappert gelegentlich |
@@ -1006,3 +1092,18 @@ Der Katalog MUST für jede Art den Tag angeben, an dem sie ins Spiel kam, in der
 #### Scenario: Neue Art
 - **WHEN** eine Art ohne eigenes Datum beschrieben wird
 - **THEN** meldet die Typprüfung die fehlende Angabe
+
+### Requirement: Füße und Hände aller Arten
+Der Katalog MUST für jede Art die Füße oder Hände vorn und hinten unabhängig vom Bein beschreiben, auch für Arten ohne eigene Beine an dieser Stelle.
+
+#### Scenario: Erkennbare Formen
+- **WHEN** die Füße aller Arten abgefragt werden
+- **THEN** gibt es Pfoten mit Zehen und Krallen, Tatzen, runde und gespaltene Hufe, Säulenfüße mit Nägeln, Vogelfüße, Fänge, Schwimmfüße, Flossen, Hände mit vier Fingern und Daumen und Füße mit fünf Zehen
+
+#### Scenario: Art ohne Beine
+- **WHEN** Fisch, Delfin oder ein Vogel für ein vorderes Bein gewählt werden
+- **THEN** bieten sie eine Flosse oder einen Vogelfuß an
+
+#### Scenario: Zwei Formen
+- **WHEN** sich Vorder- und Hinterfuß einer Art unterscheiden, zum Beispiel Hand und Fuß des Menschen
+- **THEN** stehen an jedem Bein beide Formen zur Wahl

@@ -55,3 +55,10 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 02:14 | 29 | Adresse nach dem Öffnen | Der Tier-Anteil verschwindet sofort aus der Adresse, damit Neuladen spätere Änderungen nicht überschreibt. |
 | 26.12.2026, 02:14 | 29 | Zurückholen | Das ersetzte eigene Tier übersteht jetzt das Neuladen, auch nach der Wahl einer Art. Weitere geöffnete Links verdrängen es nicht, solange das empfangene Tier unverändert ist. |
 | 26.12.2026, 02:14 | 29 | Links mit Zusatz | Zeichen, die ein Messenger anhängt, werden ignoriert. Eine Prüfsumme erkennt abgeschnittene und veränderte Links. |
+| 26.12.2026, 02:32 | 30 | Füße und Hände | Vier neue Körperstellen „Fuß/Hand vorn/hinten links/rechts“. Unterscheiden sich Vorder- und Hinterfuß einer Art, etwa Hand und Fuß des Menschen, stehen an jedem Bein beide zur Wahl. |
+| 26.12.2026, 02:32 | 30 | Fuß folgt dem Bein | Solange ein Fuß von derselben Art wie sein Bein ist, wechselt er mit ihm. Ein eigens gewählter Fuß bleibt. |
+| 26.12.2026, 02:32 | 30 | Mensch | Er steht jetzt barfuß statt in Schuhen, damit seine Füße als solche erkennbar sind. Das gilt auch für bereits gespeicherte Menschen. |
+| 26.12.2026, 02:32 | 30 | Größe fremder Füße | Sie passen sich dem Bein etwas an, höchstens auf 75 bis 150 %. Ein Vogelfuß am Elefantenbein wird größer, bleibt aber zierlicher als ein Elefantenfuß. |
+| 26.12.2026, 02:32 | 30 | Arten ohne Beine | Fische und Delfin bieten Flossen als Füße an, Vögel ihre Vogelfüße auch für vorn. An einer Flosse oder ohne Bein ist kein Fuß wählbar. |
+| 26.12.2026, 02:32 | 30 | Entfernter Fuß | Das Bein endet in einem runden Stumpf in der Farbe des Beins und behält seine Länge. |
+| 26.12.2026, 02:32 | 30 | Punkte der Füße | Liegen sie zu nah an anderen Punkten, rücken nur sie zur Seite. Auf sehr kleinen Bildschirmen sitzen sie dann knapp neben dem Fuß. |

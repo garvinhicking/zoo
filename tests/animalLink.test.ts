@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NATURAL, SLOT_IDS, SPECIES_IDS, isBodySlot, uniformSelection, type Shaping } from '../src/catalog';
+import { FOOT_SLOTS, NATURAL, SLOT_IDS, hasTwoForms, SPECIES_IDS, isBodySlot, uniformSelection, type Shaping } from '../src/catalog';
 import { writeAnimal, type Animal } from '../src/save/animal';
 import { SLOT_CODES, SPECIES_CODES, animalUrl, encodeAnimal, isLocalAddress, isSameAnimal, readLink } from '../src/share/animalLink';
 import { fromBase32, toBase32 } from '../src/share/code';
@@ -12,10 +12,18 @@ const mixed: Animal = {
   shaping: { removed: ['nose', 'legFrontLeft'], sizes: { head: { length: 1.7, width: 0.5 } }, stance: 2 },
 };
 const elephant: Animal = { selection: uniformSelection('elephant'), shaping: NATURAL };
+/** All of these have two forms. */
+const SECOND = ['human', 'monkey', 'frog', 'trex'] as const;
 /** Every slot differs from the others and is changed in every way. */
 const largest: Animal = {
-  selection: Object.fromEntries(SLOT_IDS.map((slot, i) => [slot, SPECIES_IDS[i + 20]])) as Animal['selection'],
-  shaping: { removed: SLOT_IDS.filter((slot) => !isBodySlot(slot)), sizes: Object.fromEntries(SLOT_IDS.map((slot, i) => [slot, { length: (170 - i) / 100, width: (50 + i) / 100 }])), stance: 2 },
+  selection: Object.fromEntries(SLOT_IDS.map((slot, i) => [slot, FOOT_SLOTS.includes(slot as never) ? SECOND[i % 4] : SPECIES_IDS[i + 10]])) as Animal['selection'],
+  shaping: { removed: SLOT_IDS.filter((slot) => !isBodySlot(slot)), sizes: Object.fromEntries(SLOT_IDS.map((slot, i) => [slot, { length: (170 - i) / 100, width: (50 + i) / 100 }])), stance: 2, swapped: FOOT_SLOTS },
+};
+
+/** Foreign feet, one of them removed, and a hand on a hind leg. */
+const handHorse: Animal = {
+  selection: { ...uniformSelection('horse'), footFrontLeft: 'human', footFrontRight: 'eagle', footHindLeft: 'human', footHindRight: 'frog' },
+  shaping: { removed: ['footHindRight'], sizes: { footFrontLeft: { length: 1.4, width: 0.8 } }, swapped: ['footHindLeft'] },
 };
 
 const read = (text: string) => {
@@ -40,13 +48,14 @@ describe('old links', () => {
   test.each<[string, Animal, string | null]>([
     ['tier1-AECBAAAAADMRC', elephant, null],
     ['tier1-AEDRAAAQUASRCJICAIQQAAYDBWVDEBABAICRGR3SYO3MHH3UMVZCARTJOBZSB4E7SCMKSNA', sorted(mixed), 'Größter Fips 🐘'],
+    ['tier1-AEERICQAAAHRMGAWDUBAGAAABABQGEEMKADAGAAAAQCQSSDBNZSHAZTFOJSNDXY', handHorse, 'Handpferd'],
   ])('%s', (text, animal, name) => {
     expect(read(text)).toEqual({ animal, name, replaced: [] });
   });
 
   test('numbers never change, new ones are only appended', () => {
     const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin';
-    const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings';
+    const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings footFrontLeft footFrontRight footHindLeft footHindRight';
     for (const [codes, first] of [[SPECIES_CODES, species], [SLOT_CODES, slots]] as [Record<string, number>, string][]) {
       const byCode = Object.entries(codes).sort((a, b) => a[1] - b[1]);
       expect(byCode.slice(0, first.split(' ').length).map(([id]) => id).join(' ')).toBe(first);
@@ -57,20 +66,20 @@ describe('old links', () => {
 
   test('every property of a stored animal has its place in the link', () => {
     // If this fails, add a section to animalLink.ts, a check to isSameAnimal's test and a fixture above.
-    expect(Object.keys(writeAnimal(largest)).sort()).toEqual(['parts', 'removed', 'sizes', 'stance', 'version']);
+    expect(Object.keys(writeAnimal(largest)).sort()).toEqual(['parts', 'removed', 'sizes', 'stance', 'swapped', 'version']);
   });
 
   test('parts that did not exist yet follow the rules for old animals', () => {
     // Made when there were only 14 slots: no horns and no wings.
     const { animal, replaced } = read(craft(1, 5, 14, 1, 1, 0, 17));
-    expect(animal.selection).toEqual({ ...uniformSelection('dog'), legFrontLeft: 'giraffe' });
+    expect(animal.selection).toEqual({ ...uniformSelection('dog'), legFrontLeft: 'giraffe', footFrontLeft: 'giraffe' });
     expect(replaced).toEqual([]);
   });
 });
 
 describe('newer links', () => {
   test('unknown sections and slots are skipped, unknown species replaced', () => {
-    const { animal, replaced } = read(craft(1, 7, 18, 1, 16, 0, 2, 250, 9, 99, 2, 7, 7, 3, 6, 17, 90, 90, 4, 120, 80));
+    const { animal, replaced } = read(craft(1, 8, 26, 1, 16, 0, 0, 2, 250, 9, 99, 2, 7, 7, 3, 6, 25, 90, 90, 4, 120, 80));
     expect(animal.selection).toEqual(uniformSelection('dog'));
     expect(replaced).toEqual(['tail']);
     expect(animal.shaping.sizes).toEqual({ tail: { length: 1.2, width: 0.8 } });
@@ -87,10 +96,12 @@ describe('there and back', () => {
     let state = 11;
     const next = (n: number) => (state = (state * 48271) % 2147483647) % n;
     for (const selection of manySelections()) {
+      const swapped = FOOT_SLOTS.filter((slot) => hasTwoForms(selection[slot]) && next(2) === 0);
       const shaping: Shaping = {
         removed: SLOT_IDS.filter((slot) => !isBodySlot(slot) && next(4) === 0),
-        sizes: Object.fromEntries(SLOT_IDS.filter(() => next(3) === 0).map((slot) => [slot, { length: (50 + next(121)) / 100, width: (50 + next(100)) / 100 }])),
+        sizes: Object.fromEntries(SLOT_IDS.filter(() => next(3) === 0).map((slot) => [slot, { length: (50 + next(121)) / 100, width: (50 + next(50)) / 100 }])),
         ...(next(2) && { stance: next(2) ? 2 : 4 }),
+        ...(swapped.length > 0 && { swapped }),
       };
       expect(read(`#${encodeAnimal({ selection, shaping })}`)).toEqual({ animal: { selection, shaping }, name: null, replaced: [] });
     }
@@ -109,6 +120,8 @@ describe('there and back', () => {
     expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, stance: 4 } })).toBe(false);
     expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, removed: ['nose'] } })).toBe(false);
     expect(isSameAnimal(mixed, { ...mixed, shaping: { ...mixed.shaping, sizes: {} } })).toBe(false);
+    const hand: Animal = { selection: { ...uniformSelection('dog'), footHindLeft: 'human' }, shaping: NATURAL };
+    expect(isSameAnimal(hand, { ...hand, shaping: { ...NATURAL, swapped: ['footHindLeft'] } })).toBe(false);
   });
 
   test('links are short and survive messengers', () => {

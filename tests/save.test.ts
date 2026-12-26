@@ -39,6 +39,23 @@ describe('format', () => {
     expect(readAnimal({ parts: { rump: 'horse' } })).toEqual({ selection: uniformSelection('horse'), shaping: NATURAL, replaced: [] });
   });
 
+  test('animals from the time before feet had their own slot get those of their legs', () => {
+    const { footFrontLeft, footFrontRight, footHindLeft, footHindRight, ...parts } = { ...uniformSelection('elephant'), legFrontLeft: 'dog', legHindRight: 'nobody' } as Record<string, string>;
+    const read = readAnimal({ version: 1, parts, removed: [], sizes: {} })!;
+    expect(read.selection).toMatchObject({ footFrontLeft: 'dog', footFrontRight: 'elephant', footHindRight: 'elephant' });
+    expect(read).toMatchObject({ replaced: ['legHindRight'], shaping: NATURAL });
+  });
+
+  test('swapped forms are kept only where a species has two of them', () => {
+    const selection = { ...uniformSelection('dog'), footHindLeft: 'human', footHindRight: 'human' } as const;
+    const swapped = ['footHindLeft', 'footFrontLeft', 'tail', 7];
+    const read = readAnimal(viaJson({ ...writeAnimal({ selection, shaping: NATURAL }), swapped }))!;
+    expect(read.shaping).toEqual({ ...NATURAL, swapped: ['footHindLeft'] });
+    expect(readAnimal(viaJson(writeAnimal(read)))!.shaping).toEqual(read.shaping);
+    // A foreign foot gives an animal its name, a foot that belongs to its leg does not count twice.
+    expect(suggestName({ selection: { ...selection, legFrontLeft: 'cat', footFrontLeft: 'cat', tail: 'fox', nose: 'fox' }, shaping: NATURAL }, () => false)).toBe('Hund-Mensch');
+  });
+
   test('nonsense in single fields does no harm', () => {
     const read = readAnimal({
       version: 'x', parts: uniformSelection('dog'), stance: 3, environment: 'moon',

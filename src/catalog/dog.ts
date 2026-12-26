@@ -1,33 +1,15 @@
 import { chain } from './chain';
 import { nothing } from './build/body';
+import { foot } from './build/feet';
 import { surface } from './surfaces';
 import { dentition } from './teeth';
-import type { CapsuleDef, DetailDef, PartDef, SpeciesDef } from './types';
+import type { DetailDef, PartDef, SpeciesDef } from './types';
 
 surface('dogFur', { kind: 'fur', color: 0xa56a38 });
 surface('dogLip', { kind: 'wet', color: 0x3d2a22, fade: 0.1 });
 surface('dogNose', { kind: 'wet', color: 0x1b191b });
 
 const FUR = 'Braunes Kurzfell';
-
-const toes = (z: number): CapsuleDef[] =>
-  [-0.054, -0.019, 0.019, 0.054].map((x) => ({
-    kind: 'capsule',
-    bone: 'foot',
-    from: [x * 0.8, -0.96, z],
-    to: [x, -0.968, z + (Math.abs(x) < 0.03 ? 0.08 : 0.06)],
-    radii: [0.034, 0.032],
-  }));
-
-const claws = (z: number): DetailDef[] =>
-  toes(z).map(({ to }) => ({
-    kind: 'stud',
-    bone: 'foot',
-    color: 0x2b2421,
-    from: [to[0], -0.978, to[2]],
-    yaw: 0,
-    radii: [0.009, 0.011, 0.024],
-  }));
 
 const nostril = (side: number): DetailDef => ({
   kind: 'stud',
@@ -50,10 +32,8 @@ const frontLeg: PartDef = {
   shapes: [
     { kind: 'capsule', bone: 'upper', from: [0, 0, 0.02], to: [0, -0.42, -0.06], radii: [0.16, 0.08] },
     { kind: 'capsule', bone: 'lower', from: [0, -0.42, -0.06], to: [0, -0.86, 0], radii: [0.075, 0.052] },
-    { kind: 'capsule', bone: 'foot', from: [0, -0.86, 0], to: [0, -0.95, 0.05], radii: [0.054, 0.06] },
-    ...toes(0.07),
   ],
-  details: claws(0.07),
+  end: { radius: 0.054, depth: 0.05 },
   softness: 0.5,
   tone: 0.4,
   muscles: [
@@ -75,10 +55,8 @@ const hindLeg: PartDef = {
   shapes: [
     { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [0, -0.36, 0.1], radii: [0.2, 0.1] },
     { kind: 'capsule', bone: 'lower', from: [0, -0.36, 0.1], to: [0, -0.7, -0.13], radii: [0.09, 0.05] },
-    { kind: 'capsule', bone: 'foot', from: [0, -0.7, -0.13], to: [0, -0.95, -0.03], radii: [0.048, 0.055] },
-    ...toes(-0.01),
   ],
-  details: claws(-0.01),
+  end: { radius: 0.048, depth: -0.03 },
   softness: 0.5,
   tone: 0.4,
   muscles: [
@@ -87,6 +65,9 @@ const hindLeg: PartDef = {
     { role: 'carrier', from: [0, -0.36, 0.06], to: [0, -0.66, -0.12], height: 0.027, reach: 0.08 },
   ],
 };
+
+const paw = foot({ style: 'paw', form: 'Pfote, vier Zehen mit Krallen', coat: FUR, surface: 'dogFur' }, 0.054);
+const hindPaw = foot({ style: 'paw', form: 'Pfote, vier Zehen mit Krallen', coat: FUR, surface: 'dogFur' }, 0.048);
 
 const ear: PartDef = {
   traits: { form: 'Dreieckig, hängend', surface: FUR, motion: 'Zucken, schwingen nach' },
@@ -118,6 +99,10 @@ export const dog: SpeciesDef = {
     legFrontRight: frontLeg,
     legHindLeft: hindLeg,
     legHindRight: hindLeg,
+    footFrontLeft: paw,
+    footFrontRight: paw,
+    footHindLeft: hindPaw,
+    footHindRight: hindPaw,
     earLeft: ear,
     earRight: ear,
     tail: {

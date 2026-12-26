@@ -2,17 +2,18 @@ import { Vector3 } from 'three';
 import { advanceMotion, initialMotion, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
 import {
-  NATURAL, SLOT_IDS, SPECIES_IDS, catalog, isBodySlot, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
+  NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choosePart, hasTwoForms, isBodySlot, isFootSlot, isLegSlot, legOf, partAt, uniformSelection, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
 } from '../catalog';
 import { CreatureField } from '../mesh/field';
 import { DEFAULT_DETAIL, type DetailLevel, type RenderMode } from '../mesh/quality';
 import { FlatView } from '../render/flatView';
 import { Stage } from '../render/stage';
+import { footMiddle } from '../skeleton/build';
 import { CameraRig, type Clearance, type View } from '../view/camera';
 import { FairyDust } from '../view/fairyDust';
 import { focusOn, overview, samplePoint, sideView } from '../view/focus';
 import { isBehindBody } from '../view/occlusion';
-import { GestureTracker, HIT_RADIUS, pickHotSpot, type Gesture, type HotSpot } from '../view/gestures';
+import { GestureTracker, HIT_RADIUS, pickHotSpot, pushApart, type Gesture, type HotSpot } from '../view/gestures';
 import { encodeAnimal, readLink } from '../share/animalLink';
 import { showQrCode } from '../share/qr';
 import type { Animal } from '../save/animal';
@@ -37,7 +38,6 @@ const PANELS = ['settings', 'parts', 'animals', 'saved', 'scenery'] as const;
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const NO_OFFSET = new Vector3();
 /** Keeps the marker from hiding the eye itself. */
 const ABOVE_EYE = new Vector3(0, 0.24, 0);
 const PAUSED_STATS = 'Pause\nkeine 3D-Bilder';
@@ -55,6 +55,8 @@ interface Marker {
   slot: SlotId;
   button: HTMLButtonElement;
   bones: number[];
+  /** From the bone to the marker, in the rest pose. */
+  offset: Vector3;
 }
 
 export class App {
@@ -234,6 +236,11 @@ export class App {
       const find = (name: string) => data.skeleton.bones.findIndex((b) => b.name === `${marker.slot}.${name}` || (isBodySlot(marker.slot) && b.name === name));
       const found = MARKER_BONES[marker.slot].map(find).filter((i) => i >= 0);
       marker.bones = marker.slot === 'eyes' ? found : found.slice(0, 1);
+      if (isFootSlot(marker.slot)) {
+        // Fins and missing legs have no feet.
+        marker.bones = data.skeleton.frames[marker.slot] ? [data.skeleton.legs[legOf(marker.slot)].foot] : [];
+        marker.offset.set(...footMiddle(data.skeleton, marker.slot));
+      }
     }
     const field = new CreatureField(data.skeleton, 0);
     const clearance = (this.clearance = (x, y, z) => field.distance(x, y, z));
@@ -398,7 +405,7 @@ export class App {
     // Pointers are handled by the stage; this serves keyboards and screen readers.
     button.addEventListener('click', () => this.select(slot));
     element('markers').append(button);
-    return { slot, button, bones: [] };
+    return { slot, button, bones: [], offset: slot === 'eyes' ? ABOVE_EYE : new Vector3() };
   }
 
   private bindControls(): void {
@@ -579,7 +586,9 @@ export class App {
   private syncPartList(): void {
     for (const button of element('parts').querySelectorAll<HTMLButtonElement>('button[data-slot]')) {
       const slot = button.dataset.slot as SlotId;
-      button.querySelector('small')!.textContent = this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
+      const missing = isFootSlot(slot) && !canCarry(slot, this.selection, this.shaping);
+      button.disabled = missing;
+      button.querySelector('small')!.textContent = missing ? 'ohne Bein' : this.shaping.removed.includes(slot) ? 'entfernt' : catalog[this.selection[slot]].label;
     }
   }
 
@@ -647,7 +656,7 @@ export class App {
       row.querySelector('input')!.value = String(Math.round(size[key] * 100));
     }
     element('part-reset').hidden = removed || (size.length === 1 && size.width === 1);
-    element('part-stance').hidden = !slot.startsWith('leg') || removed;
+    element('part-stance').hidden = !(isLegSlot(slot) || isFootSlot(slot)) || removed;
     element('part-stance').textContent = this.stance() === 2 ? 'Auf 4 Beine stellen' : 'Auf 2 Beine stellen';
     element('part-remove').hidden = isBodySlot(slot);
     element('part-remove').textContent = removed ? 'Einsetzen' : 'Entfernen';
@@ -673,22 +682,25 @@ export class App {
     this.syncShape(slot);
     const removed = this.shaping.removed.includes(slot);
     element('part-options').replaceChildren(
-      ...SPECIES_IDS.map((species) => {
+      // Hands and feet of a species are both offered at every leg.
+      ...SPECIES_IDS.flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
         const button = document.createElement('button');
         const name = document.createElement('strong');
         const form = document.createElement('small');
         name.textContent = catalog[species].label;
-        form.textContent = catalog[species].parts[slot].traits.form;
+        const shaping: Shaping = isFootSlot(slot) && swapped ? { ...this.shaping, swapped: [slot] } : { ...this.shaping, swapped: [] };
+        form.textContent = partAt(slot, { ...this.selection, [slot]: species }, shaping).traits.form;
         button.append(name, form);
-        button.setAttribute('aria-pressed', String(this.selection[slot] === species && !removed));
+        const isChosen = () => this.selection[slot] === species && (isFootSlot(slot) && (this.shaping.swapped ?? []).includes(slot)) === swapped;
+        button.setAttribute('aria-pressed', String(isChosen() && !removed));
         button.addEventListener('click', () => {
-          if (this.selection[slot] === species && !this.shaping.removed.includes(slot)) return;
-          this.selection = { ...this.selection, [slot]: species };
+          if (isChosen() && !this.shaping.removed.includes(slot)) return;
+          ({ selection: this.selection, shaping: this.shaping } = choosePart({ selection: this.selection, shaping: this.shaping }, slot, species, swapped));
           // Choosing a species also brings a removed part back.
           this.setRemoved(slot, false);
         });
         return button;
-      }),
+      })),
     );
     element('part-options').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -835,8 +847,7 @@ export class App {
       return;
     }
     element('markers').hidden = false;
-    const placed = this.markers.map(({ slot, button, bones }) => {
-      const offset = slot === 'eyes' ? ABOVE_EYE : NO_OFFSET;
+    const placed = this.markers.map(({ slot, button, bones, offset }) => {
       let spot: ReturnType<Stage['projectBone']> = null;
       for (const bone of bones) {
         const candidate = this.stage.projectBone(bone, offset);
@@ -844,6 +855,7 @@ export class App {
       }
       return { slot, button, spot };
     });
+
     if (time - this.occlusionCheck > OCCLUSION_INTERVAL) {
       this.occlusionCheck = time;
       // The shape of the body is only known for its rest pose.
@@ -851,16 +863,24 @@ export class App {
       this.occluded = new Set(placed.filter(({ slot, spot }) => spot && slot !== this.active && isBehindBody(this.stage.detach(spot.point.clone()), eye, this.clearance)).map(({ slot }) => slot));
     }
     this.spots = [];
-    for (const { slot, button, spot } of placed) {
+    const shown: typeof placed = [];
+    for (const entry of placed) {
+      const { slot, button, spot } = entry;
       const far = this.occluded.has(slot);
       // A point behind the body must not cover or steal the taps of a visible one.
       const covered =
-        far && placed.some((other) => other.slot !== slot && other.spot && spot && !this.occluded.has(other.slot) && Math.hypot(other.spot.x - spot.x, other.spot.y - spot.y) < 2 * HIT_RADIUS);
+        far && placed.some((other) => other.slot !== slot && (isFootSlot(slot) || !isFootSlot(other.slot)) && other.spot && spot && !this.occluded.has(other.slot) && Math.hypot(other.spot.x - spot.x, other.spot.y - spot.y) < 2 * HIT_RADIUS);
       button.hidden = !spot || covered;
-      if (!spot || covered) continue;
+      if (spot && !covered) shown.push(entry);
+    }
+    const spotsOf = (feet: boolean) => shown.flatMap(({ slot, spot }) => (spot && isFootSlot(slot) === feet ? [{ id: slot, x: spot.x, y: spot.y }] : []));
+    const [feet, others] = [spotsOf(true), spotsOf(false)];
+    pushApart(feet, others);
+    this.spots = [...others, ...feet];
+    for (const { slot, button } of shown) {
+      const spot = this.spots.find(({ id }) => id === slot)!;
       button.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`;
-      button.classList.toggle('far', far);
-      this.spots.push({ id: slot, x: spot.x, y: spot.y });
+      button.classList.toggle('far', this.occluded.has(slot));
     }
   }
 
@@ -990,7 +1010,7 @@ export class App {
 }
 
 function isNatural({ selection, shaping }: Animal): boolean {
-  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined;
+  return new Set(Object.values(selection)).size === 1 && shaping.removed.length === 0 && Object.keys(shaping.sizes).length === 0 && shaping.stance === undefined && !shaping.swapped;
 }
 
 function localStorageOrStub(): AnimalStorage {

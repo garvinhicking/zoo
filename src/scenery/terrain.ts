@@ -1,4 +1,5 @@
-import type { PlacedShape } from '../skeleton/build';
+import { boneName, placeOnPart, type PlacedShape, type Skeleton } from '../skeleton/build';
+import { toRadius } from '../skeleton/frame';
 import { random } from './colors';
 
 /**
@@ -193,8 +194,8 @@ export function restOn(terrain: Terrain, x: number, along: number, { front, back
 }
 const samples = new Float64Array(9);
 
-/** Sole of a foot from the shapes of its bone. */
-export function soleOf(shapes: readonly PlacedShape[], foot: number, [x, , z]: readonly [number, number, number], ankle: number): Sole {
+/** Sole of a foot from everything on its bone: toes and hooves are details, not shapes. */
+export function soleOf({ shapes, details, bones }: Pick<Skeleton, 'shapes' | 'details' | 'bones'>, foot: number, [x, , z]: readonly [number, number, number], ankle: number): Sole {
   let [front, back, side] = [0.08, 0.08, 0.06];
   for (const shape of shapes) {
     if (shape.bone !== foot) continue;
@@ -204,6 +205,17 @@ export function soleOf(shapes: readonly PlacedShape[], foot: number, [x, , z]: r
       front = Math.max(front, p[2] + rz - z);
       back = Math.max(back, z - p[2] + rz);
       side = Math.max(side, Math.abs(p[0] - x) + rx);
+    });
+  }
+  for (const placed of details) {
+    const { detail, frame, slot } = placed;
+    if (detail.kind !== 'limb' || bones[foot].name !== boneName(slot, detail.bone)) continue;
+    detail.points.forEach((point, i) => {
+      const p = placeOnPart(placed, point);
+      const r = toRadius(frame, detail.radii[i]);
+      front = Math.max(front, p[2] + r - z);
+      back = Math.max(back, z - p[2] + r);
+      side = Math.max(side, Math.abs(p[0] - x) + r);
     });
   }
   // The rim of a sole is rounded.

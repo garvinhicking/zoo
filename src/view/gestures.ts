@@ -22,6 +22,30 @@ export function pickHotSpot<Id>(spots: readonly HotSpot<Id>[], x: number, y: num
   return best;
 }
 
+/** Distance at which two neighbouring points can still be told apart by a finger. */
+export const SPOT_DISTANCE = 36;
+
+/**
+ * Pushes the points of the feet away from all others, which stay where they
+ * are: feet of short legs would otherwise cover the points of knees and mouth.
+ */
+export function pushApart(feet: readonly HotSpot<unknown>[], others: readonly HotSpot<unknown>[], distance = SPOT_DISTANCE): void {
+  for (let round = 0; round < 6; round++) {
+    feet.forEach((foot, i) => {
+      for (const other of [...others, ...feet.slice(0, i)]) {
+        let [dx, dy] = [foot.x - other.x, foot.y - other.y];
+        const length = Math.hypot(dx, dy);
+        if (length >= distance) continue;
+        // Exactly on top of each other: the foot moves down.
+        if (length < 1e-3) [dx, dy] = [0, 1];
+        const factor = distance / (Math.hypot(dx, dy) || 1);
+        foot.x = other.x + dx * factor;
+        foot.y = other.y + dy * factor;
+      }
+    });
+  }
+}
+
 export type Gesture =
   | { kind: 'tap'; x: number; y: number }
   | { kind: 'drag'; dx: number; dy: number }

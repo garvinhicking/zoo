@@ -21,6 +21,10 @@ Das System MUST für jede Körperstelle einen sichtbaren Punkt anbieten, der per
 - **WHEN** ein Tipp mehrere Trefferflächen trifft
 - **THEN** wird der Punkt gewählt, dessen Mitte dem Tipp am nächsten liegt
 
+#### Scenario: Füße an kurzen Beinen
+- **WHEN** der Punkt eines Fußes auf dem Bildschirm zu nah an einem anderen Punkt läge
+- **THEN** rückt nur der Punkt des Fußes ein Stück zur Seite, und jeder Punkt lässt sich weiterhin antippen
+
 ### Requirement: Punkte ausblenden
 Das System MUST einen Schalter bieten, der alle Punkte am Tier ein- und ausblendet und seine Einstellung beibehält.
 

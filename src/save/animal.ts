@@ -1,5 +1,5 @@
 import {
-  MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, isBodySlot, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
+  FOOT_SLOTS, MAX_SIZE, MIN_SIZE, SLOT_IDS, SPECIES_IDS, catalog, followsLeg, hasTwoForms, isBodySlot, isFootSlot, legOf, type Selection, type Shaping, type Size, type SlotId, type SpeciesId,
 } from '../catalog';
 
 /**
@@ -21,6 +21,8 @@ export interface StoredAnimal {
   removed: readonly string[];
   sizes: Record<string, Size>;
   stance?: number;
+  /** Feet that have the form of the other end of their species. */
+  swapped?: readonly string[];
 }
 
 export interface ReadAnimal extends Animal {
@@ -29,29 +31,35 @@ export interface ReadAnimal extends Animal {
 }
 
 export function writeAnimal({ selection, shaping }: Animal): StoredAnimal {
-  const { removed, sizes, stance } = shaping;
-  return { version: ANIMAL_VERSION, parts: { ...selection }, removed: [...removed], sizes: { ...sizes }, ...(stance && { stance }) };
+  const { removed, sizes, stance, swapped } = shaping;
+  return { version: ANIMAL_VERSION, parts: { ...selection }, removed: [...removed], sizes: { ...sizes }, ...(stance && { stance }), ...(swapped && swapped.length > 0 && { swapped: [...swapped] }) };
 }
 
 /** Null if the data comes from a newer version or names no known species at all. */
 export function readAnimal(data: unknown): ReadAnimal | null {
   if (!isRecord(data) || isNewer(data, ANIMAL_VERSION) || !isRecord(data.parts)) return null;
-  const { parts, removed, sizes, stance } = data;
+  const { parts, removed, sizes, stance, swapped } = data;
   const known = SLOT_IDS.map((slot) => parts[slot]).filter(isSpecies);
   if (known.length === 0) return null;
   const [fallback] = byFrequency(known);
-  const selection = Object.fromEntries(SLOT_IDS.map((slot) => [slot, isSpecies(parts[slot]) ? parts[slot] : fallback])) as Selection;
+  // Animals from the time before feet had their own slot get those of their legs.
+  const nameAt = (slot: SlotId): unknown => (isFootSlot(slot) && parts[slot] === undefined ? parts[legOf(slot)] : parts[slot]);
+  const selection = Object.fromEntries(SLOT_IDS.map((slot) => [slot, isSpecies(nameAt(slot)) ? nameAt(slot) : fallback])) as Selection;
+  const crossed = Array.isArray(swapped) ? FOOT_SLOTS.filter((slot) => swapped.includes(slot) && hasTwoForms(selection[slot])) : [];
   const shaping: Shaping = {
     removed: Array.isArray(removed) ? SLOT_IDS.filter((slot) => !isBodySlot(slot) && removed.includes(slot)) : [],
     sizes: isRecord(sizes) ? Object.fromEntries(SLOT_IDS.flatMap((slot) => (isRecord(sizes[slot]) ? [[slot, readSize(sizes[slot])]] : []))) : {},
     ...((stance === 2 || stance === 4) && { stance }),
+    ...(crossed.length > 0 && { swapped: crossed }),
   };
   return { selection, shaping, replaced: SLOT_IDS.filter((slot) => parts[slot] !== undefined && !isSpecies(parts[slot])) };
 }
 
 /** Species of an animal, the most frequent first. */
 export function speciesOf({ selection, shaping }: Animal): SpeciesId[] {
-  return byFrequency(SLOT_IDS.filter((slot) => !shaping.removed.includes(slot)).map((slot) => selection[slot]));
+  // A foot that simply belongs to its leg does not count twice.
+  const own = (slot: SlotId) => !shaping.removed.includes(slot) && !(isFootSlot(slot) && followsLeg(slot, selection, shaping));
+  return byFrequency(SLOT_IDS.filter(own).map((slot) => selection[slot]));
 }
 
 /** A free name such as "Elefant-Hund 2", so that saving needs no typing. */

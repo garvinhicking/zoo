@@ -40,7 +40,7 @@ describe('ground and feet', () => {
           const { foot, contact, upper } = skeleton.legs[slot];
           const carries = footStep(slot, state.phase).lift === 0;
           const p = poser.contactPoint(slot);
-          const sole = soleOf(skeleton.shapes, foot, contact, skeleton.bones[foot].rest[1]);
+          const sole = soleOf(skeleton, foot, contact, skeleton.bones[foot].rest[1]);
           let gap = Infinity;
           for (const x of [-sole.side, 0, sole.side]) {
             for (const z of [-sole.back, 0, sole.front]) {
