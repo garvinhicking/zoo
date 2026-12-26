@@ -60,15 +60,15 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     tongue: pant('Schmal', 0.18),
   },
   lion: {
-    hairHead: hair('Prächtige Mähne', 'Langes dunkles Haar', LION_MANE, 0xa2662c, g.collar(0.42)),
+    hairHead: hair('Prächtige Mähne', 'Langes dunkles Haar', LION_MANE, 0xa2662c, g.ruff(0.3)),
     hairFace: hair('Schnurrhaare, Kinnbart', 'Feine Tasthaare, dunkles Haar', LION_MANE, 0xa2662c, [...g.whiskers(0.42), ...g.beard(0.16)]),
     hairArms: hair('Locken am Ellbogen', 'Dunkles Haar', LION_MANE, 0xa2662c, g.elbow(0.24)),
-    hairBelly: hair('Mähne bis zum Bauch', 'Dunkles Haar', LION_MANE, 0xa2662c, g.fringe(0.24, 6, 150)),
+    hairBelly: hair('Kurze Bauchmähne', 'Dunkles Haar', LION_MANE, 0xa2662c, g.fringe(0.1, 3, 160)),
     hairTail: hair('Dunkle Quaste', 'Dunkles Haar', 0x54301a, undefined, g.tassel(0.32)),
     tongue: tongue('Breit und rau', { reach: 0.16, every: 8 }),
   },
   tiger: {
-    hairFace: hair('Weißer Backenbart, Schnurrhaare', 'Dichtes Fell', 0xf4ead9, undefined, [...g.cheeks(0.15).map((part) => ({ ...part, lift: 0.12, droop: 0.7 })), ...g.whiskers(0.42)]),
+    hairFace: hair('Weißer Backenbart, Schnurrhaare', 'Dichtes Fell', 0xf4ead9, undefined, [...g.cheeks(0.1).map((part) => ({ ...part, lift: 0.1, droop: 0.8, soft: 0.5 })), ...g.whiskers(0.42)]),
     tongue: tongue('Breit und rau', { reach: 0.16, every: 8 }),
   },
   bear: {
@@ -143,7 +143,7 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     // Short and close to the body: long, standing locks look like feathers.
     hairHead: hair('Kurzer Haarschopf', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.tuft(0.1).map((part) => ({ ...part, lift: 0.15 }))),
     hairFace: hair('Kurzer Backenbart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.cheeks(0.08).map((part) => ({ ...part, lift: 0.1 }))),
-    hairBrows: hair('Dicht und dunkel', 'Kurzes Haar', 0x3a271b, undefined, g.brows(0.05), STIFF),
+    hairBrows: hair('Fein und hell', 'Kurzes Haar', 0x8a6a52, undefined, g.brows(0.03, 1), STIFF),
     hairArms: hair('Behaart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.shag(0.13, [0.05, 0.85]).map((part) => ({ ...part, lift: 0.1 }))),
     hairLegs: hair('Behaart', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.shag(0.12, [0.05, 0.8]).map((part) => ({ ...part, lift: 0.1 }))),
     hairBelly: hair('Weiches Brusthaar', 'Dunkelbraunes Fell', MONKEY, 0x7a5a42, g.fringe(0.1)),
@@ -181,7 +181,7 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
   unicorn: {
     ...horse(0xd98ac4, 0xf2c4e4, 0.56, 'Langes rosa Haar'),
     hairHead: hair('Lange, wellige Mähne', 'Langes rosa Haar', 0xd98ac4, 0xf2c4e4, g.mane(0.58, [0.035, 1.6])),
-    hairFace: hair('Zarter Kinnbart', 'Rosa Haar', 0xd98ac4, 0xf2c4e4, g.beard(0.24)),
+    hairFace: hair('Zarter Kinnbart', 'Rosa Haar', 0xd98ac4, 0xf2c4e4, g.beard(0.13)),
     hairArms: hair('Langer Behang an den Fesseln', 'Rosa Haar', 0xd98ac4, 0xf2c4e4, g.fetlock(0.26)),
     hairLegs: hair('Langer Behang an den Fesseln', 'Rosa Haar', 0xd98ac4, 0xf2c4e4, g.fetlock(0.26)),
   },
@@ -195,10 +195,10 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     hairBelly: hair('Borstiger Saum', 'Struppiges Fell', 0xb99c74, 0xe0cda8, g.fringe(0.13, 6, 120)),
     tongue: tongue('Schmal und rosa', { width: 0.8, reach: 0.08, every: 8 }),
   },
-  owl: { tongue: bird },
+  owl: { tongue: tongue('Schmal und spitz', { tip: 'pointed', habit: 'flick', reach: 0.1, every: 12, color: 0xd87f7c }, 'Schnellt selten kurz hervor') },
   flamingo: { tongue: tongue('Dick und fleischig', { reach: 0.04, every: 12, color: 0xd87f7c }, 'Pumpt Wasser durch den Schnabel') },
   peacock: { tongue: bird },
   chameleon: { tongue: tongue('Schleuderzunge, länger als der Körper', { habit: 'shoot', reach: 1.15, every: 5, color: 0xe07a86 }, 'Schießt blitzartig heraus', 'Rosa, klebrig') },
-  butterfly: { hairHead: hair('Pelziger Kragen', 'Feine dunkle Haare', 0x2b2320, 0x6b5a4a, [{ place: 'neck', along: [0.1, 1.3], rows: 5, around: [0, 130], columns: 6, length: 0.13, comb: [0.2, 0, -1], lift: 0.45, droop: 0.1, soft: 0.1, full: 2 }]) },
+  butterfly: { hairHead: hair('Weicher Flaum', 'Kurze, feine Haare', 0x7a5a42, 0xb08a64, [{ place: 'neck', along: [0.1, 1.3], rows: 4, around: [0, 130], columns: 5, length: 0.055, comb: [0.2, 0, -1], lift: 0.25, droop: 0.3, soft: 0.5, full: 2.2 }]) },
   lobster: {},
 } satisfies Record<SpeciesId, Extras>).map(([species, given]) => [species, extras(given)])) as Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>>;

@@ -40,6 +40,11 @@ export const growths = {
   collar: (length: number): Growth[] => [
     { place: 'neck', along: [-0.16, 0.8], rows: 6, around: [0, 180], columns: 11, length: [length * 0.75, length * 1.15], comb: [0.3, -0.5, -0.8], lift: 0.55, droop: 0.45, soft: 0.42, full: 2 },
   ],
+  /** Mane that stands around the face like a wreath and falls over neck and chest; it roughens a ruff that the head brings as a shape. */
+  ruff: (length: number): Growth[] => [
+    { place: 'crown', along: [-50, 80], rows: 5, around: [72, 180], columns: 7, length: [length * 0.8, length * 1.1], comb: [0.3, -0.2, -0.9], lift: 0.5, droop: 0.4, soft: 0.5, full: 2.2 },
+    { place: 'neck', along: [0.1, 0.9], rows: 4, around: [0, 180], columns: 9, length: [length * 0.9, length * 1.3], comb: [0.3, -0.6, -0.7], lift: 0.4, droop: 0.6, soft: 0.5, full: 2.2 },
+  ],
   /** Hair on top of the head. */
   tuft: (length: number, wave: readonly [number, number] = [0, 0]): Growth[] => [
     { place: 'crown', along: [42, 88], rows: 4, around: [0, 180], columns: 6, length, comb: [0.2, 0, -1], lift: 0.3, droop: 0.5, soft: 0.25, full: 1.9, wave },

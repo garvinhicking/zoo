@@ -2,8 +2,17 @@ import type { SurfaceId } from './types';
 
 /** Structure of a surface; it decides about relief and shine. */
 export type SurfaceKind = 'skin' | 'soft' | 'folds' | 'fur' | 'wet' | 'moist' | 'scales' | 'feathers' | 'smooth';
-export type PatternKind = 'stripes' | 'spots' | 'net' | 'patches';
+export type PatternKind = 'stripes' | 'spots' | 'net' | 'patches' | 'bars';
+/** The four channels of the vertex attribute `patternMix`. */
 export const PATTERN_KINDS: readonly PatternKind[] = ['stripes', 'spots', 'net', 'patches'];
+
+/**
+ * Channel and sign under which a pattern travels to the shader. The four channels are taken, so `bars` rides on the
+ * channel of the spots with a negative share. Where both meet on one animal they cancel each other at the seam.
+ */
+export function patternChannel(kind: PatternKind): { channel: number; sign: 1 | -1 } {
+  return kind === 'bars' ? { channel: 1, sign: -1 } : { channel: PATTERN_KINDS.indexOf(kind), sign: 1 };
+}
 
 export interface SurfaceDef {
   kind: SurfaceKind;
@@ -13,6 +22,8 @@ export interface SurfaceDef {
   pattern?: { kind: PatternKind; color: number };
   /** Width in metres over which the surface blends into its neighbours. */
   fade: number;
+  /** How far the normal turns between upper side and underside, 0 to 1; a small value draws a line instead of a gradient. */
+  edge?: number;
 }
 
 const registry = new Map<SurfaceId, SurfaceDef>();
@@ -56,6 +67,9 @@ export function patternAt(kind: PatternKind, x: number, y: number, z: number): n
       const b = Math.abs(Math.sin(z * 7 - 0.9 * wave + y * 2));
       return step(0.26, 0.14, Math.min(a, b));
     }
+    case 'bars':
+      // Narrow stripes of a face that hangs down at an angle: they cross the line of the nose and lean over the cheek.
+      return step(-0.05, 0.3, Math.sin((z * 0.82 - y * 0.57) * 58 + Math.abs(x) * 9 + 0.6 * wave));
     case 'patches':
       return step(0.05, 0.2, Math.sin(z * 3.9 + 1.3) * Math.sin(y * 4.6 + x * 2.1 + 0.4) + 0.32 * Math.sin(x * 6.1 + z * 5.3));
   }

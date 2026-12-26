@@ -1,4 +1,4 @@
-import { PATTERN_KINDS, surfaceOf, type SurfaceId } from '../catalog';
+import { patternChannel, surfaceOf, type SurfaceId } from '../catalog';
 import type { CreatureMesh } from './surfaceNets';
 
 /** Colours of the body per vertex, in linear RGB. */
@@ -22,8 +22,8 @@ export function linearRgb(hex: number): [number, number, number] {
 /** Surface colours with soft mottling, light bellies and darker undersides. */
 export function paintBody({ positions, normals, surfaceWeights }: CreatureMesh, surfaces: readonly SurfaceId[], pitch = 0): Paint {
   const palette = surfaces.map((id) => {
-    const { color, under = color, pattern } = surfaceOf(id);
-    return { top: linearRgb(color), under: linearRgb(under), pattern: pattern && { kind: PATTERN_KINDS.indexOf(pattern.kind), color: linearRgb(pattern.color) } };
+    const { color, under = color, pattern, edge = 0.6 } = surfaceOf(id);
+    return { edge, top: linearRgb(color), under: linearRgb(under), pattern: pattern && { ...patternChannel(pattern.kind), color: linearRgb(pattern.color) } };
   });
   const count = positions.length / 3;
   const paint: Paint = { colors: new Float32Array(count * 3), patternColor: new Float32Array(count * 3), patternMix: new Float32Array(count * 4) };
@@ -39,11 +39,13 @@ export function paintBody({ positions, normals, surfaceWeights }: CreatureMesh, 
     palette.forEach((entry, s) => {
       const weight = surfaceWeights[v * palette.length + s];
       if (weight === 0) return;
-      for (let c = 0; c < 3; c++) paint.colors[v * 3 + c] += (entry.top[c] + (entry.under[c] - entry.top[c]) * below) * weight * shade;
+      // A narrow edge keeps the middle of the usual gradient, so that the line lies where the colours used to meet.
+      const low = entry.edge === 0.6 ? below : Math.min(1, Math.max(0, 0.5 + (below - 0.5) * (0.6 / entry.edge)));
+      for (let c = 0; c < 3; c++) paint.colors[v * 3 + c] += (entry.top[c] + (entry.under[c] - entry.top[c]) * low) * weight * shade;
       if (!entry.pattern) return;
       // Light bellies stay free of stripes and spots.
       const share = weight * (entry.under === entry.top ? 1 : 1 - 0.8 * below);
-      paint.patternMix[v * 4 + entry.pattern.kind] += share;
+      paint.patternMix[v * 4 + entry.pattern.channel] += share * entry.pattern.sign;
       patterned += weight;
       for (let c = 0; c < 3; c++) paint.patternColor[v * 3 + c] += entry.pattern.color[c] * weight * shade;
     });

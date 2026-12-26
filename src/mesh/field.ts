@@ -75,6 +75,9 @@ export class CreatureField {
   private readonly radii: Float32Array;
   /** Width of the lips that already belongs to the inside of the mouth. */
   private readonly rim: number;
+  /** Lean of the mouth, see `JawJoint.tilt`. */
+  private readonly tiltCos: number;
+  private readonly tiltSin: number;
   private readonly mouth = SLOT_IDS.indexOf('mouth');
 
   constructor(
@@ -87,6 +90,8 @@ export class CreatureField {
     this.rim = 0.002 + 0.05 * faceRadius;
     this.shapes = skeleton.shapes;
     const jaw = (this.jaw = skeleton.jaw);
+    this.tiltCos = Math.cos(jaw?.tilt ?? 0);
+    this.tiltSin = Math.sin(jaw?.tilt ?? 0);
     this.fixed = Uint8Array.from(this.shapes, (s) => (jaw && s.bone === jaw.bone ? 0 : 1));
     this.surface = Int32Array.from(this.shapes, (s) => skeleton.surfaces.indexOf(s.surface));
     this.fades = Float32Array.from(this.shapes, (s) => surfaceOf(s.surface).fade);
@@ -172,8 +177,8 @@ export class CreatureField {
     let upper = 1;
     if (this.jaw && (home < 0 || home === this.mouth)) {
       const { angle } = this.jaw;
-      const dy = y - this.jaw.y;
-      const dz = z - this.jaw.z;
+      const dy = (y - this.jaw.y) * this.tiltCos - (z - this.jaw.z) * this.tiltSin;
+      const dz = (z - this.jaw.z) * this.tiltCos + (y - this.jaw.y) * this.tiltSin;
       const separate = Math.min(1, Math.max(0, dz / HINGE_FADE));
       // Skin out of reach of the jaw, such as the throat, keeps its bones.
       let grip = 0;
@@ -209,7 +214,7 @@ export class CreatureField {
     }
     for (let s = 0; s < this.surfaceCount; s++) surfaces[surfaceBase + s] /= surfaceSum;
     if (home < 0 || home === this.mouth) {
-      const forward = this.jaw ? Math.min(1, Math.max(0, (z - this.jaw.z) / 0.06)) : 0;
+      const forward = this.jaw ? Math.min(1, Math.max(0, ((z - this.jaw.z) * this.tiltCos + (y - this.jaw.y) * this.tiltSin) / 0.06)) : 0;
       const depth = forward * (1 - Math.min(1, Math.max(0, (this.jawGap(y, z) - this.rim) / 0.01)));
       for (let s = 0; s < this.surfaceCount; s++) surfaces[surfaceBase + s] *= 1 - depth;
       surfaces[surfaceBase + this.inside] += depth;
@@ -232,8 +237,9 @@ export class CreatureField {
   /** Distance to the wedge between the lips, negative inside of the open mouth. */
   private jawGap(y: number, z: number): number {
     if (!this.jaw) return Infinity;
-    const dy = y - this.jaw.y;
-    const dz = z - this.jaw.z;
+    // In the frame of the mouth, which leans with a head that points down.
+    const dy = (y - this.jaw.y) * this.tiltCos - (z - this.jaw.z) * this.tiltSin;
+    const dz = (z - this.jaw.z) * this.tiltCos + (y - this.jaw.y) * this.tiltSin;
     return Math.max(dy, -(dy * Math.cos(this.jaw.angle) + dz * Math.sin(this.jaw.angle)));
   }
 

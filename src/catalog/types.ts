@@ -99,7 +99,7 @@ interface DetailBase {
 }
 /** Small rigid extras. Eyes and studs are pushed along `yaw` until they sit on the skin. */
 export type DetailDef =
-  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number; plain?: true })
+  | (DetailBase & { kind: 'eye'; lidBone: string; from: Vec3; yaw: number; radius: number; lidColor: number; plain?: true; sunk?: number })
   | (DetailBase & { kind: 'stud'; from: Vec3; yaw: number; radii: Vec3 })
   | (DetailBase & { kind: 'tube'; points: readonly Vec3[]; radii: readonly number[]; gum?: boolean })
   /** Finger, palm or hoof: `flat` compares height to width, `level` keeps all rings horizontal and ends in a flat sole. */
@@ -272,6 +272,8 @@ export interface EyeDef {
   stalk?: { to: Vec3; radii: readonly [number, number]; surface?: SurfaceId };
   /** One dark lens without pupil and white, like the eyes of insects. */
   plain?: true;
+  /** Share of the radius by which the eyeball lies deeper in the head than usual, for eyes that should not stand out as balls. */
+  sunk?: number;
 }
 
 /** Points inside of torso and head from which other parts start, in part coordinates. */
@@ -299,6 +301,8 @@ export interface HeadDef {
   nose: Vec3;
   /** Forehead, from which horns grow upwards. */
   brow: Vec3;
+  /** Degrees by which the head and its mouth point down, like the head of a horse. */
+  tilt?: number;
 }
 
 /** Where a leg ends, whatever foot it carries. */
@@ -338,6 +342,8 @@ export interface WingFold {
   fit: number;
   /** Folded it stands higher than it was built, so camera and portraits have to look at the folded wing. */
   tall?: true;
+  /** The shoulder sits in the middle of the flank instead of on the back, like that of a penguin. */
+  low?: true;
 }
 
 export interface PartDef {

@@ -64,7 +64,8 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
       bones: [{ name: 'arm', at: [0, 0, 0] }, { name: 'hand', parent: 'arm', at: [span * 0.4, 0, -0.03 * s] }, { name: 'tip', parent: 'hand', at: [span * 0.72, 0, -0.08 * s] }],
       shapes: [],
       details: [blade({ bone: 'arm', color, tip, root: [-0.12 * s, 0, 0], out: [1, 0, -0.12], chord: [0, 0, 1], length: span + 0.12 * s, wide: 0.3 * s, narrow: 0.12 * s, sweep: 0.1, thick: 0.07 * s, gloss: 0.25 })],
-      fold: { arm: [['z', -86], ['x', 82]], hand: [], tip: [], fit: 12 },
+      // Hangs down from the middle of the flank with its flat side outwards, and stands off the body a little.
+      fold: { arm: [['y', 68], ['z', -90]], hand: [], tip: [], fit: 12, low: true },
     };
   }
   const span = (style === 'short' ? 1.3 : 1.75) * s;

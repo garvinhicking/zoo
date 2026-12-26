@@ -100,6 +100,8 @@ export interface JawTurn {
 /** Opening between the lips in the rest pose. */
 export interface JawJoint extends JawTurn {
   bone: number;
+  /** Lean of the mouth around the X axis in radians; a head that points down has a negative one. */
+  tilt: number;
   fine: boolean;
 }
 
@@ -262,6 +264,9 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   }), headAt];
   const napeAt = neckPath[(neckPath.length - 1) / 2];
   const headFrame = torso('head', headAt, 'whole');
+  // A head that is carried with its nose down takes mouth and nose along; ears, eyes and horns only follow its skin.
+  const tilt = (-(head.tilt ?? 0) * Math.PI) / 180;
+  headFrame.pitch = tilt;
   const chestWidth = Math.max(...partOf('chest').shapes.map((s) => (s.kind === 'capsule' ? Math.max(...s.radii) : s.radii[0]))) * chestFrame.width;
   const chestHeight = Math.max(...partOf('chest').shapes.map((s) => (s.kind === 'capsule' ? Math.max(...s.radii) : s.radii[1])));
 
@@ -318,7 +323,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       shapes.push(placeShape(shape, boneIndex(`${slot}.${shape.bone}`), shape.surface ?? part.surface, slot, slot, frame, turnOf(shape.bone)));
     }
     for (const detail of part.details ?? []) details.push({ detail, slot, frame, turn: turnOf(detail.bone) });
-    if (part.jaw && turn) jaw = { ...turn, fine: part.jaw.fine === true, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
+    if (part.jaw && turn) jaw = { ...turn, tilt: frame.pitch ?? 0, fine: part.jaw.fine === true, bone: boneIndex(`${slot}.${part.jaw.bone}`) };
   };
 
   /** The foot that a leg carries, or null for a stump. */
@@ -487,7 +492,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   if (present('tail')) attach('tail', 'pelvis', { kind: 'chain', origin: toWorld(rumpFrame, rump.tail), scale: 1, side: 1, ...sizeOf('tail') });
 
   const mouthAt = toWorld(headFrame, head.mouth);
-  const mouthFrame: Frame = { kind: 'mouth', origin: mouthAt, scale: 1, side: 1, ...sizeOf('mouth'), blend: partOf('mouth').blend };
+  const mouthFrame: Frame = { kind: 'mouth', origin: mouthAt, scale: 1, side: 1, ...sizeOf('mouth'), blend: partOf('mouth').blend, pitch: tilt };
   if (present('mouth')) attach('mouth', 'head', mouthFrame);
   const { bed } = partOf('mouth');
   const tongueDef = partOf('tongue').tongue;
@@ -509,8 +514,8 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     // Short faces would swallow the nose, so it moves out to the skin.
     const start = anchor ? toWorld(mouthFrame, anchor.at) : toWorld(headFrame, head.nose);
     const face = shapes.filter((s) => s.part === 'mouth' || (s.part === 'head' && s.bone === boneIndex('head')));
-    const origin = skinOf(face, start, [0, 0, 1]);
-    attach('nose', anchor?.bone ? `mouth.${anchor.bone}` : 'head', { kind: 'chain', origin, scale: 1, side: 1, ...sizeOf('nose'), blend: partOf('nose').blend });
+    const origin = skinOf(face, start, [0, Math.sin(tilt), Math.cos(tilt)]);
+    attach('nose', anchor?.bone ? `mouth.${anchor.bone}` : 'head', { kind: 'chain', origin, scale: 1, side: 1, ...sizeOf('nose'), blend: partOf('nose').blend, pitch: tilt });
   }
   for (const slot of ['earLeft', 'earRight'] as const) {
     if (!present(slot)) continue;
@@ -540,7 +545,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
       shapes.push({ kind: 'ellipsoid', slot: 'eyes', part: 'eyes', surface: partOf('head').surface, bone: boneIndex(`eyes.${name}`), center, radii: toRadii(frame, eye.bulge), yaw: 0, pitch: 0 });
       if (stalk) shapes.push(capsule(boneIndex(`eyes.${name}`), stalk.surface ?? partOf('head').surface, 'eyes', 'eyes', [root[0] * side, root[1], root[2]], center, [toRadius(frame, stalk.radii[0]), toRadius(frame, stalk.radii[1])]));
       details.push({
-        detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor, plain: eye.plain },
+        detail: { kind: 'eye', bone: name, lidBone: `${name}Lid`, from: [0, 0, 0], yaw: eye.yaw, radius: eye.radius, color: eye.color, lidColor: eye.lidColor, plain: eye.plain, sunk: eye.sunk },
         slot: 'eyes', frame, turn: null,
       });
     }
@@ -556,7 +561,7 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
   if (present('wings') && partOf('wings').bones.length > 0) {
     const part = partOf('wings');
     const size = sizeOf('wings');
-    const back = toWorld(chestFrame, [0, chestHeight * 0.55, 0.1]);
+    const back = toWorld(chestFrame, [0, part.fold?.low ? 0 : chestHeight * 0.55, 0.1]);
     // The shoulder sits just below the skin of the flank, and the wing lies in the plane of the back, however upright that is.
     const flank = skinOf(shapes.filter((s) => s.part === 'chest'), back, [1, 0, 0])[0];
     const shoulder = Math.max(chestWidth * 0.3, flank - 0.04);
