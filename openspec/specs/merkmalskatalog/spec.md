@@ -730,15 +730,15 @@ Der Katalog MUST die Art „Nashorn“ (Gruppe „Huftiere“, steht natürlich 
 | Vorderfüße | Rund, drei breite Zehen | Panzerartige Haut | Folgt dem Bein |
 | Hinterfüße | Rund, drei breite Zehen | Panzerartige Haut | Folgt dem Bein |
 | Schwanz | Kurz und dünn | Dicke Haut | Pendelt |
-| Rüssel/Nase | Breite Nüstern | Dicke graue Haut | Schnuppert leicht |
-| Schnauze/Mund | Breites, eckiges Maul | Dicke graue Haut | Kaum bewegt |
+| Rüssel/Nase | Weite Nüstern seitlich über dem Maul | Dicke graue Haut | Schnuppert leicht |
+| Schnauze/Mund | Breites, stumpfes Maul mit gerader Lippe | Dicke graue Haut | Kaum bewegt |
 | Augen | Klein, seitlich | Runde Pupille | Blinzeln selten |
 | Ohren | Aufrechte Tüten | Panzerartige Haut | Zucken, schwingen nach |
 | Brust | Gewaltig, mit Nackenbuckel | Dicke graue Haut | Hebt und senkt sich ruhig |
 | Bauch | Tonnenförmig, hängt tief | Dicke graue Haut | Schwingt weit nach |
-| Po | Breit, mit Hautfalte | Dicke graue Haut | Wiegt sich beim Gehen |
-| Kopf | Schwer und lang, gesenkt getragen | Dicke graue Haut | Nickt ruhig |
-| Hörner | Zwei Nasenhörner, das vordere groß und nach hinten gebogen | Hartes Horn | Unbewegt |
+| Po | Breit und rund | Dicke graue Haut | Wiegt sich beim Gehen |
+| Kopf | Lang, tief und schwer, gesenkt getragen | Dicke graue Haut | Nickt schwer |
+| Hörner | Zwei Nasenhörner: vorn ein dicker Kegel auf der Nasenspitze, dahinter ein kleines | Hartes Horn | Unbewegt |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
 | Gesichtshaare | Keine | – | – |
@@ -765,7 +765,7 @@ Der Katalog MUST die Art „Nilpferd“ (Gruppe „Huftiere“, steht natürlich
 | Hinterfüße | Rund, vier Zehen | Glatte dicke Haut | Folgt dem Bein |
 | Schwanz | Kurzer, flacher Schwanz | Glatte Haut | Pendelt |
 | Rüssel/Nase | Verschließbare Nüstern auf Höckern | Glatte Haut | Schnuppert leicht |
-| Schnauze/Mund | Kastenschnauze, vorn breiter und höher, mächtiger Unterkiefer, große Hauer | Glatte Haut | Reißt es weit auf |
+| Schnauze/Mund | Breite Kastenschnauze, vorn am breitesten, flache Nasenhügel, lange, hinten hochgezogene Maullinie, große Hauer | Glatte Haut | Reißt es weit auf |
 | Augen | Klein, auf Höckern | Runde Pupille | Blinzeln häufiger |
 | Ohren | Winzig und rund, innen rosa, oben am Hinterkopf | Glatte dicke Haut | Zucken, schwingen nach |
 | Brust | Tonnenförmig | Glatte dicke Haut | Hebt und senkt sich ruhig |
@@ -827,22 +827,22 @@ Der Katalog MUST die Art „Mensch“ (Gruppe „Menschen und Affen“, steht na
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Arm | Haut | Federnd |
-| Hinterbeine | Langes Standbein, Hosenbein | Haut | Federnd |
+| Vorderbeine | Arm im kurzen Ärmel | Haut | Federnd |
+| Hinterbeine | Gerades, kräftiges Bein im Hosenbein | Haut | Federnd |
 | Vorderfüße | Hand mit vier Fingern und Daumen | Haut | Folgt dem Bein |
-| Hinterfüße | Nackter Fuß, fünf Zehen | Haut | Folgt dem Bein |
+| Hinterfüße | Nackter Fuß, runde Zehen | Haut | Folgt dem Bein |
 | Schwanz | Keiner | – | – |
-| Rüssel/Nase | Kleine, gerade Nase | Haut | Schnuppert leicht |
-| Schnauze/Mund | Kleiner Mund mit Lippen, rundes Kinn | Haut | Lächelt und spricht |
-| Augen | Mandelförmig, blau, flach in der Augenhöhle | Runde Pupille | Blinzeln häufiger |
-| Ohren | Muschelförmig | Haut | Unbewegt |
-| Brust | Aufrecht, breite Schultern, tiefer Brustkorb | Blaues Hemd | Hebt und senkt sich ruhig |
-| Bauch | Flach | Blaues Hemd | Schwingt kaum nach |
-| Po | Schmal | Dunkle Hose | Wiegt sich beim Gehen |
-| Kopf | Rund, mit Kinn und Hinterkopf, auf kurzem Hals | Haut | Nickt ruhig |
+| Rüssel/Nase | Kleine Stupsnase | Haut | Schnuppert leicht |
+| Schnauze/Mund | Lächelnder Mund, rundes Kinn | Haut | Lächelt und spricht |
+| Augen | Groß und rund, blau | Runde Pupille | Blinzeln häufiger |
+| Ohren | Muschelförmig, stehen etwas ab | Haut | Unbewegt |
+| Brust | Aufrecht, runde Schultern | Blaues Hemd | Hebt und senkt sich ruhig |
+| Bauch | Gerade, ohne Taille | Blaues Hemd | Schwingt kaum nach |
+| Po | Rund | Dunkle Hose | Wiegt sich beim Gehen |
+| Kopf | Groß und rund, mit Hinterkopf, weichen Wangen und Kinn | Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
-| Kopfhaare | Kurzhaarfrisur | Dunkelbraunes Haar | Schwingt weich mit |
+| Kopfhaare | Weiche Frisur mit Pony | Braunes Haar | Schwingt weich mit |
 | Gesichtshaare | Keine | – | – |
 | Augenbrauen | Geschwungen | Kurzes Haar | Federt kaum |
 | Armhaare | Leichter Flaum | Feine Härchen | Federt kaum |
@@ -1171,15 +1171,15 @@ Der Katalog MUST die Art „Delfin“ (Gruppe „Wassertiere“, steht natürlic
 | Hinterbeine | Keine | – | – |
 | Vorderfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
 | Hinterfüße | Runde Paddelflosse | Glatte Haut | Folgt dem Bein |
-| Schwanz | Schlanker Schwanzstiel mit schräg gestellter Fluke | Glatte Haut | Schlägt auf und ab |
-| Rüssel/Nase | Blasloch auf dem Kopf | Glatte Haut | Schnuppert leicht |
-| Schnauze/Mund | Langer, schlanker Schnabel mit Absatz zur Stirn, Dauerlächeln | Glatte Haut | Schnattert |
-| Augen | Freundlich, seitlich | Runde Pupille | Blinzeln häufiger |
+| Schwanz | Schlanker Schwanzstiel mit breiter, gekerbter Fluke | Glatte Haut | Schlägt auf und ab |
+| Rüssel/Nase | Runde Schnabelspitze | Glatte Haut | Schnuppert leicht |
+| Schnauze/Mund | Kurzer, kräftiger Schnabel, Dauerlächeln | Glatte Haut | Schnattert |
+| Augen | Freundlich, seitlich hinter dem Mundwinkel | Runde Pupille | Blinzeln häufiger |
 | Ohren | Kaum sichtbar | Glatte Haut | Unbewegt |
-| Brust | Glatte Spindel | Glatte blaugraue Haut | Hebt und senkt sich ruhig |
-| Bauch | Schlank, am dicksten unter der Sichelflosse | Glatte blaugraue Haut | Schwingt kaum nach |
+| Brust | Glatte Spindel, hier am dicksten | Glatte blaugraue Haut | Hebt und senkt sich ruhig |
+| Bauch | Glatt, trägt die Sichelflosse in der Körpermitte | Glatte blaugraue Haut | Schwingt kaum nach |
 | Po | Verjüngt sich zum Schwanzstiel | Glatte blaugraue Haut | Wiegt sich beim Gehen |
-| Kopf | Gewölbte Melone, von der der Schnabel abgesetzt ist | Glatte Haut | Nickt ruhig |
+| Kopf | Weich gerundete Stirn, die steil zum kurzen Schnabel abfällt | Glatte Haut | Nickt ruhig |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |
@@ -1778,9 +1778,9 @@ Der Katalog MUST die Art „Hummer“ (Gruppe „Insekten und Krebse“, steht n
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Dünne Scherenarme, weit nach vorn gestreckt | Glatter roter Panzer | Greifend |
+| Vorderbeine | Gegliederte Scherenarme, seitlich abgespreizt | Glatter roter Panzer | Greifend |
 | Hinterbeine | Dünne Schreitbeine | Glatter roter Panzer | Trippeln |
-| Vorderfüße | Große Schere mit gezähnten Kanten | Glatter Panzer | Folgt dem Bein |
+| Vorderfüße | Große Schere mit gezähnten Kanten, weit geöffnet | Glatter Panzer | Folgt dem Bein |
 | Hinterfüße | Spitzer Schreitfuß | Glatter Panzer | Folgt dem Bein |
 | Schwanz | Abgesetzter, gegliederter Hinterleib mit breitem Fächer | Überlappende Panzerringe | Klappt beim Rudern ein |
 | Rüssel/Nase | Gezackter Stirndorn | Harter Panzer | Unbewegt |
@@ -1812,18 +1812,18 @@ Der Katalog MUST die Art „Erdmännchen“ (Gruppe „Säugetiere“, steht nat
 
 | Körperstelle | Form | Oberfläche | Bewegung |
 |---|---|---|---|
-| Vorderbeine | Dünne Ärmchen, vor dem Bauch gehalten | Sandfarbenes Fell | Federnd |
+| Vorderbeine | Dünne Ärmchen, vor der Brust gehalten | Sandfarbenes Fell | Federnd |
 | Hinterbeine | Kurz, steht auf der ganzen Sohle | Sandfarbenes Fell | Federnd |
 | Vorderfüße | Grabhand mit langen dunklen Krallen | Dunkle Haut | Folgt dem Bein |
 | Hinterfüße | Lange, schmale Sohle | Dunkle Haut | Folgt dem Bein |
-| Schwanz | Dünn, mit dunkler Spitze, stützt beim Stehen | Kurzes Fell | Stützt wie ein drittes Bein |
-| Rüssel/Nase | Kleine dunkle Spitznase | Schwarz, feucht | Schnuppert leicht |
+| Schwanz | Lang und dünn, mit dunkler Spitze, liegt am Boden auf und stützt beim Stehen | Kurzes Fell | Stützt wie ein drittes Bein |
+| Rüssel/Nase | Kleine, runde dunkle Nase | Schwarz, feucht | Schnuppert leicht |
 | Schnauze/Mund | Spitze, schmale Schnauze | Helles Fell | Schnattert leise |
 | Augen | Dunkel und wach, mitten in den Augenflecken | Runde Pupille | Blinzeln häufiger |
 | Ohren | Klein, dunkel, halbmondförmig an den Kopfseiten | Sandfarbenes Fell | Zucken, schwingen nach |
 | Brust | Schmale Schultern | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Hebt und senkt sich ruhig |
-| Bauch | Schlank und aufrecht, heller Bauch | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Schwingt kaum nach |
-| Po | Etwas breiter, sitzt tief | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Wiegt sich beim Gehen |
+| Bauch | Birnenförmig und aufrecht, heller Bauch | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Schwingt kaum nach |
+| Po | Breit, sitzt tief auf den Schenkeln | Sandfarbenes Fell, dunkle Querbänder auf dem Rücken | Wiegt sich beim Gehen |
 | Kopf | Klein und rund, dunkle Flecken um die Augen | Helles Fell, dunkle Augenflecken | Hält wachsam Ausschau |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
@@ -1832,7 +1832,7 @@ Der Katalog MUST die Art „Erdmännchen“ (Gruppe „Säugetiere“, steht nat
 | Augenbrauen | Keine | – | – |
 | Armhaare | Keine | – | – |
 | Beinhaare | Keine | – | – |
-| Bauchhaare | Keine | – | – |
+| Bauchhaare | Feine dunkle Querstreifen auf dem hinteren Rücken | Kurzes Fell | Liegt an |
 | Po-Haare | Keine | – | – |
 | Schwanzhaare | Keine | – | – |
 | Zunge | Schmal und rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
@@ -1919,7 +1919,7 @@ Der Katalog MUST die Art „Koala“ (Gruppe „Säugetiere“, steht natürlich
 | Vorderfüße | Greifhand mit zwei Daumen | Dunkle Haut | Folgt dem Bein |
 | Hinterfüße | Greiffuß, abstehender großer Zeh | Dunkle Haut | Folgt dem Bein |
 | Schwanz | Keiner | – | – |
-| Rüssel/Nase | Große, ovale, nackte Nase | Schwarz, ledrig | Schnuppert leicht |
+| Rüssel/Nase | Große, ovale, nackte Nase, steht löffelförmig vor | Schwarz, ledrig | Schnuppert leicht |
 | Schnauze/Mund | Klein, unter der Nase verborgen, weißes Kinn | Weißes Fell | Kaut Blätter |
 | Augen | Klein, dunkel, weit auseinander | Runde Pupille | Blinzeln häufiger |
 | Ohren | Sehr groß, rund und flauschig, innen weiß | Dichtes graues Fell | Zucken, schwingen nach |
@@ -1987,14 +1987,14 @@ Der Katalog MUST die Art „Krake“ (Gruppe „Wassertiere“, steht natürlich
 | Vorderfüße | Eingerollte Armspitze mit Saugnäpfen | Glatte Haut, helle Saugnäpfe | Folgt dem Bein |
 | Hinterfüße | Eingerollte Armspitze mit Saugnäpfen | Glatte Haut, helle Saugnäpfe | Folgt dem Bein |
 | Schwanz | Zwei Fangarme, die hinterherschleifen und sich einrollen | Glatte Haut, helle Saugnäpfe | Wellen laufen bis in die Spitzen |
-| Rüssel/Nase | Kurzer Trichter, durch den sie Wasser stößt | Helle, weiche Haut | Pumpt leicht |
+| Rüssel/Nase | Kurzer Trichter unter den Augen, durch den sie Wasser stößt | Glatte, feuchte Haut | Pumpt leicht |
 | Schnauze/Mund | Zwei Fangarme vor dem Mund, an den Enden aufgerollt | Glatte Haut, helle Saugnäpfe | Rollen sich ein und aus |
-| Augen | Sehr groß, golden, auf Wülsten | Waagerechte Pupille | Blinzeln selten |
+| Augen | Sehr groß, golden, hoch auf Wülsten | Waagerechte Pupille | Blinzeln selten |
 | Ohren | Keine | Glatte, feuchte Haut | Unbewegt |
-| Brust | Rund, hier setzen die vorderen Arme an | Glatte, feuchte Haut, helle Unterseite | Hebt und senkt sich ruhig |
-| Bauch | Kurze, weiche Scheibe | Glatte, feuchte Haut, helle Unterseite | Schwingt kaum nach |
-| Po | Rund, hier setzen die hinteren Arme an | Glatte, feuchte Haut, helle Unterseite | Wiegt sich beim Gehen |
-| Kopf | Großer, runder Mantel wie ein Sack über den Augen | Glatte, feuchte Haut mit hellen Tupfen | Pumpt langsam |
+| Brust | Flach, hier setzen die vorderen Arme an | Glatte, feuchte Haut | Hebt und senkt sich ruhig |
+| Bauch | Kurze, weiche Scheibe unter dem Mantel | Glatte, feuchte Haut | Schwingt kaum nach |
+| Po | Flach, hier setzen die hinteren Arme an | Glatte, feuchte Haut | Wiegt sich beim Gehen |
+| Kopf | Großer, weicher Mantel, der nach hinten oben ansteigt, davor der Kopf mit den Augen | Glatte, feuchte Haut mit hellen Tupfen | Pumpt langsam |
 | Hörner | Keine | – | – |
 | Flügel | Keine | – | – |
 | Kopfhaare | Keine | – | – |

@@ -200,12 +200,21 @@ export function muzzle(o: MuzzleOptions): PartDef {
         { kind: 'capsule', bone: 'snout', from: p(0.13, -0.03, 0.12), to: p(0.085, -0.03, 0.57), radii: [0.1 * w, 0.078 * w], surface: lips },
         { kind: 'capsule', bone: 'snout', from: p(-0.13, -0.03, 0.12), to: p(-0.085, -0.03, 0.57), radii: [0.1 * w, 0.078 * w], surface: lips },
       ];
-  const box: ShapeDef[] = lobes > 0 && heavy
-    // The jaw of a heavy snout ends flush below it: a second slab in front instead of two lobes, which hang down like a pouch.
-    ? [corner(0.26 - lobes * 0.5, 0.14, 0.46, 'snout', lobes), corner(-0.26 + lobes * 0.5, 0.14, 0.46, 'snout', lobes), { kind: 'ellipsoid', bone: 'jaw', center: p(0, -0.09, 0.52), radii: [0.4 * w, 0.24 * w * chin, 0.31 * l] }]
-    : lobes > 0
+  const box: ShapeDef[] = lobes > 0 && !heavy
     ? [corner(0.26 - lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(-0.26 + lobes * 0.5, 0.07, 0.46, 'snout', lobes), corner(0.24 - lobes * 0.5, -0.12 * chin, 0.42, 'jaw', lobes * 0.6 * chin), corner(-0.24 + lobes * 0.5, -0.12 * chin, 0.42, 'jaw', lobes * 0.6 * chin)]
     : [];
+  const slab = (bone: string, x: number, y: number, z: number, rx: number, ry: number, rz: number): ShapeDef => ({ kind: 'ellipsoid', bone, center: p(x, y, z), radii: [rx * w, ry * w, rz * l] });
+  // The box of a hippo: a flat slab above and one below the lips, both wider than high and widest at their front corners.
+  // Balls of one size stacked on each other give a round lump instead, which hides the eyes from the front.
+  const block: ShapeDef[] = heavy ? [
+    { kind: 'capsule', bone: 'snout', from: p(0, 0.1, 0), to: p(0, 0.085, 0.45), radii: [0.27 * w, 0.25 * w] },
+    slab('snout', 0, 0.085, 0.5, 0.385, 0.165, 0.4),
+    slab('snout', 0.22, 0.08, 0.66, 0.165, 0.16, 0.27), slab('snout', -0.22, 0.08, 0.66, 0.165, 0.16, 0.27),
+    slab('jaw', 0, -0.115, 0.42, 0.35, 0.16 * chin, 0.46),
+    slab('jaw', 0.2, -0.115, 0.62, 0.15, 0.145 * chin, 0.25), slab('jaw', -0.2, -0.115, 0.62, 0.15, 0.145 * chin, 0.25),
+    // Two flat mounds on top of the end carry the nostrils.
+    slab('snout', 0.15, 0.225, 0.7, 0.085, 0.045, 0.14), slab('snout', -0.15, 0.225, 0.7, 0.085, 0.045, 0.14),
+  ] : [];
   return {
     traits: { form: o.form, surface: o.coat, motion: o.motion },
     surface,
@@ -216,22 +225,11 @@ export function muzzle(o: MuzzleOptions): PartDef {
       { name: 'jaw', at: p(0, -0.06, 0.04) },
     ],
     blend: o.blend,
-    shapes: [
+    shapes: heavy ? [block[0], ...cheeks, ...block.slice(1)] : [
       { kind: 'capsule', bone: 'snout', from: p(0, 0.1, 0), to: p(0, 0.06, 0.6), radii: [0.27 * w, front] },
       ...cheeks,
-      heavy
-        // One slab below the whole snout. Its widest part lies in the cleft: a round top would leave a groove all around the lips,
-        // and the jaw would hang below it like a pouch.
-        ? { kind: 'ellipsoid', bone: 'jaw', center: p(0, -0.09, 0.2), radii: [0.3 * w, 0.22 * w * chin, 0.32 * l] }
-        : { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.02), to: p(0, -0.12, pads ? 0.5 : 0.55), radii: [0.21 * w * (0.5 + 0.5 * chin), (pads ? 0.11 : 0.14) * Math.max(1, flare * 0.8) * w * chin] },
+      { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.02), to: p(0, -0.12, pads ? 0.5 : 0.55), radii: [0.21 * w * (0.5 + 0.5 * chin), (pads ? 0.11 : 0.14) * Math.max(1, flare * 0.8) * w * chin] },
       ...box,
-      // The blunt end of a heavy snout: higher and thicker than its middle. It ends at the lips: an upper lip that hangs over
-      // the jaw leaves that as a pouch below a shadow.
-      ...(heavy ? [
-        { kind: 'ellipsoid' as const, bone: 'snout', center: p(0, 0.17, 0.5), radii: [0.29 * w, 0.3 * w, 0.25 * l] as Vec3 },
-        // Two mounds on top of its end carry the nostrils.
-        ...[1, -1].map((side) => ({ kind: 'ellipsoid' as const, bone: 'snout', center: p(0.13 * side, 0.41, 0.56), radii: [0.105 * w, 0.1 * w, 0.12 * w] as Vec3 })),
-      ] : []),
     ],
     details: [
       ...dentition({
@@ -248,7 +246,7 @@ export function muzzle(o: MuzzleOptions): PartDef {
       points: [p(0, -0.07, 0.1), p(0, -0.05, 0.2), p(0, -0.042, 0.3), p(0, -0.038, 0.38), p(0, -0.036, 0.46), p(0, -0.038, 0.52), p(0, -0.044, 0.55)],
       widths: [0.05, 0.058, 0.053, 0.046, 0.042, 0.039, 0.034].map((v) => v * w), thickness: 0.03 * w,
     },
-    noseAnchor: { bone: 'snout', at: heavy ? p(0, 0.47, 0.6) : p(0, 0.13, 0.72) },
+    noseAnchor: { bone: 'snout', at: heavy ? p(0, 0.27, 0.66) : p(0, 0.13, 0.72) },
   };
 }
 
@@ -278,26 +276,29 @@ export function lipMouth({ surface, lips = surface, size: k = 1, chin = 1, open 
     traits: { form, surface: coat, motion },
     surface,
     motion: { frequency, amplitude, open },
-    jaw: { bone: 'jaw', hinge: p(0, -0.012, 0.07), restAngle: 34, lip: -0.5 },
+    // The anchor of the mouth lies just below the skin of the face, and so does the hinge: the gap is only as deep as the lips.
+    jaw: { bone: 'jaw', hinge: p(0, -0.012, 0), restAngle: 34, lip: -0.5 },
     bones: [
-      { name: 'snout', at: p(0, 0.03, 0) },
-      { name: 'jaw', at: p(0, -0.012, 0.07) },
+      { name: 'snout', at: p(0, 0.03, -0.06) },
+      { name: 'jaw', at: p(0, -0.012, 0) },
     ],
     blend: 0.05,
     shapes: [
-      // Capsules, because whiskers and beards of other species grow along the first capsule of snout and jaw.
-      { kind: 'capsule', bone: 'snout', from: p(0, 0.03, -0.05), to: p(0, 0.03, 0.02), radii: [0.055 * k, 0.048 * k] },
-      // The chin is a capsule on the jaw: a beard from another species grows along the first capsule there.
-      { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, 0.01), to: p(0, -0.12, 0.055 + 0.025 * chin), radii: [0.075 * k, 0.062 * k] },
-      { kind: 'ellipsoid', bone: 'jaw', center: p(0, -0.04, 0), radii: p(0.06, 0.03, 0.07) },
+      // Capsules, because whiskers and beards of other species grow along the first capsule of snout and jaw. They stay in the
+      // face: whatever stands out here becomes a snout in profile.
+      { kind: 'capsule', bone: 'snout', from: p(0, 0.035, -0.09), to: p(0, 0.035, -0.03), radii: [0.05 * k, 0.04 * k] },
+      // The chin fills the face below the lips up to the line of the forehead.
+      { kind: 'capsule', bone: 'jaw', from: p(0, -0.13, -0.1), to: p(0, -0.125, -0.07 + 0.03 * chin), radii: [0.075 * k, 0.062 * k] },
+      { kind: 'ellipsoid', bone: 'jaw', center: p(0, -0.04, -0.045), radii: p(0.055, 0.028, 0.045) },
     ],
-    // A smile: the line of the mouth as a row of flat marks in the red of the lips, which find the skin by themselves. Lips as
-    // shapes smear into a dark patch on a coarse grid, and the gap alone is hardly seen there.
-    details: [-1, -0.84, -0.68, -0.51, -0.34, -0.17, 0, 0.17, 0.34, 0.51, 0.68, 0.84, 1].map((u): DetailDef => ({
-      kind: 'stud', bone: 'snout', color: surfaceOf(lips).color, from: p(0.078 * u, -0.006 + 0.03 * u * u, 0), yaw: 22 * u, radii: [0.012 * k, (0.012 - 0.004 * u * u) * k, 0.006],
-    })),
-    bed: { points: [p(0, -0.035, -0.02), p(0, -0.03, 0.02), p(0, -0.03, 0.05)], widths: [0.045, 0.045, 0.035].map((v) => v * k), thickness: 0.02 * k },
-    noseAnchor: { bone: 'snout', at: p(0, 0.085, 0.1) },
+    // A smile: the line of the mouth as a row of flat marks in the red of the lips, which find the skin by themselves and overlap
+    // to one curve. Lips as shapes smear into a dark patch on a coarse grid, and the gap alone is hardly seen there.
+    details: Array.from({ length: 19 }, (_, i): DetailDef => {
+      const u = i / 9 - 1;
+      return { kind: 'stud', bone: 'snout', color: surfaceOf(lips).color, from: p(0.1 * u, -0.012 + 0.042 * u * u, -0.03), yaw: 24 * u, radii: [0.014 * k, (0.0125 - 0.0055 * u * u) * k, 0.006] };
+    }),
+    bed: { points: [p(0, -0.035, -0.07), p(0, -0.03, -0.03), p(0, -0.03, 0)], widths: [0.045, 0.045, 0.035].map((v) => v * k), thickness: 0.02 * k },
+    noseAnchor: { bone: 'snout', at: p(0, 0.125, -0.02) },
   };
 }
 
@@ -616,11 +617,11 @@ export function nose(style: NoseStyle, surface: SurfaceId, size: number, form: s
       details: [1, -1].map((side): DetailDef => ({ kind: 'stud', bone: 'tip', color: shade(surface, 0.3), from: [0.07 * side * size, 0.005 * size, -0.1 * size], yaw: 50 * side, radii: [0.022 * size, 0.036 * size, 0.012] })),
     },
     nostrils: { shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.07, 0], radii: [0.14 * size, 0.1 * size, 0.1 * size] }], details: hole(0.075, -0.05, 0.02, 0.03) },
+    // Small and round, like that of a child: a short bridge that runs up into the face and a ball that stands out less than it is wide.
     human: {
       shapes: [
-        { kind: 'capsule', bone: 'tip', from: [0, 0.14 * size, -0.08], to: [0, 0, 0.05 * size], radii: [0.035 * size, 0.055 * size] },
-        { kind: 'ellipsoid', bone: 'tip', center: [0.045 * size, -0.01, 0.01], radii: [0.035 * size, 0.035 * size, 0.045 * size] },
-        { kind: 'ellipsoid', bone: 'tip', center: [-0.045 * size, -0.01, 0.01], radii: [0.035 * size, 0.035 * size, 0.045 * size] },
+        { kind: 'capsule', bone: 'tip', from: [0, 0.1 * size, -0.045 * size], to: [0, 0.01 * size, 0], radii: [0.028 * size, 0.042 * size] },
+        { kind: 'ellipsoid', bone: 'tip', center: [0, 0, 0.004 * size], radii: [0.052 * size, 0.042 * size, 0.05 * size] },
       ],
       details: [],
     },
@@ -678,7 +679,8 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
     // Feathers that only look like an ear.
     // Only the root is skin: the tuft is a flat, pointed detail, because the coarse grid would turn it into a peg.
     tuft: { tip: v(0.05, 0.1, -0.02), shapes: [root, { kind: 'capsule', bone: 'base', from: v(-0.03, -0.03, 0.03), to: v(0.05, 0.08, -0.01), radii: [0.12 * size, 0.09 * size] }] },
-    human: { tip: v(0.04, 0.02, -0.02), shapes: [{ kind: 'ellipsoid', bone: 'base', center: v(0.03, 0, -0.02), radii: v(0.045, 0.12, 0.075) }] },
+    // A shell that stands off the head far enough to show from the front; its hollow is a darker, flat detail.
+    human: { tip: v(0.06, 0.02, -0.02), shapes: [{ kind: 'ellipsoid', bone: 'base', center: v(0.085, 0, -0.02), radii: v(0.05, 0.12, 0.085) }] },
     drum: { tip: v(0, 0.02, 0), shapes: [] },
     none: { tip: v(0, 0.02, 0), shapes: [] },
   };
@@ -697,6 +699,8 @@ export function ear(style: EarStyle, surface: SurfaceId, size: number, form: str
       ? [{ kind: 'ball', bone: 'base', color: shade(surface, 0.78), center: [0.008, 0, 0], radii: [0.006, 0.018, 0.018] }]
       // Eardrum of a frog: a flat disc on the skin behind the eye.
       : style === 'drum' ? [{ kind: 'ball', bone: 'base', color: drumColor(surface), center: [0.03, 0, 0], radii: [0.014, 0.085 * size, 0.085 * size] }]
+      // The hollow of the shell is a mark that finds the skin by itself, because a coarse grid makes the ear thicker.
+      : style === 'human' ? [{ kind: 'stud', bone: 'base', color: shade(surface, 0.84), from: v(0.02, -0.006, -0.012), yaw: 90, radii: [0.045 * size, 0.07 * size, 0.008] }]
       : style === 'triangle' ? [
           {
             kind: 'limb', bone: 'tip', color: surfaceOf(surface).color, gloss: 0.05,

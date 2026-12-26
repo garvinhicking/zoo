@@ -4,14 +4,19 @@ import type { DetailDef, PartDef, SurfaceId, Vec3 } from '../types';
 
 /** Tall, bare nose that lies on the face like a spoon: that of a koala. */
 export function ovalNose(surface: SurfaceId, size: number, form: string, coat: string): PartDef {
+  const v = (x: number, y: number, z: number): Vec3 => [x * size, y * size, z * size];
   return {
     traits: { form, surface: coat, motion: 'Schnuppert leicht' },
     surface,
     motion: { frequency: 1.2, amplitude: 3 },
     bones: [{ name: 'tip', at: [0, 0, 0] }],
-    blend: 0.05,
-    shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, -0.02 * size, -0.015 * size], radii: [0.1 * size, 0.17 * size, 0.085 * size] }],
-    details: [1, -1].map((side): DetailDef => ({ kind: 'stud', bone: 'tip', color: 0x0c0808, from: [0.04 * side * size, -0.12 * size, 0], yaw: 20 * side, radii: [0.02 * size, 0.016 * size, 0.01] })),
+    blend: 0.04,
+    // The bowl of the spoon stands off the face below, its handle runs flat up between the eyes.
+    shapes: [
+      { kind: 'ellipsoid', bone: 'tip', center: v(0, -0.07, 0.035), radii: v(0.105, 0.125, 0.105) },
+      { kind: 'capsule', bone: 'tip', from: v(0, -0.04, 0.03), to: v(0, 0.13, -0.045), radii: [0.085 * size, 0.06 * size] },
+    ],
+    details: [1, -1].map((side): DetailDef => ({ kind: 'stud', bone: 'tip', color: 0x0c0808, from: v(0.045 * side, -0.15, 0.06), yaw: 24 * side, radii: [0.022 * size, 0.017 * size, 0.01] })),
   };
 }
 

@@ -22,6 +22,14 @@ export interface LegOptions {
   armLength?: number;
   /** Shine of thin legs, up to 1. */
   gloss?: number;
+  /** Thickness at hip, above and below the knee and at the ankle compared to the usual one of the style: a straight trouser leg instead of a haunch. */
+  shape?: readonly [number, number, number, number];
+  /** Share of the usual way by which knee and ankle leave the line below the hip: less than 1 for a straighter leg. */
+  straight?: number;
+  /** Surface of the upper half, such as a sleeve. */
+  sleeve?: SurfaceId;
+  /** Knee and ankle as [height, depth] instead of those of the style: a leg folded for sitting has its knee ahead of the hip. */
+  joints?: { knee: readonly [number, number]; ankle: readonly [number, number]; sole?: number; out?: readonly [number, number] };
   form: string;
   coat: string;
   motion: string;
@@ -111,8 +119,11 @@ function muscles(front: boolean, g: Geometry, tone: number): MuscleDef[] {
 
 export function leg(end: 'front' | 'hind', options: LegOptions): PartDef {
   const { style, surface, footSurface = surface, thick = 1, reach, softness = 0.5, tone = 0.4 } = options;
-  const g = GEOMETRY[style][end];
-  const [r0, r1, r2, r3] = g.radii.map((r) => r * thick);
+  const { straight = 1, joints } = options;
+  const usual: Geometry = joints ? { ...GEOMETRY[style][end], knee: joints.knee, ankle: joints.ankle, sole: joints.sole ?? joints.ankle[1], out: joints.out ?? GEOMETRY[style][end].out } : GEOMETRY[style][end];
+  // A straighter leg keeps its heights and only moves knee and ankle towards the line below the hip.
+  const g: Geometry = straight === 1 ? usual : { ...usual, knee: [usual.knee[0], usual.knee[1] * straight], ankle: [usual.ankle[0], usual.ankle[1] * straight], sole: usual.sole * straight };
+  const [r0, r1, r2, r3] = g.radii.map((r, i) => r * thick * (options.shape?.[i] ?? 1));
   if (style === 'frog' && end === 'hind') {
     // Folded in a Z beside the body: the knee points forwards and outwards, the ankle lies back below the hip.
     const [knee, ankle]: Vec3[] = [[0.36, ...g.knee], [0.2, ...g.ankle]];
@@ -172,13 +183,13 @@ export function leg(end: 'front' | 'hind', options: LegOptions): PartDef {
       { name: 'foot', parent: 'lower', at: [ankleX, ...g.ankle] },
     ],
     shapes: [
-      { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [kneeX, ...g.knee], radii: [r0, r1] },
+      { kind: 'capsule', bone: 'upper', from: [0, 0, 0], to: [kneeX, ...g.knee], radii: [r0, r1], surface: options.sleeve },
       { kind: 'capsule', bone: 'lower', from: [kneeX, ...g.knee], to: [ankleX, ...g.ankle], radii: [r2, r3], surface: style === 'bird' ? footSurface : surface },
     ],
     end: { radius: r3, depth: g.sole, surface: footSurface },
     // A sprawling thigh stays a haunch of its own beside the belly.
     blend: style === 'sprawl' ? 0.14 : undefined,
-    muscles: style === 'bird' || style === 'frog' || style === 'sprawl' ? [] : muscles(end === 'front', g, tone),
+    muscles: joints || style === 'bird' || style === 'frog' || style === 'sprawl' ? [] : muscles(end === 'front', g, tone),
     softness,
     tone,
     reach,

@@ -4,7 +4,8 @@ import { antennae, butterflyWings, coiledNose, palps, plateTail, spikeNose } fro
 import { featherTail, wings } from './build/wings';
 import { beakDark, birdLegs, birdNose, black, coat, crest, ellipsoid, species } from './recipe';
 import { surface } from './surfaces';
-import type { DetailDef, Vec3 } from './types';
+import { foot, type FootOptions } from './build/feet';
+import type { DetailDef, SpeciesDef, Vec3 } from './types';
 
 /* Species that each bring forms of their own which no other one has. */
 
@@ -71,6 +72,13 @@ const idleLegs = (color: number, hips: readonly (readonly [number, number, numbe
   points: [[0.1 * side, -0.16, z], [0.42 * out * side, 0.04, z + 0.08], [0.72 * out * side, 0.08, z + 0.14], [0.9 * out * side, -0.5 * drop, z + 0.02 + 0.6 * fan], [out * side, -drop, z - 0.14 + fan]],
   radii: [thick, thick * 0.95, thick * 0.85, thick * 0.6, thick * 0.3],
 })));
+
+const LOBSTER_CLAW: FootOptions = { style: 'pincer', size: 2.4, raise: 24, nail: 0xf0d8b8, surface: 'lobsterLeg', coat: 'Glatter Panzer', form: 'Große Schere mit gezähnten Kanten, weit geöffnet' };
+/** A lobster carries one claw higher than the other, so that both show from the side. */
+const unevenClaws = (def: SpeciesDef): SpeciesDef => ({
+  ...def,
+  parts: { ...def.parts, footFrontRight: foot({ ...LOBSTER_CLAW, raise: 32 }, def.parts.legFrontRight.end?.radius ?? 0.06) },
+});
 
 export const newcomers = {
   kangaroo: species('kangaroo', {
@@ -194,16 +202,16 @@ export const newcomers = {
     horns: antennae([{ color: 0x3a2c24, points: [[0.04, -0.06, 0], [0.09, 0.18, 0.12], [0.17, 0.4, 0.26], [0.25, 0.56, 0.4], [0.275, 0.61, 0.445], [0.295, 0.65, 0.48], [0.31, 0.68, 0.51]], radii: [0.013, 0.012, 0.011, 0.016, 0.04, 0.048, 0.02] }], 'Lange Fühler mit Keulen', 'Glatt, dunkel'),
     wings: butterflyWings({ color: 0xee7a1c, inner: 0xf6a03a, rim: 0x2a1c16, dots: 0xf7f1e4, size: 2.1, form: 'Vier sehr große, bunte Flügel mit dunklen Adern', coat: 'Orange Schuppen, weiß getupfter Rand' }),
   }),
-  lobster: species('lobster', {
+  lobster: unevenClaws(species('lobster', {
     label: 'Hummer', group: 'Insekten und Krebse', added: ADDED, coat: 'Glatter roter Panzer', body: lobster,
     // A long, low shield for head and chest, about twice as long as high; the hind body behind it is thinner and made of rings.
     torso: torso({ surface: lobster, coat: 'Glatter roter Panzer', chest: [0.37, 0.34], belly: [0.39, 0.35], rump: [0.34, 0.31], span: 0.5, depth: [0.5, 0.62, 0.4], neck: [0, 0.0, 0.32], tailAt: [0, -0.03, -0.26], forms: ['Gewölbter Rückenpanzer', 'Langer, flacher Panzer mit drei weiteren Beinpaaren', 'Ende des Panzers'], back: { details: idleLegs(0xc9482c, [[0.42, 0.84, 0.3], [0.14, 0.9, 0.1], [-0.14, 0.88, -0.08]], 0.74, 0.06) } }),
     head: skull({ surface: lobster, size: [0.24, 0.22, 0.34], at: [0, 0.0, 0.32], neck: [0.34, 0.32, 0.27], form: 'Mit dem Panzer verwachsen', coat: 'Glatter roter Panzer', motion: 'Unbewegt', anchors: { eyesSide: [0.08, 0.1, 0.16], eyesFront: [0.08, 0.1, 0.16], brow: [0, 0.02, 0.22], mouth: [0, -0.1, 0.33] } }),
     legs: {
-      front: { style: 'claw', form: 'Dünne Scherenarme, weit nach vorn gestreckt', thick: 0.8, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Greifend', gloss: 0.6 },
+      front: { style: 'claw', form: 'Gegliederte Scherenarme, seitlich abgespreizt', thick: 0.8, reach: 0.36, surface: lobsterLeg, footSurface: lobsterLeg, motion: 'Greifend', gloss: 0.6 },
       hind: { style: 'insect', form: 'Dünne Schreitbeine', thick: 1.6, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Trippeln', gloss: 0.6 },
     },
-    feet: { front: { style: 'pincer', size: 2.4, nail: 0xf0d8b8, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Große Schere mit gezähnten Kanten' }, hind: { style: 'insect', size: 1.4, nail: 0x5a1a12, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Spitzer Schreitfuß' } },
+    feet: { front: LOBSTER_CLAW, hind: { style: 'insect', size: 1.4, nail: 0x5a1a12, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Spitzer Schreitfuß' } },
     tail: plateTail(lobster, 1.05, 'Abgesetzter, gegliederter Hinterleib mit breitem Fächer', 'Überlappende Panzerringe'),
     ears: ['none', 0.4, 'Keine'], nose: spikeNose(lobster, 1.0, 'Gezackter Stirndorn', 'Harter Panzer'),
     mouth: palps(lobsterLeg, [
@@ -216,5 +224,5 @@ export const newcomers = {
       { color: 0xd4583a, points: [[0.04, -0.06, 0.03], [0.06, 0.04, 0.2], [0.1, 0.16, 0.42], [0.16, 0.22, 0.6]], radii: [0.018, 0.014, 0.01, 0.003] },
     ], 'Zwei körperlange und zwei kurze Fühler', 'Harter Panzer'),
     wings: nothing(),
-  }),
+  })),
 };

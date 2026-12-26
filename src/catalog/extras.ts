@@ -152,8 +152,9 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
     tongue: tongue('Breit', { reach: 0.09, every: 8 }),
   },
   human: {
-    hairHead: hair('Kurzhaarfrisur', 'Dunkelbraunes Haar', 0x3d2718, 0x5a3c26, g.haircut(0.15)),
-    hairBrows: hair('Geschwungen', 'Kurzes Haar', 0x3d2718, undefined, g.brows(0.034, 1).map((part) => ({ ...part, fine: 0.011 })), STIFF),
+    hairHead: hair('Weiche Frisur mit Pony', 'Braunes Haar', 0x4a2f1c, 0x6b4a30, g.haircut(0.2)),
+    // Fine hairs that overlap to one line: short ones are a row of dots.
+    hairBrows: hair('Geschwungen', 'Kurzes Haar', 0x4a2f1c, undefined, g.brows(0.06, 1).map((part) => ({ ...part, rows: 10, comb: [0.7, 0.1, -0.7] as const, lift: 0.06, fine: 0.014 })), STIFF),
     hairArms: hair('Leichter Flaum', 'Feine Härchen', 0x6b4a33, undefined, [{ place: 'limb', along: [0.5, 0.95], rows: 5, around: [-60, 180], columns: 5, length: 0.055, comb: [0, 0, 0], lift: 0.35, droop: 0.2, soft: 0.1, fine: 0.003 }], STIFF),
     tongue: tongue('Kurz und rund', { reach: 0.1, every: 14 }),
   },

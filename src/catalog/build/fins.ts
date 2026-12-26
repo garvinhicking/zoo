@@ -120,6 +120,8 @@ export interface FishTailOptions {
   length: number;
   color: number;
   tip: number;
+  /** Fluke whose lobes lie nearly level and are wide at the root: one broad blade with a notch instead of two spikes. */
+  wide?: boolean;
   form: string;
   coat: string;
   motion: string;
@@ -145,6 +147,10 @@ export function fishTail(style: FishTailStyle, o: FishTailOptions): PartDef {
       blade({ bone: 'seg2', color: o.color, tip: o.tip, root: end, out: [0, 1, -0.72], chord: [0, 0.35, 1], length: 1.12 * s, wide: 0.5 * s, narrow: 0.09 * s, sweep: 0.3, thick: 0.09 * s }),
       blade({ bone: 'seg2', color: o.color, tip: o.tip, root: end, out: [0, -1, -0.62], chord: [0, -0.3, 1], length: 0.62 * s, wide: 0.42 * s, narrow: 0.08 * s, sweep: 0.3, thick: 0.08 * s }),
     );
+  } else if (style === 'fluke' && o.wide) {
+    // The lobes start side by side well in front of the end of the stem and sweep back: between their trailing edges stays the notch.
+    // Their chord rises to the front, as in a stroke of the tail, so that the side view shows a wedge instead of an edge.
+    for (const side of [1, -1]) details.push(blade({ bone: 'seg2', color: o.color, tip: o.tip, root: [0, 0, end[2] + 0.1 * s], out: [side, 0.2, -0.42], chord: [side * 0.2, 0.34, 1], length: 0.74 * s, wide: 0.78 * s, narrow: 0.12 * s, sweep: 0.42, thick: 0.15 * s, gloss: 0.35 }));
   } else if (style === 'fluke') {
     for (const side of [1, -1]) details.push(blade({ bone: 'seg2', color: o.color, tip: o.tip, root: [0, 0, end[2] + 0.04 * s], out: [side, 0.28, -0.5], chord: [side * 0.3, 0.16, 1], length: 0.8 * s, wide: 0.66 * s, narrow: 0.1 * s, sweep: 0.36, thick: 0.13 * s, gloss: 0.35 }));
   } else {

@@ -3,6 +3,7 @@ import { curlFeathers, flatBill } from './build/bills';
 import { chainTail } from './build/chains';
 import { ballEar, ovalNose } from './build/faces';
 import { catMouth, eyes, muzzle, nose, skull, wideMouth } from './build/head';
+import { mantleHead } from './build/heads';
 import { noLeg } from './build/legs';
 import { snakeBody, snakeTail } from './build/snake';
 import { funnel, mouthArms, tentacleFoot, tentacleLeg } from './build/tentacles';
@@ -16,10 +17,20 @@ import type { DetailDef, PartDef, SlotId, SpeciesDef, Vec3 } from './types';
 const ADDED = '2026-12-26';
 
 // --- meerkat ------------------------------------------------------------------
-const meerkat = coat('meerkat', 'fur', 0xc7a070, 0xead9b6, ['stripes', 0xa27c50]);
+const meerkat = coat('meerkat', 'fur', 0xc7a070, 0xead9b6);
 const meerkatFace = coat('meerkatFace', 'fur', 0xdcc296, 0xf0e2c4);
 const meerkatDark = surface('meerkatDark', { kind: 'fur', color: 0x3a2a20, fade: 0.05 });
 const meerkatSkin = coat('meerkatSkin', 'soft', 0x4a372c);
+// A black nose as a shape colours the whole tip of the snout in a coarse grid: the round tip is a detail, which looks the same in every mode.
+const meerkatNose: PartDef = {
+  traits: { form: 'Kleine, runde dunkle Nase', surface: 'Schwarz, feucht', motion: 'Schnuppert leicht' },
+  surface: meerkatFace,
+  motion: { frequency: 1.5, amplitude: 4 },
+  bones: [{ name: 'tip', at: [0, 0, 0] }],
+  blend: 0.05,
+  shapes: [{ kind: 'ellipsoid', bone: 'tip', center: [0, 0, -0.03], radii: [0.03, 0.03, 0.03] }],
+  details: [{ kind: 'ball', bone: 'tip', color: 0x16100e, center: [0, 0.012, 0.006], radii: [0.044, 0.037, 0.04] }],
+};
 
 // --- wombat -------------------------------------------------------------------
 const wombat = coat('wombat', 'fur', 0x8a7460, 0xa58e77);
@@ -48,7 +59,8 @@ const BILL = 0xe6c22e;
 
 // --- octopus ------------------------------------------------------------------
 const octopus = surface('octopus', { kind: 'moist', color: 0xd4583c, under: 0xf2b9a0, pattern: { kind: 'spots', color: 0xe9805c }, fade: 0.3 });
-const octopusPale = surface('octopusPale', { kind: 'moist', color: 0xf0b49a });
+// Disc and arm roots below the mantle have no pale underside: between the arms it showed as pale lumps.
+const octopusDisc = surface('octopusDisc', { kind: 'moist', color: 0xd4583c, pattern: { kind: 'spots', color: 0xe9805c }, fade: 0.3 });
 const CUPS = { color: 0xf8dccf };
 
 // --- snake --------------------------------------------------------------------
@@ -77,8 +89,8 @@ const trailing = (side: number): Vec3[] => ([[0.1, 0.02, 0.1], [0.2, -0.2, -0.22
 export const arrivals1 = {
   meerkat: species('meerkat', {
     label: 'Erdmännchen', group: 'Säugetiere', added: ADDED, stance: 2, upright: 84, coat: 'Sandfarbenes Fell', body: meerkat,
-    // A slender post: narrow shoulders, a belly that is hardly wider, and the weight low on the hips.
-    torso: torso({ surface: meerkat, coat: 'Sandfarbenes Fell, dunkle Querbänder auf dem Rücken', chest: [0.29, 0.28], belly: [0.33, 0.31], rump: [0.36, 0.34], span: 0.72, depth: [0.5, 0.7, 0.5], neck: [0, 0.02, 0.34], tailAt: [0, 0.16, -0.3], forms: ['Schmale Schultern', 'Schlank und aufrecht, heller Bauch', 'Etwas breiter, sitzt tief'] }),
+    // A pear: narrow shoulders, a belly that widens downwards, and broad hips that run into the thighs without a step.
+    torso: torso({ surface: meerkat, coat: 'Sandfarbenes Fell, dunkle Querbänder auf dem Rücken', chest: [0.265, 0.26], belly: [0.34, 0.33], rump: [0.43, 0.39], span: 0.72, depth: [0.5, 0.72, 0.56], neck: [0, 0.02, 0.34], tailAt: [0, 0.2, -0.3], forms: ['Schmale Schultern', 'Birnenförmig und aufrecht, heller Bauch', 'Breit, sitzt tief auf den Schenkeln'] }),
     head: skull({
       surface: meerkatFace, size: [0.275, 0.265, 0.27], at: [0, 0.32, 0.2], neck: [0.25, 0.2, 0.19], form: 'Klein und rund, dunkle Flecken um die Augen', coat: 'Helles Fell, dunkle Augenflecken', motion: 'Hält wachsam Ausschau',
       // The patches have to break through the skin to show.
@@ -86,12 +98,13 @@ export const arrivals1 = {
       anchors: { eyesFront: [0.13, 0.12, 0.2], mouth: [0, -0.06, 0.24], ear: [0.22, 0.1, -0.06], nose: [0, 0, 0.3] },
     }),
     legs: {
-      front: { style: 'sole', footSurface: meerkatSkin, form: 'Dünne Ärmchen, vor dem Bauch gehalten', thick: 0.62, reach: 0.5, armLength: 0.7 },
-      hind: { style: 'sole', footSurface: meerkatSkin, form: 'Kurz, steht auf der ganzen Sohle', thick: 0.86, reach: 0.4 },
+      // The elbow lies back and the forearm points ahead, so that the hands hang in front of the chest.
+      front: { style: 'sole', footSurface: meerkatSkin, form: 'Dünne Ärmchen, vor der Brust gehalten', thick: 0.62, reach: 0.5, armLength: 0.7, joints: { knee: [-0.5, -0.07], ankle: [-0.86, 0.19], sole: 0.42 } },
+      hind: { style: 'sole', footSurface: meerkatSkin, form: 'Kurz, steht auf der ganzen Sohle', thick: 0.86, reach: 0.4, shape: [0.66, 0.92, 0.95, 0.95] },
     },
     feet: { front: { style: 'mouseHand', size: 0.9, nail: 0x1c1512, claw: 2.2, surface: meerkatSkin, coat: 'Dunkle Haut', form: 'Grabhand mit langen dunklen Krallen' }, hind: { style: 'mouseFoot', size: 1.05, nail: 0x1c1512, surface: meerkatSkin, coat: 'Dunkle Haut', form: 'Lange, schmale Sohle' } },
-    tail: chainTail({ surface: meerkat, tip: 0x2a1f1a, skin: 1, points: [[0, 0, 0.06], [0, -0.2, -0.18], [0, -0.46, -0.38], [0, -0.66, -0.66], [0, -0.74, -1.0], [0, -0.76, -1.3]], radii: [0.11, 0.085, 0.07, 0.058, 0.046, 0.03], form: 'Dünn, mit dunkler Spitze, stützt beim Stehen', coat: 'Kurzes Fell', motion: 'Stützt wie ein drittes Bein', amplitude: 4, frequency: 0.3 }),
-    ears: ['round', 0.56, 'Klein, dunkel, halbmondförmig an den Kopfseiten', meerkatDark], nose: nose('leather', black, 0.33, 'Kleine dunkle Spitznase', 'Schwarz, feucht'),
+    tail: chainTail({ surface: meerkat, tip: 0x1c1411, skin: 1, points: [[0, 0, 0.06], [0, -0.2, -0.16], [0, -0.42, -0.36], [0, -0.55, -0.64], [0, -0.595, -0.98], [0, -0.605, -1.3], [0, -0.615, -1.86]], radii: [0.115, 0.09, 0.074, 0.062, 0.052, 0.046, 0.024], form: 'Lang und dünn, mit dunkler Spitze, liegt am Boden auf und stützt beim Stehen', coat: 'Kurzes Fell', motion: 'Stützt wie ein drittes Bein', amplitude: 4, frequency: 0.3 }),
+    ears: ['round', 0.56, 'Klein, dunkel, halbmondförmig an den Kopfseiten', meerkatDark], nose: meerkatNose,
     mouth: muzzle({ surface: meerkatFace, width: 0.42, length: 0.46, canine: 0.02, open: 0.5, amplitude: 2, frequency: 1.1, form: 'Spitze, schmale Schnauze', coat: 'Helles Fell', motion: 'Schnattert leise' }),
     eyes: eyes('front', 0.052, 0x1d120c, 0x3a2a20, 'Dunkel und wach, mitten in den Augenflecken', { yaw: 26, bulge: 1.0, glint: true }),
   }),
@@ -138,9 +151,9 @@ export const arrivals1 = {
     },
     feet: { front: { style: 'apeHand', size: 0.95, nail: 0x1c1717, surface: koalaSkin, coat: 'Dunkle Haut', form: 'Greifhand mit zwei Daumen' }, hind: { style: 'apeFoot', size: 0.95, nail: 0x1c1717, surface: koalaSkin, coat: 'Dunkle Haut', form: 'Greiffuß, abstehender großer Zeh' } },
     tail: tail('none', { surface: koala, form: 'Keiner', coat: '–' }),
-    ears: ['round', 1.6, '', koala], nose: ovalNose(black, 1.0, 'Große, ovale, nackte Nase', 'Schwarz, ledrig'),
+    ears: ['round', 1.6, '', koala], nose: ovalNose(black, 1.0, 'Große, ovale, nackte Nase, steht löffelförmig vor', 'Schwarz, ledrig'),
     mouth: catMouth({ surface: koalaPale, bridge: koala, width: 0.8, length: 0.3, high: 0.5, chin: 1.0, hinge: 0.4, amplitude: 2, frequency: 0.9, form: 'Klein, unter der Nase verborgen, weißes Kinn', coat: 'Weißes Fell', motion: 'Kaut Blätter' }),
-    eyes: eyes('front', 0.05, 0x2a1a10, 0x77787c, 'Klein, dunkel, weit auseinander', { yaw: 24, bulge: 1.0, glint: true }),
+    eyes: eyes('front', 0.056, 0x2a1a10, 0x77787c, 'Klein, dunkel, weit auseinander', { yaw: 24, bulge: 1.0, glint: true }),
   }), (() => { const ear = ballEar(koala, 1.5, 0xf4f1ea, 'Sehr groß, rund und flauschig, innen weiß', 'Dichtes graues Fell'); return { earLeft: ear, earRight: ear }; })()),
   duck: species('duck', {
     label: 'Ente', group: 'Vögel', added: ADDED, stance: 2, upright: 16, coat: 'Graue Federn', body: duck,
@@ -167,17 +180,12 @@ export const arrivals1 = {
   }),
   octopus: species('octopus', {
     label: 'Krake', group: 'Wassertiere', added: ADDED, coat: 'Glatte, feuchte Haut', body: octopus,
-    // The body is only the hub from which the arms start; what looks like the body of an octopus is the mantle on its head.
-    torso: torso({ surface: octopus, coat: 'Glatte, feuchte Haut, helle Unterseite', chest: [0.44, 0.36], belly: [0.47, 0.38], rump: [0.42, 0.34], span: 0.3, depth: [0.44, 0.48, 0.42], neck: [0, 0.1, 0.12], tailAt: [0, -0.06, -0.26], forms: ['Rund, hier setzen die vorderen Arme an', 'Kurze, weiche Scheibe', 'Rund, hier setzen die hinteren Arme an'] }),
-    head: skull({
-      surface: octopus, size: [0.44, 0.38, 0.4], at: [0, 0.32, 0.2], neck: [0.42, 0.42, 0.4], form: 'Großer, runder Mantel wie ein Sack über den Augen', coat: 'Glatte, feuchte Haut mit hellen Tupfen', motion: 'Pumpt langsam',
-      // The mantle rises behind the eyes and hangs over to the back.
-      extra: [{ kind: 'capsule', bone: 'head', from: [0, 0.2, -0.06], to: [0, 0.74, -0.52], radii: [0.46, 0.6] }],
-      anchors: { eyesFront: [0.24, 0.1, 0.22], eyesSide: [0.24, 0.1, 0.22], mouth: [0, -0.2, 0.3], nose: [0, -0.05, 0.42], ear: [0.3, 0.2, -0.1], brow: [0, 0.4, 0.2] },
-    }),
+    // The body is only a low disc from which the arms start. It lies hidden below the mantle, which belongs to the head.
+    torso: torso({ surface: octopusDisc, coat: 'Glatte, feuchte Haut', chest: [0.5, 0.27], belly: [0.54, 0.29], rump: [0.48, 0.27], span: 0.3, tuck: -0.03, depth: [0.42, 0.48, 0.42], neck: [0, 0.06, 0.1], tailAt: [0, -0.06, -0.26], forms: ['Flach, hier setzen die vorderen Arme an', 'Kurze, weiche Scheibe unter dem Mantel', 'Flach, hier setzen die hinteren Arme an'] }),
+    head: mantleHead({ surface: octopus, at: [0, 0.26, 0.2], neck: [0.36, 0.36, 0.34], form: 'Großer, weicher Mantel, der nach hinten oben ansteigt, davor der Kopf mit den Augen', coat: 'Glatte, feuchte Haut mit hellen Tupfen', motion: 'Pumpt langsam' }),
     legs: {
-      front: tentacleLeg('front', { surface: octopus, reach: 0.44, form: 'Dicker Fangarm, trägt und tastet', coat: 'Glatte Haut, Saugnäpfe an der Unterseite', motion: 'Schlängelt sich Schritt für Schritt' }),
-      hind: tentacleLeg('hind', { surface: octopus, reach: 0.44, form: 'Dicker Fangarm, trägt und schiebt', coat: 'Glatte Haut, Saugnäpfe an der Unterseite', motion: 'Schlängelt sich Schritt für Schritt' }),
+      front: tentacleLeg('front', { surface: octopusDisc, reach: 0.36, form: 'Dicker Fangarm, trägt und tastet', coat: 'Glatte Haut, Saugnäpfe an der Unterseite', motion: 'Schlängelt sich Schritt für Schritt' }),
+      hind: tentacleLeg('hind', { surface: octopusDisc, reach: 0.36, form: 'Dicker Fangarm, trägt und schiebt', coat: 'Glatte Haut, Saugnäpfe an der Unterseite', motion: 'Schlängelt sich Schritt für Schritt' }),
     },
     feet: { front: tentacleFoot({ surface: octopus, suckers: CUPS, wrist: 0.06, form: 'Eingerollte Armspitze mit Saugnäpfen', coat: 'Glatte Haut, helle Saugnäpfe' }) },
     tail: chainTail({
@@ -186,9 +194,9 @@ export const arrivals1 = {
       radii: [0.15, 0.135, 0.12, 0.1, 0.082, 0.064, 0.046, 0.026], strands: [trailing(1), trailing(-1)],
       form: 'Zwei Fangarme, die hinterherschleifen und sich einrollen', coat: 'Glatte Haut, helle Saugnäpfe', motion: 'Wellen laufen bis in die Spitzen',
     }),
-    ears: ['none', 0.5, 'Keine'], nose: funnel(octopusPale, 1, 'Kurzer Trichter, durch den sie Wasser stößt', 'Helle, weiche Haut'),
+    ears: ['none', 0.5, 'Keine'], nose: funnel(octopus, 0.62, 'Kurzer Trichter unter den Augen, durch den sie Wasser stößt', 'Glatte, feuchte Haut'),
     mouth: mouthArms({ surface: octopus, suckers: CUPS, form: 'Zwei Fangarme vor dem Mund, an den Enden aufgerollt', coat: 'Glatte Haut, helle Saugnäpfe', motion: 'Rollen sich ein und aus' }),
-    eyes: eyes('front', 0.13, 0xe9b93a, 0xc24a32, 'Sehr groß, golden, auf Wülsten', { yaw: 34, frequency: 0.12, look: 'Waagerechte Pupille', bulge: 1.3, sunk: 0.1, glint: true }),
+    eyes: eyes('front', 0.165, 0xe9b93a, 0xc24a32, 'Sehr groß, golden, hoch auf Wülsten', { yaw: 40, frequency: 0.12, look: 'Waagerechte Pupille', bulge: 1.35, sunk: 0.05, glint: true }),
   }),
   snake: species('snake', {
     label: 'Schlange', group: 'Reptilien und Frösche', added: ADDED, coat: 'Glatte grüne Schuppen', body: snake,
