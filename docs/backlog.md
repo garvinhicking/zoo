@@ -4,5 +4,5 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `modell-qualitaet-3`: die zehn schwächsten Arten nach dem Review von Build 41, dazu Schafwolle in „Performance“ |
+| 1 | `modell-qualitaet-4`: Köpfe der Pferde und Raubkatzen, dazu Panda, Affe, Pinguin, Eule und Schmetterling (Review von Build 43) |
 | danach | Weitere Qualitätsrunden nach demselben Muster, bis eine Runde nichts Sichtbares mehr bringt |
