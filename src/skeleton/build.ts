@@ -644,5 +644,5 @@ function placeShape(
   if (shape.kind === 'capsule') {
     return capsule(bone, surface, slot, part, place(shape.from), place(shape.to), [toRadius(frame, shape.radii[0]), toRadius(frame, shape.radii[1])]);
   }
-  return { bone, surface, slot, part, kind: shape.kind, center: place(shape.center), radii: toRadii(frame, shape.radii), yaw: (((shape.yaw ?? 0) * Math.PI) / 180) * frame.side, pitch: frame.pitch ?? 0 };
+  return { bone, surface, slot, part, kind: shape.kind, center: place(shape.center), radii: toRadii(frame, shape.radii), yaw: (((shape.yaw ?? 0) * Math.PI) / 180) * frame.side, pitch: (frame.pitch ?? 0) + ((shape.pitch ?? 0) * Math.PI) / 180 };
 }

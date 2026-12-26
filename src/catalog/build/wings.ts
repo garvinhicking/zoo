@@ -64,9 +64,10 @@ const CAMBER = 0.11;
  * Pair of wings with shoulder, wrist and hand; authored for the left side and
  * spread out flat: x along the span, z forwards. While the animal stands,
  * `fold` lays them against the body. `back` turns tucked wings backwards, which
- * upright bodies need more than others.
+ * upright bodies need more than others; for raised wings it is the angle by which
+ * they lean back, less of it lets them stand up above the shoulders.
  */
-export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string, rest: 'tucked' | 'raised' = style === 'leather' ? 'raised' : 'tucked', back = 8): PartDef {
+export function wings(style: WingStyle, color: number, tip: number, size: number, form: string, coat: string, rest: 'tucked' | 'raised' = style === 'leather' ? 'raised' : 'tucked', back = rest === 'raised' ? (style === 'leather' ? 30 : 48) : 8): PartDef {
   const s = size;
   if (style === 'flipper') {
     const span = 0.9 * s;
@@ -150,7 +151,7 @@ export function wings(style: WingStyle, color: number, tip: number, size: number
   // Tucked wings hang folded in three layers down the flank. Raised ones stand half closed above the back, in a plane along
   // the flank: the arm points up and back, hand and tip close in that plane like a fan, so that feathers and skin hang down from them.
   const fold: WingFold = rest === 'raised'
-    ? { arm: [['z', 76], ['x', style === 'leather' ? -30 : -48]], hand: [['y', style === 'leather' ? 56 : 42], ['z', style === 'leather' ? -24 : -8]], tip: [['y', style === 'leather' ? 36 : 30], ['z', style === 'leather' ? 24 : 8]], fit: 0 }
+    ? { arm: [['z', 76], ['x', -back]], hand: [['y', style === 'leather' ? 56 : 42], ['z', style === 'leather' ? -24 : -8]], tip: [['y', style === 'leather' ? 36 : 30], ['z', style === 'leather' ? 24 : 8]], fit: 0 }
     : { arm: [['z', -84], ['x', back]], hand: [['y', FAN[0]], ['z', -174]], tip: [['y', TIP_TURN], ['z', 174]], fit: 30 };
   return {
     traits: { form, surface: coat, motion: rest === 'raised' ? 'Schlagen beim Fliegen, stehen im Stand halb gefaltet über dem Rücken' : 'Schlagen beim Fliegen, liegen im Stand am Körper' },

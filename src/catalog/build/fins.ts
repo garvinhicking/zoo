@@ -96,7 +96,7 @@ export function fin(end: 'front' | 'hind', style: FinStyle, color: number, tip: 
 export function dorsal(style: 'shark' | 'dolphin', color: number, tip: number, at: Vec3, size: number): DetailDef[] {
   return style === 'shark'
     ? [blade({ bone: 'spine', color, tip, root: at, out: [0, 1, -0.28], chord: [0, 0, 1], length: 0.86 * size, wide: 0.92 * size, narrow: 0.1 * size, sweep: 0.36, thick: 0.1 * size })]
-    : [blade({ bone: 'spine', color, tip, root: at, out: [0, 1, -0.3], chord: [0, 0, 1], length: 0.62 * size, wide: 0.7 * size, narrow: 0.09 * size, sweep: 0.62, thick: 0.09 * size, gloss: 0.35 })];
+    : [blade({ bone: 'spine', color, tip, root: at, out: [0, 1, -0.3], chord: [0, 0, 1], length: 0.56 * size, wide: 0.78 * size, narrow: 0.13 * size, sweep: 0.8, thick: 0.1 * size, gloss: 0.35 })];
 }
 
 /** Long soft fin along the back, highest in front. */
@@ -146,7 +146,7 @@ export function fishTail(style: FishTailStyle, o: FishTailOptions): PartDef {
       blade({ bone: 'seg2', color: o.color, tip: o.tip, root: end, out: [0, -1, -0.62], chord: [0, -0.3, 1], length: 0.62 * s, wide: 0.42 * s, narrow: 0.08 * s, sweep: 0.3, thick: 0.08 * s }),
     );
   } else if (style === 'fluke') {
-    for (const side of [1, -1]) details.push(blade({ bone: 'seg2', color: o.color, tip: o.tip, root: [0, 0, end[2] + 0.04 * s], out: [side, -0.16, -0.5], chord: [side * 0.3, 0.12, 1], length: 0.8 * s, wide: 0.66 * s, narrow: 0.1 * s, sweep: 0.36, thick: 0.13 * s, gloss: 0.35 }));
+    for (const side of [1, -1]) details.push(blade({ bone: 'seg2', color: o.color, tip: o.tip, root: [0, 0, end[2] + 0.04 * s], out: [side, 0.28, -0.5], chord: [side * 0.3, 0.16, 1], length: 0.8 * s, wide: 0.66 * s, narrow: 0.1 * s, sweep: 0.36, thick: 0.13 * s, gloss: 0.35 }));
   } else {
     // Two soft lobes, each a fan of rays; a goldfish carries them wide and wavy.
     for (const up of [1, -1]) {

@@ -64,10 +64,11 @@ const crown = (): DetailDef[] => [-2, -1, 0, 1, 2].flatMap((i): DetailDef[] => {
  * Legs that only hang on the belly and carry nothing: an animal stands on four legs at most, but an insect has six
  * and a lobster ten. They end just above the ground. `hips` are [depth, reach to the side] in metres from the middle of the belly.
  */
-const idleLegs = (color: number, hips: readonly (readonly [number, number])[], drop: number, thick: number): DetailDef[] => hips.flatMap(([z, out]) => [1, -1].map((side): DetailDef => ({
+/** `hips` are [place along the body, reach to the side, how far the foot stands ahead of its hip]. */
+const idleLegs = (color: number, hips: readonly (readonly [number, number, number?])[], drop: number, thick: number): DetailDef[] => hips.flatMap(([z, out, fan = 0]) => [1, -1].map((side): DetailDef => ({
   kind: 'limb', bone: 'spine', color, gloss: 0.3,
   // Up to a knee that stands off the body, then steeply down: a straight leg is a stick.
-  points: [[0.1 * side, -0.16, z], [0.42 * out * side, 0.04, z + 0.08], [0.72 * out * side, 0.08, z + 0.14], [0.9 * out * side, -0.5 * drop, z + 0.02], [out * side, -drop, z - 0.14]],
+  points: [[0.1 * side, -0.16, z], [0.42 * out * side, 0.04, z + 0.08], [0.72 * out * side, 0.08, z + 0.14], [0.9 * out * side, -0.5 * drop, z + 0.02 + 0.6 * fan], [out * side, -drop, z - 0.14 + fan]],
   radii: [thick, thick * 0.95, thick * 0.85, thick * 0.6, thick * 0.3],
 })));
 
@@ -104,25 +105,25 @@ export const newcomers = {
   owl: species('owl', {
     label: 'Eule', group: 'Vögel', added: ADDED, stance: 2, upright: 76, coat: 'Weiche, gefleckte Federn', body: owl,
     // Squat: about one and a half times as high as wide, and the head as wide as the body.
-    torso: torso({ surface: owl, coat: 'Weiche, gefleckte Federn', chest: [0.5, 0.46], belly: [0.56, 0.52], rump: [0.42, 0.42], span: 0.22, depth: [0.46, 0.52, 0.46], neck: [0, 0.2, 0.2], tailAt: [0, -0.02, -0.34], forms: ['Breit und flauschig', 'Rund und gedrungen', 'Schmal zulaufend'], back: { shapes: [ellipsoid('spine', [0, -0.16, -0.42], [0.46, 0.38, 0.42])] } }),
+    torso: torso({ surface: owl, coat: 'Weiche, gefleckte Federn', chest: [0.52, 0.5], belly: [0.52, 0.54], rump: [0.44, 0.46], span: 0.12, depth: [0.48, 0.58, 0.5], neck: [0, 0.1, 0.22], tailAt: [0, -0.1, -0.36], forms: ['Breit und flauschig', 'Rund wie ein Ei', 'Rund, läuft schmal zu'] }),
     // The head sits in front of the body on a neck that draws in, so that the face stands out in the outline from the side.
     head: skull({
-      surface: owl, size: [0.54, 0.47, 0.44], at: [0, 0.34, 0.2], neck: [0.4, 0.38, 0.36], form: 'Sehr groß und rund, Gesichtsschleier bis um die Kopfseiten', coat: 'Heller Gesichtsschleier, dunkel gerandet', motion: 'Dreht sich weit',
+      surface: owl, size: [0.52, 0.46, 0.46], at: [0, 0.34, 0.12], neck: [0.47, 0.47, 0.45], form: 'Sehr groß und rund, Gesichtsschleier bis um die Kopfseiten', coat: 'Heller Gesichtsschleier, dunkel gerandet', motion: 'Dreht sich weit',
       // One wide, shallow dish across the whole front that reaches around the sides of the head, a dark rim behind it,
       // and two rounder discs around the eyes on it.
       extra: [
-        ellipsoid('head', [0, 0.08, 0.3], [0.56, 0.44, 0.3], owlFace), ellipsoid('head', [0, 0.1, 0.2], [0.6, 0.5, 0.3], owlRim),
-        ...[1, -1].map((side) => ellipsoid('head', [0.2 * side, 0.1, 0.46], [0.25, 0.27, 0.15], owlFace)),
+        ellipsoid('head', [0, 0.07, 0.3], [0.47, 0.42, 0.34], owlFace), ellipsoid('head', [0, 0.09, 0.17], [0.56, 0.5, 0.32], owlRim),
+        ...[1, -1].map((side) => ellipsoid('head', [0.2 * side, 0.1, 0.42], [0.24, 0.26, 0.2], owlFace)),
       ],
-      anchors: { eyesFront: [0.2, 0.12, 0.36], eyesSide: [0.2, 0.12, 0.36], mouth: [0, -0.05, 0.6], ear: [0.3, 0.38, 0.02] },
+      anchors: { eyesFront: [0.2, 0.12, 0.36], eyesSide: [0.2, 0.12, 0.36], mouth: [0, -0.05, 0.62], ear: [0.3, 0.38, 0.02] },
     }),
-    legs: birdLegs('Kurz, bis zu den Zehen befiedert', 1.7, 0.34, owl, owlLeg),
+    legs: birdLegs('Kurz, bis zu den Zehen befiedert', 0.85, 0.34, owl, owlLeg),
     feet: { front: { style: 'talon', size: 1.0, nail: 0x1b1714, surface: talonGrey, coat: 'Helle Schuppen', form: 'Befiederter Greiffuß, dunkle Dolchkrallen' } },
     tail: featherTail('fan', { surface: owl, size: 0.8, color: 0x7a5230, tip: 0xc9a877, form: 'Kurzer, gerundeter Fächer', coat: 'Gebänderte Federn' }),
-    ears: ['tuft', 0.8, 'Federohren', owl], nose: birdNose(beakDark),
+    ears: ['tuft', 1.1, 'Federohren', owl], nose: birdNose(beakDark),
     mouth: beak({ surface: beakDark, length: 0.12, width: 0.075, hook: 0.13, deep: 1.2, chin: owlFace, form: 'Kleiner Hakenschnabel zwischen den Augen', open: 0, hinge: 0.1 }),
-    eyes: eyes('front', 0.165, 0xf0a020, 0xcdb084, 'Groß, orange, beide nach vorn im Schleier', { yaw: 14, look: 'Große runde Pupille', frequency: 0.12, bulge: 0.8, sunk: 0.18 }),
-    wings: wings('short', 0x7a5230, 0x3f2a18, 1.4, 'Große, lautlose Schwingen, decken die Flanke', 'Weiche, dunkel gebänderte Federn', 'tucked', 30),
+    eyes: eyes('front', 0.155, 0xf0a020, 0xcdb084, 'Groß, orange, beide nach vorn im Schleier', { yaw: 24, look: 'Große runde Pupille', frequency: 0.12, bulge: 0.85, sunk: 0.12 }),
+    wings: wings('short', 0x7a5230, 0x3f2a18, 1.3, 'Große, lautlose Schwingen, decken die Flanke', 'Weiche, dunkel gebänderte Federn', 'tucked', 30),
   }),
   flamingo: species('flamingo', {
     label: 'Flamingo', group: 'Vögel', added: ADDED, stance: 2, upright: 14, coat: 'Rosa Federn', body: flamingo,
@@ -195,16 +196,16 @@ export const newcomers = {
   }),
   lobster: species('lobster', {
     label: 'Hummer', group: 'Insekten und Krebse', added: ADDED, coat: 'Glatter roter Panzer', body: lobster,
-    // A short, thick, smooth shield for head and chest; the hind body behind it is clearly thinner and made of rings.
-    torso: torso({ surface: lobster, coat: 'Glatter roter Panzer', chest: [0.43, 0.4], belly: [0.46, 0.42], rump: [0.38, 0.34], span: 0.36, depth: [0.5, 0.56, 0.36], neck: [0, 0.0, 0.3], tailAt: [0, -0.03, -0.24], forms: ['Gewölbter Rückenpanzer', 'Kurzer, dicker Panzer mit drei weiteren Beinpaaren', 'Ende des Panzers'], back: { details: idleLegs(0xc9482c, [[0.3, 0.84], [0.06, 0.9], [-0.18, 0.86]], 0.78, 0.05) } }),
-    head: skull({ surface: lobster, size: [0.26, 0.25, 0.3], at: [0, 0.0, 0.3], neck: [0.38, 0.36, 0.3], form: 'Mit dem Panzer verwachsen', coat: 'Glatter roter Panzer', motion: 'Unbewegt', anchors: { eyesSide: [0.08, 0.1, 0.16], eyesFront: [0.08, 0.1, 0.16], brow: [0, 0.02, 0.22], mouth: [0, -0.1, 0.33] } }),
+    // A long, low shield for head and chest, about twice as long as high; the hind body behind it is thinner and made of rings.
+    torso: torso({ surface: lobster, coat: 'Glatter roter Panzer', chest: [0.37, 0.34], belly: [0.39, 0.35], rump: [0.34, 0.31], span: 0.5, depth: [0.5, 0.62, 0.4], neck: [0, 0.0, 0.32], tailAt: [0, -0.03, -0.26], forms: ['Gewölbter Rückenpanzer', 'Langer, flacher Panzer mit drei weiteren Beinpaaren', 'Ende des Panzers'], back: { details: idleLegs(0xc9482c, [[0.42, 0.84, 0.3], [0.14, 0.9, 0.1], [-0.14, 0.88, -0.08]], 0.74, 0.06) } }),
+    head: skull({ surface: lobster, size: [0.24, 0.22, 0.34], at: [0, 0.0, 0.32], neck: [0.34, 0.32, 0.27], form: 'Mit dem Panzer verwachsen', coat: 'Glatter roter Panzer', motion: 'Unbewegt', anchors: { eyesSide: [0.08, 0.1, 0.16], eyesFront: [0.08, 0.1, 0.16], brow: [0, 0.02, 0.22], mouth: [0, -0.1, 0.33] } }),
     legs: {
-      front: { style: 'claw', form: 'Kräftige Scherenarme, weit nach vorn gestreckt', thick: 1.15, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Greifend', gloss: 0.6 },
+      front: { style: 'claw', form: 'Dünne Scherenarme, weit nach vorn gestreckt', thick: 0.8, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Greifend', gloss: 0.6 },
       hind: { style: 'insect', form: 'Dünne Schreitbeine', thick: 1.6, reach: 0.36, surface: lobster, footSurface: lobsterLeg, motion: 'Trippeln', gloss: 0.6 },
     },
-    feet: { front: { style: 'pincer', size: 2.3, nail: 0xf0d8b8, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Große Schere mit gezähnten Kanten' }, hind: { style: 'insect', size: 1.4, nail: 0x5a1a12, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Spitzer Schreitfuß' } },
-    tail: plateTail(lobster, 1.12, 'Abgesetzter, gegliederter Hinterleib mit breitem Fächer', 'Überlappende Panzerringe'),
-    ears: ['none', 0.4, 'Keine'], nose: spikeNose(lobster, 0.7, 'Gezackter Stirndorn', 'Harter Panzer'),
+    feet: { front: { style: 'pincer', size: 2.4, nail: 0xf0d8b8, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Große Schere mit gezähnten Kanten' }, hind: { style: 'insect', size: 1.4, nail: 0x5a1a12, surface: lobsterLeg, coat: 'Glatter Panzer', form: 'Spitzer Schreitfuß' } },
+    tail: plateTail(lobster, 1.05, 'Abgesetzter, gegliederter Hinterleib mit breitem Fächer', 'Überlappende Panzerringe'),
+    ears: ['none', 0.4, 'Keine'], nose: spikeNose(lobster, 1.0, 'Gezackter Stirndorn', 'Harter Panzer'),
     mouth: palps(lobsterLeg, [
       { points: [[0.05, -0.03, -0.02], [0.13, -0.08, 0.1], [0.12, -0.16, 0.17], [0.07, -0.22, 0.17]], radii: [0.035, 0.036, 0.026, 0.01] },
       { points: [[0.03, -0.03, 0.02], [0.06, -0.05, 0.11], [0.05, -0.11, 0.14], [0.02, -0.15, 0.13]], radii: [0.026, 0.026, 0.02, 0.008], color: 0xe08a5a },

@@ -62,8 +62,8 @@ describe('thin legs', () => {
         const ys = [...details.bones].flatMap((bone, i) => (bone === skeleton.legs[slot].foot ? [details.positions[i * 3 + 1]] : []));
         expect(Math.min(...ys), `${foot} on ${legs}`).toBeGreaterThan(-0.006);
         expect(Math.min(...ys), `${foot} on ${legs}`).toBeLessThan(0.03);
-        // The pincer rises ahead of the wrist instead of lying on the ground, so its middle sits higher than that of a foot.
-        expect(focusOn(skeleton, footOf(slot), 1.5).target.y, `${foot} on ${legs}`).toBeLessThan(foot === 'lobster' ? 0.6 : 0.45);
+        // The pincer rises ahead of the wrist instead of lying on the ground, with one finger above the other, so its middle sits higher than that of a foot.
+        expect(focusOn(skeleton, footOf(slot), 1.5).target.y, `${foot} on ${legs}`).toBeLessThan(foot === 'lobster' ? 0.7 : 0.45);
       }
     }
   });

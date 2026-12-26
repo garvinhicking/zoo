@@ -115,7 +115,8 @@ describe('choosing', () => {
       const { foot, contact } = skeleton.legs.legHindLeft;
       return soleOf(skeleton, foot, contact, skeleton.bones[foot].rest[1]);
     };
-    expect(extent(1.6, 1).front).toBeGreaterThan(extent(1, 1).front * 1.3);
+    // From short to natural: the long foot of a human stretched further reaches the largest sole there is.
+    expect(extent(1, 1).front).toBeGreaterThan(extent(0.625, 1).front * 1.3);
     expect(extent(1, 1.6).side).toBeGreaterThan(extent(1, 1).side * 1.3);
     expect(extent(1, 1.6).front).toBeLessThan(extent(1, 1).front * 1.15);
   });

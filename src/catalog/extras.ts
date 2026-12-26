@@ -152,10 +152,9 @@ export const EXTRAS: Record<SpeciesId, Record<HairSlot | 'tongue', PartDef>> = O
   },
   human: {
     hairHead: hair('Kurzhaarfrisur', 'Dunkelbraunes Haar', 0x3d2718, 0x5a3c26, g.haircut(0.15)),
-    hairFace: hair('Vollbart', 'Dunkelbraunes Haar', 0x3d2718, 0x5a3c26, g.fullBeard(0.085), STIFF),
-    hairBrows: hair('Geschwungen', 'Kurzes Haar', 0x3d2718, undefined, g.brows(0.045), STIFF),
+    hairBrows: hair('Geschwungen', 'Kurzes Haar', 0x3d2718, undefined, g.brows(0.034, 1).map((part) => ({ ...part, fine: 0.011 })), STIFF),
     hairArms: hair('Leichter Flaum', 'Feine Härchen', 0x6b4a33, undefined, [{ place: 'limb', along: [0.5, 0.95], rows: 5, around: [-60, 180], columns: 5, length: 0.055, comb: [0, 0, 0], lift: 0.35, droop: 0.2, soft: 0.1, fine: 0.003 }], STIFF),
-    tongue: tongue('Kurz und rund', { reach: 0.13, every: 12 }),
+    tongue: tongue('Kurz und rund', { reach: 0.1, every: 14 }),
   },
   chicken: { tongue: bird },
   eagle: { tongue: bird },

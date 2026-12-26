@@ -95,13 +95,6 @@ export const growths = {
   beard: (length: number): Growth[] => [
     { place: 'chin', along: [0.42, 0.98], rows: 3, around: [-38, 38], columns: 5, mirror: false, length: [length * 0.65, length], comb: [0, -1, 0.05], lift: 0.12, droop: 1, soft: 0.7, full: 1.7 },
   ],
-  /** Beard around the mouth with a moustache. */
-  fullBeard: (length: number): Growth[] => [
-    { place: 'chin', along: [0.2, 1.5], rows: 4, around: [0, 60], columns: 5, length, comb: [0.1, -1, 0.15], lift: 0.25, droop: 0.4, soft: 0.2, full: 1.9 },
-    { place: 'crown', along: [-64, -30], rows: 5, around: [48, 94], columns: 5, length: length * 0.8, comb: [0, -1, 0.35], lift: 0.12, droop: 0.4, soft: 0.12, full: 1.9 },
-    { place: 'crown', along: [-30, 6], rows: 4, around: [78, 94], columns: 3, length: length * 0.7, comb: [0, -1, 0.1], lift: 0.1, droop: 0.4, soft: 0.1, full: 1.9 },
-    { place: 'lip', along: [-7, 1], rows: 2, around: [0, 34], columns: 4, length: length * 0.8, comb: [1, -0.4, 0], lift: 0.15, droop: 0.5, soft: 0.15, full: 2 },
-  ],
   /** Longer fur on the cheeks. */
   cheeks: (length: number): Growth[] => [
     { place: 'crown', along: [-48, 2], rows: 4, around: [84, 118], columns: 4, length, comb: [0.35, -0.7, -0.6], lift: 0.35, droop: 0.4, soft: 0.3, full: 2 },

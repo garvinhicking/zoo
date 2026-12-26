@@ -78,6 +78,8 @@ export interface EllipsoidDef extends ShapeBase {
   radii: Vec3;
   /** Rotation around the vertical axis in degrees. */
   yaw?: number;
+  /** Degrees by which the shape tips over backwards around the X axis, on top of the lean of its part. */
+  pitch?: number;
 }
 export type ShapeDef = CapsuleDef | EllipsoidDef;
 

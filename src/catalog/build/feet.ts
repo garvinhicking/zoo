@@ -33,6 +33,8 @@ export interface FootOptions {
   round?: number;
   /** Second colour of fins. */
   tip?: number;
+  /** Paw whose toes lie close together as one round ball of fur, without claws: house cats, hares and other soft paws. */
+  closed?: boolean;
 }
 
 interface Digit {
@@ -91,6 +93,14 @@ function build(o: FootOptions): Built {
     case 'paw':
     case 'longPaw': {
       const ahead = style === 'paw' ? 0 : 0.09;
+      // Four short, thick toes side by side that touch each other: from a little way off one round paw.
+      if (o.closed) return {
+        foot: { neck: [0.05, 0], radius: 0.056 },
+        shapes: [cap([0, 0.048, 0], [0, 0.036, 0.03 + ahead], 0.056, 0.05)],
+        details: digits([[-0.045, -6, 0.05], [-0.015, -2, 0.062], [0.015, 2, 0.062], [0.045, 6, 0.05]].map(([x, angle, length]) => ({
+          x, z: 0.035 + ahead, y: 0.046, angle, length, r: 0.034, lift: 0.05, bulb: 0.98,
+        }))),
+      };
       return {
         foot: { neck: [0.05, 0], radius: 0.056 },
         shapes: [cap([0, 0.048, 0], [0, 0.036, 0.03 + ahead], 0.056, 0.05)],
@@ -309,10 +319,11 @@ function build(o: FootOptions): Built {
         shapes: [cap([0, 0.06, 0], [0, 0.056, 0.05], 0.05, 0.056)],
         details: [
           limb([[0, 0.06, -0.02], [0.004, 0.08, 0.05], [0.008, 0.115, 0.13], [0.012, 0.145, 0.21]], [0.05, 0.08, 0.09, 0.068], 0.78, { gloss: 0.6 }),
-          limb([[0.05, 0.135, 0.18], [0.1, 0.165, 0.26], [0.1, 0.195, 0.35], [0.05, 0.215, 0.43]], [0.046, 0.042, 0.032, 0.01], 1, { gloss: 0.6 }),
-          limb([[-0.036, 0.13, 0.17], [-0.085, 0.155, 0.235], [-0.09, 0.18, 0.31], [-0.045, 0.2, 0.38]], [0.038, 0.034, 0.025, 0.009], 1, { gloss: 0.6 }),
+          // The fingers lie above each other and a little apart, so that the gap shows from the side as well as from above.
+          limb([[0.03, 0.16, 0.18], [0.06, 0.225, 0.26], [0.06, 0.26, 0.35], [0.03, 0.25, 0.44]], [0.05, 0.046, 0.034, 0.01], 1, { gloss: 0.6 }),
+          limb([[-0.02, 0.11, 0.17], [-0.05, 0.085, 0.24], [-0.055, 0.085, 0.32], [-0.03, 0.11, 0.39]], [0.04, 0.036, 0.027, 0.009], 1, { gloss: 0.6 }),
           // A few blunt teeth on the inner edges.
-          ...[[0.062, 0.265, 0.168], [0.068, 0.325, 0.188], [-0.055, 0.25, 0.16], [-0.065, 0.305, 0.178]].map(([x, z, y]): DetailDef => limb([[x * 1.25, y, z], [x, y, z]], [0.013, 0.012], 1, { color: nail, gloss: 0.6 })),
+          ...[[0.055, 0.27, 0.195], [0.058, 0.33, 0.222], [-0.05, 0.25, 0.118], [-0.052, 0.31, 0.115]].map(([x, z, y]): DetailDef => limb([[x, y, z], [x * 0.8, y + (y > 0.15 ? -0.02 : 0.02), z]], [0.013, 0.011], 1, { color: nail, gloss: 0.6 })),
         ],
       };
     case 'fan': {
