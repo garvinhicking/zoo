@@ -29,6 +29,7 @@ import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, sizeLabels } from './labels';
 import { MotionPanel } from './motionPanel';
+import { PartPictures } from './partPictures';
 import { reportRows, reportText } from './report';
 import { SavedPanel } from './savedPanel';
 import { SceneryPanel } from './sceneryPanel';
@@ -89,6 +90,9 @@ export class App {
   private scenery: Scenery = loadScenery(localStorageOrStub());
   private motionChoice: Motion = loadMotion(localStorageOrStub());
   private readonly motions: MotionPanel;
+  private readonly pictures = new PartPictures(element('part-options'));
+  /** Choices in the list right now and the place to which they belong. */
+  private options: { slot: SlotId; choices: { button: HTMLButtonElement; isChosen: () => boolean }[] } | null = null;
   private motion = initialMotion();
   /** View to return to after the pause; null while everything moves. */
   private pausedFrom: View | null = null;
@@ -720,29 +724,51 @@ export class App {
     element('part-name').textContent = SLOT_LABELS[slot];
     this.syncShape(slot);
     this.syncRelated(slot);
+    this.syncOptions(slot);
+  }
+
+  /** The list stays as it is while another species is chosen, so that it keeps its place and nothing flickers. */
+  private syncOptions(slot: SlotId): void {
+    const list = element('part-options');
+    this.pictures.show(slot);
+    const built = this.options?.slot === slot;
+    if (!built) {
+      this.options = { slot, choices: this.createChoices(slot) };
+      list.replaceChildren(...this.options.choices.map(({ button }) => button));
+    }
     const removed = this.shaping.removed.includes(slot);
-    element('part-options').replaceChildren(
-      // Hands and feet of a species are both offered at every leg.
-      ...choicesFor(slot).flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
-        const button = document.createElement('button');
-        const name = document.createElement('strong');
-        const form = document.createElement('small');
-        name.textContent = catalog[species].label;
-        const shaping: Shaping = isFootSlot(slot) && swapped ? { ...this.shaping, swapped: [slot] } : { ...this.shaping, swapped: [] };
-        form.textContent = partAt(slot, { ...this.selection, [slot]: species }, shaping).traits.form;
-        button.append(name, form);
-        const isChosen = () => this.selection[slot] === species && (isFootSlot(slot) && (this.shaping.swapped ?? []).includes(slot)) === swapped;
-        button.setAttribute('aria-pressed', String(isChosen() && !removed));
-        button.addEventListener('click', () => {
-          if (isChosen() && !this.shaping.removed.includes(slot)) return;
-          ({ selection: this.selection, shaping: this.shaping } = choosePart({ selection: this.selection, shaping: this.shaping }, slot, species, swapped));
-          // Choosing a species also brings a removed part back.
-          this.setRemoved(slot, false);
-        });
-        return button;
-      })),
-    );
-    element('part-options').querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    let chosen: HTMLElement | null = null;
+    for (const { button, isChosen } of this.options!.choices) {
+      const pressed = isChosen() && !removed;
+      if (pressed) chosen = button;
+      button.setAttribute('aria-pressed', String(pressed));
+    }
+    chosen?.scrollIntoView({ block: 'nearest', inline: built ? 'nearest' : 'center' });
+  }
+
+  private createChoices(slot: SlotId): { button: HTMLButtonElement; isChosen: () => boolean }[] {
+    // Hands and feet of a species are both offered at every leg.
+    return choicesFor(slot).flatMap((species) => (isFootSlot(slot) && hasTwoForms(species) ? [false, true] : [false]).map((swapped) => {
+      const button = document.createElement('button');
+      const [animal, box] = [document.createElement('span'), document.createElement('span')];
+      const name = document.createElement('strong');
+      const form = document.createElement('small');
+      name.textContent = catalog[species].label;
+      form.textContent = partAt(slot, uniformSelection(species), { ...NATURAL, swapped: isFootSlot(slot) && swapped ? [slot] : [] }).traits.form;
+      animal.className = 'animal';
+      box.className = 'box';
+      animal.append(this.pictures.symbol(species), name);
+      box.append(this.pictures.picture(slot, species, swapped), form);
+      button.append(animal, box);
+      const isChosen = () => this.selection[slot] === species && (isFootSlot(slot) && (this.shaping.swapped ?? []).includes(slot)) === swapped;
+      button.addEventListener('click', () => {
+        if (isChosen() && !this.shaping.removed.includes(slot)) return;
+        ({ selection: this.selection, shaping: this.shaping } = choosePart({ selection: this.selection, shaping: this.shaping }, slot, species, swapped));
+        // Choosing a species also brings a removed part back.
+        this.setRemoved(slot, false);
+      });
+      return { button, isChosen };
+    }));
   }
 
   private bindGestures(stage: HTMLElement): void {

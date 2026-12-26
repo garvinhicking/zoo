@@ -100,6 +100,9 @@ async function shapeAndSpecies({ page, debug, until }) {
   // A human hand on a hind leg.
   await page.getByRole('button', { name: 'Körperteile' }).click();
   await page.locator('#parts').getByRole('button', { name: 'Fuß/Hand hinten links' }).click();
+  // Symbol and picture arrive, and only the sheets that are needed.
+  await page.waitForFunction(() => ['.symbol', '.picture'].every((kind) => /\.webp/.test(getComputedStyle(document.querySelector(`#part-options ${kind}`)).backgroundImage)));
+  assert.deepEqual(await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').flatMap(({ name }) => /(\w+)-[^/]*\.webp/.exec(name)?.[1] ?? []))].sort()), ['feet', 'legFront', 'legHind', 'symbols', 'tail']);
   await page.locator('#part-options').getByRole('button', { name: /^Mensch.*Hand/ }).click();
   await until((s) => s.ready && s.selection.footHindLeft === 'human' && s.shaping.swapped?.[0] === 'footHindLeft' && s.selection.legHindLeft === 'elephant', 'hand on a hind leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();

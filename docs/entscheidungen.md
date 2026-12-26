@@ -69,3 +69,8 @@ Entscheidungen, die der Agent beim selbständigen Arbeiten getroffen hat, weil S
 | 26.12.2026, 03:05 | 31 | Haare in Performance | Reicht das Budget von 15.000 Dreiecken nicht, werden die Strähnen überall gleichmäßig weniger statt an einzelnen Stellen zu fehlen. |
 | 26.12.2026, 03:05 | 31 | Zunge zeigen | Solange die Zunge ausgewählt ist, hält das Tier das Maul offen, sonst sähe man bei den meisten Arten nichts. |
 | 26.12.2026, 03:05 | 31 | Prüfgrenze Links | Der längste mögliche Link darf 500 statt 460 Zeichen haben, weil neun Körperstellen dazukamen. Die Grenzen für die Größe des QR-Codes gelten unverändert. |
+| 26.12.2026, 03:25 | 32 | Tiersymbole | Kopfporträts der eigenen Modelle auf blauem Grund statt ganzer Tiere: Bei 44 px sind sie besser zu unterscheiden. Emoji gibt es nicht für alle Arten. |
+| 26.12.2026, 03:25 | 32 | Bilder der Körperteile | Das Teil ist in Farbe, der Rest des Tieres blass. Was beim Tausch mitwechselt (Fuß am Bein, Mähne am Kopf), ist mit in Farbe. |
+| 26.12.2026, 03:25 | 32 | Teile, die es nicht gibt | Hat eine Art an der Stelle nichts, etwa Hörner beim Hund, steht dort ein durchgestrichener Kreis. Arten mit unsichtbaren Ohren zeigen ihren ganzen Kopf ohne Ohren. |
+| 26.12.2026, 03:25 | 32 | Leiste der Auswahl | Im Querformat stehen Regler und Schaltflächen jetzt neben dem Namen, auf schmalen Handys steht OK oben rechts. So kosten die Bilder weniger Platz; im niedrigen Querformat ist die Leiste sogar niedriger als vorher. |
+| 26.12.2026, 03:25 | 32 | Liste bleibt stehen | Beim Antippen einer anderen Art bleibt die Auswahl an ihrer Stelle, statt zur gewählten Art zu springen. |

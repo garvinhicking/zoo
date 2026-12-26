@@ -4,7 +4,6 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `bilder-in-der-teileauswahl` |
-| 2 | `skelett-bearbeiten` |
-| 3 | `modell-qualitaet` |
+| 1 | `skelett-bearbeiten` |
+| 2 | `modell-qualitaet` |
 | danach | zusätzliche Tierelemente |

@@ -24,3 +24,5 @@ Probleme und Unsicherheiten, die der Agent nicht selbst klären konnte. Zeiten i
 | 26.12.2026, 02:32 | 30 | offen | Hände können beim Gehen und Stehen leicht in die Hüfte eintauchen, vor allem beim Menschen. | Entscheiden, ob das stört. Es betrifft auch Kollisionen zwischen Körperteilen. |
 | 26.12.2026, 03:05 | 31 | offen | Haare auf dem Fire-Tablet | Bildrate und Berechnungszeit mit Mammut, Löwe und Bär im Modus „Performance“ ansehen. In der Sandbox dauert die Berechnung höchstens 20 % länger als vorher. |
 | 26.12.2026, 03:05 | 31 | offen | Vollbart des Menschen | Gefällt der Mensch mit Bart als Vorgabe, oder soll er glatt rasiert starten? |
+| 26.12.2026, 03:25 | 32 | offen | Scrollen und Laden der Bilder sind nur in der Sandbox geprüft, nicht auf dem Fire-Tablet. | Dort eine Körperstelle wählen, durch alle Arten wischen und melden, ob es ruckelt. |
+| 26.12.2026, 03:25 | 32 | offen | Hai und Delfin sowie Einhorn und Pegasus sehen sich in den Symbolen ähnlich, weil ihre Modelle ähnlich sind. | Nichts, solange es nicht stört. Der Change modell-qualitaet kann das verbessern, danach entstehen die Symbole neu. |
