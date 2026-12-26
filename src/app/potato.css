@@ -1,5 +1,5 @@
 /* The workshop of the potato mode. Everything here only shows while `body` has the class `potato`. */
-.potato :is(#parts-toggle, #animals-toggle, #saved-toggle, #flat-toggle, #scenery-toggle) { display: none; }
+.potato :is(#parts-toggle, #animals-toggle), .potato:not(.potato-trying) :is(#flat-toggle, #scenery-toggle) { display: none; }
 body { --potato-bottom: 0px; --potato-left: 0px; }
 
 #potato {
@@ -53,14 +53,14 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
 #potato-hole { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #potato-next:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
-#potato-try {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; gap: 8px; align-items: center; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line); background: var(--paper);
-}
-#potato-try .motions { flex: 1; display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-#potato-try .motions button { flex: 1 0 auto; grid-auto-flow: row; gap: 0; min-width: 52px; height: 52px; box-shadow: none; font-size: 0.72rem; }
-#potato-try .motions [aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-#potato-try #potato-build { height: 52px; }
+/* The bar of the animals, with the way back to building instead of the tools that only animals have. */
+.potato #motion .tool { display: none; }
+#potato-try { display: flex; }
+#motion #potato-try #potato-build { height: 46px; border-radius: 10px; box-shadow: none; color: #fff; }
+
+/* A creature in the list of own animals. */
+.potato-mark { position: relative; flex: none; display: block; }
+.potato-mark > svg { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; padding: 2px; border-radius: 50%; background: #f2dcae; color: #5b4322; box-shadow: 0 0 0 2px var(--paper); }
 
 #potato-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #potato-glow span {
@@ -133,9 +133,14 @@ body:has(#notice:not([hidden])) #potato-note { top: calc(var(--edge) + 64px + en
   #potato-invite .spot { width: min(34vmin, 160px); }
 }
 @keyframes potato-right { from { transform: translateX(-14px); opacity: 0.3; } 60% { opacity: 1; } to { transform: translateX(24px); opacity: 0.2; } }
+/* Room for the tools of a part below the column of round buttons. */
+@media (max-width: 360px) and (max-height: 620px) { .potato:not(.potato-trying) #fullscreen { display: none; } }
 @media (max-width: 360px) {
   #potato-tools, #potato-part { gap: 3px; }
   #potato-tools button, #potato-part button { min-width: 44px; padding: 0; }
   #potato-tools #potato-go { padding: 0; }
   #potato-tools #potato-go span { display: none; }
 }
+
+/* Without a code there is nothing to stand beside. */
+#share-code:has(#share-qr[hidden]) { width: min(560px, 100%); grid-template-columns: minmax(0, 1fr); }

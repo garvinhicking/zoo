@@ -59,8 +59,12 @@ Das System MUST die Haut wahlweise weich verwachsen oder sichtbar gesteckt mit e
 - **WHEN** ein Teil mit allem, was an ihm hängt, ohne Bauch gebaut wird
 - **THEN** entsteht sofort ein eigenes Netz mit sichtbarem Stecker
 
+#### Scenario: Nur Geändertes neu
+- **WHEN** bei weich verwachsener Haut ein Teil dazukommt, wächst, umzieht oder wegfällt
+- **THEN** entsteht nur die Haut dieses Teils, seines Anhangs und der Teile mit anderem Träger neu, solange das Raster gleich bleibt, und das Ergebnis ist dasselbe wie bei einem ganzen Neubau
+
 ### Requirement: Gang für jeden Bau
-Das System MUST jedes Wesen stehen, gehen, rennen, hüpfen und fliegen lassen. Alle Beine, die den Boden erreichen, MUST mit einer Schrittfolge laufen, ohne dass Füße rutschen; die übrigen zappeln. Der Körper MUST passend auf seinen Beinen liegen und im Gleichgewicht bleiben oder glaubhaft kippen.
+Das System MUST jedes Wesen in allen 14 Bewegungen der Tiere zeigen: stehend, langsam, normal, trabend, galoppierend, rasend schnell, springend, stolpernd, rollend, fallend, fliegend, schwebend, schwimmend und tauchend. Alle Beine, die den Boden erreichen, MUST mit einer Schrittfolge laufen, ohne dass Füße rutschen; die übrigen zappeln. Der Körper MUST passend auf seinen Beinen liegen und im Gleichgewicht bleiben oder glaubhaft kippen.
 
 #### Scenario: Viele Beine
 - **WHEN** ein Bauch mit neun Beinen geht
@@ -87,8 +91,20 @@ Das System MUST jedes Wesen stehen, gehen, rennen, hüpfen und fliegen lassen. A
 - **THEN** schlagen alle Flügel im gemeinsamen Takt paarweise und es bleibt in der Luft; ohne Flügel springt es immer wieder hoch
 
 #### Scenario: Zusammenhalt
-- **WHEN** ein beliebiger Plan in einer der fünf Bewegungen gezeigt wird
+- **WHEN** ein beliebiger Plan in einer der Bewegungen gezeigt wird
 - **THEN** behält jeder Knochen seinen Abstand zu dem, der ihn trägt, und kein Wert ist ungültig
+
+#### Scenario: Rollen, Fallen, Schweben, Schwimmen, Tauchen
+- **WHEN** ein beliebiges Wesen eine dieser Bewegungen macht
+- **THEN** rollt es mit angezogenen Beinen über alles, was an ihm hervorsteht, fällt auf den Bauch und springt hoch, treibt, paddelt mit allen Beinen im Wechsel oder taucht mit angelegten Beinen auf und ab
+
+#### Scenario: Nichts im Boden
+- **WHEN** ein Wesen steht oder sich bewegt
+- **THEN** reicht nichts Hartes tiefer als etwa 20 cm in den Boden, beim Aufprall und Rollen kurz bis 32 cm; Schwänze, Rüssel, Flügel und hängende Beine legen sich auf den Boden
+
+#### Scenario: Übergänge
+- **WHEN** eine Bewegung in eine andere übergeht
+- **THEN** springt kein Knochen, auch nicht, wenn ein Schwanz oder ein Knie unter dem Körper die Seite wechselt
 
 ### Requirement: Abfragen für die Werkstatt
 Das System MUST für ein gebautes Wesen beantworten: den Punkt auf der Haut unter einem Finger samt Teil und Richtung, die Orte aller Löcher und Stecker am Bildschirm, den besten Platz zum Einrasten, das Teil unter dem Finger und was beim Abziehen mitkommt.
@@ -106,7 +122,7 @@ Das System MUST für ein gebautes Wesen beantworten: den Punkt auf der Haut unte
 - **THEN** nennt das System es mit allem, was an ihm hängt, gespiegelte Kopien eingeschlossen
 
 ### Requirement: Bildwerkzeug
-Das Projekt MUST ein Werkzeug haben, das Baupläne als Bild und Bildfolge in beiden Modi, beiden Hautarten und allen fünf Bewegungen zeigt.
+Das Projekt MUST ein Werkzeug haben, das Baupläne als Bild und Bildfolge in beiden Modi, beiden Hautarten und allen Bewegungen zeigt.
 
 #### Scenario: Übersicht
 - **WHEN** `node tools/agent/potato.mjs all --sheet=<Datei>` läuft
@@ -125,7 +141,11 @@ Der Gang MUST ein Wesen aus seiner Bauhaltung in den Stand führen können, und 
 
 #### Scenario: Rennen und Gleichgewicht
 - **WHEN** ein Wesen rennt oder mehr als zwei Beine hat
-- **THEN** springt es beim Rennen um 70 % höher, und jedes weitere tragende Bein erweitert den sicheren Stand um 12 %; ein gekipptes Wesen wackelt beim Gehen
+- **THEN** springt es beim Rennen um 70 % höher, sein Körper schaukelt, soweit Beine und Bodenabstand es zulassen, Köpfe, Schwänze und Angestecktes schlenkern stärker mit, und jedes weitere tragende Bein erweitert den sicheren Stand um 12 %; ein gekipptes Wesen wackelt beim Gehen
+
+#### Scenario: Aufstehen auf die Seite
+- **WHEN** ein Wesen aufsteht, das sich nicht halten kann
+- **THEN** kippt es über den Boden hinweg in seine Lage, ohne darin zu versinken, und der Kopf, auf dem es ruht, hält still
 
 ### Requirement: Haut außerhalb der Seite
 Die Haut eines Wesens MUST in einem Worker gebaut werden können, ohne dass das Skelett übertragen wird.
@@ -144,3 +164,21 @@ Ein gebautes Wesen MUST Größe und Drehung eines Teils zeigen können, ohne neu
 #### Scenario: Größe eines Teils
 - **WHEN** `PotatoActor.adjust(Teil, Größe, Drehung)` gesetzt ist
 - **THEN** zeigt das Teil samt Anhang diese Größe und Drehung um seinen Stecker, bis `settle` oder ein neuer Bau sie aufhebt
+
+### Requirement: Boden und Wasser unter dem Wesen
+Der Gang MUST sich jedem Boden anpassen, den die Orte des Spiels haben, und MUST Wasserlinie und Umriss des Wesens nennen.
+
+#### Scenario: Steine und Berge
+- **WHEN** ein Wesen auf Steinen oder am Hang steht oder läuft
+- **THEN** steht jeder tragende Fuß auf dem Boden an seiner Stelle und neigt sich mit ihm, der Körper folgt Höhe und Neigung, und ein Wesen ohne tragende Beine liegt auf
+
+#### Scenario: Wasser
+- **WHEN** ein Wesen auf dem Wasser steht oder schwimmt
+- **THEN** ist sein Bauch etwa zur Hälfte nass und das Maul möglichst trocken; beim Tauchen verschwindet es ganz und kommt wieder hoch
+
+### Requirement: Bewegung gehört zum Wesen
+Bewegungsart, Pause, Aufstehen und das Folgen der Kamera MUST zu einem Wesen gehören und DÜRFEN keinen Spielmodus voraussetzen.
+
+#### Scenario: Auf jeder Bühne
+- **WHEN** etwas anderes als die Werkstatt ein Wesen zeigt
+- **THEN** genügen `PotatoPerformer`, `PotatoActor` und `Stage.setGuest` für Bewegungen, Pause, alle Orte und den 2D-Modus

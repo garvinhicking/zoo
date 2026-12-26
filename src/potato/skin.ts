@@ -5,7 +5,7 @@ import { PERFORMANCE_TRIANGLE_LIMIT, cellSize, type DetailLevel, type RenderMode
 import type { CreatureMesh } from '../mesh/surfaceNets';
 import type { Tissue } from '../mesh/tissue';
 import { pieceDetails, pieceMesh, type PieceMesh } from './donor';
-import { PotatoField, ladder, type ActivePieces } from './field';
+import { CARRIER_CODE, CORE_CODE, PotatoField, ladder, type ActivePieces } from './field';
 import { anyNormal, cross, matrix, rotate, scale as times, add, unit } from './math';
 import type { PotatoPlan } from './plan';
 import { buildPotatoSkeleton, toWorld, type Piece, type PotatoSkeleton } from './skeleton';
@@ -45,10 +45,13 @@ export interface PotatoBuild {
 export const FINE_TRIANGLE_LIMIT = 150_000;
 /** Coarsest grid of a skin; beyond it legs fall apart. */
 const MAX_CELL = 0.36;
-/** Triangles that every part beyond the 25th adds to the budget: eyes, teeth and feathers cannot get any simpler. */
-const TRIANGLES_PER_PART = 600;
+/**
+ * Triangles per part once that is more than the budget of an animal, from the 24th part on: eyes, teeth and feathers cannot
+ * get any simpler, 25 wild parts already have 13,000 of them. The slowest tablet shows sixteen whole animals at once.
+ */
+const TRIANGLES_PER_PART = 650;
 
-/** Budget of a creature. Up to the number of parts at which the game warns it is that of an animal. */
+/** Budget of a creature. Up to about the number of parts at which the game warns it is that of an animal. */
 export function triangleLimit(pieces: number, mode: RenderMode): number {
   return mode === 'highQuality' ? FINE_TRIANGLE_LIMIT : Math.max(PERFORMANCE_TRIANGLE_LIMIT, pieces * TRIANGLES_PER_PART);
 }
@@ -86,8 +89,12 @@ export function qualityFor(skeleton: PotatoSkeleton, mode: RenderMode, level: De
   // About two triangles per cell of skin; shapes overlap by a third, details take a quarter of the budget.
   const budget = (high ? FINE_TRIANGLE_LIMIT : PERFORMANCE_TRIANGLE_LIMIT) * 0.75;
   const needed = Math.sqrt((2 * area * 0.67) / budget);
-  return { cell: Math.max(cellSize(mode, level), needed), segments };
+  return { cell: coarser(cellSize(mode, level), needed), segments };
 }
+
+/** The grid grows in steps, so that one more part seldom changes the skin of all others. */
+const STEP = 1.08;
+const coarser = (cell: number, needed: number): number => (needed <= cell ? cell : cell * STEP ** Math.ceil(Math.log(needed / cell) / Math.log(STEP) - 1e-9));
 
 /** Builds a creature. Changing nothing but the place of a part meshes nothing again when parts are plugged. */
 export function buildPotato(request: PotatoRequest): PotatoBuild {
@@ -102,7 +109,7 @@ export function buildPotato(request: PotatoRequest): PotatoBuild {
     const detailTriangles = build.details.indices.length / 3;
     if (detailTriangles > limit * 0.4 && segments > 3) segments = Math.max(3, Math.floor(segments * 0.7));
     const room = Math.max(limit * 0.2, limit * 0.95 - detailTriangles);
-    cell = Math.min(MAX_CELL, cell * Math.max(1.08, Math.sqrt(build.mesh.indices.length / 3 / room)));
+    cell = Math.min(MAX_CELL, coarser(cell, cell * Math.max(1.08, Math.sqrt(build.mesh.indices.length / 3 / room))));
   }
 }
 
@@ -320,7 +327,7 @@ function plugTogether(skeleton: PotatoSkeleton, cell: number, segments: number, 
 function growTogether(skeleton: PotatoSkeleton, cell: number, segments: number): Built {
   const field = new PotatoField(skeleton, cell);
   const solid = field.pieces.some((piece) => piece.field);
-  const { mesh, owners } = solid ? meshField(field, skeleton, cell) : { mesh: plugTogether({ ...skeleton, pieces: [], holes: [] }, cell, segments, false).mesh, owners: new Uint16Array(0) };
+  const { mesh, owners, keys } = solid ? meshField(field, skeleton, cell) : { mesh: plugTogether({ ...skeleton, pieces: [], holes: [] }, cell, segments, false).mesh, owners: new Uint16Array(0), keys: [] };
   const extras = new Extras();
   // Eyes and nails look for the skin of their piece: every piece gets the part of the skin that it owns, in the coordinates of its donor.
   const count = owners.length;
@@ -333,6 +340,13 @@ function growTogether(skeleton: PotatoSkeleton, cell: number, segments: number):
   }
   for (const piece of skeleton.pieces) {
     if (piece.def.view.details.length === 0) continue;
+    // The skin of a piece consists of its own and of what the pieces on it have changed about it.
+    const key = `${segments}|${keys[piece.index] ?? piece.def.key}|${skeleton.pieces.flatMap((other) => (other.parent === piece.index && keys[other.index]) || []).join('|')}`;
+    const known = remembered(detailCache, key);
+    if (known) {
+      extras.piece(piece, known, skeleton);
+      continue;
+    }
     const { vertices, indices } = local[piece.index];
     const m = matrix(piece.turn);
     const positions = new Float32Array(vertices.length * 3);
@@ -344,41 +358,112 @@ function growTogether(skeleton: PotatoSkeleton, cell: number, segments: number):
       positions[k * 3 + 2] = piece.def.plug[2] + (m[2] * dx + m[5] * dy + m[8] * dz) / piece.scale;
     });
     const own = { positions, indices: new Uint32Array(indices) } as CreatureMesh;
-    extras.piece(piece, pieceDetails(piece.def, own, segments, ladder(cell / piece.scale)), skeleton);
+    const made = pieceDetails(piece.def, own, segments, ladder(cell / piece.scale));
+    remember(detailCache, key, made);
+    extras.piece(piece, made, skeleton);
   }
   addHoles(extras, skeleton, segments);
   return finish(skeleton, mesh, owners, extras, cell, segments);
 }
 
-/** What the skins of all pieces are collected in. */
-interface Nets {
-  positions: number[];
-  normals: number[];
-  indices: number[];
-  boneIndices: number[];
-  boneWeights: number[];
-  surfaceWeights: number[];
-  owners: number[];
+/** Soft skin of one piece, seen from the plug of the belly and with the codes of `PotatoField.weights`, whatever else the creature consists of. */
+interface FamilySkin {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  bones: Uint16Array;
+  weights: Float32Array;
+  /** Vertex and code of every surface weight. */
+  surfaceAt: Uint32Array;
+  surfaceWeights: Float32Array;
+  /** 1 for points that belong to the carrier. */
+  carried: Uint8Array;
+}
+
+/** Skins and details that were made last. While somebody builds, all but a few pieces stay as they are. */
+const familyCache = new Map<string, FamilySkin>();
+const detailCache = new Map<string, Pick<PieceMesh, 'details' | 'lids'>>();
+/** Two creatures as large as people build them. */
+const REMEMBERED = 240;
+
+function remembered<T>(cache: Map<string, T>, key: string): T | undefined {
+  const found = cache.get(key);
+  if (found) {
+    cache.delete(key);
+    cache.set(key, found);
+  }
+  return found;
+}
+
+function remember<T>(cache: Map<string, T>, key: string, value: T): void {
+  cache.set(key, value);
+  if (cache.size > REMEMBERED) cache.delete(cache.keys().next().value!);
+}
+
+export function clearSkinCache(): void {
+  familyCache.clear();
+  detailCache.clear();
+}
+
+/** Everything on which the skin of a piece depends: itself, its carrier, where both are and the grid. */
+function familyKey(field: PotatoField, piece: Piece, pieces: readonly Piece[], cell: number): string {
+  const [root] = pieces;
+  const placed = ({ def, scale, turn, origin }: Piece) => `${def.key} ${scale} ${turn.map((v) => v.toFixed(5)).join(' ')} ${origin.map((v, a) => (v - root.origin[a]).toFixed(5)).join(' ')}`;
+  const carrier = field.carrierOf(piece.index);
+  return `${cell.toFixed(6)} ${placed(piece)}${carrier < 0 ? '' : ` on ${placed(pieces[carrier])}`}`;
 }
 
 /** Surface nets over the field of every piece with its transition to the carrier, like `meshCreature` for an animal. */
-function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): { mesh: CreatureMesh; owners: Uint16Array } {
-  const nets: Nets = { positions: [], normals: [], indices: [], boneIndices: [], boneWeights: [], surfaceWeights: [], owners: [] };
-  field.pieces.forEach((piece, i) => piece.field && meshFamily(field, i, skeleton.surfaces.length, cell, nets));
+function meshField(field: PotatoField, skeleton: PotatoSkeleton, cell: number): { mesh: CreatureMesh; owners: Uint16Array; keys: string[] } {
+  const { pieces } = skeleton;
+  const keys: string[] = [];
+  const skins = field.pieces.map((one, i) => {
+    if (!one.field) return null;
+    keys[i] = familyKey(field, pieces[i], pieces, cell);
+    let skin = remembered(familyCache, keys[i]);
+    if (!skin) remember(familyCache, keys[i], (skin = meshFamily(field, i, pieces[0].origin, cell)));
+    return skin;
+  });
+  const count = skins.reduce((sum, skin) => sum + (skin ? skin.carried.length : 0), 0);
+  const corners = skins.reduce((sum, skin) => sum + (skin ? skin.indices.length : 0), 0);
+  const surfaces = skeleton.surfaces.length;
   const mesh: CreatureMesh = {
-    positions: new Float32Array(nets.positions), normals: new Float32Array(nets.normals), indices: new Uint32Array(nets.indices),
-    boneIndices: new Uint8Array(nets.boneIndices), boneWeights: new Float32Array(nets.boneWeights), surfaceWeights: new Float32Array(nets.surfaceWeights),
+    positions: new Float32Array(count * 3), normals: new Float32Array(count * 3), indices: new Uint32Array(corners),
+    boneIndices: new Uint8Array(count * 4), boneWeights: new Float32Array(count * 4), surfaceWeights: new Float32Array(count * surfaces),
   };
-  return { mesh, owners: new Uint16Array(nets.owners) };
+  const owners = new Uint16Array(count);
+  let [first, corner] = [0, 0];
+  skins.forEach((skin, i) => {
+    if (!skin) return;
+    const both = [pieces[i], pieces[field.carrierOf(i)] ?? pieces[i]];
+    const { origin } = pieces[0];
+    for (let k = 0; k < skin.positions.length; k++) mesh.positions[first * 3 + k] = skin.positions[k] + origin[k % 3];
+    mesh.normals.set(skin.normals, first * 3);
+    mesh.boneWeights.set(skin.weights, first * 4);
+    for (let k = 0; k < skin.indices.length; k++) mesh.indices[corner + k] = first + skin.indices[k];
+    for (let k = 0; k < skin.bones.length; k++) {
+      const piece = both[skin.bones[k] >= CARRIER_CODE ? 1 : 0];
+      const bone = skin.bones[k] % CARRIER_CODE;
+      mesh.boneIndices[first * 4 + k] = bone === CORE_CODE ? piece.core : piece.bones[bone];
+    }
+    for (let k = 0; k < skin.surfaceWeights.length; k++) {
+      const code = skin.surfaceAt[k * 2 + 1];
+      mesh.surfaceWeights[(first + skin.surfaceAt[k * 2]) * surfaces + both[code >= CARRIER_CODE ? 1 : 0].surfaces[code % CARRIER_CODE]] += skin.surfaceWeights[k];
+    }
+    for (let v = 0; v < skin.carried.length; v++) owners[first + v] = both[skin.carried[v]].index;
+    first += skin.carried.length;
+    corner += skin.indices.length;
+  });
+  return { mesh, owners, keys };
 }
 
-/** The skin of one piece, added to `nets`. */
-function meshFamily(field: PotatoField, piece: number, surfaces: number, cell: number, nets: Nets): void {
+/** The skin of one piece. */
+function meshFamily(field: PotatoField, piece: number, anchor: Vec3, cell: number): FamilySkin {
   const margin = 2.5 * cell;
   const bounds = field.boundsOf(piece);
   const axes = [0, 1, 2].map((a) => {
-    // On the same grid for every piece, so that a skin does not change when a part far away does.
-    const from = Math.floor((bounds.min[a] - margin) / cell) * cell;
+    // On the same grid for every piece, which begins at the belly, so that a skin does not change when a part far away does.
+    const from = anchor[a] + Math.floor((bounds.min[a] - margin - anchor[a]) / cell + 1e-6) * cell;
     const steps = Math.ceil((bounds.max[a] + margin - from) / cell) + 1;
     return Float64Array.from({ length: steps }, (_, i) => from + i * cell);
   });
@@ -408,11 +493,10 @@ function meshFamily(field: PotatoField, piece: number, surfaces: number, cell: n
     }
   }
 
-  const first = nets.positions.length / 3;
   const vertexAt = new Int32Array(values.length).fill(-1);
   const cells: number[] = [];
   const cellBlocks: number[] = [];
-  const { positions } = nets;
+  const positions: number[] = [];
   const corners = [0, 1, stepY, stepY + 1, stepZ, stepZ + 1, stepZ + stepY, stepZ + stepY + 1];
   const edges = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
   blocks.forEach((block, b) => {
@@ -436,7 +520,7 @@ function meshFamily(field: PotatoField, piece: number, surfaces: number, cell: n
             sz += (a >> 2) + ((c >> 2) - (a >> 2)) * t;
             count++;
           }
-          vertexAt[at] = first + cells.length;
+          vertexAt[at] = cells.length;
           cells.push(at);
           cellBlocks.push(b);
           positions.push(xs[x] + (sx / count) * cell, ys[y] + (sy / count) * cell, zs[z] + (sz / count) * cell);
@@ -445,7 +529,7 @@ function meshFamily(field: PotatoField, piece: number, surfaces: number, cell: n
     }
   });
 
-  const { indices } = nets;
+  const indices: number[] = [];
   const steps = [1, stepY, stepZ];
   for (const at of cells) {
     for (let axis = 0; axis < 3; axis++) {
@@ -462,29 +546,44 @@ function meshFamily(field: PotatoField, piece: number, surfaces: number, cell: n
   }
 
   const count = cells.length;
-  const bones = new Uint8Array(4);
+  const skin: Omit<FamilySkin, 'surfaceAt' | 'surfaceWeights'> = {
+    positions: new Float32Array(count * 3), normals: new Float32Array(count * 3), indices: new Uint32Array(indices),
+    bones: new Uint16Array(count * 4), weights: new Float32Array(count * 4), carried: new Uint8Array(count),
+  };
+  const surfaceAt: number[] = [];
+  const surfaceWeights: number[] = [];
+  const bones = new Uint16Array(4);
   const weights = new Float32Array(4);
-  const shares = new Float32Array(surfaces);
-  const owner = new Uint16Array(1);
+  const shares = new Float32Array(CARRIER_CODE * 2);
+  /** Donors have at most this many surfaces. */
+  const most = Math.max(...field.pieces.map((one) => one.piece.def.surfaces.length));
   const e = cell * 0.4;
   for (let i = 0; i < count; i++) {
     const { active } = blocks[cellBlocks[i]];
-    const at = (first + i) * 3;
-    const [x, y, z] = [positions[at], positions[at + 1], positions[at + 2]];
+    const [x, y, z] = [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]];
     const n0 = field.family(x + e, y - e, z - e, active);
     const n1 = field.family(x - e, y - e, z + e, active);
     const n2 = field.family(x - e, y + e, z - e, active);
     const n3 = field.family(x + e, y + e, z + e, active);
     const [gx, gy, gz] = [n0 - n1 - n2 + n3, -n0 - n1 + n2 + n3, -n0 + n1 - n2 + n3];
     const length = Math.hypot(gx, gy, gz) || 1;
-    nets.normals.push(gx / length, gy / length, gz / length);
+    skin.normals.set([gx / length, gy / length, gz / length], i * 3);
+    skin.positions.set([x - anchor[0], y - anchor[1], z - anchor[2]], i * 3);
     bones.fill(0);
     weights.fill(0);
-    shares.fill(0);
-    field.weights(x, y, z, active, 0, bones, weights, shares, owner);
-    nets.boneIndices.push(bones[0], bones[1], bones[2], bones[3]);
-    nets.boneWeights.push(weights[0], weights[1], weights[2], weights[3]);
-    for (let s = 0; s < surfaces; s++) nets.surfaceWeights.push(shares[s]);
-    nets.owners.push(owner[0]);
+    skin.carried[i] = field.weights(x, y, z, active, bones, weights, shares) ? 1 : 0;
+    skin.bones.set(bones, i * 4);
+    skin.weights.set(weights, i * 4);
+    let total = 0;
+    for (const from of [0, CARRIER_CODE]) for (let s = from; s < from + most; s++) total += shares[s];
+    for (const from of [0, CARRIER_CODE]) {
+      for (let s = from; s < from + most; s++) {
+        if (shares[s] === 0) continue;
+        surfaceAt.push(i, s);
+        surfaceWeights.push(shares[s] / (total || 1));
+        shares[s] = 0;
+      }
+    }
   }
+  return { ...skin, surfaceAt: new Uint32Array(surfaceAt), surfaceWeights: new Float32Array(surfaceWeights) };
 }

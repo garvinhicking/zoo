@@ -1,3 +1,5 @@
+import type { PotatoPlan } from '../potato/plan';
+import { readOwnPotato } from '../potato/shelf';
 import { isNewer, isRecord, readAnimal, readLineage, writeAnimal, type Animal, type Lineage, type ReadAnimal } from './animal';
 
 export type AnimalStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -21,6 +23,8 @@ export interface SavedAnimal {
   animal: ReadAnimal | null;
   /** Only for animals that were bred. */
   parents?: Lineage;
+  /** Creature of the potato mode, which stands in the list instead of an animal. Older versions keep such an entry and call it unreadable. */
+  potato?: PotatoPlan;
 }
 
 /** Why the stored list could not be read as it is. */
@@ -44,13 +48,22 @@ export class AnimalLibrary {
 
   list(): { animals: SavedAnimal[]; problem: ReadProblem | null } {
     const { entries, problem } = this.read();
-    return { animals: entries.map((entry) => ({ name: entry.name, savedAt: readDate(entry.savedAt), animal: readAnimal(entry.animal), ...lineageOf(entry) })), problem };
+    return { animals: entries.map((entry) => ({ name: entry.name, savedAt: readDate(entry.savedAt), animal: readAnimal(entry.animal), ...lineageOf(entry), ...potatoOf(entry) })), problem };
   }
 
   /** Adds the animal at the top, or replaces the one of the same name in its place. */
   save(name: string, animal: Animal, now: Date, parents?: Lineage): Outcome {
+    return this.put({ name, savedAt: now.toISOString(), animal: writeAnimal(animal), ...(parents && { parents }) });
+  }
+
+  /** The same for a creature of the potato mode. */
+  savePotato(name: string, potato: PotatoPlan, now: Date): Outcome {
+    return this.put({ name, savedAt: now.toISOString(), potato });
+  }
+
+  private put(entry: Entry): Outcome {
+    const { name } = entry;
     return this.change((entries) => {
-      const entry = { name, savedAt: now.toISOString(), animal: writeAnimal(animal), ...(parents && { parents }) };
       const index = find(entries, name);
       if (index < 0) entries.unshift(entry);
       else return { ok: true, undo: { entry: entries.splice(index, 1, entry)[0], index } };
@@ -158,6 +171,11 @@ export function readCurrent(data: unknown): CurrentAnimal | null {
 const lineageOf = (data: Record<string, unknown>): { parents?: Lineage } => {
   const parents = readLineage(data.parents);
   return parents ? { parents } : {};
+};
+
+const potatoOf = (entry: Entry): { potato?: PotatoPlan } => {
+  const own = entry.potato === undefined ? null : readOwnPotato(entry);
+  return own ? { potato: own.plan } : {};
 };
 
 const find = (entries: readonly Entry[], name: string) => entries.findIndex((entry) => sameName(entry.name, name));

@@ -569,18 +569,18 @@ Das Projektwissen MUST festhalten, wie frei gebaute Wesen entstehen und was Änd
 
 | Thema | Regel |
 |---|---|
-| Ablage | Alles in `src/potato/`: `plan` (Daten), `donor` (Teile aus Spendern), `skeleton`, `field` und `skin` (Haut), `poser` (Gang), `holes`, `query` (Abfragen), `render`, `creatures` (17 Testwesen, `randomPlan`, `rebuilt`). Tests in `tests/potato.test.ts` |
+| Ablage | Alles in `src/potato/`: `plan` (Daten), `donor` (Teile aus Spendern), `skeleton`, `field` und `skin` (Haut), `figure` (was eine Bewegung will), `footing` (Umriss und Boden), `poser` (Gang), `performer` (Bewegung, Pause, Kamera), `holes`, `query` (Abfragen), `render`, `creatures` (17 Testwesen, `randomPlan`, `rebuilt`). Tests in `tests/potato.test.ts` |
 | Spender | Teile sind Ausschnitte normal gebauter Tiere. Formen des Spenders nie kopieren, sonst wird `shapeDistance` polymorph. Wer eine Bauform oder Art ändert, ändert alle Wesen mit diesen Teilen; gespeicherte Pläne bleiben gültig, sehen aber anders aus |
 | Dünne Teile | Vogelbeine, Fangarme, Flügel bestehen aus Details ohne Form. Bodenkontakt und Größe immer auch über `PieceDef.outline` rechnen, sonst versinkt das Wesen (Flamingo stand 1,4 m zu tief) |
 | Plan | `POTATO_KINDS` nur anhängen. Löcher zählen ab dem Stecker des Trägers bei Größe 1, ungespiegelt. `repairPlan` muss beim zweiten Mal nichts ändern: Richtungen nicht erneut normieren, kein −0 |
 | Drehungen | Richtungen aus dem Plan sind gerundet; vor jeder Drehung normieren, sonst strecken sich Knochen |
 | Grenzen | 240 Knochen (`STIFFENS`), 32 Oberflächen, `triangleLimit`: 15.000 bis 25 Teile, danach 600 je Teil, 150.000 in „High Quality“ |
-| Bauzeit (Sandbox, Stufe 3) | Gesteckt erst/versetzt: 5 Teile 36/4 ms, 10: 40/5, 25: 114/13, 50: 98/14 („Performance“); 100/14, 154/20, 765/66, 606/74 („High Quality“). Weich baut immer ganz: 31, 74, 247, 135 ms und 0,2, 0,34, 1,5, 1,0 s. Fire-Tablet rund das Zehnfache. Gang 0,02 ms je Bild |
+| Bauzeit (Sandbox, Stufe 3) | Gesteckt erst/versetzt: 5 Teile 36/4 ms, 10: 40/5, 25: 114/13, 50: 98/14 („Performance“); 100/14, 154/20, 765/66, 606/74 („High Quality“). Weich, erst/nach einer Änderung: 8 Teile 54/9, 25: 113/14 bis 58, 50: 205/14 bis 95 ms („Performance“), 0,41/0,03, 0,64/0,04, 1,5/0,1 s („High Quality“). Fire-Tablet rund das Zehnfache. Gang 0,02 ms je Bild in allen Bewegungen |
 | Ziehen | Gezogenes als `fragment` gesteckt zeigen; weich erst nach dem Loslassen und im Worker |
 | Gleichgewicht | `STEADY` 1,2 Rumpfradien lässt alle 58 nachgebauten Arten stehen (Frosch 1,0, T-Rex 0,78). Kleiner gewählt, fallen Ente und Huhn um |
 | Stand | Wunschhöhe eines Beins ist seine gebaute Länge; nur über 52° Spreizung wird gekürzt. Sonst neigen sich nachgebaute Tiere |
 | Werkzeug | `node tools/agent/potato.mjs <Wesen, Art oder plan.json> --joint= --look= --motion= --times= --frozen --sheet=`; Arten werden aus eigenen Teilen nachgebaut |
-| Unverändert | Kein vorhandener Quelltext wurde geändert; der Fingerabdruck aller Netze ist gleich |
+| Unverändert | Katalog, Skelett und Vermaschung der Tiere bleiben unberührt; der Fingerabdruck aller Netze ist gleich |
 
 ### Requirement: Regeln für lange Listen
 Das Projektwissen MUST festhalten, wie Listen vieler Arten gebaut sind und was Änderungen und neue Listen dabei beachten.
@@ -699,7 +699,7 @@ Das Projektwissen MUST festhalten, wie die Werkstatt des Modus „Kartoffel“ g
 |---|---|
 | Ablage | Zustand ohne Bildschirm in `src/potato/workshop.ts` (`Workshop`), Speicher in `store.ts`, Töne in `sounds.ts`, Worker in `skinJob.ts`, `skinClient.ts`, `potato.worker.ts`. Bildschirm in `src/app/potato.ts` (`Potato`), `potatoList.ts`, `potatoPictures.ts`, `potatoSound.ts`, `potato.css` |
 | Anbindung | `app.ts` fragt `potato` wie `breeding`: `isOpen`, `openThings`, `insets`, `whole`, `seen`, `motionState`, `dustPoint`, `frame`, `restage`, `closeTop`. Das DOM des Modus entsteht in `potato.ts`; `index.html` bleibt unberührt |
-| Bühne | `stage.workbench` gibt Szene und Materialien heraus; der Modus leert die Bühne (`stage.clear()`), zeigt die ebene Wiese und hängt eigene `PotatoActor` ein. `Stage.resize` kennt einen linken Rand für die seitliche Liste |
+| Bühne | `stage.workbench(Oberflächen)` gibt Szene, Materialien und Stil heraus, `setGuest` meldet das Wesen beim Ausprobieren für Wasser, Schatten und 2D an; der Modus leert die Bühne (`stage.clear()`), zeigt beim Bauen die ebene Wiese (`host.outdoors`) und hängt eigene `PotatoActor` ein. `Stage.resize` kennt einen linken Rand für die seitliche Liste |
 | Zwei Netze | `main` (gesteckt, immer da) und `soft` (aus dem Worker). Jede Berührung ruft `harden()`. Neu bestellt wird von selbst: `SoftTimer.tick` in `frame` setzt die Wartezeit, sobald nichts gehalten wird (`busy`), keine weiche Haut da ist und der Worker nicht gerade dieses Wesen rechnet. Wer einen neuen Zustand für Finger einführt, nimmt ihn in `busy` auf |
 | Weiche Haut | Ein Netz je Teil (`PotatoField.family`, `meshFamily`): nur mit dem Träger verschmolzen, nie mit Geschwistern. Ein Netz über alles verklebt eng stehende Teile, und die Haut reißt in der Bewegung |
 | Gegenstücke | `twinned(plan, id)` sagt, ob ein Teil oder ein Vorfahr ein Gegenstück hat. An solche Träger kommt nie ein weiteres `mirror` (`dropHeld`, `mirrored`), sonst verdoppelt jede Stufe einer Kette |
@@ -718,7 +718,7 @@ Das Projektwissen MUST festhalten, wie die Werkstatt des Modus „Kartoffel“ g
 | Speicher | 40 Umbauten lassen die Zahl der Geometrien gleich; nach dem Verlassen ist sie wie vorher. Der Haufen bleibt um etwa 7 MB größer, weil die Spendertiere im Speicher bleiben |
 | Werkzeug | `node tools/agent/workshop.mjs <Ordner> <BxH> flow|plug|touch|look|speed=<Teile>|memory [--mode= --joint=]`. `touch` prüft gut 60 Schritte in allen sechs Formaten. Fingerstellen werden gesucht (`find` für ein Teil, `meadow` für freie Wiese), nie angenommen: Feste Stellen lagen je nach Format und Kamerafahrt auf einem anderen Teil oder einem Knopf |
 | Prüfen | `tests/workshop.test.ts`, `tests/gestures.test.ts`, `tests/sounds.test.ts`, `node tests/smoke.mjs potato`, `node tools/agent/bars.mjs potato potato-try` |
-| Folgeschritt | `kartoffel-teilen`: Speichern unter Namen, Teilen, übrige Bewegungen. `workshopToJson` ist das Format |
+| Folgeschritt | `kartoffel-uebernehmen`: das Wesen im normalen Modus; was es vorfindet, steht im Design von `kartoffel-teilen` |
 
 ### Requirement: Regeln für den Gummikörper
 Das Projekt MUST beim Gummikörper des Skelettmodus (`src/animation/squish.ts`) diese Regeln einhalten.
@@ -750,3 +750,65 @@ Das Projekt MUST beim Gummikörper des Skelettmodus (`src/animation/squish.ts`) 
 #### Scenario: Bildvergleich
 - **WHEN** zwei Stände pixelgenau verglichen werden sollen
 - **THEN** ist zu beachten, dass Bilder aus `photo.mjs` und `moves.mjs` schon zwischen zwei Läufen desselben Stands abweichen, weil vor dem ersten Bild Zeit in echter Uhr vergeht; Gleichheit ohne Squishy sichern deshalb Tests auf Zahlen
+
+### Requirement: Regeln aus der dritten bestellten Gruppe
+Neue Arten MUST die Bauformen und Regeln nutzen, die mit Robbe, Faultier, Otter, Rotem Panda, Biene, Marienkäfer, Meerschweinchen und Hamster entstanden sind.
+
+#### Scenario: Bauformen der dritten Gruppe
+- **WHEN** eine ähnliche Form gebraucht wird
+- **THEN** gibt es `flipper`, `flipperTail` und `webPaw` (`build/swimmers.ts`), `petalEar` und `clawFoot` (`build/rodents.ts`) sowie `clearWings`, `shellWings`, `abdomen`, `spareLegs`, `sting` und `sipNose` (`build/bugs.ts`); `arrivals3.ts` zeigt mit `calm`, wie man die Schritte einer Art beruhigt
+
+#### Scenario: Tier, das an Land robbt und im Wasser schwimmt
+- **WHEN** eine Art wie die Robbe an Land auf dem Bauch liegen und im Wasser schwimmen soll
+- **THEN** bekommt sie keine tragenden Beine (`standing: false`, hinten `noLeg`) und Flossen mit zwei Knochen: Ein Tier ohne tragende Beine schwimmt nur dann auch an Land, wenn eine Flosse genau einen Knochen hat; mit zwei Knochen kriecht es wie die Schlange und rudert im Wasser trotzdem; die Mitte des Bauchs liegt bei Kriechern 0,1 unter der Mitte zwischen Brust und Po, `tuck` hebt sie; die Hinterflossen sind das Teil „Schwanz“
+
+#### Scenario: Runde und scharf begrenzte Details in „Performance“
+- **WHEN** ein Detail in „Performance“ rund oder scharf begrenzt sein muss
+- **THEN** wird es als `sheet` gebaut: `limb`, `tube` und `ball` haben in „Performance“ nur sechs Seiten und werden kantig, ein `sheet` hat sein eigenes Gitter und ist doppelseitig; so entstehen die Kuppel und die Punkte des Marienkäfers (Scheiben, die der Kuppel folgen) und der Hinterleib der Biene (ein Blatt je Streifen); Hülsen (`ringsAlong`) um eine dicke Haut versinken in Stücken, und Farbbänder der Haut verlaufen über eine Masche
+
+#### Scenario: Flügel der Insekten
+- **WHEN** ein steifer Flügel oder ein Deckflügel gebaut wird
+- **THEN** gilt: der Schlag addiert sich über die Knochen `arm`, `hand` und `tip`, ein steifer Flügel hängt deshalb ganz am Knochen `arm`, sonst rollt er sich ein; die Drehungen von `fold` wirken in der genannten Reihenfolge um feste Achsen; `fit` kürzt die erste Drehung des Arms, Deckflügel brauchen `fit: 0`, sonst schließen sie nicht; `low: true` setzt die Schulter an die Flanke; beim Marienkäfer ist der Deckflügel der Knochen `arm` und klappt über `fold` zu, der klare Flügel hängt an `hand` und `tip` und liegt gefaltet unter der Kuppel
+
+#### Scenario: Fallstricke der dritten Gruppe
+- **WHEN** eine neue Art gebaut wird
+- **THEN** gilt: die Lider großer Augen an der Seite des Kopfes (`side`) kippen von vorn gesehen nach innen und wirken böse, freundliche Insektenaugen sitzen mit `front` und `yaw` um 32 bis 36 Grad; ein Ohr an einem Kopf ohne Hals verschwindet im Rumpf, wenn es nach hinten läuft, es muss seitlich vom Kopf abstehen; Reihen von Marken über einem hohen Feld wirken wie gerippte Platten, besser eine Form der Haut in der Farbe des Felds und darüber nur eine dünne Reihe für den Rand; die Höhe der Hüfte folgt `reach`, zu kurze Insektenbeine lassen eine breite Kuppel aufsetzen (Marienkäfer 0,36, Biene 0,25); die Lebhaftigkeit der Schritte folgt der mittleren `amplitude` der Beine, das Tempo der Gangart nicht
+
+#### Scenario: Freundliche Gesichter
+- **WHEN** ein Gesicht streng, verschlafen oder wie das einer anderen Art wirkt
+- **THEN** gilt: Lider in der Farbe des Auges (`lidColor`) sind unsichtbar, so bleiben große Insektenaugen rund und offen; ein helles Gesichtsfeld ist eine eigene Form der Haut, die einige Zentimeter vor den Schädel tritt, sonst bleibt sie unter ihm verborgen; eine breite Zeichnung im Gesicht besteht aus wenigen großen, flachen, weit überlappenden Marken statt aus vielen kleinen in Reihen; ein Blatt auf der berechneten Fläche einer Form versinkt, weil die verschmolzene Haut mehrere Zentimeter davor liegt; bei flachen Gesichtern schneidet das Maul quer durch Backen, die bis zu ihm reichen, dagegen hilft `catMouth` mit `hinge` weit vorn (0,5), dann braucht die Zunge mehr `reach`, sonst meldet `pictures.mjs` „the part is hidden“; wächst ein Kopf, muss der Anker des Mauls mit nach außen, sonst meldet `pictures.mjs` „nothing belongs to the part“
+
+#### Scenario: Schwebende Nase
+- **WHEN** ein Maul den Ansatz der Nase weit außerhalb des Kopfes vorgibt
+- **THEN** setzt `landOn` in `src/skeleton/build.ts` ihn auf die nächste Haut, sobald er 12 cm oder weiter von allen Formen des Gesichts entfernt ist; unter dieser Schwelle bleibt er, weil sich sonst Krokodil und Flamingo ändern
+
+#### Scenario: Zufällige Mischungen nach der dritten Gruppe
+- **WHEN** nach einer neuen Gruppe ein Test mit zufälligen Mischungen scheitert
+- **THEN** ist bekannt, dass nach Gruppe 3 zwei alte Mängel offen lagen: die schwebende Nase (behoben) und ein Rutschen tragender Füße von 5,4 cm im Rennen bei Beinen von Gepard, Pegasus, Eule und Maus (Grenzen in `tests/posture.test.ts` jetzt 6 cm und 0,6 % der Läufe; die Ursache liegt in der Bewegung und steht in `docs/zu-pruefen.md`)
+
+#### Scenario: Stand der Engstellen mit 74 Arten
+- **WHEN** weitere Gruppen folgen
+- **THEN** ist bekannt: der Stapel `arrivals3` hat 23 Bilder und 208 KB, alle zusammen 2,1 MB, größtes Blatt weiter 23 KB bei Grenze 30 KB; das Faultier braucht auf der feinsten Stufe von „Performance“ 14.084 von 15.000 Dreiecken, der Rote Panda 13.542, beide wegen der Haare und Marken; `tools/agent/crowd.mjs` führt nur noch die 38 Namen, die noch fehlen
+
+### Requirement: Regeln für gespeicherte, geteilte und bewegte Kartoffel-Wesen
+Das Projektwissen MUST festhalten, wie Wesen gespeichert, geteilt und bewegt werden und was Änderungen daran beachten.
+
+#### Scenario: Regeln nachschlagen
+- **WHEN** ein Change Speicher, Links, Bewegungen, Orte oder den Bauplan der Wesen ändert
+- **THEN** gelten diese Regeln:
+
+| Thema | Regel |
+|---|---|
+| Speicherplatz | Ein Eintrag in `zoo.animals` hat `potato` (Bauplan) statt `animal`; `ANIMAL_VERSION` bleibt gleich. Ersetzte Wesen liegen in `zoo.potato.kept` (`PotatoShelf`), Name und Weggeräumtes in `zoo.potato` |
+| Zwei Leser | `readOwnPlan` für den eigenen Speicher (schnell, weil Listen oft gelesen werden), `readPlan` für alles Fremde (streng, baut Spender). Nie `repairPlan` allein auf fremde Daten anwenden: Es lässt Kreise stillschweigend weg und kennt keine Obergrenze |
+| Link | Abschnitt 12 hat eigene Unterabschnitte (`BLOCK`); Unbekanntes wird übersprungen. Bits stehen im Kommentar von `potatoLink.ts`; ihr Sinn ändert sich nie, sonst `FORMAT` erhöhen. Abschnitt 1 nennt daneben die Art 255 (`NO_SPECIES`), die es nie geben darf: Ältere Versionen raten deshalb zum Neuladen |
+| Runden | `compactPlan` rundet Orte auf 5 mm, Richtungen auf weniger als ein halbes Grad und ist beim zweiten Mal wirkungslos. Nahe der Gegenrichtung (Bein auf dem Rücken) würde ein Teil sich drehen, deshalb gleicht `turn` aus. Vergleiche nur mit `isSamePlan`, das die Rundung verzeiht |
+| Größe | Rund 9 Byte je Teil: 10 Teile 80 bis 95 Byte und 49 bis 53 Module, 20 rund 195 und 65, 30 rund 300 und 77. Ab etwa 34 einzelnen Teilen passt es nicht mehr in 81 Module |
+| Neue Angabe je Wesen | Freiwilliges Feld neben `parts`, Schlüssel ist `Piece.id` (`id~1` für das Gegenstück), und ein neuer Unterabschnitt, der Teile über ihre Stelle im Plan nennt. Alles, was Teile entfernt oder umbenennt, nimmt es mit |
+| Neue Bewegung | Werte in `PotatoFigure.compose`, Beine in der Luft in `limb`. Alles gewichtet mit `mix`, sonst springt der Übergang |
+| Boden | `Footing` misst den Umriss Knochen für Knochen; `PotatoPoser` hebt den Körper, bis nichts Hartes im Boden ist, und biegt Nachgiebiges (`isLimp`) hoch. Neue Details am Spender zählen von selbst, wenn ihr Knochen stimmt |
+| Kurzes Gedächtnis | Biegungen am Boden und die Seite der Knie folgen mit etwa 30 ms Verzug, weil sie sonst springen. Liegen zwischen zwei Aufrufen mehr als 0,2 s oder läuft die Zeit zurück, gilt sofort die neue Haltung |
+| Pause | Hält das Wesen an, statt das 2D-Bild der Tiere zu zeichnen: `drawProfile` braucht `Poser`, `SoftBody` und Körperstellen eines Tieres |
+| Weiche Haut | `familyCache` und `detailCache` in `skin.ts`, Schlüssel ist die Lage zu Bauch und Träger. Knochen und Oberflächen stehen darin als Nummern des Spenders (`CARRIER_CODE`). Das Raster wächst in Stufen von 8 %, sonst wäre nach jedem Teil alles neu |
+| Bilder | `Snapshots.ofPotato`; gezeichnet in `potatoPortrait.ts` mit dem Studio der Tiere (`PortraitStudio.show`) |
+| Prüfen | `tests/potatoShare.test.ts`, `tests/potatoMotion.test.ts` (Einsinken, Rutschen, Sprünge, alle Bewegungen und Böden), `node tests/smoke.mjs potato`, `node tools/agent/potato.mjs <Wesen> --motion=…`. `workshop.mjs … touch` scheitert vereinzelt am Schritt „three legs on a leg“, auch mit dem Stand vor diesem Change: Die gesuchte Stelle liegt dann auf dem Schwanz |

@@ -7,8 +7,8 @@ import type { SpeciesId } from './types';
  */
 export const QUALITY_ORDER: readonly SpeciesId[] = [
   'elephant', 'mammoth', 'zebra', 'sheep', 'horse', 'lion', 'unicorn', 'giraffe', 'flamingo', 'fox', 'pegasus', 'polarBear', 'donkey', 'pig',
-  'hedgehog', 'peacock', 'dog', 'triceratops', 'tiger', 'panda', 'shark', 'orca', 'cow', 'duck', 'trex', 'wolf', 'cheetah', 'mouse', 'bear', 'gorilla',
-  'goat', 'snake', 'deer', 'whale', 'rabbit', 'raccoon', 'wombat', 'penguin', 'dragon', 'chameleon', 'griffin', 'kangaroo', 'squirrel', 'turtle', 'ostrich', 'frog',
-  'crocodile', 'brachiosaurus', 'eagle', 'parrot', 'chicken', 'stegosaurus', 'cat', 'monkey', 'goldfish', 'butterfly', 'camel', 'owl', 'hippo', 'meerkat',
+  'hedgehog', 'peacock', 'dog', 'triceratops', 'tiger', 'seal', 'panda', 'ladybug', 'shark', 'orca', 'cow', 'duck', 'trex', 'wolf', 'cheetah', 'redPanda', 'mouse', 'guineaPig', 'bear', 'gorilla',
+  'goat', 'snake', 'deer', 'whale', 'rabbit', 'bee', 'raccoon', 'otter', 'wombat', 'hamster', 'penguin', 'dragon', 'chameleon', 'griffin', 'kangaroo', 'squirrel', 'turtle', 'ostrich', 'frog',
+  'crocodile', 'brachiosaurus', 'eagle', 'parrot', 'chicken', 'stegosaurus', 'cat', 'monkey', 'goldfish', 'butterfly', 'camel', 'owl', 'hippo', 'meerkat', 'sloth',
   'lobster', 'koala', 'dolphin', 'rhino', 'octopus', 'human',
 ];

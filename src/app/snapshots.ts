@@ -1,13 +1,24 @@
 import { PortraitStudio, type StoppableWorker } from '../render/portraits';
+import type { SpeciesId } from '../catalog';
+import type { PotatoPlan } from '../potato/plan';
+import type { SkinWorker } from '../potato/skinClient';
 import type { Animal } from '../save/animal';
 import { encodeAnimal } from '../share/animalLink';
+import { encodePotato } from '../share/potatoLink';
 import { chosenSymbol } from './partPictures';
 import type { PictureStore } from './pictureStore';
+import { PotatoPortraits } from './potatoPortrait';
 import { RenderQueue } from './renderQueue';
 
 /** Size of each picture in pixels, twice as large as it is shown. */
 const WIDTH = 176;
 const HEIGHT = 132;
+
+/** Something that a list shows: the symbol that stands there first, and how its picture is drawn. */
+interface Subject {
+  species: SpeciesId;
+  draw(canvas: HTMLCanvasElement): Promise<void>;
+}
 
 /**
  * Small pictures of own animals in menus. Each is drawn only while its place is really to be seen,
@@ -15,12 +26,13 @@ const HEIGHT = 132;
  */
 export class Snapshots {
   private readonly canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
-  private readonly animals = new Map<string, Animal>();
+  private readonly subjects = new Map<string, Subject>();
   /** Places on the screen that still wait for their picture. */
   private readonly waiting = new Set<HTMLElement>();
   private readonly queue = new RenderQueue<string>();
   private readonly failed = new Set<string>();
   private studio: PortraitStudio | null = null;
+  private potatoes: PotatoPortraits | null = null;
   private running = false;
   /** Changes with every beginning and end, so that late results are ignored. */
   private session = 0;
@@ -32,7 +44,7 @@ export class Snapshots {
       const place = target as HTMLElement;
       if (isIntersecting) {
         this.waiting.add(place);
-        if (!place.firstChild) place.append(chosenSymbol(this.animals.get(place.dataset.key!)!.selection.head));
+        if (!place.firstChild) place.append(chosenSymbol(this.subjects.get(place.dataset.key!)!.species));
       } else {
         this.waiting.delete(place);
       }
@@ -42,7 +54,7 @@ export class Snapshots {
     void this.proceed();
   });
 
-  constructor(private readonly createWorker: () => StoppableWorker, private readonly store: PictureStore) {}
+  constructor(private readonly createWorker: () => StoppableWorker, private readonly store: PictureStore, private readonly createPotatoWorker: () => SkinWorker) {}
 
   get debug() {
     return { busy: this.running, held: this.studio !== null, drawn: this.drawn };
@@ -50,17 +62,30 @@ export class Snapshots {
 
   /** Decoration for a button that names the animal. */
   of(animal: Animal): HTMLElement {
+    return this.place(encodeAnimal(animal), { species: animal.selection.head, draw: (canvas) => this.open().render(animal, canvas) });
+  }
+
+  /** The same for a creature of the potato mode. */
+  ofPotato(plan: PotatoPlan): HTMLElement {
+    const draw = (canvas: HTMLCanvasElement) => (this.potatoes ??= new PotatoPortraits(this.createPotatoWorker)).draw(plan, this.open(), canvas);
+    return this.place(encodePotato(plan), { species: plan.parts[0].species, draw });
+  }
+
+  private open(): PortraitStudio {
+    return (this.studio ??= new PortraitStudio(this.createWorker, 'performance', 3));
+  }
+
+  private place(key: string, subject: Subject): HTMLElement {
     const place = document.createElement('span');
     place.className = 'snapshot';
     place.setAttribute('aria-hidden', 'true');
-    const key = encodeAnimal(animal);
     place.dataset.key = key;
     const url = this.store.get(key);
     if (url) {
       show(place, url, false);
       return place;
     }
-    this.animals.set(key, animal);
+    this.subjects.set(key, subject);
     this.observer.observe(place);
     return place;
   }
@@ -75,6 +100,8 @@ export class Snapshots {
       this.running = false;
       this.studio?.dispose();
       this.studio = null;
+      this.potatoes?.dispose();
+      this.potatoes = null;
       return;
     }
     if (this.running) return;
@@ -102,9 +129,7 @@ export class Snapshots {
   }
 
   private async render(key: string): Promise<string> {
-    const animal = this.animals.get(key)!;
-    this.studio ??= new PortraitStudio(this.createWorker, 'performance', 3);
-    await this.studio.render(animal, this.canvas);
+    await this.subjects.get(key)!.draw(this.canvas);
     this.drawn++;
     const picture = await new Promise<Blob | null>((resolve) => this.canvas.toBlob(resolve, 'image/jpeg', 0.86));
     if (!picture) throw new Error('No picture');

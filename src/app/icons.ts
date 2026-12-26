@@ -42,6 +42,8 @@ const WIDTHS = [5, 3, 1.8];
 const figure = (motion: Motion): string => FIGURES[motion].map((path, i) => `<path d="${path}" stroke-width="${WIDTHS[i]}" />`).join('');
 
 const ICONS = {
+  /** Potato with a face and legs, as in the menu of the modes. */
+  potato: { size: 22, width: 1.8, body: '<path d="M7.500 4.500c2.300-2.700 7.500-2.700 9.800.500 2.300 3.200 1.400 8.300-1.900 10.600s-7.400 1.800-9.300-1.400S5.200 7.300 7.500 4.500zM9.800 7.800v.900M14 7.200v.900M9.500 11.300c1.500 1.500 3.700 1.300 5-.400M9.300 17.200l-.8 4.300H6.300M14.300 17.300l.8 4.200h2.200" />' },
   fold: { size: 20, width: 2.4, body: '<path d="M6 15l6-6 6 6" />' },
   settings: { size: 26, width: 2, body: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" />' },
   parts: { size: 26, width: 1.9, body: '<path d="M7 5.500C8.300 4 10.200 3.500 12.300 3.700c5.500-.4 9.200 2.600 9.200 7.800V20h-4v-4.500h-4.700V20h-4v-6C6 14 5.300 12 5.300 9.500c-1.500.8-1.800 2.200-1.800 4.300v3c0 1.900-2 1.700-2 .2M5.300 9.500C5.300 7.700 6 6.300 7 5.500M12.800 6.300c1.400 2.800.3 5.400-2 5.300-1.200 0-2-.8-2.200-2" /><circle cx="17.300" cy="10" r="1.700" fill="currentColor" stroke="none" />' },

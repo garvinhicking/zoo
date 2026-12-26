@@ -32,6 +32,7 @@ export const SPECIES_CODES: Record<SpeciesId, number> = {
   kangaroo: 42, hedgehog: 43, owl: 44, flamingo: 45, peacock: 46, chameleon: 47, butterfly: 48, lobster: 49,
   meerkat: 50, wombat: 51, wolf: 52, koala: 53, duck: 54, octopus: 55, snake: 56, polarBear: 57,
   gorilla: 58, parrot: 59, cheetah: 60, squirrel: 61, donkey: 62, raccoon: 63, whale: 64, orca: 65,
+  seal: 66, sloth: 67, otter: 68, redPanda: 69, bee: 70, ladybug: 71, guineaPig: 72, hamster: 73,
 };
 export const SLOT_CODES: Record<SlotId, number> = {
   legFrontLeft: 0, legFrontRight: 1, legHindLeft: 2, legHindRight: 3, tail: 4, nose: 5, mouth: 6, eyes: 7,
@@ -75,6 +76,8 @@ export const SECTION = {
   colors: 10,
   /** What kneading has changed, see clay/code.ts. Ancestors are told without it. */
   clay: 11,
+  /** Creature of the potato mode instead of an animal, see potatoLink.ts. */
+  potato: 12,
 } as const;
 
 export type ReadLink =
@@ -83,7 +86,12 @@ export type ReadLink =
 
 /** The part of a link behind the `#`. The same animal always gives the same text. `family` comes from `encodeFamily`. */
 export function encodeAnimal(animal: Animal, name: string | null = null, family: ArrayLike<number> = []): string {
-  const bytes = pack([...sectionsOf(animal), [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.family, family], [SECTION.clay, packClay(animal.shaping.clay)]]);
+  return sealLink([...sectionsOf(animal), [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.family, family], [SECTION.clay, packClay(animal.shaping.clay)]]);
+}
+
+/** Sections as text with version and checksum. */
+export function sealLink(sections: readonly Section[]): string {
+  const bytes = pack(sections);
   const sum = checksum(bytes);
   return `tier${VERSION}-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
 }
@@ -129,25 +137,34 @@ export const isSameAnimal = (a: Animal, b: Animal): boolean => encodeAnimal(a) =
 
 /** Reads the part of an address behind the `#`. Null if it is about something else. */
 export function readLink(hash: string): ReadLink | null {
-  if (!/^#?tier/i.test(hash)) return null;
-  const damaged: ReadLink = { ok: false, problem: 'damaged' };
-  if (hash.length > MAX_LENGTH) return damaged;
-  // Whatever a messenger has appended is cut off by the pattern.
-  const match = PATTERN.exec(hash.replace(/%2D/gi, '-'));
-  if (!match) return damaged;
-  if (Number(match[1]) > VERSION) return { ok: false, problem: 'newer' };
-  const bytes = fromBase32(match[2].toUpperCase());
-  const content = bytes.subarray(0, -2);
-  if (bytes.length < 3 || checksum(content) !== ((bytes[bytes.length - 2] << 8) | bytes[bytes.length - 1])) return damaged;
+  const sections = unsealLink(hash, MAX_LENGTH);
+  if (!(sections instanceof Map)) return sections && { ok: false, problem: sections };
   try {
-    const sections = readSections(content);
     // Nothing but unknown species: they must be newer than this code.
     const clay = unpackClay(sections.get(SECTION.clay));
     const animal = readAnimal({ ...(toStored(sections) as object), ...(clay && { clay: clayText(clay) }) });
     const family = sections.get(SECTION.family);
     return animal ? { ok: true, animal, name: readName(sections.get(SECTION.name)), ...(family && { family }) } : { ok: false, problem: 'newer' };
   } catch {
-    return damaged;
+    return { ok: false, problem: 'damaged' };
+  }
+}
+
+/** Sections of a link, or what is wrong with it. Null if the address is about something else. */
+export function unsealLink(hash: string, longest: number): Map<number, Uint8Array> | 'damaged' | 'newer' | null {
+  if (!/^#?tier/i.test(hash)) return null;
+  if (hash.length > longest) return 'damaged';
+  // Whatever a messenger has appended is cut off by the pattern.
+  const match = PATTERN.exec(hash.replace(/%2D/gi, '-'));
+  if (!match) return 'damaged';
+  if (Number(match[1]) > VERSION) return 'newer';
+  const bytes = fromBase32(match[2].toUpperCase());
+  const content = bytes.subarray(0, -2);
+  if (bytes.length < 3 || checksum(content) !== ((bytes[bytes.length - 2] << 8) | bytes[bytes.length - 1])) return 'damaged';
+  try {
+    return readSections(content);
+  } catch {
+    return 'damaged';
   }
 }
 
@@ -155,12 +172,14 @@ export function readLink(hash: string): ReadLink | null {
  * The address that is open right now, with the animal instead of whatever stood behind the `#`.
  * Only the second half consists of nothing but the letters that QR codes store compactly.
  */
-export function animalUrl(address: string, animal: Animal, name: string | null, family: ArrayLike<number> = []): [string, string] {
+export const animalUrl = (address: string, animal: Animal, name: string | null, family: ArrayLike<number> = []): [string, string] => addressOf(address, encodeAnimal(animal, name, family));
+
+export function addressOf(address: string, code: string): [string, string] {
   const url = new URL(address);
   url.hash = '';
   // Never hand on a password.
   url.username = url.password = '';
-  const [version, data] = encodeAnimal(animal, name, family).split('-');
+  const [version, data] = code.split('-');
   return [`${url.href.replace(/#$/, '')}#${version}-`, data];
 }
 

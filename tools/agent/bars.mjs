@@ -114,8 +114,14 @@ await Promise.all(formats.map(async (format) => {
           } else {
             click('#potato-go');
             await frame();
-            root = document.getElementById('potato-try');
+            root = document.getElementById('motion');
             check('trying');
+            click('#motions-toggle');
+            await frame();
+            root = document.getElementById('motions');
+            check('trying, motions open');
+            if (root.querySelectorAll('input').length !== 14) bad.add('not all motions are offered');
+            click('#motions-toggle');
             click('#potato-build');
           }
           zoo.chooseMode('build');

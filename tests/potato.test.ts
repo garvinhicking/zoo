@@ -207,7 +207,7 @@ describe('potato skin', () => {
         const label = `${name} ${joint}`;
         const count = build.mesh.positions.length / 3;
         expect(count, label).toBeGreaterThan(100);
-        expect(build.triangles, label).toBeLessThanOrEqual(PERFORMANCE_TRIANGLE_LIMIT);
+        expect(build.triangles, label).toBeLessThanOrEqual(triangleLimit(build.skeleton.pieces.length, 'performance'));
         expect(build.mesh.positions.every(Number.isFinite), label).toBe(true);
         expect(build.mesh.normals.every(Number.isFinite), label).toBe(true);
         expect(build.details.positions.every(Number.isFinite), label).toBe(true);
@@ -235,7 +235,7 @@ describe('potato skin', () => {
     const many = buildPotato({ plan: CREATURES.parts50(), joint: 'plugged', mode: 'performance', level: 3 });
     expect(many.cell).toBeGreaterThan(few.cell);
     expect(many.segments).toBeLessThan(few.segments);
-    expect(triangleLimit(25, 'performance')).toBe(PERFORMANCE_TRIANGLE_LIMIT);
+    expect(triangleLimit(23, 'performance')).toBe(PERFORMANCE_TRIANGLE_LIMIT);
     expect(many.triangles).toBeLessThanOrEqual(triangleLimit(many.skeleton.pieces.length, 'performance'));
     const fine = buildPotato({ plan: CREATURES.parts50(), joint: 'plugged', mode: 'highQuality', level: 3 });
     expect(fine.triangles).toBeLessThanOrEqual(FINE_TRIANGLE_LIMIT);

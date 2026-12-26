@@ -6,6 +6,7 @@ import {
   HemisphereLight,
   Matrix4,
   Mesh,
+  type Object3D,
   PCFSoftShadowMap,
   PerspectiveCamera,
   Scene,
@@ -19,15 +20,15 @@ import { Squish } from '../animation/squish';
 import type { RenderMode } from '../mesh/quality';
 import type { Scenery } from '../scenery/scenery';
 import { LEVEL, hullAt, waterline, type Hull, type Terrain } from '../scenery/terrain';
-import type { Shaping } from '../catalog';
+import type { Shaping, SurfaceId } from '../catalog';
 import type { Skeleton } from '../skeleton/build';
 import { FIELD_OF_VIEW, viewPosition, type View } from '../view/camera';
 import { flatWindow } from '../view/flatWindow';
 import { inPose } from '../view/posed';
 import type { MeshSuccess } from '../worker/meshJob';
-import { CreatureGeometry, CreatureInstance, boxesOfBones } from './creature';
+import { CreatureGeometry, CreatureInstance, boxesOfBones, type Look } from './creature';
 import { Couple, type Partner } from './couple';
-import { FlatLook, outline } from './flatLook';
+import { FlatLook, outline, type Outline } from './flatLook';
 import { Ground, createBlobShadow } from './ground';
 import { createMaterials, type CreatureMaterials } from './materials';
 import { Surroundings, paleness } from './surroundings';
@@ -45,6 +46,19 @@ interface Animal {
   squish: Squish | null;
   blob: Mesh | null;
   timeShift: number;
+}
+
+/** A moving creature that brings its own meshes, see `Stage.workbench`. */
+export interface Guest {
+  poser: Pick<Poser, 'worldPosition' | 'worldRotation' | 'carry'>;
+  /** Height of the water in which it stands, and its outline there. */
+  level: number;
+  hull: Hull;
+  /** Skin around every bone, for the flat look. */
+  boxes: Float32Array;
+  group: Object3D;
+  /** How far the camera has followed it. */
+  follow: Vector3;
 }
 
 /** Everything that lives on the GPU. A mode change replaces the whole stage. */
@@ -82,6 +96,8 @@ export class Stage {
   private flatMetre = 1;
   private readonly aside = new Vector3();
   private scenery: Scenery | null = null;
+  private guest: Guest | null = null;
+  private guestBlob: Mesh | null = null;
   private hull = NO_HULL;
   /** How far the camera has followed the animal, and at which time. */
   private readonly follow = new Vector3();
@@ -165,7 +181,19 @@ export class Stage {
       animal.poser.terrain = this.terrain;
       if (animal.blob) animal.blob.visible = this.showsBlob;
     }
+    if (this.guestBlob) this.guestBlob.visible = this.showsBlob;
     if (this.flat) this.flat.shadow.visible = this.terrain.flat && !this.terrain.afloat;
+  }
+
+  /** Water, shadow and the flat look follow this creature until the next call with null. */
+  setGuest(guest: Guest | null): void {
+    this.guest = guest;
+    if (guest && !this.guestBlob && this.blobTemplate) this.scene.add((this.guestBlob = this.blobTemplate.clone()));
+    if (this.guestBlob) this.guestBlob.visible = this.showsBlob;
+    if (guest) [this.level, this.hull] = [guest.level, guest.hull];
+    if (guest) return;
+    this.guestBlob?.removeFromParent();
+    this.guestBlob = null;
   }
 
   get isFlat(): boolean {
@@ -384,8 +412,10 @@ export class Stage {
   }
 
   /** For what brings its own meshes instead of an animal, such as the creatures of the potato mode: where they go and what draws them. */
-  get workbench(): { scene: Scene; materials: CreatureMaterials; shadows: boolean } {
-    return { scene: this.scene, materials: this.materials, shadows: !this.flat && this.mode === 'highQuality' };
+  workbench(surfaces: readonly SurfaceId[], pitch = 0): { scene: Scene; materials: CreatureMaterials; shadows: boolean; look: Look } {
+    const { flat } = this;
+    if (flat) return { scene: flat.scene, materials: flat.dress(0, surfaces, pitch), shadows: false, look: 'flat' };
+    return { scene: this.scene, materials: this.materials, shadows: this.mode === 'highQuality', look: this.mode };
   }
 
   /** Lets the browser make all shaders in the background, so that the first picture does not hold up the page. */
@@ -429,17 +459,17 @@ export class Stage {
       distance = Math.max(distance * figure.room, figure.spin * this.reach);
     }
     let wide: number | undefined;
-    if (this.flat && (poser || this.pair)) {
+    if (this.flat && (poser || this.pair || this.guest)) {
       wide = this.aimFlat(this.flat, target, distance, view, poser);
     } else {
       this.camera.position.copy(viewPosition({ ...view, distance, target }));
-      if (this.follow.y !== 0) {
+      if (this.follow.y !== 0 || this.guest) {
         const { position } = this.camera;
         position.y = Math.max(position.y, this.floorAt(position.x, position.z) + 0.25);
       }
       this.camera.lookAt(target);
     }
-    const height = poser?.carry.y ?? 0;
+    const height = poser?.carry.y ?? this.guest?.poser.carry.y ?? 0;
     if (this.blobTemplate) this.blobTemplate.material.opacity = paleness(height);
     this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull, height, wide, apart: this.pair?.apart });
     this.renderer.render(this.scene, this.camera);
@@ -450,11 +480,12 @@ export class Stage {
     const whole = this.whole ?? view;
     const eye = this.spot.copy(whole.target);
     if (poser) poser.settle(eye).add(this.follow);
+    else if (this.guest) eye.add(this.guest.follow);
     const window = flatWindow({ target, distance }, { target: eye, distance: whole.distance * (poser?.figure.room ?? 1) }, this.width, this.height, this.free);
     this.flatMetre = window.metre;
     flat.aim(this.camera, window, this.renderer.getPixelRatio());
-    flat.shadow.material.opacity = 0.3 * paleness(poser?.carry.y ?? 0);
-    const frame = poser ? outline(poser, this.boxes) : this.pair!.outline();
+    flat.shadow.material.opacity = 0.3 * paleness(poser?.carry.y ?? this.guest?.poser.carry.y ?? 0);
+    const frame = poser ? outline(poser, this.boxes) : this.guest ? this.guestOutline(this.guest) : this.pair!.outline();
     const squish = poser && this.animals[0].squish;
     if (squish?.active) {
       // Stretched skin reaches beyond the boxes of its bones.
@@ -466,6 +497,11 @@ export class Stage {
     }
     flat.draw(this.renderer, frame);
     return (this.width / this.free) * Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
+  }
+
+  private guestOutline({ poser, boxes, group }: Guest): Outline {
+    const { front, back, top, bottom } = outline(poser, boxes);
+    return { front, back, top: top + group.position.y, bottom: bottom + group.position.y };
   }
 
   /** A leap or a flight stays in the picture, but the camera only follows softly. */

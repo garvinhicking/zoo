@@ -55,7 +55,14 @@ export interface FreeHole extends Hole {
   on: string;
 }
 
-/** A creature as a tree of parts. The first part is the root: a belly. */
+/**
+ * A creature as a tree of parts. The first part is the root: a belly.
+ *
+ * Everything that is added about a creature later on becomes an optional field beside `parts`, with the ids of parts as
+ * keys (`id~1` for a mirrored copy, as in `Piece.id`): `pose` for joints, `weights` and `kneading` are reserved for the change
+ * `kartoffel-uebernehmen`. They need no new `version`, because older code drops fields that it does not know. A change of
+ * the plan that removes or renames parts (`removePart`, `attachParts`, `compactPlan`) has to take them along.
+ */
 export interface PotatoPlan {
   version: typeof PLAN_VERSION;
   parts: PotatoPart[];

@@ -1,6 +1,6 @@
 import { KNEAD_STEPS, knead } from '../clay/sound';
 import { Quaternion, Vector3 } from 'three';
-import { advanceMotion, motionState, type Motion, type MotionState } from '../animation/motion';
+import { motionState, type Motion, type MotionState } from '../animation/motion';
 import { SPECIES_IDS, catalog, type SpeciesId, type Vec3 } from '../catalog';
 import type { DetailLevel, RenderMode } from '../mesh/quality';
 import { GROUPS } from '../pictures/groups';
@@ -8,9 +8,11 @@ import { KIND_LABELS, clearPieceCache, pieceDef } from '../potato/donor';
 import { Fingers, SoftTimer, WheelTurn } from '../potato/gestures';
 import { uprightTurn } from '../potato/holes';
 import { axisAngle, mirrorX } from '../potato/math';
-import { MAX_SCALE, MIN_SCALE, PART_HINT, mirrorsApart, type Hole, type PotatoKind } from '../potato/plan';
+import { MAX_SCALE, MIN_SCALE, PART_HINT, mirrorsApart, type Hole, type PotatoKind, type PotatoPlan } from '../potato/plan';
 import { bestSnap, holeFor, partAt, pick, piecesOf, type Ray, type Snap } from '../potato/query';
-import { PotatoActor, potatoGeometry } from '../potato/render';
+import { PotatoPerformer } from '../potato/performer';
+import { PotatoActor, guestOf, potatoGeometry } from '../potato/render';
+import { PotatoShelf, isSamePlan, type OwnPotato } from '../potato/shelf';
 import { seat, toWorld, type Piece } from '../potato/skeleton';
 import { buildPotato, type Joint, type PotatoBuild } from '../potato/skin';
 import { SkinClient, type SkinWorker } from '../potato/skinClient';
@@ -22,7 +24,7 @@ import type { Stage } from '../render/stage';
 import { fitDistance, type CameraRig, type View } from '../view/camera';
 import type { FairyDust } from '../view/fairyDust';
 import { FadingHint, HINT_TIME, PROBLEM_TIME } from './hint';
-import { iconOf, motionIcon, setButton, type IconName } from './icons';
+import { iconOf, setButton, type IconName } from './icons';
 import { faceOf } from './partPictures';
 import { PotatoList, type Pull } from './potatoList';
 import { potatoPicture, potatoPictureNow } from './potatoPictures';
@@ -43,6 +45,15 @@ export interface PotatoHost {
   enter(): void;
   /** Puts the animal of the game back onto the stage. */
   restore(): void;
+  /** The creature leaves the meadow of the workshop for the chosen surroundings and the 2D mode, or comes back. */
+  outdoors(on: boolean): void;
+  /** A view as the current look of the game shows it. */
+  seen(view: View): View;
+  /** Whether the list of own animals keeps exactly this creature. */
+  isSaved(plan: PotatoPlan): boolean;
+  /** Whether the game can show anything yet. */
+  isReady(): boolean;
+  calm(): boolean;
   /** Bars have appeared or gone: the page measures itself again. */
   changed(): void;
   /** The last picture disappears softly instead of at once. */
@@ -55,7 +66,6 @@ const ORDER: readonly PotatoKind[] = ['body', 'head', 'legFront', 'legHind', 'ta
 const ALWAYS: readonly PotatoKind[] = ['body', 'head', 'skull', 'mouth', 'nose', 'eye', 'ear'];
 /** Short names for the tabs; the pictures say the rest. */
 const TAB_LABELS: Record<PotatoKind, string> = { ...KIND_LABELS, head: 'Kopf', skull: 'Schädel', legFront: 'Bein vorn', legHind: 'Bein hinten', footFront: 'Fuß vorn', footHind: 'Fuß hinten' };
-const TRY_MOTIONS: readonly (readonly [Motion, string])[] = [['stand', 'Stehen'], ['walk', 'Gehen'], ['gallop', 'Rennen'], ['jump', 'Hüpfen'], ['fly', 'Fliegen']];
 /** Milliseconds without a change after which the soft skin is ordered. */
 const SOFT_AFTER = 450;
 /** Pixels a finger may move before a tap becomes a pull. */
@@ -185,9 +195,10 @@ export class Potato {
   private joint: Joint;
   private open = false;
   private trying = false;
-  private motion: Motion = 'walk';
-  private state: MotionState | null = null;
-  private rising = 1;
+  private readonly performer = new PotatoPerformer();
+  private readonly shelf: PotatoShelf;
+  /** The actor that the stage knows as its guest. */
+  private guest: PotatoActor | null = null;
 
   /** The creature with plugs, which is always there, and the grown one once it has arrived. */
   private main: Shown | null = null;
@@ -239,6 +250,7 @@ export class Potato {
 
   constructor(private readonly host: PotatoHost) {
     this.ws = new Workshop(loadWorkshop(host.storage));
+    this.shelf = new PotatoShelf(host.storage);
     this.joint = loadJoint(host.storage);
     this.sound.on = loadSound(host.storage);
     this.skin = new SkinClient(host.createWorker, (answer) => this.adopt(answer), () => this.softly.failed(this.shownKey));
@@ -282,6 +294,96 @@ export class Potato {
     return this.open;
   }
 
+  get isTrying(): boolean {
+    return this.open && this.trying;
+  }
+
+  // --- names, lists and what comes from somebody else ---------------------------
+
+  /** The creature on the workbench; null while the mode is closed or nothing stands there. */
+  get current(): OwnPotato | null {
+    const plan = this.ws.settled;
+    return this.open && plan.parts.length > 0 ? { plan, name: this.ws.name } : null;
+  }
+
+  setName(name: string | null): void {
+    this.ws.name = name;
+    saveWorkshop(this.host.storage, this.ws.memory);
+  }
+
+  /** Creatures that were replaced, overwritten or deleted and are neither saved nor on the workbench, the newest first. */
+  get kept(): OwnPotato[] {
+    const own = this.ws.settled;
+    return this.shelf.list().filter(({ plan }) => !isSamePlan(plan, own) && !this.host.isSaved(plan));
+  }
+
+  /** Keeps a creature that has left the list of own animals. */
+  keep(own: OwnPotato): void {
+    if (!isSamePlan(own.plan, this.ws.settled) && !this.host.isSaved(own.plan)) this.shelf.keep(own);
+  }
+
+  /** Puts a creature onto the workbench and opens the workshop. The one that lies there is kept, and one step back brings it back as well. */
+  take({ plan, name }: OwnPotato, text: string): void {
+    this.finishWheel();
+    this.land();
+    this.dropHand();
+    if (this.trying) this.setTrying(false);
+    const before = { plan: this.ws.settled, name: this.ws.name };
+    const replaces = before.plan.parts.length > 0 && !isSamePlan(before.plan, plan);
+    if (replaces && !this.host.isSaved(before.plan)) this.shelf.keep(before);
+    this.shelf.drop(plan);
+    this.ws.load(plan, name);
+    const kept = saveWorkshop(this.host.storage, this.ws.memory);
+    saveOpen(this.host.storage, true);
+    if (!this.open) {
+      // Before the first animal is there, `resume` opens the mode.
+      if (this.host.isReady()) this.enter();
+    } else {
+      this.changed(text);
+      this.reframe('force');
+    }
+    this.tell(`${text}${replaces ? ' Dein Wesen von vorhin kommt mit „Rückgängig“ wieder.' : ''}${kept ? '' : ' Dein Gerät kann es sich nicht merken, es bleibt nur bis zum Schließen.'}`);
+  }
+
+  setMotion(motion: Motion): void {
+    this.performer.motion = motion;
+    this.performer.paused = false;
+  }
+
+  get motion(): Motion {
+    return this.performer.motion;
+  }
+
+  get paused(): boolean {
+    return this.performer.paused;
+  }
+
+  set paused(on: boolean) {
+    this.performer.paused = on;
+  }
+
+  /** The stage draws in another style: the same skins get other materials. */
+  relook(): void {
+    if (!this.open) return;
+    const again = (shown: Shown | null): Shown | null => {
+      if (!shown) return null;
+      this.free(shown);
+      return this.make(shown.build);
+    };
+    this.main = again(this.main);
+    this.soft = again(this.soft);
+    if (this.main) this.main.actor.group.visible = this.soft === null;
+    this.introduce();
+  }
+
+  /** Tells the stage which creature it shows, for water, shadow and the flat look. */
+  private introduce(): void {
+    const actor = this.isTrying ? this.live?.actor ?? null : null;
+    if (actor === this.guest) return;
+    this.guest = actor;
+    this.host.stage().setGuest(actor && guestOf(actor, this.performer.follow));
+  }
+
   /** Things that the back button closes one after the other. */
   get openThings(): number {
     return this.open ? 1 + (this.trying ? 1 : 0) + (!this.trying && this.ws.selected ? 1 : 0) : 0;
@@ -289,22 +391,23 @@ export class Potato {
 
   /** Room that the bars of the mode cover at the bottom and at the left of the picture. */
   get insets(): { bottom: number; left: number } | null {
-    if (!this.open) return null;
-    const bar = (this.trying ? this.tryBar : this.panel).getBoundingClientRect();
+    // While it is tried out, the creature has the same bars as an animal.
+    if (!this.open || this.trying) return null;
+    const bar = this.panel.getBoundingClientRect();
     // On a low screen the list stands at the side.
-    const side = !this.trying && bar.height > window.innerHeight * 0.8;
+    const side = bar.height > window.innerHeight * 0.8;
     return side ? { bottom: 0, left: bar.right } : { bottom: Math.max(0, window.innerHeight - bar.top), left: 0 };
   }
 
   /** The motion of the creature while it is tried out, for the ground that passes below it. */
   get motionState(): MotionState | null {
-    return this.open ? this.state ?? STILL : null;
+    return this.open ? this.performer.state : null;
   }
 
   get debug() {
     const { ws, main, soft, hand } = this;
     return {
-      open: this.open, trying: this.trying, motion: this.motion, joint: this.joint, parts: ws.plan.parts.length, pieces: ws.pieces, holes: ws.plan.holes?.length ?? 0,
+      open: this.open, trying: this.trying, motion: this.motion, paused: this.paused, joint: this.joint, name: ws.name, kept: this.shelf.list().length, state: { ground: this.performer.state.ground, time: this.performer.state.time }, parts: ws.plan.parts.length, pieces: ws.pieces, holes: ws.plan.holes?.length ?? 0,
       selected: ws.selected, both: ws.both, held: hand ? hand.held.parts[0].id : null, snap: hand?.snap ? hand.snap.on : null, via: hand?.snap?.viaHole ?? null, overList: hand?.overList ?? false,
       shown: soft ? 'soft' : main ? 'plugged' : 'none', waiting: this.softly.waiting || this.skin.busy, triangles: (soft ?? main)?.build.triangles ?? 0,
       canUndo: ws.canUndo, canRedo: ws.canRedo, sounds: [...this.sound.played], audio: this.sound.state, times: { ...this.times }, flights: this.flights.length,
@@ -330,8 +433,9 @@ export class Potato {
     this.open = true;
     this.letGo();
     this.trying = false;
-    this.state = null;
-    this.rising = 1;
+    // The workshop stands on the plain meadow, in 3D.
+    this.host.outdoors(false);
+    this.performer.forget();
     saveOpen(this.host.storage, true);
     document.body.classList.add('potato');
     this.shownKey = '';
@@ -353,8 +457,11 @@ export class Potato {
     this.land();
     this.dropHand();
     this.open = false;
+    const outside = this.trying;
     this.trying = false;
-    this.state = null;
+    this.performer.forget();
+    this.introduce();
+    if (outside) this.host.outdoors(false);
     this.holing = false;
     window.clearTimeout(this.warming);
     saveOpen(this.host.storage, false);
@@ -384,6 +491,7 @@ export class Potato {
     this.land();
     this.dropHand();
     this.unshow();
+    this.guest = null;
     this.show();
     return true;
   }
@@ -401,9 +509,9 @@ export class Potato {
 
   /** The camera follows a creature that flies or hops. */
   seen(view: View): View {
-    const live = this.live;
-    if (!this.open || !this.trying || !live) return view;
-    return { ...view, target: this.w.copy(view.target).addScaledVector(live.actor.poser.carry, 0.7) };
+    if (!this.isTrying) return view;
+    const room = this.live?.actor.poser.figure.room ?? 1;
+    return { ...view, distance: view.distance * room, target: this.w.copy(view.target).add(this.performer.follow) };
   }
 
   /** Where dust appears: at the hole in which a part has just snapped. */
@@ -423,19 +531,15 @@ export class Potato {
     if (step && !this.hand) this.commitTweak(step.part, step.factor, 0);
     // Whatever has taken the soft skin away: once all hands are off, it is ordered again.
     if (this.softly.tick(this.clock, { wanted: this.joint === 'soft' && this.main !== null, shown: this.soft !== null, busy: this.busy, working: this.skin.busy, key: this.shownKey })) this.orderSoft();
-    if (this.trying && this.state) {
-      const poser = this.live?.actor.poser;
-      this.rising = Math.min(1, this.rising + dt / 0.9);
-      this.state = advanceMotion(this.state, dt, this.rising < 1 ? 'stand' : this.motion, poser?.stride ?? 1, poser?.heft.tempo ?? 1);
-    }
-    const state = this.state ?? STILL;
-    const base = this.trying ? this.lift * (1 - this.rising) : this.lift;
-    for (const shown of [this.main, this.soft]) {
-      if (!shown || !shown.actor.group.visible) continue;
-      shown.actor.poser.frozen = !this.trying;
-      shown.actor.poser.rising = this.rising;
-      shown.actor.group.position.y = base;
-      shown.actor.update(state);
+    const { live, performer } = this;
+    if (this.trying) {
+      performer.advance(dt, live?.actor ?? null);
+      this.introduce();
+      if (live) performer.show(live.actor, this.host.stage().terrain, this.lift);
+    } else if (live) {
+      live.actor.poser.frozen = true;
+      live.actor.group.position.y = this.lift;
+      live.actor.update(performer.state);
     }
     if (hand) this.carry(hand, dt);
     this.fly(dt);
@@ -468,19 +572,7 @@ export class Potato {
       button('potato-right', 'Nach rechts drehen', 'turnRight'),
       button('potato-away', 'Weglegen', 'remove'),
     );
-    tryBar.setAttribute('role', 'group');
-    tryBar.setAttribute('aria-label', 'Ausprobieren');
-    const motions = box('', 'motions');
-    motions.setAttribute('role', 'radiogroup');
-    motions.setAttribute('aria-label', 'Bewegung');
-    motions.append(...TRY_MOTIONS.map(([motion, label]) => {
-      const choice = button('', label, motionIcon(motion));
-      choice.dataset.motion = motion;
-      choice.setAttribute('role', 'radio');
-      choice.addEventListener('click', () => this.setMotion(motion));
-      return choice;
-    }));
-    tryBar.append(motions, button('potato-build', 'Weiterbauen', 'wrench', 'Bauen'));
+    tryBar.append(button('potato-build', 'Weiterbauen', 'wrench', 'Bauen'));
     glow.setAttribute('aria-hidden', 'true');
     invite.innerHTML = '<span class="spot"></span><span class="arrow"></span><strong>Zieh einen Bauch hierher!</strong>';
     // The same build as the hints of the game: it is read out by `#spoken` and goes softly on its own.
@@ -494,7 +586,9 @@ export class Potato {
     status.setAttribute('aria-live', 'polite');
     for (const element of [panel, tools, partTools, tryBar, glow, invite]) element.hidden = true;
     const anchor = document.getElementById('motion') ?? this.stageElement;
-    anchor.before(glow, invite, panel, tools, partTools, tryBar, note, status);
+    anchor.before(glow, invite, panel, tools, partTools, note, status);
+    // The bar with motions and pause is that of the animals; only the way back to building is new.
+    anchor.prepend(tryBar);
 
     const on = (id: string, act: () => void) => document.getElementById(id)!.addEventListener('click', () => {
       if (!this.open) return;
@@ -624,7 +718,6 @@ export class Potato {
       set('potato-right', root);
       this.partTools.setAttribute('aria-label', `Gewählt: ${this.nameOf(part.id)}`);
     }
-    for (const choice of this.tryBar.querySelectorAll<HTMLElement>('[data-motion]')) choice.setAttribute('aria-checked', String(choice.dataset.motion === this.motion));
     this.list.setKinds(empty ? ['body'] : ORDER.filter((kind) => this.speciesOf(kind).length > 0));
     // Read after the bars have their places.
     const insets = this.insets ?? { bottom: 0, left: 0 };
@@ -690,8 +783,8 @@ export class Potato {
   }
 
   private make(build: PotatoBuild): Shown {
-    const { scene, materials, shadows } = this.host.stage().workbench;
-    const geometry = potatoGeometry(build, this.host.quality().mode);
+    const { scene, materials, shadows, look } = this.host.stage().workbench(build.skeleton.surfaces);
+    const geometry = potatoGeometry(build, look);
     const actor = new PotatoActor(build, geometry, materials, shadows);
     actor.poser.frozen = true;
     scene.add(actor.group);
@@ -841,7 +934,7 @@ export class Potato {
     // Out of the picture after a zoom by hand: only as far back as needed.
     const distance = how === 'force' || own ? fit.distance : Math.max(fit.distance, goal.distance);
     if (how === 'force' || own) this.framed = distance;
-    rig.glideTo({ ...fit, distance });
+    rig.glideTo(this.trying ? this.host.seen({ ...fit, distance }) : { ...fit, distance });
   }
 
   /** A step of the workshop is done: show, remember, tell. */
@@ -1701,20 +1794,19 @@ export class Potato {
     this.main?.actor.settle();
     this.trying = on;
     this.holing = false;
-    this.rising = on ? 0 : 1;
-    // The ground stays where the creature has walked to.
-    if (on) this.state ??= motionState('stand');
+    if (on) this.performer.begin(this.host.calm());
+    else this.performer.end();
     this.hint.hide();
     this.sync();
+    this.host.outdoors(on);
+    this.introduce();
     this.reframe('force');
+    // The 2D mode has left the camera at the side.
+    const goal = on ? undefined : this.host.rig()?.goal;
+    if (goal && Math.abs(goal.polar - Math.PI / 2) < 1e-6) this.host.rig()!.glideTo({ ...goal, azimuth: 0.7, polar: 1.32 });
     this.say(on ? 'Dein Wesen steht auf.' : 'Weiterbauen');
     (document.getElementById(on ? 'potato-build' : 'potato-go') as HTMLElement | null)?.focus({ preventScroll: true });
     if (!on) this.list.reveal();
-  }
-
-  private setMotion(motion: Motion): void {
-    this.motion = motion;
-    this.sync();
   }
 
   // --- rings ------------------------------------------------------------------
