@@ -221,6 +221,7 @@ export class SkeletonEditor {
     this.calmDown(true);
     this.isOpen = this.isTrying = false;
     this.solver = null;
+    document.body.classList.remove('kneading');
     this.find('skeleton').hidden = this.canvas.hidden = this.find('handles').hidden = true;
     this.find('handles').replaceChildren();
     this.points = [];
