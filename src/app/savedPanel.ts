@@ -208,7 +208,8 @@ export class SavedPanel {
   }
 
   private syncSaveButton(): void {
-    element('saved-save').textContent = this.isTaken(cleanName(this.input.value)) ? 'Überschreiben' : 'Speichern';
+    const taken = this.isTaken(cleanName(this.input.value));
+    setButton(element('saved-save'), taken ? 'heartArrow' : 'heartPlus', taken ? 'Überschreiben' : 'Speichern');
   }
 
   private refresh(): ReadProblem | null {
@@ -230,7 +231,7 @@ export class SavedPanel {
     load.disabled = saved.animal === null;
     if (current) load.setAttribute('aria-current', 'true');
     load.addEventListener('click', () => this.load(saved));
-    const share = iconButton('share', `„${saved.name}“ teilen`);
+    const share = iconButton('plane', `„${saved.name}“ teilen`);
     share.disabled = saved.animal === null;
     share.addEventListener('click', () => saved.animal && this.host.share(saved.animal, saved.name, saved.parents));
     const rename = iconButton('rename', `„${saved.name}“ umbenennen`);
@@ -262,7 +263,7 @@ export class SavedPanel {
     setButton(submit, 'thumbUp', 'OK');
     submit.className = 'ok thumb';
     cancel.type = 'button';
-    cancel.textContent = 'Abbrechen';
+    setButton(cancel, 'close', 'Abbrechen');
     const stop = () => {
       this.renaming = null;
       this.say('');

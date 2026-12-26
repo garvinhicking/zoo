@@ -1058,9 +1058,10 @@ export class App {
     }
     element('part-reset').hidden = removed || (size.length === 1 && size.width === 1);
     element('part-stance').hidden = !(isLegSlot(slot) || isFootSlot(slot)) || removed;
-    element('part-stance').textContent = this.stance() === 2 ? 'Auf 4 Beine stellen' : 'Auf 2 Beine stellen';
+    if (this.stance() === 2) setButton(element('part-stance'), 'fourLegs', 'Auf 4 Beine stellen');
+    else setButton(element('part-stance'), 'twoLegs', 'Auf 2 Beine stellen');
     element('part-remove').hidden = isBodySlot(slot) || bare;
-    if (removed) setButton(element('part-remove'), 'attach', 'Einsetzen');
+    if (removed) setButton(element('part-remove'), 'puzzle', 'Einsetzen');
     else setButton(element('part-remove'), 'thumbDown', 'Entfernen');
   }
 
@@ -1560,7 +1561,7 @@ export class App {
     this.blockBackground(true);
     element('benchmark-result').hidden = element('benchmark-copy').hidden = !finished;
     this.showBenchmarkMessage(status);
-    element('benchmark-close').textContent = finished ? 'Schließen' : 'Abbrechen';
+    setButton(element('benchmark-close'), 'close', finished ? 'Schließen' : 'Abbrechen');
   }
 
   /** Nothing behind the dialog may change the measurement. */
@@ -1581,13 +1582,13 @@ export class App {
 
   private showBenchmarkMessage(status: string): void {
     element('benchmark-status').textContent = status;
-    if (!this.benchmark) element('benchmark-close').textContent = 'Schließen';
+    if (!this.benchmark) setButton(element('benchmark-close'), 'close', 'Schließen');
   }
 
   private async copyReport(): Promise<void> {
     const text = element<HTMLTextAreaElement>('benchmark-text');
-    element('benchmark-copy').textContent = (await copyField(text)) ? 'Kopiert' : 'Text ist markiert';
-    setTimeout(() => (element('benchmark-copy').textContent = 'Kopieren'), 1500);
+    setButton(element('benchmark-copy'), 'copy', (await copyField(text)) ? 'Kopiert' : 'Text ist markiert');
+    setTimeout(() => setButton(element('benchmark-copy'), 'copy', 'Kopieren'), 1500);
   }
 }
 

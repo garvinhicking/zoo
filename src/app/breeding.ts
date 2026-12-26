@@ -20,6 +20,7 @@ import { MeshClient, type StoppableWorker } from '../worker/meshClient';
 import type { MeshSuccess } from '../worker/meshJob';
 import { AnimalList } from './animalList';
 import { FadingHint, HINT_TIME } from './hint';
+import { setButton } from './icons';
 
 /**
  * `pair`: both stand opposite each other. `edit`: one of them is alone on the stage and is changed like any other animal.
@@ -654,7 +655,8 @@ export class Breeding {
     document.body.classList.toggle('meeting', phase === 'meeting');
     element('breeding-note').hidden = !(phase === 'pair' || phase === 'edit' || phase === 'meeting');
     this.explain(element('breeding-note').hidden ? '' : phase === 'edit' ? `Du baust an Tier ${side! + 1}.` : phase === 'meeting' ? 'Gleich ist es so weit …' : 'Tippe ein Tier an, um es umzubauen.');
-    element('breeding-back').textContent = phase === 'edit' ? 'Zurück zum Paar' : phase === 'meeting' ? 'Abbrechen' : 'Beenden';
+    if (phase === 'edit') setButton(element('breeding-back'), 'couple', 'Zurück zum Paar');
+    else setButton(element('breeding-back'), 'close', phase === 'meeting' ? 'Abbrechen' : 'Beenden');
     this.parents.forEach((parent, i) => {
       element(`mate-${i}-edit`).querySelector('strong')!.textContent = nameOf(parent);
       element(`mate-${i}-edit`).setAttribute('aria-label', `Tier ${i + 1}, ${nameOf(parent)}, umbauen`);

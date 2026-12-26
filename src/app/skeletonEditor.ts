@@ -8,6 +8,7 @@ import type { Skeleton } from '../skeleton/build';
 import { boneLines, handlesOf, type BoneLine, type Handle } from '../skeleton/handles';
 import { declutter, type CrowdedPoint } from '../view/declutter';
 import { HIT_RADIUS } from '../view/gestures';
+import { setButton } from './icons';
 
 /** Changes that can be taken back. */
 const HISTORY = 60;
@@ -324,7 +325,8 @@ export class SkeletonEditor {
     button('skeleton-clear').disabled = !pose && !weights;
     button('skeleton-reset').disabled = !handle || !(handle.joints.some((joint) => pose?.[joint]) || weights?.[handle.slot]);
     button('skeleton-try').setAttribute('aria-pressed', String(this.isTrying));
-    button('skeleton-try').textContent = this.isTrying ? 'Weiter bear\u00adbeiten' : 'Auspro\u00adbieren';
+    if (this.isTrying) setButton(button('skeleton-try'), 'wrench', 'Weiter bear\u00adbeiten');
+    else setButton(button('skeleton-try'), 'tryOut', 'Auspro\u00adbieren');
     for (const { handle: own, button: point } of this.points) {
       point.setAttribute('aria-pressed', String(own.id === this.chosen));
       const heavy = this.weights[own.slot] ?? 0;

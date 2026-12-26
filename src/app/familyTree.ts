@@ -2,6 +2,7 @@ import { catalog } from '../catalog';
 import { PortraitStudio, type StoppableWorker } from '../render/portraits';
 import { speciesOf } from '../save/animal';
 import { relativesOf, type Relative } from '../save/ancestry';
+import { setButton } from './icons';
 import { RenderQueue } from './renderQueue';
 
 /** Size of each picture in pixels, sharp on small and large screens. */
@@ -202,7 +203,7 @@ export class FamilyTree {
     element('tree-title').textContent = `Stammbaum von ${root?.name ?? 'diesem Tier'}`;
     element('tree-down').hidden = path.length < 2;
     const before = path[path.length - 2]?.name ?? 'vorher';
-    element('tree-down').textContent = `‹ ${before}`;
+    setButton(element('tree-down'), 'back', before);
     element('tree-down').setAttribute('aria-label', `Zurück zu ${before}`);
     if (!chosen) return;
     element('tree-name').textContent = chosen.name ?? 'Ohne Namen';

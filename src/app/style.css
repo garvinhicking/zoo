@@ -61,7 +61,8 @@ legend { padding: 0 0 6px; }
 .segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .segments label { position: relative; }
 .segments input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.segments span { display: grid; place-items: center; min-height: 46px; padding: 0 16px; border-radius: 10px; white-space: nowrap; }
+.segments svg, .choices svg { width: 22px; height: 22px; }
+.segments span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 16px; border-radius: 10px; white-space: nowrap; }
 .segments input:checked + span { background: var(--ink); color: var(--paper); }
 .segments input:focus-visible + span { outline: 3px solid #1c6dd0; outline-offset: 2px; }
 
@@ -135,13 +136,16 @@ legend { padding: 0 0 6px; }
 #parts button { min-height: 52px; padding: 6px 10px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: none; line-height: 1.2; }
 #parts small { display: block; }
 #settings .segments { border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
-#settings .segments span { padding: 0 8px; }
+#settings .segments { grid-auto-columns: minmax(0, 1fr); }
+#settings .segments span { flex-direction: column; gap: 0; padding: 4px 2px; font-size: 0.88rem; line-height: 1.2; }
 #scenery {
   top: calc(var(--edge) + env(safe-area-inset-top)); right: calc(var(--edge) + var(--side)); z-index: 2;
   width: min(340px, calc(100vw - 2 * var(--edge) - var(--side))); max-height: calc(100% - 100px); overflow: auto; padding: 14px; display: grid; gap: 14px;
 }
 .choices { display: grid; gap: 6px; }
 .choices.pairs { grid-template-columns: 1fr 1fr; }
+.choices.pairs span { grid-template-columns: 22px minmax(0, 1fr); justify-items: start; gap: 7px; padding: 4px 6px; text-align: left; hyphens: auto; }
+.choices.triples span, #scenery-time span { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 1px; text-align: center; }
 .choices.triples, .choices.places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .choices label { position: relative; }
 .choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -156,6 +160,7 @@ legend { padding: 0 0 6px; }
 .paints label { display: flex; align-items: center; gap: 8px; min-height: 46px; }
 .paints input { width: 52px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 #scenery-hint { font-size: 0.9rem; }
+#scenery-time span { padding: 4px 0; font-size: 0.76rem; }
 .choices input:disabled + span { opacity: 0.55; border-style: dashed; cursor: default; }
 #modes {
   top: calc(var(--edge) + env(safe-area-inset-top)); right: calc(var(--edge) + var(--side)); z-index: 2;
@@ -302,10 +307,12 @@ legend { padding: 0 0 6px; }
 #part-options small { --lines: 3; height: calc(var(--lines) * 1.2em); margin: 0 3px; font-size: 0.8rem; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow-wrap: anywhere; hyphens: auto; }
 #part-options button[aria-pressed='true'] .box { border-color: var(--ink); background: #ecebdf; box-shadow: inset 0 0 0 1px var(--ink); }
 #part-shape { grid-area: shape; display: grid; grid-template-columns: 1fr 1fr auto auto auto; gap: 4px 14px; align-items: center; }
-.size { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; font-size: 0.9rem; white-space: nowrap; }
+.size { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 6px; font-size: 0.9rem; white-space: nowrap; }
+.size > svg { width: 20px; height: 20px; }
+.ends { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ends svg { flex: none; }
+.ends input { flex: 1; min-width: 0; }
 .size input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; accent-color: var(--ink); }
-#part-shape .thumb { grid-auto-flow: column; gap: 6px; }
-#part-shape .thumb svg { width: 20px; height: 20px; }
 #part-shape button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 #parts h3 { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 0.95rem; }
 /* Every animal with its symbol, the groups in a column at the side. */
@@ -321,7 +328,7 @@ legend { padding: 0 0 6px; }
 #saved { grid-template-columns: minmax(0, 1fr); gap: 10px; width: min(500px, calc(100vw - 2 * var(--edge) - var(--side))); }
 #saved form { display: flex; flex-wrap: wrap; gap: 8px; }
 #saved label { flex: 1 0 100%; font-weight: 600; }
-#saved input { flex: 100 1 150px; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+#saved input { flex: 100 1 100px; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 #saved button { min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: none; }
 #saved form button { flex: 1 0 auto; }
 #saved .ok { border: 0; background: var(--ok); color: #fff; font-weight: 700; }
@@ -340,6 +347,9 @@ legend { padding: 0 0 6px; }
 #saved li strong, #saved li small { display: block; }
 #saved-list button:disabled { opacity: 0.6; cursor: default; }
 #saved-list .icon { flex: 0 0 48px; display: grid; place-items: center; padding: 0; }
+/* Drawing and word, see icons.ts. */
+.labelled { display: inline-flex; align-items: center; justify-content: center; gap: 7px; line-height: 1.15; }
+.labelled svg { flex: none; width: 22px; height: 22px; }
 /* The thumb stands above its word, and beside it where only one row is high enough. */
 .thumb { display: inline-grid; place-content: center; place-items: center; gap: 1px; line-height: 1.1; }
 .thumb svg { width: 22px; height: 22px; }
@@ -629,4 +639,35 @@ textarea { width: 100%; padding: 8px; border: 1px solid var(--line); border-radi
   #motion #motion-pause { min-width: 46px; padding: 0 8px; }
   /* Its value says enough where there is no room for two words. */
   #skeleton-weight span { font-size: 0; }
+}
+/* Where words would only fit in tiny letters, the drawings speak for themselves. Screen readers know their names. */
+@media (max-width: 480px), (max-height: 520px) {
+  #skeleton-actions .labelled span { display: none; }
+  #skeleton-actions .labelled svg { width: 26px; height: 26px; }
+}
+@media (max-width: 350px), (max-height: 520px) and (max-width: 760px) {
+  #part-shape .labelled { flex: 1 1 46px; min-width: 46px; }
+  #part-shape .labelled span { display: none; }
+  #part-shape .labelled svg { width: 26px; height: 26px; }
+}
+@media (max-height: 520px) {
+  #part-shape .size { flex-basis: 112px; }
+  .size > svg { width: 16px; height: 16px; }
+  .ends svg { width: 16px; height: 16px; }
+  #born .labelled { flex-direction: column; gap: 0; font-size: 0.75rem; }
+  #born .labelled svg { width: 20px; height: 20px; }
+}
+@media (max-width: 350px) {
+  #part-shape .size span { font-size: 0; }
+  #part-related svg { width: 20px; height: 20px; }
+  #part-related button { min-height: 44px; font-size: 0.74rem; }
+  #born-form input { flex-basis: 100px; }
+}
+/* On its own, a button has room for its word. */
+#part-shape:has(#size-width[hidden]):has(#part-stance[hidden]) #part-remove span { display: inline; }
+@media (min-width: 861px) and (max-width: 1180px) and (min-height: 521px) {
+  #skeleton-actions .labelled { max-width: 126px; padding: 0 8px; }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  .motions span { font-size: 0.7rem; }
 }

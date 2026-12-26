@@ -70,11 +70,11 @@
       <form id="saved-form">
         <label for="saved-name">Dieses Tier speichern als</label>
         <input id="saved-name" autocomplete="off" enterkeyhint="done" />
-        <button id="saved-save" class="ok">Speichern</button>
+        <button id="saved-save" data-icon="heartPlus" class="ok">Speichern</button>
       </form>
-      <button id="saved-share">Dieses Tier teilen</button>
-      <button id="saved-tree" hidden>Stammbaum ansehen</button>
-      <div id="saved-message" hidden><p id="saved-text" role="status"></p><button id="saved-undo" hidden>Rückgängig</button></div>
+      <button id="saved-share" data-icon="plane">Dieses Tier teilen</button>
+      <button id="saved-tree" data-icon="familyTree" hidden>Stammbaum ansehen</button>
+      <div id="saved-message" hidden><p id="saved-text" role="status"></p><button id="saved-undo" data-icon="undo" hidden>Rückgängig</button></div>
       <p id="saved-empty">Noch kein Tier gespeichert.</p>
       <ul id="saved-list" aria-label="Gespeicherte Tiere"></ul>
       <div id="kept" hidden>
@@ -82,14 +82,14 @@
         <ul id="kept-list" aria-labelledby="kept-title"></ul>
       </div>
     </section>
-    <section id="animals" class="panel" aria-label="Tiere" hidden><button id="animals-all">Alle Modelle ansehen</button></section>
+    <section id="animals" class="panel" aria-label="Tiere" hidden><button id="animals-all" data-icon="heads">Alle Modelle ansehen</button></section>
     <section id="parts" class="panel" aria-label="Körperteile" hidden></section>
     <section id="settings" class="panel" aria-label="Einstellungen" hidden>
       <fieldset>
         <legend>Darstellung</legend>
         <div class="segments">
-          <label><input type="radio" name="mode" value="performance" /><span>Performance</span></label>
-          <label><input type="radio" name="mode" value="highQuality" /><span>High Quality</span></label>
+          <label><input type="radio" name="mode" value="performance" /><span><svg data-icon="hare"></svg>Performance</span></label>
+          <label><input type="radio" name="mode" value="highQuality" /><span><svg data-icon="diamond"></svg>High Quality</span></label>
         </div>
       </fieldset>
       <fieldset>
@@ -103,7 +103,7 @@
         <input id="level" type="range" min="1" max="5" step="1" />
       </label>
       <label class="check"><input id="stats-toggle" type="checkbox" /> Bildrate anzeigen</label>
-      <button id="benchmark-start" class="wide">Geschwindigkeit testen</button>
+      <button id="benchmark-start" data-icon="speed" class="wide">Geschwindigkeit testen</button>
       <a href="./probe.html">Gerätetest</a>
       <small id="build"></small>
     </section>
@@ -136,16 +136,16 @@
           <svg data-icon="fold"></svg>
         </button>
         <label class="size" id="skeleton-weight">
-          <span>Gewicht</span><output></output><input type="range" min="-4" max="4" step="1" />
+          <span>Gewicht</span><output></output><div class="ends"><svg data-icon="light"></svg><input type="range" min="-4" max="4" step="1" /><svg data-icon="heavy"></svg></div>
         </label>
       </div>
       <div id="skeleton-actions">
-        <button id="skeleton-undo">Rück&shy;gängig</button>
-        <button id="skeleton-reset">Punkt zurück&shy;setzen</button>
-        <button id="skeleton-clear">Alles zurück&shy;setzen</button>
+        <button id="skeleton-undo" data-icon="undo">Rück&shy;gängig</button>
+        <button id="skeleton-reset" data-icon="resetPoint">Punkt zurück&shy;setzen</button>
+        <button id="skeleton-clear" data-icon="resetAll">Alles zurück&shy;setzen</button>
         <button id="skeleton-try" aria-pressed="false"></button>
       </div>
-      <button id="skeleton-ok" class="thumb"><svg data-icon="thumbUp"></svg><span>Fertig</span></button>
+      <button id="skeleton-ok" class="thumb" data-icon="thumbUp">Fertig</button>
     </section>
 
     <section id="breeding" class="panel" aria-label="Paaren" hidden>
@@ -164,12 +164,12 @@
       <form id="born-form">
         <label for="born-name">So heißt das Junge</label>
         <input id="born-name" autocomplete="off" enterkeyhint="done" />
-        <button id="born-save">Speichern</button>
+        <button id="born-save" data-icon="heartPlus">Speichern</button>
       </form>
-      <button id="born-again">Noch eins</button>
-      <button id="born-tree">Stammbaum</button>
-      <button id="born-pair">Weiter paaren</button>
-      <button id="born-done" class="thumb"><svg data-icon="thumbUp"></svg><span>Fertig</span></button>
+      <button id="born-again" data-icon="egg">Noch eins</button>
+      <button id="born-tree" data-icon="familyTree">Stammbaum</button>
+      <button id="born-pair" data-icon="hearts">Weiter paaren</button>
+      <button id="born-done" class="thumb" data-icon="thumbUp">Fertig</button>
       <p id="born-text" role="status"></p>
     </section>
     <section id="mates" class="panel" hidden></section>
@@ -184,22 +184,22 @@
       <div id="part-options"></div>
       <div id="part-shape">
         <label class="size" id="size-length">
-          <span></span><output></output><input type="range" min="50" max="170" step="5" />
+          <svg data-icon="length"></svg><span></span><output></output><input type="range" min="50" max="170" step="5" />
         </label>
         <label class="size" id="size-width">
-          <span></span><output></output><input type="range" min="50" max="170" step="5" />
+          <svg data-icon="width"></svg><span></span><output></output><input type="range" min="50" max="170" step="5" />
         </label>
-        <button id="part-reset">Zurück&shy;setzen</button>
+        <button id="part-reset" data-icon="eraser">Zurück&shy;setzen</button>
         <button id="part-stance"></button>
-        <button id="part-remove" class="thumb"></button>
+        <button id="part-remove"></button>
       </div>
-      <button id="part-ok" class="thumb"><svg data-icon="thumbUp"></svg><span>OK</span></button>
+      <button id="part-ok" class="thumb" data-icon="thumbUp">OK</button>
     </section>
 
     <div id="notice" hidden>
       <p id="notice-text"></p>
-      <button id="notice-save">Speichern</button>
-      <button id="notice-undo">Zurückholen</button>
+      <button id="notice-save" data-icon="heartPlus">Speichern</button>
+      <button id="notice-undo" data-icon="undo">Zurückholen</button>
       <button id="notice-close" aria-label="Hinweis schließen">
         <svg data-icon="close"></svg>
       </button>
@@ -210,7 +210,7 @@
         <h2 id="gallery-title">Alle Modelle</h2>
         <p id="gallery-progress"></p>
         <label>Reihenfolge <select id="gallery-order"></select></label>
-        <button id="gallery-close">Zurück</button>
+        <button id="gallery-close" data-icon="back">Zurück</button>
       </header>
       <div id="gallery-list"></div>
     </section>
@@ -220,13 +220,13 @@
         <h2 id="tree-title"></h2>
         <p id="tree-count"></p>
         <button id="tree-down"></button>
-        <button id="tree-close">Schließen</button>
+        <button id="tree-close" data-icon="close">Schließen</button>
       </header>
       <div id="tree-grid"></div>
       <footer>
         <p><strong id="tree-name"></strong> <span id="tree-about"></span></p>
-        <button id="tree-up">Vorfahren ansehen</button>
-        <button id="tree-load">Dieses Tier laden</button>
+        <button id="tree-up" data-icon="familyTree">Vorfahren ansehen</button>
+        <button id="tree-load" data-icon="unpack">Dieses Tier laden</button>
       </footer>
     </section>
 
@@ -238,23 +238,23 @@
           <p id="share-text" role="status"></p>
           <textarea id="share-link" readonly rows="3" aria-label="Link zu diesem Tier" spellcheck="false"></textarea>
           <div class="actions">
-            <button id="share-copy">Link kopieren</button>
-            <button id="share-send">Senden …</button>
-            <button id="share-to-text">Als Text (JSON)</button>
-            <button id="share-close">Schließen</button>
+            <button id="share-copy" data-icon="link">Link kopieren</button>
+            <button id="share-send" data-icon="plane">Senden …</button>
+            <button id="share-to-text" data-icon="note">Als Text (JSON)</button>
+            <button id="share-close" data-icon="close">Schließen</button>
           </div>
         </div>
       </div>
       <div id="share-words" class="card" hidden>
         <p id="share-text-say" role="status"></p>
         <textarea id="share-json" readonly rows="4" aria-label="Dieses Tier als Text" spellcheck="false"></textarea>
-        <button id="share-text-copy">Text kopieren</button>
+        <button id="share-text-copy" data-icon="copy">Text kopieren</button>
         <label for="share-import">Ein Tier aus einem Text laden</label>
         <textarea id="share-import" rows="4" placeholder="Hier den Text einfügen" autocomplete="off" spellcheck="false"></textarea>
-        <button id="share-text-load">Tier laden</button>
+        <button id="share-text-load" data-icon="unpack">Tier laden</button>
         <div class="actions">
-          <button id="share-to-code">QR-Code und Link</button>
-          <button id="share-text-close">Schließen</button>
+          <button id="share-to-code" data-icon="qr">QR-Code und Link</button>
+          <button id="share-text-close" data-icon="close">Schließen</button>
         </div>
       </div>
     </section>
@@ -275,8 +275,8 @@
           <textarea id="benchmark-text" readonly rows="6" aria-label="Ergebnis als Text"></textarea>
         </div>
         <div class="actions">
-          <button id="benchmark-copy" hidden>Kopieren</button>
-          <button id="benchmark-close">Abbrechen</button>
+          <button id="benchmark-copy" data-icon="copy" hidden>Kopieren</button>
+          <button id="benchmark-close" data-icon="close">Abbrechen</button>
         </div>
       </div>
     </section>

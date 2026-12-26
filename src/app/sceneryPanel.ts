@@ -1,6 +1,7 @@
 import { atmosphereOf } from '../scenery/atmosphere';
 import { css, linear } from '../scenery/colors';
 import { BACKDROPS, BODIES, CLOUDS, TIMES, WEATHERS, isIndoors, showsSky, type Backdrop, type Scenery } from '../scenery/scenery';
+import { iconOf, type IconName } from './icons';
 
 /** Colours for the plain backdrop that need no colour picker. */
 const PAINTS = [['#8fc7d8', 'Hellblau'], ['#f4f1e8', 'Creme'], ['#f3c6cf', 'Rosa'], ['#b9d9a8', 'Hellgrün'], ['#f2c94c', 'Gelb'], ['#2f4858', 'Dunkelblau'], ['#1f2220', 'Schwarz']] as const;
@@ -68,6 +69,7 @@ export class SceneryPanel {
       input.addEventListener('change', () => this.set({ [key]: value } as Partial<Scenery>));
       const name = document.createElement('span');
       if (key === 'backdrop') name.append(Object.assign(document.createElement('i'), { ariaHidden: 'true' }));
+      else name.append(iconOf(`${key === 'body' ? 'sky' : key}.${value}` as IconName));
       name.append(text);
       label.append(input, name);
       grid.append(label);

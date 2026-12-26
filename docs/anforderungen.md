@@ -80,3 +80,34 @@ Reihenfolge: zuerst beide Modi, danach die Tiergruppen 2 bis 8.
 Nachtrag vom selben Tag, wörtlich:
 
 > nochmal zu den buttons: Auch "Entfernen" soll ein "Daumen runter" haben, ein "Fertig/OK" einen Daumen hoch. Die Buttons für "+ Bauchaare" sollen dann auch Haare anzeigen.
+
+Symbole für alle übrigen Knöpfe, vom Nutzer freigegeben mit „Super, alle so wie vorgeschlagen“:
+
+| Knopf | Symbol |
+|---|---|
+| Auf 2 Beine / Auf 4 Beine stellen | Männchen machendes Tier / Tier auf allen vieren |
+| Zurücksetzen (Größe) | Radiergummi |
+| Einsetzen nach „Entfernen“ | Puzzleteil |
+| Regler Länge und Breite | Giraffenhals und dicker Bauch |
+| Rückgängig | gebogener Pfeil zurück |
+| Punkt zurücksetzen | einzelner Knochen mit Pfeil |
+| Alles zurücksetzen | ganzes Skelett mit Pfeil |
+| Ausprobieren / Weiter bearbeiten | hüpfendes Tier / Schraubenschlüssel |
+| Regler Gewicht | Feder und Amboss an den Enden |
+| Speichern / Überschreiben | Herz mit Plus / Herz mit Pfeil |
+| Dieses Tier teilen, Senden | Papierflieger |
+| Stammbaum | Baum mit Pfoten |
+| Link kopieren / Text kopieren | Kettenglied / zwei Blätter |
+| Als Text (JSON) / QR-Code | Zettel / QR-Muster |
+| Tier laden, Dieses Tier laden | Tier springt aus einer Kiste |
+| Noch eins | Würfel oder Ei |
+| Weiter paaren | zwei Herzen |
+| Zurück zum Paar | zwei Tiere |
+| Zurück; Schließen und Abbrechen | Pfeil zurück; Kreuz |
+| Alle Modelle ansehen | Gitter aus Tierköpfen |
+| Geschwindigkeit testen | Tacho |
+| Performance / High Quality | Hase / Diamant |
+| Alle 14 Bewegungen | kleines Tier in passender Haltung |
+| Umgebung | Tageszeit (Sonne, Mond, Dämmerung), Wolken (keine, wenige, viele), Wetter (trocken, Blätter, Regen, Schnee) und Himmelskörper |
+
+Grundsätze: Alle Symbole an einer Stelle gesammelt und einheitlich gezeichnet. Text bleibt neben dem Symbol, wo Platz ist, sonst bleibt der Name für Hilfsmittel. Gleiche Bedeutung, gleiches Symbol.
