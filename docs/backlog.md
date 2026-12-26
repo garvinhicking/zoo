@@ -4,7 +4,6 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `squishy`: Punkte im Skelettmodus weit ziehen und flitschen lassen (siehe `docs/anforderungen.md`); beginnt, sobald ein laufender Change fertig ist |
 | 1 | `fimo`: Tiere dauerhaft kneten, baut auf `squishy` auf (siehe `docs/anforderungen.md`) |
 | 2 | `kartoffel-teilen`: Speichern und Teilen, beide Verbindungsarten, übrige Bewegungen |
 | 4 | `neue-arten-3`: Robbe, Faultier, Otter, Roter Panda, Biene*, Marienkäfer*, Meerschweinchen, Hamster |

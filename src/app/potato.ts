@@ -259,6 +259,17 @@ export class Potato {
 
   // --- what the game asks -----------------------------------------------------
 
+  /** Wakes the loudspeaker for the skeleton, which snaps like rubber; its first sound would come too late otherwise. */
+  wake(): void {
+    this.sound.unlock();
+  }
+
+  /** `strength` from 0 to 1: how far the rubber was pulled. */
+  boing(strength: number): void {
+    this.sound.unlock();
+    this.sound.play('boing', 0.5 + 1.9 * strength);
+  }
+
   get isOpen(): boolean {
     return this.open;
   }
@@ -525,7 +536,7 @@ export class Potato {
     fieldset.innerHTML = `<legend>Kartoffel: Verbindungen</legend><div class="segments">
       <label><input type="radio" name="potato-joint" value="soft" /><span>Verwachsen</span></label>
       <label><input type="radio" name="potato-joint" value="plugged" /><span>Gesteckt</span></label></div>
-      <label class="check"><input id="potato-sound" type="checkbox" /> Töne beim Stecken</label>`;
+      <label class="check"><input id="potato-sound" type="checkbox" /> Töne</label>`;
     (settings?.querySelector('.slider') ?? settings?.lastElementChild)?.before(fieldset);
     for (const input of fieldset.querySelectorAll<HTMLInputElement>('[name=potato-joint]')) {
       input.checked = input.value === this.joint;

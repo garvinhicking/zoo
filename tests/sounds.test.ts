@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLOP_PEAK, SAMPLE_RATE, SMACK_PEAK, measure, plop, sizeOfStep, sizeStep, smack, soundOf, spectrum } from '../src/potato/sounds';
+import { BOING_PEAK, PLOP_PEAK, SAMPLE_RATE, SMACK_PEAK, boing, measure, plop, sizeOfStep, sizeStep, smack, soundOf, spectrum } from '../src/potato/sounds';
 
 const SIZES = [0.4, 0.7, 1, 1.6, 2.5];
 
@@ -16,6 +16,24 @@ describe('sounds of the workshop', () => {
         expect(samples.every(Number.isFinite), `${name} ${size}`).toBe(true);
       }
     }
+  });
+
+  it('a boing wobbles, fades out and gets deeper and longer the wider the pull was', () => {
+    const facts = SIZES.map((size) => measure(boing(size)));
+    facts.forEach((f, i) => {
+      expect(f.peak).toBeCloseTo(BOING_PEAK, 3);
+      expect(f.edge, `${SIZES[i]} edge`).toBeLessThan(0.02);
+      expect(f.jump, `${SIZES[i]} jump`).toBeLessThan(0.45);
+      expect(f.seconds).toBeGreaterThan(0.35);
+      expect(f.seconds).toBeLessThan(0.85);
+      expect(f.rms).toBeLessThan(0.2);
+      // Small loudspeakers have to play it as well, about as loud as the smack.
+      expect(f.small / measure(smack(SIZES[i])).small, `${SIZES[i]}`).toBeGreaterThan(0.6);
+      if (i > 0) expect([f.loudest < facts[i - 1].loudest + 30, f.seconds > facts[i - 1].seconds]).toEqual([true, true]);
+    });
+    const samples = boing(1);
+    const loud = (from: number, to: number) => measure(samples.slice(Math.round(from * samples.length), Math.round(to * samples.length))).rms;
+    expect(loud(0.7, 1)).toBeLessThan(loud(0, 0.3) / 3);
   });
 
   it('are not too loud', () => {

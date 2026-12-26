@@ -2,13 +2,14 @@ import { Vector3 } from 'three';
 import { fittedPosture } from '../animation/fit';
 import type { MotionState } from '../animation/motion';
 import { PoseSolver } from '../animation/reach';
+import type { Squish } from '../animation/squish';
 import { tidyPose, tidyWeights, type JointId, type Pose, type Posture, type Weights } from '../catalog';
 import type { Stage } from '../render/stage';
 import type { Skeleton } from '../skeleton/build';
 import { boneLines, handlesOf, type BoneLine, type Handle } from '../skeleton/handles';
 import { declutter, type CrowdedPoint } from '../view/declutter';
 import { HIT_RADIUS } from '../view/gestures';
-import { setButton } from './icons';
+import { setButton, type IconName } from './icons';
 
 /** Changes that can be taken back. */
 const HISTORY = 60;
@@ -19,6 +20,23 @@ const KEY_STEP = 14;
 const WORDS = ['federleicht', 'sehr leicht', 'leicht', 'etwas leichter', 'normal', 'etwas schwerer', 'schwer', 'sehr schwer', 'bleischwer'];
 export const weightWord = (weight: number): string => WORDS[weight + 4];
 const HINT = 'Ziehe an einem Punkt. Tippe ihn an, um sein Gewicht zu ändern.';
+
+/**
+ * What a finger does to the point it takes: `off` moves the joints for good, `squishy` pulls the
+ * body like rubber and lets it snap back. The button goes through them in this order; another
+ * way to touch, such as kneading, is one more entry.
+ */
+export const TOUCHES = [
+  { id: 'off', icon: 'rubber', label: 'Squishy', hint: HINT },
+  { id: 'squishy', icon: 'rubber', label: 'Squishy', hint: 'Zieh einen Punkt weit weg und lass los!' },
+] as const satisfies readonly { id: string; icon: IconName; label: string; hint: string }[];
+export type Touch = (typeof TOUCHES)[number]['id'];
+/** After this many flicks nobody needs to be shown what to do any more. */
+const SHOWN_ENOUGH = 2;
+/** Points that are fun to pull at, the best first. */
+const INVITING = ['trunkTip', 'tailTip', 'earLeft', 'earRight', 'head', 'snout', 'wingTipLeft', 'wingTipRight', 'handFrontLeft', 'handFrontRight'];
+/** A key pulls a point this many pixels away before it lets go. */
+const KEY_PULL = 110;
 
 interface Point extends CrowdedPoint {
   handle: Handle;
@@ -40,6 +58,8 @@ export interface EditorHost {
   closed(): void;
   /** The animal shows its chosen movement for a try. */
   trying(on: boolean): void;
+  /** A point has been let go and snaps back; `strength` from 0 to 1 says how far it was pulled. The place for a sound. */
+  flicked?(strength: number): void;
   /** Height of the screen above the controls. */
   free(): number;
 }
@@ -58,6 +78,15 @@ export class SkeletonEditor {
   private solver: PoseSolver | null = null;
   /** Finger that pulls right now, and where the handle was compared to it. */
   private drag: { handle: Handle; before: Posture; x: number; y: number; dx: number; dy: number; moved: boolean; start: Vector3 } | null = null;
+  /** What a finger does to a point, see `TOUCHES`. It lasts until the page is left. */
+  private touch: Touch = 'off';
+  /** Finger that pulls at the rubber body right now. */
+  private pull: { handle: Handle; node: number; x: number; y: number; dx: number; dy: number; moved: boolean; through: Vector3 } | null = null;
+  private stretching = false;
+  /** Body that was pulled last, as long as it has not come to rest. */
+  private rubber: Squish | null = null;
+  private flicks = 0;
+  private readonly home = new Vector3();
   /** State before the weight slider was touched. */
   private weighing: Posture | null = null;
   private readonly right = new Vector3();
@@ -72,6 +101,7 @@ export class SkeletonEditor {
     find('skeleton-reset').addEventListener('click', () => this.resetPoint());
     find('skeleton-clear').addEventListener('click', () => this.change({}, {}));
     find('skeleton-try').addEventListener('click', () => this.try(!this.isTrying));
+    find('skeleton-touch').addEventListener('click', () => this.setTouch(TOUCHES[(TOUCHES.findIndex(({ id }) => id === this.touch) + 1) % TOUCHES.length].id));
     const slider = this.slider;
     slider.addEventListener('input', () => this.weigh(Number(slider.value), false));
     slider.addEventListener('change', () => this.weigh(Number(slider.value), true));
@@ -88,9 +118,15 @@ export class SkeletonEditor {
     return this.drag !== null;
   }
 
+  /** Whether a finger holds the rubber body. */
+  get pulling(): boolean {
+    return this.pull !== null;
+  }
+
   get debug() {
     return {
       open: this.isOpen, chosen: this.chosen, trying: this.isTrying, steps: this.history.length,
+      touch: this.touch, pulling: this.pulling, swinging: this.rubber !== null, flicks: this.flicks, strain: this.rubber?.strain ?? 0,
       points: this.points.filter((p) => p.shown).map(({ handle, x, y }) => ({ id: handle.id, label: handle.label, x, y })),
     };
   }
@@ -128,6 +164,7 @@ export class SkeletonEditor {
   close(): void {
     if (!this.isOpen) return;
     this.release();
+    this.calmDown(true);
     this.isOpen = this.isTrying = false;
     this.solver = null;
     this.find('skeleton').hidden = this.canvas.hidden = this.find('handles').hidden = true;
@@ -142,7 +179,7 @@ export class SkeletonEditor {
 
   /** Takes hold of the point below a finger. False if there is none. */
   grab(x: number, y: number): boolean {
-    if (!this.isOpen || this.isTrying || this.drag) return false;
+    if (!this.isOpen || this.isTrying || this.drag || this.pull) return false;
     let best: Point | null = null;
     let nearest = HIT_RADIUS;
     for (const point of this.points) {
@@ -150,8 +187,64 @@ export class SkeletonEditor {
       if (point.shown && distance <= nearest) [best, nearest] = [point, distance];
     }
     if (!best) return false;
+    if (this.touch === 'squishy') return this.stretch(best, x, y);
     this.take(best, x, y);
     return true;
+  }
+
+  // --- rubber -----------------------------------------------------------------
+
+  setTouch(touch: Touch): void {
+    if (touch === this.touch) return;
+    this.release();
+    this.touch = touch;
+    // Whatever still swings comes to rest at once, so that joints can be moved again.
+    if (touch !== 'squishy') this.calmDown(false);
+    this.sync();
+  }
+
+  /** Takes hold of the rubber body at a point, even while it swings. */
+  private stretch(point: Point, x: number, y: number): boolean {
+    const squish = this.host.stage().squish;
+    if (!squish) return false;
+    const node = squish.pointOf(point.handle);
+    if (node < 0) return false;
+    squish.grab(node);
+    this.rubber = squish;
+    this.chosen = point.handle.id;
+    this.pull = { handle: point.handle, node, x, y, dx: point.x - x, dy: point.y - y, moved: false, through: squish.where(node, new Vector3()) };
+    this.sync();
+    return true;
+  }
+
+  /** Brings the rubber body home: softly within a moment, or `atOnce`. */
+  private calmDown(atOnce: boolean): void {
+    this.pull = null;
+    this.stretching = false;
+    if (atOnce) this.rubber?.stop();
+    else this.rubber?.hurry();
+    if (atOnce) this.rubber = null;
+  }
+
+  /** The held point of the rubber body goes to where the finger is. */
+  private reach(atOnce = false): void {
+    const { pull, rubber, wanted } = this;
+    this.stretching = false;
+    if (!pull || !rubber) return;
+    if (this.host.stage().under(pull.x + pull.dx, pull.y + pull.dy, pull.through, false, wanted)) rubber.pullTo(wanted, atOnce);
+  }
+
+  private letGo(): void {
+    const { pull, rubber } = this;
+    this.pull = null;
+    if (!pull || !rubber) return;
+    if (this.stretching) this.reach();
+    const strength = rubber.release();
+    if (pull.moved && strength > 0.03) {
+      this.flicks++;
+      this.host.flicked?.(strength);
+    }
+    this.sync();
   }
 
   private take(point: Point, x: number, y: number): void {
@@ -167,6 +260,11 @@ export class SkeletonEditor {
 
   /** The finger has moved; the joints follow with the next frame. */
   moveTo(x: number, y: number): void {
+    const { pull } = this;
+    if (pull && (pull.moved || Math.hypot(x - pull.x, y - pull.y) >= 4)) {
+      Object.assign(pull, { x, y, moved: true });
+      this.stretching = true;
+    }
     if (!this.drag) return;
     if (!this.drag.moved && Math.hypot(x - this.drag.x, y - this.drag.y) < 4) return;
     Object.assign(this.drag, { x, y, moved: true });
@@ -175,6 +273,7 @@ export class SkeletonEditor {
   private pending = false;
 
   release(): void {
+    this.letGo();
     const { drag } = this;
     if (!drag) return;
     for (let i = 0; i < 8 && this.pending; i++) this.follow();
@@ -208,7 +307,15 @@ export class SkeletonEditor {
   /** Moves a point with the arrow keys. */
   private nudge(point: Point, key: string): boolean {
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
-    if (!way || this.drag || this.isTrying) return false;
+    if (!way || this.drag || this.pull || this.isTrying) return false;
+    if (this.touch === 'squishy') {
+      // A key pulls the point away and lets it go at once.
+      if (!this.stretch(point, point.x, point.y)) return false;
+      Object.assign(this.pull!, { x: point.x + way[0] * KEY_PULL, y: point.y + way[1] * KEY_PULL, moved: true });
+      this.reach(true);
+      this.letGo();
+      return true;
+    }
     this.take(point, point.x, point.y);
     this.moveTo(point.x + way[0] * KEY_STEP, point.y + way[1] * KEY_STEP);
     this.release();
@@ -279,6 +386,7 @@ export class SkeletonEditor {
 
   private try(on: boolean): void {
     this.release();
+    this.calmDown(true);
     this.isTrying = on;
     this.canvas.hidden = this.find('handles').hidden = on;
     this.host.trying(on);
@@ -311,15 +419,20 @@ export class SkeletonEditor {
     const handle = this.current;
     const weight = handle ? this.weights[handle.slot] ?? 0 : 0;
     this.find('skeleton-name').textContent = this.isTrying ? 'Ausprobieren' : handle?.label ?? 'Skelett bearbeiten';
-    this.find('skeleton-hint').textContent = HINT;
+    const button = (id: string) => this.find(id) as HTMLButtonElement;
+    const [pose, weights] = [tidyPose(this.pose), tidyWeights(this.weights)];
+    const touch = TOUCHES.find(({ id }) => id === this.touch)!;
+    this.find('skeleton-hint').textContent = touch.hint;
+    const way = button('skeleton-touch');
+    way.hidden = this.isTrying;
+    way.setAttribute('aria-pressed', String(this.touch !== 'off'));
+    setButton(way, touch.icon, touch.label);
     this.find('skeleton-hint').hidden = handle !== null || this.isTrying;
     this.find('skeleton-motion').hidden = !this.isTrying;
     this.find('skeleton-weight').hidden = !handle || this.isTrying;
     this.find('skeleton-weight').querySelector('output')!.textContent = weightWord(weight);
     this.slider.value = String(weight);
     this.slider.setAttribute('aria-valuetext', weightWord(weight));
-    const button = (id: string) => this.find(id) as HTMLButtonElement;
-    const [pose, weights] = [tidyPose(this.pose), tidyWeights(this.weights)];
     for (const id of ['skeleton-undo', 'skeleton-clear', 'skeleton-reset']) button(id).hidden = this.isTrying;
     button('skeleton-undo').disabled = this.history.length === 0;
     button('skeleton-clear').disabled = !pose && !weights;
@@ -335,9 +448,18 @@ export class SkeletonEditor {
     }
   }
 
-  /** Before the animal is drawn: joints follow the finger. */
-  update(): void {
-    if (this.isOpen && this.pending) this.follow();
+  /** Before the animal is drawn: joints follow the finger, and the rubber body lives on by `seconds`. */
+  update(seconds = 0): void {
+    if (!this.isOpen) return;
+    if (this.pending) this.follow();
+    const { rubber } = this;
+    if (!rubber) return;
+    // Another look or another skin has made a new body; the old one is gone.
+    if (rubber !== this.host.stage().squish) return this.calmDown(true);
+    if (this.stretching) this.reach();
+    rubber.calm = this.host.motion().calm;
+    rubber.tick(seconds);
+    if (!rubber.active && !this.pull) this.rubber = null;
   }
 
   /** After the animal is drawn: bones and points on top of it. */
@@ -354,7 +476,7 @@ export class SkeletonEditor {
       point.rank = !visible ? Infinity : own ? -1 : handle.rank + (handle.side === -viewer ? FAR : 0);
     }
     // Points neither come nor go below a pulling finger.
-    if (!drag) declutter(points, this.order);
+    if (!drag && !this.pull) declutter(points, this.order);
     for (const { button, x, y, shown, handle } of points) {
       if (button.hidden === shown) button.hidden = !shown;
       if (!shown) continue;
@@ -362,6 +484,23 @@ export class SkeletonEditor {
       button.classList.toggle('far', handle.side === -viewer);
     }
     this.drawBones(stage, viewer);
+    if (this.touch === 'squishy') this.drawRubber(stage);
+  }
+
+  /** Shows what to do with rubber: arrows away from a point, and the way back while somebody pulls. */
+  private drawRubber(stage: Stage): void {
+    const { context, pull, rubber, points } = this;
+    if (!context) return;
+    if (pull && rubber) {
+      const at = points.find(({ handle }) => handle === pull.handle);
+      const from = stage.projectWorld(rubber.homeOf(pull.node, this.home));
+      if (at && from && Math.hypot(at.x - from.x, at.y - from.y) > 30) wayBack(context, from.x, from.y, at.x, at.y);
+      return;
+    }
+    if (rubber || this.flicks >= SHOWN_ENOUGH) return;
+    const shown = points.filter((p) => p.shown);
+    const point = shown.find(({ handle }) => handle.id === this.chosen) ?? INVITING.flatMap((id) => shown.filter(({ handle }) => handle.id === id))[0] ?? shown[0];
+    if (point) invitation(context, point.x, point.y, this.host.motion().calm ? 0.5 : (performance.now() / 1000) % 1.4 / 1.4);
   }
 
   private drawBones(stage: Stage, viewer: number): void {
@@ -407,4 +546,50 @@ function bone(context: CanvasRenderingContext2D, ax: number, ay: number, bx: num
     context.arc(bx, by, thick * 0.55 + edge / 2, 0, Math.PI * 2);
     context.fill();
   }
+}
+
+/** Dashed line with a dark edge, so that it shows on any ground. */
+function dashed(context: CanvasRenderingContext2D, draw: () => void, dashes: number[]): void {
+  context.setLineDash(dashes);
+  for (const [colour, width] of [['#3b4a50', 6.5], ['#fffaf0', 3.2]] as const) {
+    context.strokeStyle = colour;
+    context.lineWidth = width;
+    context.beginPath();
+    draw();
+    context.stroke();
+  }
+  context.setLineDash([]);
+}
+
+/** Four arrows that leave a point and grow: pull here. `beat` runs from 0 to 1. */
+function invitation(context: CanvasRenderingContext2D, x: number, y: number, beat: number): void {
+  const reach = 24 + 26 * (0.5 - 0.5 * Math.cos(beat * Math.PI * 2));
+  context.lineJoin = 'round';
+  for (let i = 0; i < 4; i++) {
+    const angle = Math.PI / 4 + (i * Math.PI) / 2;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const [ex, ey] = [x + cos * (22 + reach), y + sin * (22 + reach)];
+    dashed(context, () => {
+      context.moveTo(x + cos * 22, y + sin * 22);
+      context.lineTo(ex, ey);
+    }, [7, 6]);
+    dashed(context, () => {
+      context.moveTo(ex - 10 * Math.cos(angle - 0.6), ey - 10 * Math.sin(angle - 0.6));
+      context.lineTo(ex, ey);
+      context.lineTo(ex - 10 * Math.cos(angle + 0.6), ey - 10 * Math.sin(angle + 0.6));
+    }, []);
+  }
+}
+
+/** The way on which a pulled point will snap back to its place. */
+function wayBack(context: CanvasRenderingContext2D, fromX: number, fromY: number, toX: number, toY: number): void {
+  const far = Math.hypot(toX - fromX, toY - fromY);
+  const [cos, sin] = [(toX - fromX) / far, (toY - fromY) / far];
+  context.globalAlpha = 0.8;
+  dashed(context, () => {
+    context.moveTo(toX - cos * 20, toY - sin * 20);
+    context.lineTo(fromX, fromY);
+  }, [3, 9]);
+  dashed(context, () => context.arc(fromX, fromY, 7, 0, Math.PI * 2), []);
+  context.globalAlpha = 1;
 }

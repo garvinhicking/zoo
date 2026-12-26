@@ -10,7 +10,9 @@ export const PLOP_PEAK = 0.5;
 const KNOCK = 0.6;
 export const SMACK_PEAK = 0.34;
 
-export type SoundKind = 'plop' | 'smack';
+export const BOING_PEAK = 0.4;
+
+export type SoundKind = 'plop' | 'smack' | 'boing';
 
 /** The same noise every time, so that a sound never surprises with a loud grain. */
 function noise(seed: number): () => number {
@@ -138,7 +140,33 @@ export function smack(size = 1): Float32Array {
   return normalise(out, SMACK_PEAK);
 }
 
-export const soundOf = (kind: SoundKind, size = 1): Float32Array => (kind === 'plop' ? plop(size) : smack(size));
+/**
+ * A rubber band that snaps back: a twang whose pitch wobbles up and down, slower and narrower while it fades. A wide
+ * pull sounds deeper and wobbles longer.
+ */
+export function boing(size = 1): Float32Array {
+  const s = clampSize(size);
+  const length = 0.55 * s ** 0.35;
+  const count = Math.round(length * SAMPLE_RATE);
+  const out = new Float32Array(count);
+  const base = 235 * s ** -0.4;
+  let [phase, swing] = [0, 0];
+  for (let i = 0; i < count; i++) {
+    const t = i / SAMPLE_RATE;
+    const part = t / length;
+    swing += (2 * Math.PI * (15 - 6 * part)) / SAMPLE_RATE;
+    const pitch = base * (1 + 0.5 * Math.exp(-t / 0.03) + 0.34 * Math.sin(swing) * (1 - part));
+    phase += (2 * Math.PI * pitch) / SAMPLE_RATE;
+    // The overtones die first, so that the twang turns into a hum.
+    const bright = Math.exp(-t / (0.16 * s ** 0.35));
+    const tone = Math.sin(phase) + 0.55 * bright * Math.sin(2 * phase + 0.3) + 0.5 * bright * Math.sin(3 * phase) + 0.25 * bright * Math.sin(5 * phase + 0.7);
+    out[i] = tone * fadeIn(t, 0.004) * Math.exp(-t / (0.2 * s ** 0.35)) * fadeIn(length - t, 0.05);
+  }
+  return normalise(out, BOING_PEAK);
+}
+
+const SOUNDS: Record<SoundKind, (size: number) => Float32Array> = { plop, smack, boing };
+export const soundOf = (kind: SoundKind, size = 1): Float32Array => SOUNDS[kind](size);
 
 /** Sizes share a sound when they are this close: a handful of buffers is enough for every part. */
 export const sizeStep = (size: number): number => Math.round(Math.log(clampSize(size)) / Math.log(1.25));
