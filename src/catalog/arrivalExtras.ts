@@ -10,6 +10,7 @@ const POLAR = 0xf1eee2;
 const GORILLA = 0x2c2a2d;
 const SQUIRREL = 0xb04e1b;
 const DONKEY_DARK = 0x3a3432;
+const [SLOTH, SLOTH_TIP] = [0x85825f, 0xa3a077];
 const close = (parts: ReturnType<typeof g.shag>) => parts.map((part) => ({ ...part, lift: 0.08, droop: 0.8 }));
 const whiskers = (length: number) => hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(length, 0x2b1d14, 0.005), STIFF);
 
@@ -72,4 +73,39 @@ export const ARRIVAL_EXTRAS: Record<ArrivalId, Partial<Record<HairSlot | 'tongue
     tongue: tongue('Riesig und weich', { width: 1.2, reach: 0.3, every: 14, color: 0xd98a8e }, 'Drückt das Wasser durch die Barten'),
   },
   orca: { tongue: tongue('Breit und rosa', { reach: 0.14, every: 12 }) },
+  seal: {
+    hairFace: hair('Viele lange, helle Schnurrhaare und Tasthaare über den Augen', 'Dicke, steife Tasthaare', 0xf3efe6, undefined, [
+      ...g.whiskers(0.36, 0xf3efe6, 0.008).map((part) => ({ ...part, rows: 2, columns: 5, along: [0.62, 0.92] as const })),
+      ...g.brows(0.1, 0.5).map((part) => ({ ...part, rows: 3, fine: 0.006, lift: 0.7 })),
+    ], STIFF),
+    tongue: tongue('Breit und rosa', { reach: 0.08, every: 11 }),
+  },
+  sloth: {
+    hairHead: hair('Zottiger Schopf, der in die Stirn fällt', 'Langes, grobes Fell', SLOTH, SLOTH_TIP, [
+      { place: 'crown', along: [40, 88], rows: 4, around: [50, 180], columns: 6, length: 0.13, comb: [0.15, -0.5, 0.9], lift: 0.2, droop: 0.7, soft: 0.4, full: 2.2 },
+      { place: 'neck', along: [0.0, 0.9], rows: 4, around: [0, 150], columns: 7, length: 0.2, comb: [0.2, -0.8, -0.5], lift: 0.14, droop: 0.9, soft: 0.5, full: 2.3 },
+    ]),
+    hairArms: hair('Langes, zottiges Armfell, das herabhängt', 'Langes, grobes Fell', SLOTH, SLOTH_TIP, g.shag(0.26, [0.04, 0.9]).map((part) => ({ ...part, lift: 0.12, droop: 0.9, soft: 0.6 }))),
+    hairLegs: hair('Zottiges Beinfell', 'Langes, grobes Fell', SLOTH, SLOTH_TIP, g.shag(0.18, [0.04, 0.85]).map((part) => ({ ...part, lift: 0.12, droop: 0.9 }))),
+    hairBelly: hair('Zotteln rund um Rücken und Bauch', 'Langes, grobes Fell mit grünem Schimmer', SLOTH, SLOTH_TIP, [{ place: 'torso', along: [0.0, 0.95], rows: 6, around: [20, 180], columns: 7, length: [0.2, 0.26], comb: [0.2, -1, -0.3], lift: 0.12, droop: 0.9, soft: 0.6, full: 2.3 }]),
+    hairRump: hair('Zottig', 'Langes, grobes Fell', SLOTH, SLOTH_TIP, g.breeches(0.2)),
+    tongue: tongue('Lang und schmal', { width: 0.8, reach: 0.1, every: 16 }, 'Leckt sich sehr langsam das Maul'),
+  },
+  otter: {
+    hairFace: hair('Viele lange, steife Schnurrhaare', 'Dicke, helle Tasthaare', 0xf3efe6, undefined, g.whiskers(0.34, 0xf3efe6, 0.0075).map((part) => ({ ...part, rows: 2, columns: 5, along: [0.6, 0.92] as const })), STIFF),
+    tongue: tongue('Schmal und rosa', { width: 0.9, reach: 0.08, every: 9 }),
+  },
+  redPanda: {
+    hairFace: hair('Weißer Backenbart, weiße Schnurrhaare', 'Dichtes weißes Fell', 0xf6f0e4, undefined, [...g.cheeks(0.12).map((part) => ({ ...part, lift: 0.12, droop: 0.7 })), ...g.whiskers(0.26)]),
+    hairTail: hair('Sehr buschig', 'Langes rostrotes Fell', 0xb8491b, 0xd9773a, g.brush(0.14, 0.1, 0.9, 5).map((part) => ({ ...part, lift: 0.1 }))),
+    tongue: tongue('Schmal und rosa', { width: 0.85, reach: 0.08, every: 9 }),
+  },
+  bee: {
+    hairHead: hair('Weicher Flaum im Nacken', 'Kurze, feine Haare', 0xd9a02a, 0xf0c860, [{ place: 'neck', along: [0.1, 1.2], rows: 3, around: [0, 140], columns: 5, length: 0.06, comb: [0.2, 0, -1], lift: 0.3, droop: 0.3, soft: 0.5, full: 2.2 }]),
+    hairBelly: hair('Dichter, weicher Pelz rund um die Brust', 'Kurze, feine Haare', 0xc9921f, 0xf0c860, [{ place: 'torso', along: [0.05, 0.95], rows: 5, around: [0, 180], columns: 7, length: 0.075, comb: [0.2, 0.2, -1], lift: 0.5, droop: 0.2, soft: 0.5, full: 2.4 }]),
+    // No tongue: the mouth has no jaw that could open; the bee drinks with its trunk.
+  },
+  ladybug: {},
+  guineaPig: { hairFace: whiskers(0.24), tongue: tongue('Winzig', { width: 0.8, reach: 0.05, every: 10 }) },
+  hamster: { hairFace: hair('Lange, helle Schnurrhaare', 'Feine Tasthaare', 0xf3efe6, undefined, g.whiskers(0.3), STIFF), tongue: tongue('Winzig', { width: 0.9, reach: 0.13, every: 10 }) },
 };
