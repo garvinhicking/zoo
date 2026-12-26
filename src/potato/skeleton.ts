@@ -240,7 +240,11 @@ function lowest(piece: Piece): number {
       low = Math.min(low, upright ? Math.max(bottom, toWorld(piece, [p[0], 0, p[2]])[1] - 0.02) : bottom);
     }
   }
-  for (const p of piece.def.outline) low = Math.min(low, toWorld(piece, p)[1] - 0.02 * piece.scale);
+  for (const p of piece.def.outline) {
+    const bottom = toWorld(piece, p)[1] - 0.02 * piece.scale;
+    // Fine things end at the ground of the donor as well: a tail that trails in its grass does not lift the feet.
+    low = Math.min(low, upright ? Math.max(bottom, toWorld(piece, [p[0], 0, p[2]])[1] - 0.02) : bottom);
+  }
   if (!Number.isFinite(low)) low = piece.origin[1] - piece.def.reach * piece.scale * 0.5;
   return low;
 }

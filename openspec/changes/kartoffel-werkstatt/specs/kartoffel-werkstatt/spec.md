@@ -162,6 +162,10 @@ Jeder Schritt MUST zurückgenommen und wiederholt werden können, auch „Neu an
 - **WHEN** das Wesen mit einem Schritt 25 oder mehr Teile bekommt
 - **THEN** erscheint der Hinweis einmal und verschwindet von selbst; erst nach weniger als 25 Teilen kommt er wieder
 
+#### Scenario: Hinweise wie im übrigen Spiel
+- **WHEN** der Hinweis zum 25. Teil oder zum vollen Speicher erscheint
+- **THEN** hat er die Bauform der Hinweise des Spiels (dunkel, oben links, Kreuz zum Schließen), wird einmal vorgelesen und blendet nach deren Regeln aus: der Hinweis zum 25. Teil nach 5 Sekunden, der zum Speicher als Problem nach 20; die Zeit steht, solange ein Zeiger darauf liegt
+
 #### Scenario: Neuladen
 - **WHEN** die Seite im Modus neu geladen wird
 - **THEN** öffnet sich der Modus wieder mit demselben Wesen
@@ -204,6 +208,10 @@ Der Modus MUST beim Verlassen alles vergessen, was Finger begonnen haben, und DA
 - **WHEN** der Modus verlassen wird, bevor eine Raddrehung zum Schritt wurde
 - **THEN** ist die Größe gespeichert, und im normalen Spiel steht kein Kartoffelwesen
 
+#### Scenario: Ein anderes Tier wird gezeigt
+- **WHEN** bei offener Werkstatt „Zurückholen“ oder „‚X‘ speichern“ im Menü „Modus“ oder im Hinweis gewählt wird oder ein Tier als Link ankommt
+- **THEN** endet der Modus zuerst wie beim Wechsel zu „Basteln“, das Tier steht sichtbar auf der Bühne, und das Wesen der Werkstatt ist beim nächsten Öffnen unverändert da
+
 ### Requirement: Bedienbarkeit
 Alle Bedienelemente MUST mindestens 44 Pixel groß sein und in allen Formaten ab 320 × 600 und 640 × 360 Platz haben; mindestens 40 % des Bildschirms MUST dem Wesen bleiben. Die Werkstatt MUST ohne Zeiger bedienbar sein, soweit sinnvoll.
 
@@ -214,6 +222,10 @@ Alle Bedienelemente MUST mindestens 44 Pixel groß sein und in allen Formaten ab
 #### Scenario: Tastatur und Vorlesen
 - **WHEN** jemand nur die Tastatur nutzt
 - **THEN** setzen Einträge mit der Eingabetaste Teile an, ein nur bei Fokus sichtbarer Knopf wählt das nächste Teil, Strg+Z und Strg+Y gehen durch den Verlauf, und jede Änderung wird angesagt
+
+#### Scenario: Symbole
+- **WHEN** die Werkzeuge, die Leiste des gewählten Teils oder die Leiste beim Ausprobieren zu sehen sind
+- **THEN** trägt jeder Knopf ein Symbol aus der gemeinsamen Sammlung des Spiels, gleiche Bedeutungen dasselbe wie dort (Rückgängig, Weglegen, Ausprobieren, Bauen, die Bewegungen), und sein Wort bleibt als Name für Vorlesen und Tooltip; im Menü „Modus“ ist „Kartoffel“ eine Kartoffel mit Gesicht und Beinen
 
 #### Scenario: Zurück-Taste
 - **WHEN** die Zurück-Taste gedrückt wird

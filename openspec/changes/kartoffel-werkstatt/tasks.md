@@ -47,3 +47,10 @@
 - [x] 6.8 `workshop.mjs touch`: freie Stellen werden gesucht statt angenommen; neue Schritte für Lochknopf, schräges Ziehen, Wischen, Pinch auf Bein und Schwanz, späten zweiten Finger, Bein an Bein
 - [x] 6.9 Übersichten erneuert, `tools/agent/check.sh`
 
+## 7. Zusammenführen mit Symbolen, Hinweisen und Browsergesten
+
+- [x] 7.1 `prototype-elefant-hund` (823122f) zusammengeführt; Bodenhöhe und Probe „tentacles“ an die neuen Krakenteile angepasst
+- [x] 7.2 Knöpfe über `icons.ts`, neue Symbole dort, Kartoffel mit Gesicht im Menü „Modus“
+- [x] 7.3 Hinweise als `FadingHint` in der Bauform von `#notice`
+- [x] 7.4 „Zurückholen“, „‚X‘ speichern“ und empfangene Links beenden den Modus zuerst; im Browser geprüft
+- [x] 7.5 Finger-Lauf, `bars.mjs` und `check.sh` auf dem zusammengeführten Stand

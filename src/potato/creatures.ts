@@ -130,8 +130,9 @@ function bigHead(): PotatoPlan {
 }
 
 function tentacles(): PotatoPlan {
+  // The arms of the octopus spread by about 45 degrees on their own: their holes point well downwards, or they would reach into the air.
   const s = new Sketch('snake');
-  for (let i = 0; i < 4; i++) s.add('0', 'legFront', 'octopus', { from: [0.6, -0.1, 0.7 - i * 0.45], dir: [1, -0.25, 0.2 - i * 0.12], depth: 0.05 }, { mirror: true, scale: 0.8 + 0.1 * (i % 2) });
+  for (let i = 0; i < 4; i++) s.add('0', 'legFront', 'octopus', { from: [0.6, -0.1, 0.7 - i * 0.45], dir: [1, -0.8, 0.2 - i * 0.12], depth: 0.05 }, { mirror: true, scale: 0.8 + 0.1 * (i % 2) });
   s.add('0', 'head', 'snake', 'natural');
   s.add('0', 'tail', 'snake', 'natural');
   s.add('0', 'head', 'octopus', { from: [0, 0.6, -0.2], dir: [0, 1, 0.1] }, { scale: 0.7 });

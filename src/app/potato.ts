@@ -1295,10 +1295,21 @@ export class Potato {
 
   private bindHoleButton(hole: HTMLElement): void {
     let start: { id: number; x: number; y: number } | null = null;
+    let tapped = -Infinity;
+    const toggle = () => {
+      this.sound.unlock();
+      this.holing = !this.holing;
+      this.sync();
+      this.say(this.holing ? 'Tippe auf dein Wesen, dort entsteht ein Loch.' : '');
+    };
     const end = (event: PointerEvent, dropped: boolean) => {
       if (start?.id !== event.pointerId) return;
       start = null;
-      if (this.holeDrag) this.endHole(dropped);
+      if (this.holeDrag) return this.endHole(dropped);
+      // The tap counts here already: right after a pull the browser sometimes sends no click for the next touch.
+      if (!dropped || event.type !== 'pointerup' || hole.hasAttribute('disabled')) return;
+      tapped = event.timeStamp;
+      toggle();
     };
     hole.addEventListener('pointerdown', (event) => {
       // A click that never came after a pull must not swallow the next one.
@@ -1330,15 +1341,14 @@ export class Potato {
     hole.addEventListener('pointerup', (event) => end(event, true));
     hole.addEventListener('pointercancel', (event) => end(event, false));
     hole.addEventListener('lostpointercapture', (event) => end(event, false));
-    hole.addEventListener('click', () => {
+    hole.addEventListener('click', (event) => {
       if (this.swallowClick) {
         this.swallowClick = false;
         return;
       }
-      this.sound.unlock();
-      this.holing = !this.holing;
-      this.sync();
-      this.say(this.holing ? 'Tippe auf dein Wesen, dort entsteht ein Loch.' : '');
+      // The click of a tap that has counted already; one of the keyboard has no such tap before it.
+      if (event.timeStamp - tapped < 700) return void (tapped = -Infinity);
+      toggle();
     });
     hole.addEventListener('keydown', (event) => {
       // Without a finger the hole appears where the next part would go.

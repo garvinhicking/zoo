@@ -21,6 +21,17 @@ let shots = 0;
 const shot = async (label) => { await page.screenshot({ path: `${out}/${name}-${String(shots++).padStart(2, '0')}-${label}.png` }); };
 const checks = [];
 const check = (ok, what) => { checks.push(`${ok ? 'ok  ' : 'FAIL'} ${what}`); };
+/** A check of timing that the renderer of this machine was too slow for: the fingers arrived later than they were sent. */
+const timed = (fair, ok, what, why) => { checks.push(fair || ok ? `${ok ? 'ok  ' : 'FAIL'} ${what}` : `skip ${what}: ${why}`); };
+/** When the page has really seen the fingers, in its own time. */
+const watchFingers = () => page.evaluate(() => {
+  if (window.fingerTimes) return;
+  const times = (window.fingerTimes = { downs: [], move: 0, rest: 0 });
+  window.addEventListener('pointerdown', (event) => times.downs.push(event.timeStamp), true);
+  window.addEventListener('pointermove', (event) => (times.move = event.timeStamp), true);
+  window.addEventListener('pointerup', (event) => (times.rest = event.timeStamp - times.move), true);
+});
+const fingerTimes = () => page.evaluate(() => ({ ...window.fingerTimes, downs: window.fingerTimes.downs.slice(-2) }));
 
 /** Fingers: `points` are all fingers that touch the screen after the event. */
 const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id = 0]) => ({ x, y, id, radiusX: 6, radiusY: 6, force: 1 })) });
@@ -141,6 +152,7 @@ async function review(state, root, head, leg) {
   const scaleOf = (id) => page.evaluate((i) => window.zoo.debug.potato.plan.parts.find((part) => part.id === i)?.scale ?? 1, id);
   const choose = (id) => page.evaluate((i) => window.zoo.debug.potato.choose(i), id);
   const pressed = () => page.locator('#potato-hole').getAttribute('aria-pressed');
+  await watchFingers();
   await settled();
   // a) the hole button is pulled onto the belly with a finger
   let s = await state();
@@ -215,12 +227,13 @@ async function review(state, root, head, leg) {
   // The finger lifts in full swing, with nothing in between.
   await glide(half, along, 3);
   await touch('touchEnd', []);
+  const { rest } = await fingerTimes();
   const scroll1 = await scrollAt();
   await wait(500);
   const scroll2 = await scrollAt();
   s = await state();
   check(heldWhile === null && scroll1 > scroll0 + 40 && s.plan === before, `a swipe along the list scrolls it and takes nothing (${scroll0} -> ${scroll1})`);
-  check(scroll2 > scroll1 + 20, `and the list moves on after the finger has gone (${scroll1} -> ${scroll2})`);
+  timed(rest <= 90, scroll2 > scroll1 + 20, `and the list moves on after the finger has gone (${scroll1} -> ${scroll2})`, `the page saw the finger rest for ${Math.round(rest)} ms before it lifted`);
   // e) a swipe that leaves the list has meant the part
   const start = await middleTile();
   const first = sideways ? [start[0] + 4, start[1] - 40] : [start[0] - 40, start[1] - 4];
@@ -308,11 +321,13 @@ async function review(state, root, head, leg) {
   const torn = (await state()).held;
   await touch('touchStart', [[at[0] - 26, at[1], 0], [at[0] + 14, at[1], 1]]);
   const late = (await state()).pinching;
+  const { downs } = await fingerTimes();
+  const gap = downs[1] - downs[0];
   for (let i = 1; i <= 8; i++) { await touch('touchMove', [[at[0] - 26 - i * 2, at[1], 0], [at[0] + 14 + i * 2, at[1], 1]]); await wait(16); }
   await touch('touchEnd', []);
   await settled(false);
   s = await state();
-  check(late === head && s.held === null && (await scaleOf(head)) > size0 * 1.1, `a second finger 120 ms late turns the pull into a pinch (in the hand before: ${torn}, pinching ${late}, ${size0} -> ${await scaleOf(head)})`);
+  timed(gap <= 600, late === head && s.held === null && (await scaleOf(head)) > size0 * 1.1, `a second finger 120 ms late turns the pull into a pinch (in the hand before: ${torn}, pinching ${late}, ${size0} -> ${await scaleOf(head)})`, `the page saw it ${Math.round(gap)} ms late`);
   await page.locator('#potato-undo').click();
   await settled();
   // j) a leg on a leg: one more on each side, never more
