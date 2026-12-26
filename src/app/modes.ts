@@ -5,22 +5,53 @@ export const GAME_MODES = [
 ] as const;
 export type GameMode = (typeof GAME_MODES)[number]['id'];
 
-/** Panel in which one of the modes is chosen. */
+/** Something left to do that a hint has offered before it disappeared. */
+export interface Offer {
+  id: 'fetch' | 'save' | 'problem';
+  label: string;
+  about: string;
+  picture: Element;
+  run(): void;
+}
+
+/** Panel in which one of the modes is chosen. Below them stands what a hint has offered. */
 export class ModePanel {
   constructor(private readonly root: HTMLElement, choose: (mode: GameMode) => void) {
     root.replaceChildren(...GAME_MODES.map(({ id, label, about, icon }) => {
       const button = document.createElement('button');
       button.dataset.mode = id;
-      button.innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon}" /></svg>`;
-      const text = document.createElement('span');
-      text.append(Object.assign(document.createElement('strong'), { textContent: label }), Object.assign(document.createElement('small'), { textContent: about }));
-      button.append(text);
+      fill(button, icon, label, about);
       button.addEventListener('click', () => choose(id));
       return button;
     }));
   }
 
-  sync(mode: GameMode): void {
-    for (const button of this.root.querySelectorAll<HTMLElement>('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  /** Replaces the offers. Without any, only the modes are there. */
+  offer(offers: readonly Offer[]): void {
+    this.root.querySelector('.offers')?.remove();
+    if (offers.length === 0) return;
+    const group = document.createElement('div');
+    group.className = 'offers';
+    group.append(...offers.map(({ id, label, about, picture, run }) => {
+      const button = document.createElement('button');
+      button.dataset.offer = id;
+      fill(button, picture, label, about);
+      button.addEventListener('click', run);
+      return button;
+    }));
+    this.root.append(group);
   }
+
+  sync(mode: GameMode): void {
+    for (const button of this.root.querySelectorAll<HTMLElement>('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  }
+}
+
+/** `picture` is a drawing as a path, or whatever shows the animal. */
+function fill(button: HTMLElement, picture: Element | string, label: string, about: string): void {
+  if (typeof picture === 'string') button.innerHTML = `<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${picture}" /></svg>`;
+  else button.append(picture);
+  const text = document.createElement('span');
+  text.append(Object.assign(document.createElement('strong'), { textContent: label }), Object.assign(document.createElement('small'), { textContent: about }));
+  button.append(text);
 }

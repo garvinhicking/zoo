@@ -33,7 +33,8 @@ export class PortraitStudio {
     const data = await this.client.build(animal, this.mode, this.level);
     // Lets the page react to touches between two animals and rests while the tab is hidden.
     await new Promise((resolve) => requestAnimationFrame(resolve));
-    if (this.disposed) throw new Error('Studio is closed');
+    this.check();
+    if (!this.stage) await this.prepare(data);
     if (this.draw(data, canvas)) return;
     // The context got lost: a fresh one usually works.
     this.closeStage();
@@ -41,6 +42,21 @@ export class PortraitStudio {
       this.closeStage();
       throw new Error('WebGL context lost');
     }
+  }
+
+  /** Context and shaders are the slow part. The main view goes on between the steps. */
+  private async prepare(data: MeshSuccess): Promise<void> {
+    const stage = (this.stage = new Stage(null, this.mode, 1));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    this.check();
+    stage.setAnimal(data);
+    // A lost context is noticed while drawing.
+    await stage.prepare().catch(() => {});
+    this.check();
+  }
+
+  private check(): void {
+    if (this.disposed) throw new Error('Studio is closed');
   }
 
   dispose(): void {

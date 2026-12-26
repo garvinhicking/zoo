@@ -65,3 +65,18 @@ Geklärt mit dem Nutzer:
 | Modelle | Fable für die Teile, die gute Qualität erfordern, danach ein Review mit Opus 5.6 |
 
 Reihenfolge: zuerst beide Modi, danach die Tiergruppen 2 bis 8.
+
+## Symbole und Hinweise (26.12.2026, wörtlich)
+
+> Das UI braucht mehr symbole:
+> * "Körperteile" sollen einen Tierkörper anzeigen (Elefant)
+> * "2D" soll wie eine Weltkugel aussehen die je nach Zustand entweder rund und echt, oder flach aussieht
+> * "Vollbild" soll zwei Pfeile haben die nach Aussen zeigen
+> * Unten "Bewegung" soll ein laufendes Tier anzeigen.
+> * "Pause soll ein "||" Symbol zeigen, Weiter dann ein "|>".
+> * Das "Meine Tiere" Menü soll snapshots des gespeicherten Tieres zeigen
+> * Die schwarzen notifications oben links sollen nach 5 sekunden automatisch ausblenden. Die "Undo"-Funktion soll dann im "Modus" Button als Unterpunkt zur Verfügung stehen.
+
+Nachtrag vom selben Tag, wörtlich:
+
+> nochmal zu den buttons: Auch "Entfernen" soll ein "Daumen runter" haben, ein "Fertig/OK" einen Daumen hoch. Die Buttons für "+ Bauchaare" sollen dann auch Haare anzeigen.

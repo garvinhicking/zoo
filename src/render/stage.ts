@@ -374,6 +374,11 @@ export class Stage {
     this.camera.setViewOffset(this.width, this.free, 0, 0, this.width, this.height);
   }
 
+  /** Lets the browser make all shaders in the background, so that the first picture does not hold up the page. */
+  async prepare(): Promise<void> {
+    await this.renderer.compileAsync(this.scene, this.camera);
+  }
+
   render(view: View, motion: MotionState): void {
     this.renderer.info.reset();
     for (const { instance, poser, soft, timeShift } of this.animals) {

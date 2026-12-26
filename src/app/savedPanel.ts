@@ -1,6 +1,7 @@
 import { catalog } from '../catalog';
 import { speciesOf, suggestName, type Animal, type Lineage, type ReadAnimal } from '../save/animal';
-import { isSameAnimal } from '../share/animalLink';
+import { encodeAnimal, isSameAnimal } from '../share/animalLink';
+import { iconOf, setButton, type IconName } from './icons';
 import { AnimalLibrary, MAX_NAME, cleanName, readCurrent, sameName, type CurrentAnimal, type AnimalStorage, type Outcome, type ReadProblem, type SavedAnimal, type Undo, type WriteProblem } from '../save/library';
 
 const WRITE_PROBLEMS: Record<WriteProblem, string> = {
@@ -14,11 +15,6 @@ const READ_PROBLEMS: Record<ReadProblem, string> = {
   damaged: 'Einige gespeicherte Tiere sind beschädigt und fehlen hier.',
   newer: WRITE_PROBLEMS.newer,
   blocked: WRITE_PROBLEMS.blocked,
-};
-const ICONS = {
-  share: 'M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9M20.5 5.2a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0M8.9 12a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0M20.5 18.8a2.7 2.7 0 1 1-5.4 0a2.7 2.7 0 1 1 5.4 0',
-  rename: 'M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5',
-  remove: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v5.5M13.5 10.5v5.5',
 };
 
 export interface SavedPanelHost {
@@ -36,6 +32,8 @@ export interface SavedPanelHost {
   removed(animal: CurrentAnimal): void;
   share(animal: Animal, name: string | null, parents?: Lineage): void;
   close(): void;
+  /** Small picture of an animal. */
+  picture(animal: Animal): HTMLElement;
 }
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -82,15 +80,18 @@ export class SavedPanel {
     this.syncSaveButton();
   }
 
-  /** Animals that are neither in the list nor on the stage. */
+  /** Replaced or deleted animals that are neither in the list nor on the stage, the newest first. */
+  missing(animals = this.library.list().animals): CurrentAnimal[] {
+    const others = new Set([this.host.current().animal, ...animals.flatMap(({ animal }) => animal ?? [])].map((animal) => encodeAnimal(animal)));
+    return this.host.kept().filter(({ animal }) => !others.has(encodeAnimal(animal)));
+  }
+
   private refreshKept(): void {
-    const { animal: shown } = this.host.current();
-    const others = [shown, ...this.animals.flatMap(({ animal }) => animal ?? [])];
-    const kept = this.host.kept().filter(({ animal }) => !others.some((other) => isSameAnimal(other, animal)));
+    const kept = this.missing(this.animals);
     element('kept').hidden = kept.length === 0;
     element('kept-list').replaceChildren(...kept.map((own) => {
       const row = document.createElement('li');
-      const button = loadButton(own.name ?? suggestName(own.animal, () => false), describe(own.animal));
+      const button = loadButton(titleOf(own), describe(own.animal), this.host.picture(own.animal));
       button.addEventListener('click', () => {
         this.host.close();
         this.host.fetch(own);
@@ -225,14 +226,14 @@ export class SavedPanel {
     const row = document.createElement('li');
     row.dataset.name = saved.name;
     const date = saved.savedAt?.toLocaleDateString('de', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric' });
-    const load = loadButton(saved.name, saved.animal ? `${describe(saved.animal)}${date ? ` · ${date}` : ''}${saved.parents ? ' · mit Stammbaum' : ''}` : 'Nicht lesbar in dieser Version');
+    const load = loadButton(saved.name, saved.animal ? `${describe(saved.animal)}${date ? ` · ${date}` : ''}${saved.parents ? ' · mit Stammbaum' : ''}` : 'Nicht lesbar in dieser Version', saved.animal && this.host.picture(saved.animal));
     load.disabled = saved.animal === null;
     if (current) load.setAttribute('aria-current', 'true');
     load.addEventListener('click', () => this.load(saved));
-    const share = iconButton(ICONS.share, `„${saved.name}“ teilen`);
+    const share = iconButton('share', `„${saved.name}“ teilen`);
     share.disabled = saved.animal === null;
     share.addEventListener('click', () => saved.animal && this.host.share(saved.animal, saved.name, saved.parents));
-    const rename = iconButton(ICONS.rename, `„${saved.name}“ umbenennen`);
+    const rename = iconButton('rename', `„${saved.name}“ umbenennen`);
     rename.addEventListener('click', () => {
       this.renaming = saved.name;
       this.say('');
@@ -241,7 +242,7 @@ export class SavedPanel {
       input.focus();
       input.select();
     });
-    const remove = iconButton(ICONS.remove, `„${saved.name}“ löschen`);
+    const remove = iconButton('remove', `„${saved.name}“ löschen`);
     remove.addEventListener('click', () => this.remove(saved.name));
     row.append(load, share, rename, remove);
     return row;
@@ -258,8 +259,8 @@ export class SavedPanel {
     input.autocomplete = 'off';
     input.enterKeyHint = 'done';
     input.setAttribute('aria-label', 'Neuer Name');
-    submit.textContent = 'OK';
-    submit.className = 'ok';
+    setButton(submit, 'thumbUp', 'OK');
+    submit.className = 'ok thumb';
     cancel.type = 'button';
     cancel.textContent = 'Abbrechen';
     const stop = () => {
@@ -292,24 +293,29 @@ export class SavedPanel {
   }
 }
 
-function loadButton(name: string, about: string): HTMLButtonElement {
+/** What a replaced animal is called in the menus. */
+export const titleOf = ({ animal, name }: CurrentAnimal): string => name ?? suggestName(animal, () => false);
+
+function loadButton(name: string, about: string, picture: HTMLElement | null): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = 'load';
-  button.append(Object.assign(document.createElement('strong'), { textContent: name }), Object.assign(document.createElement('small'), { textContent: about }));
+  const text = document.createElement('span');
+  text.append(Object.assign(document.createElement('strong'), { textContent: name }), Object.assign(document.createElement('small'), { textContent: about }));
+  button.append(picture ?? '', text);
   return button;
 }
 
 /** The species of which an animal consists. */
-function describe(animal: Animal): string {
+export function describe(animal: Animal): string {
   const species = speciesOf(animal).map((id) => catalog[id].label);
   const more = species.length > 3 ? ` und ${species.length - 3} mehr` : '';
   return `${species.slice(0, 3).join(', ')}${more}`;
 }
 
-function iconButton(path: string, label: string): HTMLButtonElement {
+function iconButton(icon: IconName, label: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = 'icon';
   button.setAttribute('aria-label', label);
-  button.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}" /></svg>`;
+  button.append(iconOf(icon));
   return button;
 }
