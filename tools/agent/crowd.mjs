@@ -1,4 +1,4 @@
-// The game with 112 species, to find out in time what gets too tight: 54 made-up ones are copies of real ones under
+// The game with 112 species, to find out in time what gets too tight: 46 made-up ones are copies of real ones under
 // the names that are still to come. They only exist in a build outside of the project, never in the game.
 // node tools/agent/crowd.mjs <folder>     -> <folder>/sheets and <folder>/dist (use with ZOO_DIST)
 import { existsSync } from 'node:fs';
@@ -9,7 +9,6 @@ import { build } from 'vite';
 const root = new URL('../..', import.meta.url).pathname;
 const [S, H, A, V, R, W, D, , I] = ['Säugetiere', 'Huftiere', 'Menschen und Affen', 'Vögel', 'Reptilien und Frösche', 'Wassertiere', 'Dinosaurier', 'Fabelwesen', 'Insekten und Krebse'];
 const NAMES = [
-  ['Gorilla', A, 'monkey'], ['Papagei', V, 'eagle'], ['Gepard', S, 'tiger'], ['Eichhörnchen', S, 'mouse'], ['Esel', H, 'horse'], ['Waschbär', S, 'bear'], ['Buckelwal', W, 'dolphin'], ['Orca', W, 'shark'],
   ['Robbe', W, 'dolphin'], ['Faultier', S, 'koala'], ['Otter', S, 'meerkat'], ['Roter Panda', S, 'fox'], ['Biene', I, 'butterfly'], ['Marienkäfer', I, 'butterfly'], ['Meerschweinchen', S, 'hedgehog'], ['Hamster', S, 'mouse'],
   ['Lama', H, 'camel'], ['Leopard', S, 'tiger'], ['Schwarzer Panther', S, 'lion'], ['Fledermaus', S, 'mouse'], ['Seepferdchen', W, 'goldfish'], ['Schwan', V, 'duck'], ['Schnecke', I, 'snake'], ['Spinne', I, 'lobster'],
   ['Krabbe', I, 'lobster'], ['Clownfisch', W, 'goldfish'], ['Velociraptor', D, 'trex'], ['Flugsaurier', D, 'dragon'], ['Schimpanse', A, 'monkey'], ['Wildschwein', H, 'pig'], ['Elch', H, 'deer'], ['Biber', S, 'wombat'],

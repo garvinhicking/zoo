@@ -27,14 +27,14 @@ test('the order by quality names each species exactly once and starts with the b
 test('umlauts follow the German alphabet', () => {
   const [[title, names]] = labels('name');
   expect(title).toBeNull();
-  expect(names.slice(0, 5)).toEqual(['Adler', 'Affe', 'Bär', 'Brachiosaurus', 'Chamäleon']);
+  expect(names.slice(0, 6)).toEqual(['Adler', 'Affe', 'Bär', 'Brachiosaurus', 'Buckelwal', 'Chamäleon']);
   expect(names[names.length - 1]).toBe('Ziege');
 });
 
 test('groups keep the order of the animal list and are sorted inside', () => {
   const groups = labels('group');
   expect(groups.map(([title]) => title)).toEqual([...new Set(SPECIES_IDS.map((id) => catalog[id].group))]);
-  expect(groups[0][1]).toEqual(['Bär', 'Eisbär', 'Elefant', 'Erdmännchen', 'Fuchs', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Koala', 'Löwe', 'Mammut', 'Maus', 'Panda', 'Tiger', 'Wolf', 'Wombat']);
+  expect(groups[0][1]).toEqual(['Bär', 'Eichhörnchen', 'Eisbär', 'Elefant', 'Erdmännchen', 'Fuchs', 'Gepard', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Koala', 'Löwe', 'Mammut', 'Maus', 'Panda', 'Tiger', 'Waschbär', 'Wolf', 'Wombat']);
 });
 
 test('the newest species come first', () => {
