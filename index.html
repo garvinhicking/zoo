@@ -17,6 +17,7 @@
     <main id="stage" aria-label="3D-Ansicht des Tieres"></main>
     <canvas id="flat" role="img" aria-label="Tier als flaches Profilbild" hidden></canvas>
     <canvas id="dust" aria-hidden="true" hidden></canvas>
+    <div id="hearts" aria-hidden="true"></div>
     <canvas id="bones" aria-hidden="true" hidden></canvas>
     <div id="markers"></div>
     <div id="handles" role="group" aria-label="Punkte des Skeletts" hidden></div>
@@ -71,8 +72,15 @@
         </svg>
         <span>Umgebung</span>
       </button>
+      <button id="modes-toggle" class="round" aria-label="Spielmodus" aria-expanded="false" aria-controls="modes">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20L14.500 9.500M14.500 4.500l1.300 3.700 3.700 1.300-3.700 1.300-1.300 3.700-1.300-3.700L9.500 9.500l3.700-1.300zM19.500 15.500v4M17.500 17.500h4M6 4v3M4.500 5.500h3" />
+        </svg>
+        <span>Modus</span>
+      </button>
     </div>
     <p id="hint" role="status" hidden></p>
+    <section id="modes" class="panel" aria-label="Spielmodus" hidden></section>
     <section id="scenery" class="panel" aria-label="Umgebung" hidden></section>
     <section id="saved" class="panel" aria-label="Meine Tiere" hidden>
       <form id="saved-form">
@@ -81,6 +89,7 @@
         <button id="saved-save" class="ok">Speichern</button>
       </form>
       <button id="saved-share">Dieses Tier teilen</button>
+      <button id="saved-tree" hidden>Stammbaum ansehen</button>
       <div id="saved-message" hidden><p id="saved-text" role="status"></p><button id="saved-undo" hidden>Rückgängig</button></div>
       <p id="saved-empty">Noch kein Tier gespeichert.</p>
       <ul id="saved-list" aria-label="Gespeicherte Tiere"></ul>
@@ -97,6 +106,13 @@
         <div class="segments">
           <label><input type="radio" name="mode" value="performance" /><span>Performance</span></label>
           <label><input type="radio" name="mode" value="highQuality" /><span>High Quality</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Mischung beim Paaren</legend>
+        <div class="choices">
+          <label><input type="radio" name="mix" value="parts" checked /><span>Ganze Körperteile, Größen dazwischen</span></label>
+          <label><input type="radio" name="mix" value="colors" disabled /><span>Auch Farben und Muster, kommt später</span></label>
         </div>
       </fieldset>
       <label class="slider">Detailgrad <output id="level-value"></output>
@@ -144,6 +160,33 @@
       <button id="skeleton-ok">Fertig</button>
     </section>
 
+    <section id="breeding" class="panel" aria-label="Paaren" hidden>
+      <div class="mate">
+        <button id="mate-0-edit" class="name"><small>Tier 1</small><strong></strong></button>
+        <button id="mate-0-swap" class="swap" aria-label="Anderes Tier 1 aussuchen" title="Anderes Tier"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500h14.500M15 5l3.500 3.500L15 12M20 15.500H5.500M9 12l-3.500 3.500L9 19" /></svg></button>
+      </div>
+      <label id="breeding-share"><span>Mischung</span><output></output><input type="range" min="0" max="100" step="5" /><output></output></label>
+      <div class="mate">
+        <button id="mate-1-edit" class="name"><small>Tier 2</small><strong></strong></button>
+        <button id="mate-1-swap" class="swap" aria-label="Anderes Tier 2 aussuchen" title="Anderes Tier"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.500h14.500M15 5l3.500 3.500L15 12M20 15.500H5.500M9 12l-3.500 3.500L9 19" /></svg></button>
+      </div>
+      <button id="breeding-start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 19.500C7 15.800 3.500 12.700 3.500 9A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 20.500 9c0 3.700-3.500 6.800-8.500 10.500z" /></svg>Junges</button>
+    </section>
+    <section id="born" class="panel" aria-label="Junges" hidden>
+      <form id="born-form">
+        <label for="born-name">So heißt das Junge</label>
+        <input id="born-name" autocomplete="off" enterkeyhint="done" />
+        <button id="born-save">Speichern</button>
+      </form>
+      <button id="born-again">Noch eins</button>
+      <button id="born-tree">Stammbaum</button>
+      <button id="born-pair">Weiter paaren</button>
+      <button id="born-done">Fertig</button>
+      <p id="born-text" role="status"></p>
+    </section>
+    <section id="mates" class="panel" hidden></section>
+    <div id="breeding-note" hidden><p id="breeding-text"></p><button id="breeding-back"></button></div>
+
     <section id="part" class="panel" aria-labelledby="part-name" hidden>
       <div id="part-head">
         <h2 id="part-name"></h2>
@@ -183,8 +226,23 @@
       <div id="gallery-list"></div>
     </section>
 
+    <section id="tree" role="dialog" aria-modal="true" aria-labelledby="tree-title" hidden>
+      <header>
+        <h2 id="tree-title"></h2>
+        <p id="tree-count"></p>
+        <button id="tree-down"></button>
+        <button id="tree-close">Schließen</button>
+      </header>
+      <div id="tree-grid"></div>
+      <footer>
+        <p><strong id="tree-name"></strong> <span id="tree-about"></span></p>
+        <button id="tree-up">Vorfahren ansehen</button>
+        <button id="tree-load">Dieses Tier laden</button>
+      </footer>
+    </section>
+
     <section id="share" class="dialog" role="dialog" aria-modal="true" aria-labelledby="share-title" hidden>
-      <div class="card">
+      <div id="share-code" class="card">
         <div id="share-qr"></div>
         <div id="share-info">
           <h2 id="share-title"></h2>
@@ -193,8 +251,21 @@
           <div class="actions">
             <button id="share-copy">Link kopieren</button>
             <button id="share-send">Senden …</button>
+            <button id="share-to-text">Als Text (JSON)</button>
             <button id="share-close">Schließen</button>
           </div>
+        </div>
+      </div>
+      <div id="share-words" class="card" hidden>
+        <p id="share-text-say" role="status"></p>
+        <textarea id="share-json" readonly rows="4" aria-label="Dieses Tier als Text" spellcheck="false"></textarea>
+        <button id="share-text-copy">Text kopieren</button>
+        <label for="share-import">Ein Tier aus einem Text laden</label>
+        <textarea id="share-import" rows="4" placeholder="Hier den Text einfügen" autocomplete="off" spellcheck="false"></textarea>
+        <button id="share-text-load">Tier laden</button>
+        <div class="actions">
+          <button id="share-to-code">QR-Code und Link</button>
+          <button id="share-text-close">Schließen</button>
         </div>
       </div>
     </section>

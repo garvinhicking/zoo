@@ -44,6 +44,8 @@ export class CreatureGeometry {
   constructor(
     readonly data: MeshSuccess,
     look: Look,
+    /** Stands the other way round, so that the flat style sees its right side. */
+    private readonly turned = false,
   ) {
     const { mesh, paint, details, skeleton } = data;
     const { colors } = paint;
@@ -98,7 +100,7 @@ export class CreatureGeometry {
     inkSlot.set(slots);
     // Whether it lies on the far side, and 0 for skin, 1 for a detail or 2 for hair.
     const mark = new Uint8Array((first + count) * 2);
-    const far = farSide(skeleton);
+    const far = farSide(skeleton, this.turned);
     for (let v = 0; v < first; v++) mark[v * 2] = far[mesh.boneIndices[v * 4]];
     for (let i = 0; i < count; i++) {
       const v = first + i;

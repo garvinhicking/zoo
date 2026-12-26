@@ -20,6 +20,21 @@ export function qrPath(code: string, prefix = ''): { size: number; path: string 
   return { size: count + 2 * QUIET_ZONE, path };
 }
 
+/**
+ * Largest code that a phone still reads easily from the screen of a tablet, measured with pictures as a camera takes them
+ * (openspec: projektwissen, "QR-Codes prüfen"): version 16 with 81 modules along each side.
+ */
+export const EASY_VERSION = 16;
+/** Bytes for data in a code of that version and of level M. */
+const EASY_BYTES = 453;
+
+/** Whether an address fits into such a code. Much quicker than drawing it. */
+export function isEasyToScan(prefix: string, code: string): boolean {
+  const letters = Math.floor(code.length / 2) * 11 + (code.length % 2) * 6;
+  // Each half begins with its kind (4 bits) and its length (16 and 11 bits in codes of this size).
+  return 20 + 8 * new TextEncoder().encode(prefix).length + 15 + letters <= EASY_BYTES * 8;
+}
+
 /** Fills the element with a QR code that contains the packed text. */
 export async function showQrCode(host: Element, text: string): Promise<void> {
   drawQrCode(host, qrPath(await encodeShareCode(text)), 'QR-Code mit dem Ergebnis');

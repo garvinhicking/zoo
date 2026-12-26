@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { advanceMotion, initialMotion, type Motion } from '../animation/motion';
+import { advanceMotion, initialMotion, motionState, type Motion } from '../animation/motion';
 import { BenchmarkAborted, runBenchmark, type BenchmarkHost } from '../bench/run';
 import {
   CARRIER, NATURAL, SLOT_IDS, SPECIES_IDS, canCarry, catalog, choicesFor, choosePart, hasTwoForms, isBare, isBodySlot, isExtraSlot, isFootSlot, isLegSlot, partAt, uniformSelection, withPosture, type Posture, type Selection, type Shaping, type Size, type SlotId, type SpeciesId, type Stance,
@@ -18,19 +18,24 @@ import { inPose } from '../view/posed';
 import { isBehindBody } from '../view/occlusion';
 import { GestureTracker, HIT_RADIUS, pickHotSpot, pushApart, type Gesture, type HotSpot } from '../view/gestures';
 import { encodeAnimal, readLink } from '../share/animalLink';
+import { decodeFamily } from '../share/familyCode';
 import { showQrCode } from '../share/qr';
-import type { Animal } from '../save/animal';
+import { suggestName, type Animal, type Lineage } from '../save/animal';
+import { Ancestry, type Family } from '../save/ancestry';
 import { loadCurrent, loadReceived, saveCurrent, saveReceived, type AnimalStorage, type CurrentAnimal } from '../save/library';
 import { Stash } from '../save/stash';
 import { loadScenery, saveScenery, type Scenery } from '../scenery/scenery';
 import type { StoppableWorker } from '../render/portraits';
 import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
+import { Breeding } from './breeding';
 import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, saveMotion, suggestMode } from './device';
 import { copyField } from './copy';
+import { FamilyTree } from './familyTree';
 import { bindFullscreen } from './fullscreen';
 import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, shortLabel, sizeLabels } from './labels';
+import { ModePanel, type GameMode } from './modes';
 import { MotionPanel } from './motionPanel';
 import { PartPictures } from './partPictures';
 import { reportRows, reportText } from './report';
@@ -41,7 +46,7 @@ import { SkeletonEditor } from './skeletonEditor';
 import { Trail } from './trail';
 
 /** Panels at the top right, of which at most one is open. */
-const PANELS = ['settings', 'parts', 'animals', 'saved', 'scenery'] as const;
+const PANELS = ['settings', 'parts', 'animals', 'saved', 'scenery', 'modes'] as const;
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -78,6 +83,9 @@ export class App {
   private shaping: Shaping = NATURAL;
   /** Name under which this animal was saved or loaded. */
   private savedName: string | null = null;
+  /** Parents of this animal, which stay the same whatever is changed about it. */
+  private parents: Lineage | undefined;
+  private readonly ancestry = new Ancestry(localStorageOrStub());
   /** What the storage knows about the current animal, to write only changes. */
   private remembered = '';
   /** Until the first animal is visible, a restored one may still turn out to be broken. */
@@ -87,6 +95,9 @@ export class App {
   private readonly saved: SavedPanel;
   private readonly gallery: Gallery;
   private readonly share: SharePanel;
+  private readonly tree: FamilyTree;
+  private readonly breeding: Breeding;
+  private readonly modes: ModePanel;
   private readonly trail: Trail;
   /** Own animals that something else has replaced. */
   private readonly stash = new Stash(localStorageOrStub());
@@ -172,28 +183,44 @@ export class App {
       readAddress: () => this.openLink(),
     }, window);
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
+    this.breeding = this.createBreeding(createWorker);
+    this.modes = new ModePanel(element('modes'), (mode) => this.chooseMode(mode));
     this.bindControls();
     this.bindShapeControls();
     this.bindGestures(element('stage'));
     this.createPartList();
     this.createAnimalList();
     this.saved = new SavedPanel(localStorageOrStub(), {
-      current: () => ({ animal: { selection: this.selection, shaping: this.shaping }, name: this.savedName }),
-      show: (animal, name) => {
+      current: () => this.current,
+      show: (animal, name, parents) => {
         this.keepOwn(animal);
-        this.showAnimal(animal, name);
+        this.showAnimal(animal, name, parents);
       },
+      secure: (parents) => this.ancestry.keep(parents),
+      showTree: () => this.showTree(),
       kept: () => this.stash.list(),
       fetch: (animal) => this.fetchBack(animal),
-      removed: (animal) => isNatural(animal.animal) || this.stash.keep(animal, true),
+      removed: (animal) => this.keepQuietly(animal),
       setName: (name) => {
         this.savedName = name;
         this.remember();
       },
-      share: (animal, name) => this.share.open(animal, name),
+      share: (animal, name, parents) => this.share.open(animal, name, this.ancestry.family(parents)),
       close: () => this.togglePanel(null),
     });
-    this.share = new SharePanel((open) => this.blockBackground(open));
+    this.share = new SharePanel((open) => this.blockBackground(open), (text) => {
+      this.togglePanel(null);
+      this.receive(text.animal, text.name, text.family, text.replaced);
+    });
+    this.tree = new FamilyTree({
+      createWorker,
+      toggled: (open) => this.coverBy(open, null),
+      choose: ({ animal, name, parents }) => {
+        const own = { selection: animal!.selection, shaping: animal!.shaping };
+        this.keepOwn(own);
+        this.showAnimal(own, name, parents ? this.ancestry.add(parents) : undefined);
+      },
+    });
     this.motions = new MotionPanel(element, {
       choose: (motion) => this.chooseMotion(motion),
       pause: (paused) => (paused ? this.pause() : this.resume()),
@@ -227,7 +254,7 @@ export class App {
     this.gallery = new Gallery({
       createWorker,
       quality: () => ({ mode: this.mode, level: this.level }),
-      toggled: (open) => this.coverByGallery(open),
+      toggled: (open) => this.coverBy(open, 'animals-toggle'),
       choose: (species) => this.showSpecies(species),
     });
     this.restoreAnimal();
@@ -236,6 +263,7 @@ export class App {
     element('flat').addEventListener('click', () => this.togglePanel(null));
     window.addEventListener('resize', () => {
       this.layout();
+      this.breeding.resized();
       if (!this.resting) return;
       // Rotating a device fires several events; the picture stretches until the last one.
       clearTimeout(this.redraw);
@@ -274,18 +302,26 @@ export class App {
       dust: this.dust.particles,
       gallery: this.gallery.debug,
       skeleton: this.editor.debug,
+      breeding: this.breeding.debug,
+      tree: this.tree.debug,
+      name: this.savedName,
+      parents: this.parents,
     };
   }
 
   // --- building -----------------------------------------------------------
 
   private requestBuild(changing: SlotId | null = null, dust = true): void {
+    if (this.breeding.holdsStage) {
+      this.breeding.rebuild();
+      return;
+    }
     // Several quick changes in different places cover the whole animal.
     this.changing = this.dust.covering && this.changing !== changing ? null : changing;
     element('busy').hidden = false;
     // The dust shows the progress as soon as there is an animal to cover.
     element('busy').classList.toggle('spoken', this.build !== null && !this.resting);
-    if (dust && this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null);
+    if (dust && this.build && !this.benchmark && !this.resting) this.dust.cover(this.changing === null ? 'animal' : 'part');
     this.builder.request({ selection: this.selection, shaping: this.shaping, mode: this.mode, level: this.level });
   }
 
@@ -295,6 +331,9 @@ export class App {
   }
 
   private showBuild(data: MeshSuccess): void {
+    // Ordered before two animals took the stage.
+    if (this.breeding.holdsStage) return;
+    const first = this.build === null;
     this.build = { data };
     if (!data.preview) {
       element('busy').hidden = true;
@@ -344,11 +383,18 @@ export class App {
     if (this.resting) this.drawFlat();
     this.buildWaiter?.resolve();
     this.buildWaiter = null;
+    // A reload has interrupted the breeding mode. An animal out of a link comes first.
+    if (first && !this.linked) this.breeding.resume();
+  }
+
+  /** View of everything that is on the stage: one animal, or two in the breeding mode. */
+  private whole(): View {
+    return this.breeding.whole() ?? overview(inPose(this.build!.data.skeleton), this.aspect());
   }
 
   /** Remembers how the whole animal is seen. */
   private measureWhole(): void {
-    const whole = overview(inPose(this.build!.data.skeleton), this.aspect());
+    const whole = this.whole();
     this.wholeDistance = whole.distance;
     this.stage.setWhole(whole);
   }
@@ -358,6 +404,78 @@ export class App {
     const field = new CreatureField(inPose(this.build!.data.skeleton), 0);
     this.clearance = (x, y, z) => field.distance(x, y, z);
     this.rig?.setClearance(this.clearance);
+  }
+
+  // --- ways to play ---------------------------------------------------------
+
+  private chooseMode(mode: GameMode): void {
+    this.togglePanel(null);
+    if (mode === 'breed' && !this.breeding.isOpen) {
+      this.select(null);
+      this.resume();
+      // Whatever the animal was doing, now it stands still at its place.
+      Object.assign(this.motion, motionState('stand', { time: this.motion.time, beat: this.motion.beat, ground: this.motion.ground, calm: this.motion.calm, apart: this.motion.apart }));
+      this.breeding.open();
+    } else if (mode === 'build') {
+      this.breeding.close();
+    }
+  }
+
+  private createBreeding(createWorker: () => StoppableWorker): Breeding {
+    return new Breeding({
+      createWorker, storage: localStorageOrStub(), ancestry: this.ancestry, dust: this.dust,
+      stage: () => this.stage,
+      rig: () => this.rig,
+      aspect: () => this.aspect(),
+      margin: () => (document.body.classList.contains('folded') ? 0 : 1 - element('toolbar').offsetLeft / window.innerWidth),
+      quality: () => ({ mode: this.mode, level: this.level }),
+      current: () => this.current,
+      built: () => (this.build && element('busy').hidden && !this.build.data.preview ? this.build.data : null),
+      present: (animal, data) => this.present(animal, data),
+      renew: () => this.requestBuild(),
+      closePanels: () => this.togglePanel(null),
+      fade: () => this.fadeOut(),
+      seen: (view) => this.seen(view),
+      keepQuietly: (animal) => this.keepQuietly(animal),
+      forget: (animal) => this.stash.drop(animal),
+      saved: () => this.saved.list(),
+      freeName: (name, animal) => this.saved.freeName(name, animal),
+      setName: (name) => {
+        this.savedName = name;
+        this.remember();
+      },
+      save: (name) => this.saved.saveAs(name),
+      showTree: () => this.showTree(),
+      changed: () => {
+        this.modes.sync(this.breeding.isOpen ? 'breed' : 'build');
+        this.syncControls();
+        this.layout();
+        this.trail.changed();
+      },
+      busy: (on) => {
+        element('busy').hidden = !on;
+        element('busy').classList.toggle('spoken', this.dust.covering);
+      },
+      warn: (text) => {
+        this.note = { kind: 'problem', text };
+        this.syncNotice();
+      },
+    });
+  }
+
+  /** Puts an animal on the stage whose mesh is there already. */
+  private present({ animal: { selection, shaping }, name, parents }: CurrentAnimal, data: MeshSuccess): void {
+    Object.assign(this, { selection, shaping, savedName: name, parents });
+    this.reframe = false;
+    this.syncControls();
+    this.showBuild(data);
+    this.layout();
+    this.rig?.glideTo(this.seen(this.whole()));
+  }
+
+  private showTree(): void {
+    const { animal, name, parents } = this.current;
+    this.tree.open({ animal, name: name ?? suggestName(animal, () => false), parents: this.ancestry.family(parents) });
   }
 
   // --- skeleton -----------------------------------------------------------
@@ -400,6 +518,7 @@ export class App {
   }
 
   private failBuild(message: string): void {
+    if (this.breeding.holdsStage) return;
     if (!this.build && this.restored) {
       // A shared animal has failed: the own one may still work. An own one that fails is kept for another try.
       const own = this.linked ? this.stash.list()[0] : undefined;
@@ -408,7 +527,7 @@ export class App {
       if (!this.linked) this.keepOwn({ selection: uniformSelection('elephant'), shaping: NATURAL });
       this.linked = false;
       this.restored = own !== undefined;
-      this.showAnimal(own?.animal ?? { selection: uniformSelection('elephant'), shaping: NATURAL }, own?.name ?? null);
+      this.showAnimal(own?.animal ?? { selection: uniformSelection('elephant'), shaping: NATURAL }, own?.name ?? null, own?.parents);
       if (linked) this.note = { kind: 'problem', text: 'Das geteilte Tier lässt sich hier nicht darstellen.' };
       this.syncNotice();
       return;
@@ -424,6 +543,7 @@ export class App {
       this.shaping = this.build.data.skeleton.shaping;
       // The name may belong to the animal that failed.
       this.savedName = null;
+      this.parents = undefined;
       this.remember();
       this.stash.drop({ selection: this.selection, shaping: this.shaping });
       if (this.fetched) this.stash.keep(this.fetched);
@@ -439,6 +559,7 @@ export class App {
     if (last) {
       ({ selection: this.selection, shaping: this.shaping } = last.animal);
       this.savedName = last.name;
+      this.parents = last.parents;
       this.restored = true;
       // The page was left before the animal was replaced.
       this.stash.drop(last.animal);
@@ -461,20 +582,26 @@ export class App {
       this.syncNotice();
       return false;
     }
-    const { selection, shaping, replaced: unknown } = link.animal;
-    const animal: Animal = { selection, shaping };
-    const name = link.name && this.saved.freeName(link.name, animal);
+    const { selection, shaping, replaced } = link.animal;
+    this.receive({ selection, shaping }, link.name, decodeFamily(link.family), replaced.length > 0);
+    return true;
+  }
+
+  /** Shows an animal that somebody has sent as a link or as text, and keeps the own one. */
+  private receive(animal: Animal, sent: string | null, family: Family | null, replaced: boolean): void {
+    const name = sent && this.saved.freeName(sent, animal);
     this.keepOwn(animal);
     this.received = encodeAnimal(animal);
     saveReceived(localStorageOrStub(), this.received);
+    const parents = family ? this.ancestry.add(family) : undefined;
+    this.ancestry.keep(parents);
     // Written at once, because the link is gone from the address when somebody reloads too early.
-    saveCurrent(localStorageOrStub(), { animal, name });
+    const problem = saveCurrent(localStorageOrStub(), { animal, name, parents });
     if (!this.build) this.restored = this.linked = true;
-    this.showAnimal(animal, name);
+    this.showAnimal(animal, name, parents);
     this.remembered = this.fingerprint(animal);
-    this.note = { kind: 'received', text: `${name ? `„${name}“` : 'Das geteilte Tier'} ist da.${unknown.length > 0 ? ' Einige Teile sind hier unbekannt und wurden ersetzt.' : ''}` };
+    this.note = { kind: 'received', text: `${name ? `„${name}“` : 'Das geteilte Tier'} ist da.${family ? ' Seine Eltern sind auch dabei.' : ''}${replaced ? ' Einige Teile sind hier unbekannt und wurden ersetzt.' : ''}${problem === 'full' ? ' Der Speicher ist voll, es bleibt nur bis zum Neuladen.' : ''}` };
     this.syncNotice();
-    return true;
   }
 
   /** Only an animal that could be built is kept, so that a broken one cannot spoil every start. */
@@ -484,11 +611,15 @@ export class App {
     const fingerprint = this.fingerprint({ selection, shaping });
     if (fingerprint === this.remembered) return;
     this.remembered = fingerprint;
-    saveCurrent(localStorageOrStub(), { animal: { selection, shaping }, name: this.savedName });
+    saveCurrent(localStorageOrStub(), { animal: { selection, shaping }, name: this.savedName, parents: this.parents });
   }
 
   private fingerprint(animal: Animal): string {
-    return JSON.stringify([animal, this.savedName]);
+    return JSON.stringify([animal, this.savedName, this.parents]);
+  }
+
+  private get current(): CurrentAnimal {
+    return { animal: { selection: this.selection, shaping: this.shaping }, name: this.savedName, ...(this.parents && { parents: this.parents }) };
   }
 
   // --- state changes ------------------------------------------------------
@@ -505,7 +636,7 @@ export class App {
     if (!this.benchmark) this.stage.setScenery(this.scenery);
     this.stage.setFlat(this.wantsFlat && wasFlat);
     // Keep the current animal visible until the new one is ready.
-    if (this.build) this.stage.setAnimal(this.build.data);
+    if (!this.breeding.restage() && this.build) this.stage.setAnimal(this.build.data);
     this.layout();
     this.statsSince = 0;
   }
@@ -534,6 +665,7 @@ export class App {
   /** What the animal does right now: it holds still while one of its parts is being changed. */
   private get currentMotion(): Motion {
     if (this.benchmark) return 'walk';
+    if (this.breeding.motion) return this.breeding.motion;
     if (this.editor.isOpen) return this.editor.isTrying ? this.trial ?? this.motionChoice : 'stand';
     return this.active ? 'stand' : this.motionChoice;
   }
@@ -637,8 +769,8 @@ export class App {
 
   /** Things that lie on top of each other right now, for the back button of the browser. */
   private get openThings(): number {
-    const { active, editor, gallery, share, panelOpen } = this;
-    return [active !== null || editor.isOpen, gallery.isOpen, panelOpen, share.isOpen, !element('benchmark').hidden].filter(Boolean).length;
+    const { active, editor, gallery, share, tree, panelOpen } = this;
+    return this.breeding.openThings + [active !== null || editor.isOpen, gallery.isOpen, tree.isOpen, panelOpen, share.isOpen, !element('benchmark').hidden].filter(Boolean).length;
   }
 
   /** What the Escape key and the back button do. */
@@ -646,12 +778,15 @@ export class App {
     if (this.share.isOpen) this.share.close();
     else if (!element('benchmark').hidden) this.closeBenchmark();
     else if (this.gallery.isOpen) this.gallery.close();
+    else if (this.tree.isOpen) this.tree.close();
     else if (this.panelOpen) this.togglePanel(null);
     else if (this.editor.isOpen) this.editor.close();
-    else this.select(null);
+    else if (this.active) this.select(null);
+    else this.breeding.closeTop();
   }
 
   private togglePanel(name: (typeof PANELS)[number] | null, keepMotions = false): void {
+    if (name) this.breeding.closePicker();
     if (!keepMotions) this.motions.show(false);
     const wasOpen = !element('scenery').hidden;
     for (const id of PANELS) {
@@ -722,12 +857,17 @@ export class App {
 
   /** Offers to fetch the animal on the stage back, unless it is easy to get anyway. */
   private keepOwn(next: Animal): void {
-    const animal: Animal = { selection: this.selection, shaping: this.shaping };
+    const { animal } = this.current;
     const text = encodeAnimal(animal);
-    if (isNatural(animal) || text === encodeAnimal(next) || this.saved.holds(animal)) return;
+    if ((!this.parents && isNatural(animal)) || text === encodeAnimal(next) || this.saved.holds(animal)) return;
     // An animal that somebody else has sent must not take the place of the own one.
-    this.stash.keep({ animal, name: this.savedName }, text === this.received && this.stash.announced);
+    this.stash.keep(this.current, text === this.received && this.stash.announced);
     this.syncNotice();
+  }
+
+  /** Keeps an own animal without a word about it. */
+  private keepQuietly(own: CurrentAnimal): void {
+    if ((own.parents || !isNatural(own.animal)) && !this.saved.holds(own.animal)) this.stash.keep(own, true);
   }
 
   /** Brings a replaced animal back. The one on the stage takes its place, so that nothing gets lost. */
@@ -738,7 +878,7 @@ export class App {
     this.stash.drop(wanted.animal);
     this.keepOwn(wanted.animal);
     const kept = this.stash.announced;
-    this.showAnimal(wanted.animal, wanted.name);
+    this.showAnimal(wanted.animal, wanted.name, wanted.parents);
     this.remembered = this.fingerprint(wanted.animal);
     this.fetched = wanted;
     if (kept) this.note = { kind: 'swapped', text: 'Getauscht. Das andere Tier ist noch da.' };
@@ -756,7 +896,7 @@ export class App {
   }
 
   /** The hidden main view rests completely while the overview renders. */
-  private coverByGallery(open: boolean): void {
+  private coverBy(open: boolean, opener: string | null): void {
     if (open) this.editor.close();
     this.blockBackground(open);
     if (open) {
@@ -765,14 +905,16 @@ export class App {
       return;
     }
     if (!this.resting) this.startLoop();
-    element('animals-toggle').focus();
+    if (opener) element(opener).focus();
   }
 
   /** Replaces the whole animal. */
-  private showAnimal({ selection, shaping }: Animal, name: string | null): void {
+  private showAnimal({ selection, shaping }: Animal, name: string | null, parents?: Lineage): void {
+    this.breeding.interrupt();
     this.selection = selection;
     this.shaping = shaping;
     this.savedName = name;
+    this.parents = parents;
     this.note = null;
     this.syncNotice();
     this.select(null);
@@ -895,7 +1037,7 @@ export class App {
     this.syncPartList();
     const slot = this.active;
     element('part').hidden = !slot;
-    element('motion').hidden = slot !== null || this.editor.isOpen;
+    element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null;
     document.body.classList.toggle('editing', this.editor.isOpen);
     document.body.classList.toggle('choosing', slot !== null);
     if (!slot) return;
@@ -955,7 +1097,7 @@ export class App {
       if (gesture.kind === 'tap') {
         const slot = pickHotSpot(this.spots, gesture.x, gesture.y);
         if (slot) this.select(slot);
-        else this.togglePanel(null);
+        else if (this.panelOpen || !this.breeding.tap(gesture.x, gesture.y)) this.togglePanel(null);
       } else if (gesture.kind === 'drag') {
         if (!this.flatMode) this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
       } else {
@@ -1021,7 +1163,7 @@ export class App {
     this.syncFlatMode();
     if (!this.rig || !this.build) return;
     const skeleton = inPose(this.build.data.skeleton);
-    const whole = overview(skeleton, this.aspect());
+    const whole = this.whole();
     const back = this.before3d;
     if (on) {
       // A close view of a part or of the skeleton belongs to what is open, not to what comes afterwards.
@@ -1104,7 +1246,7 @@ export class App {
     const above = (id: string) => window.innerHeight - element(id).getBoundingClientRect().top;
     // The motions stand above the bar of the skeleton, however high it is.
     if (this.editor.isOpen) document.body.style.setProperty('--bar', `${above('skeleton')}px`);
-    const bar = above(this.motions.open ? 'motions' : this.editor.isOpen ? 'skeleton' : this.active ? 'part' : 'motion');
+    const bar = above(this.motions.open ? 'motions' : this.breeding.bar && !this.active ? this.breeding.bar : this.editor.isOpen ? 'skeleton' : this.active ? 'part' : 'motion');
     // On an upright screen the surroundings lie at the bottom as well.
     const scenery = element('scenery').hidden ? 0 : above('scenery');
     return scenery < window.innerHeight * 0.7 ? Math.max(bar, scenery) : bar;
@@ -1187,7 +1329,7 @@ export class App {
   }
 
   private frame(time: number): void {
-    if (this.gallery.isOpen) {
+    if (this.gallery.isOpen || this.tree.isOpen) {
       this.looping = false;
       return;
     }
@@ -1208,10 +1350,11 @@ export class App {
       // While a finger pulls at a joint, a standing animal holds its breath.
       const still = this.editor.dragging && this.motion.progress >= 1;
       this.motion = advanceMotion(this.motion, still ? 0 : dt, this.currentMotion, this.stage.stride, this.stage.tempo);
+      this.breeding.frame(dt);
       this.stage.render(this.benchmarkView ?? this.rig.view, this.motion);
       this.placeMarkers(time);
       this.editor.draw();
-      this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.dustPoint());
+      this.dust.frame(dt, window.innerWidth, window.innerHeight, () => this.breeding.dustPoint() ?? this.dustPoint());
       this.updateStats(time);
     }
     const waiters = this.frameWaiters;
@@ -1226,7 +1369,7 @@ export class App {
   }
 
   private placeMarkers(time: number): void {
-    if (this.benchmark || this.pausedFrom || this.editor.isOpen || !this.showMarkers) {
+    if (this.benchmark || this.pausedFrom || this.editor.isOpen || this.breeding.bar || !this.showMarkers) {
       element('markers').hidden = true;
       this.spots = [];
       return;
@@ -1300,6 +1443,7 @@ export class App {
   private async startBenchmark(): Promise<void> {
     if (this.benchmark || !this.build) return;
     this.editor.close();
+    this.breeding.close();
     this.resume();
     this.syncControls();
     const controller = (this.benchmark = new AbortController());
@@ -1385,7 +1529,7 @@ export class App {
   /** Nothing behind the dialog may change the measurement. */
   private blockBackground(blocked: boolean): void {
     this.trail.changed();
-    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'toolbar', 'saved', 'notice']) element(id).inert = blocked;
+    for (const id of ['stage', 'markers', 'motion', 'motions', 'part', 'skeleton', 'handles', 'toolbar', 'saved', 'notice', 'breeding', 'born', 'breeding-note', 'mates']) element(id).inert = blocked;
   }
 
   private closeBenchmark(): void {

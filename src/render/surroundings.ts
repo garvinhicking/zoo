@@ -23,6 +23,8 @@ export interface SurroundingsState {
   height: number;
   /** Tangent of half the angle that the picture covers sideways; only used by the flat look. */
   wide?: number;
+  /** Middle between two animals and half of their distance; only while there are two. */
+  apart?: readonly [number, number];
 }
 
 /** Height of the waves in front of the animal in the flat look. */
@@ -47,6 +49,8 @@ export class Surroundings {
   /** Strength of the ripples around the body and of the soft spot below it. */
   private readonly wet = { value: 1 };
   private readonly spot: { value: number };
+  /** Where the soft spots lie: middle between them and half of their distance. */
+  private readonly spots = { value: new Vector2(0.2, 0) };
   private readonly shade: number;
 
   /** `flat` draws everything in the plain colours of the pause, without any light. */
@@ -76,7 +80,7 @@ export class Surroundings {
     if (kind) this.add(this.particleGeometry(kind, high), this.particleMaterial(kind), 3);
   }
 
-  update({ travel, time, eye, level, hull, height, wide }: SurroundingsState): void {
+  update({ travel, time, eye, level, hull, height, wide, apart }: SurroundingsState): void {
     const { uniforms, landscape } = this;
     uniforms.travel.value = travel % landscape.period;
     // Small numbers keep the graphics card precise.
@@ -87,6 +91,7 @@ export class Surroundings {
     this.hull.value.set(hull.z, hull.halfWidth, hull.halfLength);
     this.wet.value = Math.max(0, 1 - Math.abs(height) / 0.9);
     this.spot.value = this.shade * paleness(height);
+    this.spots.value.set(apart?.[0] ?? 0.2, apart?.[1] ?? 0);
     this.sky.position.copy(eye);
     // As in the pause, the sky turns so that sun or moon can be seen in its corner.
     if (wide !== undefined) this.sky.rotation.y = -Math.PI / 2 + 0.76 * Math.atan(wide) - BODY_AZIMUTH;
@@ -154,7 +159,7 @@ export class Surroundings {
     const material = new MeshLambertMaterial({ vertexColors: true, color: color(tint) });
     const own = {
       glow: { value: glow }, snow: { value: snow },
-      spot: this.spot,
+      spot: this.spot, spots: this.spots,
       caustics: { value: scenery.backdrop === 'underwater' ? 0.2 : 0 },
     };
     material.onBeforeCompile = (shader) => {
@@ -169,14 +174,15 @@ export class Surroundings {
           varying vec3 vPlace;
           varying float vUp;
           varying float vGlow;
-          uniform float glow, snow, spot, caustics, time, travel;`,
+          uniform float glow, snow, spot, caustics, time, travel;
+          uniform vec2 spots;`,
         )
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuse, vec3(1.0), 0.3) * vec3(0.92, 0.95, 1.0), snow * smoothstep(0.35, 0.75, vUp));
-          // Soft dark spot below the animal.
-          float under = 1.0 - min(1.0, length((vPlace.xz - vec2(0.0, 0.2)) / vec2(1.5, 2.7)));
+          // Soft dark spot below the animal, or below both.
+          float under = 1.0 - min(1.0, length(vec2(vPlace.x, abs(vPlace.z - spots.x) - spots.y) / vec2(1.5, 2.7)));
           diffuseColor.rgb *= 1.0 - spot * under * step(vPlace.y, 1.2);
           if (caustics > 0.0) {
             vec2 c = vPlace.xz + vec2(0.0, travel);
@@ -196,7 +202,7 @@ export class Surroundings {
     const material = new MeshBasicMaterial({ vertexColors: true, fog: false });
     const own = {
       light: { value: color(light) }, snowy: { value: color(scale(tint, 0.95)) }, horizon: { value: color(sky[0]) },
-      air: { value: new Vector4(fog[0], fog[1], snow, glow) }, level: { value: Math.min(1.05, 0.45 + 0.24 * sun.intensity) }, below: { value: this.atSea ? 0 : 0.45 },
+      air: { value: new Vector4(fog[0], fog[1], snow, glow) }, level: { value: Math.min(1.05, 0.45 + 0.24 * sun.intensity) }, below: { value: this.atSea ? 0 : 0.45 }, spots: this.spots,
     };
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms, own);
@@ -210,10 +216,10 @@ export class Surroundings {
         .replace('#include <begin_vertex>', 'vec3 transformed = passingBy(position);')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvPlace = vec4(transformed, -mvPosition.z);\nif (place.w < 0.5) vPlace.x = 1000.0;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 horizon;\nuniform vec4 air;\nuniform float below;\nvarying vec4 vPlace;\nvarying float vShine;')
+        .replace('#include <common>', '#include <common>\nuniform vec3 horizon;\nuniform vec4 air;\nuniform float below;\nuniform vec2 spots;\nvarying vec4 vPlace;\nvarying float vShine;')
         .replace('#include <color_fragment>', `
           diffuseColor.rgb = vColor.rgb;
-          float under = 1.0 - min(1.0, length(vec2(vPlace.x / 1.5, (vPlace.z - 0.2) / 2.7)));
+          float under = 1.0 - min(1.0, length(vec2(vPlace.x / 1.5, (abs(vPlace.z - spots.x) - spots.y) / 2.7)));
           if (vPlace.y < 0.6) diffuseColor.rgb *= 1.0 - below * under;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.8, 0.42), vShine);
           diffuseColor.rgb = mix(diffuseColor.rgb, horizon, clamp((vPlace.w - air.x) / (air.y - air.x), 0.0, 1.0));`);

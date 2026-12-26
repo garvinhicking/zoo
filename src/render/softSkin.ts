@@ -116,6 +116,17 @@ export class AnimalBones extends Skeleton {
     // Joints are given relative to the animal, which may stand anywhere.
     const place = this.root.parent?.matrixWorld.elements;
     if (!place) return;
+    if (place[0] < 0) {
+      // Turned around to face another animal: so do the pivots, their hinges and the swing of tissue and hair.
+      for (let j = 0; j < JOINT_TEXELS; j++) turnAround(target, j * 4);
+      for (let j = 0; j < 2; j++) turnAround(target, (SWAY_TEXEL + j) * 4);
+    }
     for (let j = 0; j < JOINT_TEXELS / 2; j++) for (let k = 0; k < 3; k++) target[j * 8 + k] += place[12 + k];
   }
+}
+
+/** Half a turn around the vertical axis. */
+function turnAround(values: Float32Array | number[], at: number): void {
+  values[at] = -values[at];
+  values[at + 2] = -values[at + 2];
 }

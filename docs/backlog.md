@@ -4,11 +4,10 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 
 | Platz | Change |
 |---|---|
-| 1 | `paarungsmodus`: zwei Tiere, Kind, Stammbaum, JSON-Export und -Import (siehe `docs/anforderungen.md`) |
-| 2 | `kartoffel-grundgeruest`: freier Bauplan, Skelett, Haut, Gang ohne feste Körperstellen (Fable, Branch `kartoffel`) |
 | 2 | `kartoffel-werkstatt`: Bedienung mit Ziehen, Löchern, Steckern, Tönen; danach Review mit Opus 5.6 |
 | 2 | `kartoffel-teilen`: Speichern und Teilen, beide Verbindungsarten, übrige Bewegungen |
 | 3 | `auswahl-fuer-viele-arten`: Bilder der Teileauswahl aufteilen, Auswahl nach Tiergruppen gliedern; nötig vor Gruppe 2 |
+| 3 | `modell-qualitaet-7`: nur die klar schwachen Arten Mensch, Krake, Nashorn, Delfin, Koala, Hummer, Erdmännchen, Nilpferd (Review von Build 55 im archivierten Change `modell-qualitaet-6`) |
 | 3 | `neue-arten-2`: Gorilla, Papagei, Gepard, Eichhörnchen, Esel, Waschbär, Wal (Buckelwal), Orca |
 | 4 | `neue-arten-3`: Robbe, Faultier, Otter, Roter Panda, Biene*, Marienkäfer*, Meerschweinchen, Hamster |
 | 5 | `neue-arten-4`: Lama, Leopard, Schwarzer Panther, Fledermaus*, Seepferdchen*, Schwan, Schnecke*, Spinne* |

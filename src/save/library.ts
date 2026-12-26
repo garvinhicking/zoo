@@ -1,10 +1,10 @@
-import { isNewer, isRecord, readAnimal, writeAnimal, type Animal, type ReadAnimal } from './animal';
+import { isNewer, isRecord, readAnimal, readLineage, writeAnimal, type Animal, type Lineage, type ReadAnimal } from './animal';
 
 export type AnimalStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
-const LIBRARY_KEY = 'zoo.animals';
+export const LIBRARY_KEY = 'zoo.animals';
 const DAMAGED_KEY = 'zoo.animals.damaged';
-const CURRENT_KEY = 'zoo.current';
+export const CURRENT_KEY = 'zoo.current';
 /** Text of the shared animal that was opened last. */
 const RECEIVED_KEY = 'zoo.received';
 const LIBRARY_VERSION = 1;
@@ -19,6 +19,8 @@ export interface SavedAnimal {
   savedAt: Date | null;
   /** Null if this version cannot read it. */
   animal: ReadAnimal | null;
+  /** Only for animals that were bred. */
+  parents?: Lineage;
 }
 
 /** Why the stored list could not be read as it is. */
@@ -42,13 +44,13 @@ export class AnimalLibrary {
 
   list(): { animals: SavedAnimal[]; problem: ReadProblem | null } {
     const { entries, problem } = this.read();
-    return { animals: entries.map((entry) => ({ name: entry.name, savedAt: readDate(entry.savedAt), animal: readAnimal(entry.animal) })), problem };
+    return { animals: entries.map((entry) => ({ name: entry.name, savedAt: readDate(entry.savedAt), animal: readAnimal(entry.animal), ...lineageOf(entry) })), problem };
   }
 
   /** Adds the animal at the top, or replaces the one of the same name in its place. */
-  save(name: string, animal: Animal, now: Date): Outcome {
+  save(name: string, animal: Animal, now: Date, parents?: Lineage): Outcome {
     return this.change((entries) => {
-      const entry = { name, savedAt: now.toISOString(), animal: writeAnimal(animal) };
+      const entry = { name, savedAt: now.toISOString(), animal: writeAnimal(animal), ...(parents && { parents }) };
       const index = find(entries, name);
       if (index < 0) entries.unshift(entry);
       else return { ok: true, undo: { entry: entries.splice(index, 1, entry)[0], index } };
@@ -121,6 +123,7 @@ export class AnimalLibrary {
 export interface CurrentAnimal {
   animal: Animal;
   name: string | null;
+  parents?: Lineage;
 }
 
 export function loadCurrent(storage: AnimalStorage): CurrentAnimal | null {
@@ -130,9 +133,10 @@ export function loadCurrent(storage: AnimalStorage): CurrentAnimal | null {
     return null;
   }
 }
-/** Fails silently: the animal then lasts until reload. */
-export const saveCurrent = (storage: AnimalStorage, current: CurrentAnimal): void =>
-  void write(storage, CURRENT_KEY, JSON.stringify({ name: current.name, animal: writeAnimal(current.animal) }));
+/** If it fails, the animal lasts until reload. */
+export const saveCurrent = (storage: AnimalStorage, current: CurrentAnimal): 'full' | 'blocked' | null => write(storage, CURRENT_KEY, JSON.stringify(writeCurrent(current)));
+
+export const writeCurrent = ({ animal, name, parents }: CurrentAnimal) => ({ name, animal: writeAnimal(animal), ...(parents && { parents }) });
 
 export function loadReceived(storage: AnimalStorage): string | null {
   try {
@@ -148,8 +152,13 @@ export function readCurrent(data: unknown): CurrentAnimal | null {
   const animal = isRecord(data) ? readAnimal(data.animal) : null;
   if (!isRecord(data) || !animal) return null;
   const { selection, shaping } = animal;
-  return { animal: { selection, shaping }, name: (typeof data.name === 'string' && cleanName(data.name)) || null };
+  return { animal: { selection, shaping }, name: (typeof data.name === 'string' && cleanName(data.name)) || null, ...lineageOf(data) };
 }
+
+const lineageOf = (data: Record<string, unknown>): { parents?: Lineage } => {
+  const parents = readLineage(data.parents);
+  return parents ? { parents } : {};
+};
 
 const find = (entries: readonly Entry[], name: string) => entries.findIndex((entry) => sameName(entry.name, name));
 
@@ -158,7 +167,7 @@ function readDate(value: unknown): Date | null {
   return date && !Number.isNaN(date.getTime()) ? date : null;
 }
 
-function parse(text: string): unknown {
+export function parse(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {
@@ -166,7 +175,7 @@ function parse(text: string): unknown {
   }
 }
 
-function write(storage: AnimalStorage, key: string, text: string): 'full' | 'blocked' | null {
+export function write(storage: AnimalStorage, key: string, text: string): 'full' | 'blocked' | null {
   try {
     storage.setItem(key, text);
     return null;

@@ -1,5 +1,5 @@
 import { catalog } from '../catalog';
-import { speciesOf, suggestName, type Animal, type ReadAnimal } from '../save/animal';
+import { speciesOf, suggestName, type Animal, type Lineage, type ReadAnimal } from '../save/animal';
 import { isSameAnimal } from '../share/animalLink';
 import { AnimalLibrary, MAX_NAME, cleanName, readCurrent, sameName, type CurrentAnimal, type AnimalStorage, type Outcome, type ReadProblem, type SavedAnimal, type Undo, type WriteProblem } from '../save/library';
 
@@ -23,15 +23,18 @@ const ICONS = {
 
 export interface SavedPanelHost {
   /** The animal as it is being built, and the name it was saved or loaded with. */
-  current(): { animal: Animal; name: string | null };
-  show(animal: ReadAnimal, name: string): void;
+  current(): CurrentAnimal;
+  show(animal: ReadAnimal, name: string, parents?: Lineage): void;
+  /** Stores the ancestors of an animal that is about to be saved. */
+  secure(parents: Lineage | undefined): WriteProblem | null;
+  showTree(): void;
   setName(name: string | null): void;
   /** Animals that were replaced, overwritten or deleted, the newest first. */
   kept(): CurrentAnimal[];
   fetch(animal: CurrentAnimal): void;
   /** An animal has left the list. */
   removed(animal: CurrentAnimal): void;
-  share(animal: Animal, name: string | null): void;
+  share(animal: Animal, name: string | null, parents?: Lineage): void;
   close(): void;
 }
 
@@ -54,8 +57,12 @@ export class SavedPanel {
       this.save();
     });
     element('saved-share').addEventListener('click', () => {
-      const { animal, name } = this.host.current();
-      this.host.share(animal, name);
+      const { animal, name, parents } = this.host.current();
+      this.host.share(animal, name, parents);
+    });
+    element('saved-tree').addEventListener('click', () => {
+      this.host.close();
+      this.host.showTree();
     });
     element('saved-undo').addEventListener('click', () => {
       if (!this.undo) return;
@@ -69,7 +76,8 @@ export class SavedPanel {
     this.renaming = null;
     const problem = this.refresh();
     this.say(problem ? READ_PROBLEMS[problem] : '');
-    const { animal, name } = this.host.current();
+    const { animal, name, parents } = this.host.current();
+    element('saved-tree').hidden = !parents;
     this.input.value = name ?? suggestName(animal, (other) => this.isTaken(other));
     this.syncSaveButton();
   }
@@ -110,10 +118,29 @@ export class SavedPanel {
     return this.animals.some((saved) => sameName(saved.name, name));
   }
 
+  list(): SavedAnimal[] {
+    return this.library.list().animals;
+  }
+
+  /** Saves the current animal without this panel and says what came of it. Never overwrites another animal. */
+  saveAs(wanted: string): string {
+    const name = this.freeName(wanted, this.host.current().animal);
+    const outcome = this.store(name);
+    if (!outcome.ok) return WRITE_PROBLEMS[outcome.problem];
+    this.host.setName(name);
+    return `„${name}“ ist gespeichert.`;
+  }
+
+  private store(name: string): Outcome {
+    const { animal, parents } = this.host.current();
+    const problem = parents ? this.host.secure(parents) : null;
+    return problem ? { ok: false, problem } : this.library.save(name, animal, new Date(), parents);
+  }
+
   private save(): void {
     const { animal } = this.host.current();
     const name = cleanName(this.input.value) || suggestName(animal, (other) => this.isTaken(other));
-    const outcome = this.library.save(name, animal, new Date());
+    const outcome = this.store(name);
     if (outcome.ok) {
       this.host.setName(name);
       this.input.value = name;
@@ -123,9 +150,10 @@ export class SavedPanel {
     this.report(outcome, outcome.ok && outcome.undo ? `„${name}“ ist überschrieben.` : `„${name}“ ist gespeichert.`);
   }
 
-  private load({ name, animal }: SavedAnimal): void {
+  private load({ name, animal, parents }: SavedAnimal): void {
     if (!animal) return;
-    this.host.show(animal, name);
+    this.host.show(animal, name, parents);
+    element('saved-tree').hidden = !parents;
     this.input.value = name;
     this.refresh();
     if (animal.replaced.length > 0) this.say('Einige Teile dieses Tieres sind hier unbekannt und wurden ersetzt.');
@@ -197,13 +225,13 @@ export class SavedPanel {
     const row = document.createElement('li');
     row.dataset.name = saved.name;
     const date = saved.savedAt?.toLocaleDateString('de', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'numeric', year: 'numeric' });
-    const load = loadButton(saved.name, saved.animal ? `${describe(saved.animal)}${date ? ` · ${date}` : ''}` : 'Nicht lesbar in dieser Version');
+    const load = loadButton(saved.name, saved.animal ? `${describe(saved.animal)}${date ? ` · ${date}` : ''}${saved.parents ? ' · mit Stammbaum' : ''}` : 'Nicht lesbar in dieser Version');
     load.disabled = saved.animal === null;
     if (current) load.setAttribute('aria-current', 'true');
     load.addEventListener('click', () => this.load(saved));
     const share = iconButton(ICONS.share, `„${saved.name}“ teilen`);
     share.disabled = saved.animal === null;
-    share.addEventListener('click', () => saved.animal && this.host.share(saved.animal, saved.name));
+    share.addEventListener('click', () => saved.animal && this.host.share(saved.animal, saved.name, saved.parents));
     const rename = iconButton(ICONS.rename, `„${saved.name}“ umbenennen`);
     rename.addEventListener('click', () => {
       this.renaming = saved.name;

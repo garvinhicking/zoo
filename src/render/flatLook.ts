@@ -35,21 +35,18 @@ export class FlatLook {
   /** Holds nothing but the animal. */
   readonly scene = new Scene();
   readonly lens = new OrthographicCamera();
-  readonly materials: CreatureMaterials;
   /** Rectangle with the finished animal and the spot below it; both belong to the main scene. */
   readonly picture: Mesh<BufferGeometry, ShaderMaterial>;
   readonly shadow: Mesh<CircleGeometry, MeshBasicMaterial>;
-  private readonly skin: ShaderMaterial;
+  /** One for the animal, another one for its partner in the breeding mode: every animal has its own palette. */
+  private readonly skins: FlatSkin[] = [];
   private readonly target = new WebGLRenderTarget(1, 1, { minFilter: NearestFilter, magFilter: NearestFilter });
-  private palette: DataTexture | null = null;
   private readonly size = new Vector2();
   private readonly box = new Vector4();
 
   /** `smoothing` draws the animal this many times larger than the screen. */
   constructor(private readonly smoothing: number) {
-    this.skin = skinMaterial();
     this.target.scissorTest = true;
-    this.materials = { body: this.skin, details: this.skin, bodyDepth: null, detailsDepth: null, dispose: () => this.skin.dispose() };
     const corners = new BufferGeometry();
     corners.setAttribute('position', new BufferAttribute(Float32Array.from([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
     this.picture = new Mesh(corners, pictureMaterial(this.target, this.box, smoothing));
@@ -62,15 +59,20 @@ export class FlatLook {
     for (const mesh of [this.picture, this.shadow]) mesh.frustumCulled = false;
   }
 
-  setSurfaces(surfaces: readonly SurfaceId[]): void {
-    this.palette?.dispose();
-    this.palette = new DataTexture(paletteOf(surfaces), PALETTE_WIDTH, surfaces.length);
-    this.palette.needsUpdate = true;
-    this.skin.uniforms.palette.value = this.palette;
+  /** Material for an animal with the given surfaces and lean of its back. */
+  dress(index: number, surfaces: readonly SurfaceId[], pitch: number): CreatureMaterials {
+    const skin = (this.skins[index] ??= new FlatSkin());
+    skin.setSurfaces(surfaces, pitch);
+    return skin.materials;
+  }
+
+  /** Gives back the material of a partner that has gone. */
+  undress(index: number): void {
+    for (const skin of this.skins.splice(index)) skin.dispose();
   }
 
   /** Points both cameras at the window: the scene in perspective, the animal without any. */
-  aim(camera: PerspectiveCamera, { metre, front, back, top, bottom, eye }: FlatWindow, pitch: number, ratio: number): void {
+  aim(camera: PerspectiveCamera, { metre, front, back, top, bottom, eye }: FlatWindow, ratio: number): void {
     const near = NEAR / eye.x;
     camera.position.set(eye.x, eye.y, eye.z);
     camera.rotation.set(0, Math.PI / 2, 0);
@@ -82,7 +84,6 @@ export class FlatLook {
     Object.assign(lens, { left: (back - front) / 2, right: (front - back) / 2, top: (top - bottom) / 2, bottom: (bottom - top) / 2, near: DEPTH * 3, far: DEPTH * 7 });
     lens.updateProjectionMatrix();
     lens.updateMatrixWorld();
-    this.skin.uniforms.slope.value.set(Math.cos(pitch), Math.sin(pitch));
     // A line as thick as in the pause; close up it grows along with the animal, but stays a line.
     const pixels = metre * ratio * this.smoothing;
     this.picture.material.uniforms.line.value = Math.min(3.4 * ratio * this.smoothing, Math.max(1, pixels * LINE_WIDTH * (this.smoothing > 1 ? 1.1 : BOLD)));
@@ -90,13 +91,12 @@ export class FlatLook {
     this.shadow.scale.x = Math.min(2, (0.16 * eye.x) / Math.max(0.3, eye.y));
   }
 
-  /** Draws the animal alone. Only the part of the screen that it can reach is looked at afterwards. */
-  draw(renderer: WebGLRenderer, poser: Poser, boxes: Float32Array): void {
+  /** Draws the animal alone. Only the part of the screen that it can reach is looked at afterwards, see `outline`. */
+  draw(renderer: WebGLRenderer, { front, back, top, bottom }: Outline): void {
     const { size, target, lens, box, smoothing } = this;
     renderer.getDrawingBufferSize(size);
     const [width, height] = [size.x * smoothing, size.y * smoothing];
     if (target.width !== width || target.height !== height) target.setSize(width, height);
-    const { front, back, top, bottom } = outline(poser, boxes);
     const inside = (value: number) => Math.min(1, Math.max(0, value));
     const [wide, tall] = [lens.right - lens.left, lens.top - lens.bottom];
     box.set(
@@ -113,9 +113,8 @@ export class FlatLook {
   }
 
   dispose(): void {
-    this.palette?.dispose();
     this.target.dispose();
-    this.skin.dispose();
+    for (const skin of this.skins) skin.dispose();
     for (const mesh of [this.picture, this.shadow]) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
@@ -124,10 +123,38 @@ export class FlatLook {
   }
 }
 
+/** Plain colours of one animal. */
+class FlatSkin {
+  private readonly skin = skinMaterial();
+  private palette: DataTexture | null = null;
+  readonly materials: CreatureMaterials = { body: this.skin, details: this.skin, bodyDepth: null, detailsDepth: null, dispose: () => this.dispose() };
+
+  setSurfaces(surfaces: readonly SurfaceId[], pitch: number): void {
+    this.palette?.dispose();
+    this.palette = new DataTexture(paletteOf(surfaces), PALETTE_WIDTH, surfaces.length);
+    this.palette.needsUpdate = true;
+    this.skin.uniforms.palette.value = this.palette;
+    this.skin.uniforms.slope.value.set(Math.cos(pitch), Math.sin(pitch));
+  }
+
+  dispose(): void {
+    this.palette?.dispose();
+    this.skin.dispose();
+  }
+}
+
+/** Reach of an animal as seen from the side; ahead of it is `front`. */
+export interface Outline {
+  front: number;
+  back: number;
+  top: number;
+  bottom: number;
+}
+
 const SPIN = new Matrix4();
 
 /** Rectangle around the animal as seen from the side, never too small. `boxes` come from `boxesOfBones`. */
-export function outline({ worldPosition, worldRotation }: Pick<Poser, 'worldPosition' | 'worldRotation'>, boxes: Float32Array): { front: number; back: number; top: number; bottom: number } {
+export function outline({ worldPosition, worldRotation }: Pick<Poser, 'worldPosition' | 'worldRotation'>, boxes: Float32Array): Outline {
   let [front, back, top, bottom] = [-Infinity, Infinity, -Infinity, Infinity];
   for (let i = 0; i * 6 < boxes.length; i++) {
     if (boxes[i * 6 + 3] < 0) continue;

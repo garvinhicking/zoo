@@ -1,9 +1,9 @@
 import { isSameAnimal } from '../share/animalLink';
-import { isRecord, writeAnimal, type Animal } from './animal';
-import { readCurrent, type AnimalStorage, type CurrentAnimal } from './library';
+import { isRecord, type Animal } from './animal';
+import { readCurrent, writeCurrent, type AnimalStorage, type CurrentAnimal } from './library';
 
 /** Before several animals were kept, this place held a single one. */
-const KEY = 'zoo.replaced';
+export const STASH_KEY = 'zoo.replaced';
 export const MAX_KEPT = 8;
 
 interface State {
@@ -40,7 +40,7 @@ export class Stash {
     const { announced } = this;
     const others = this.without(own.animal);
     const at = quiet && announced && others.length > 0 ? 1 : 0;
-    others.splice(at, 0, write(own));
+    others.splice(at, 0, writeCurrent(own));
     this.write({ animals: others.slice(0, MAX_KEPT), told: quiet ? !announced : false });
   }
 
@@ -61,7 +61,7 @@ export class Stash {
   private read(): State {
     if (this.memory) return this.memory;
     try {
-      const data: unknown = JSON.parse(this.storage.getItem(KEY) ?? 'null');
+      const data: unknown = JSON.parse(this.storage.getItem(STASH_KEY) ?? 'null');
       if (!isRecord(data)) return { animals: [], told: true };
       return Array.isArray(data.animals) ? { animals: data.animals, told: data.told === true } : { animals: [data], told: false };
     } catch {
@@ -71,12 +71,10 @@ export class Stash {
 
   private write(state: State): void {
     try {
-      this.storage.setItem(KEY, JSON.stringify(state));
+      this.storage.setItem(STASH_KEY, JSON.stringify(state));
       this.memory = null;
     } catch {
       this.memory = state;
     }
   }
 }
-
-const write = ({ animal, name }: CurrentAnimal) => ({ name, animal: writeAnimal(animal) });

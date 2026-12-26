@@ -27,6 +27,17 @@ export interface StoredAnimal {
   pose?: Record<string, readonly number[]>;
   /** Steps from -4 to 4. */
   weights?: Record<string, number>;
+  // Reserved: `colors` for children whose parents have mixed their colours as well, see breeding/mix.ts.
+}
+
+/** Keys of both parents in `save/ancestry.ts`, the first one first; null for one that nobody knows any more. */
+export type Lineage = readonly [string | null, string | null];
+
+/** Undefined for animals without parents and for anything that is no pair of keys. */
+export function readLineage(data: unknown): Lineage | undefined {
+  if (!Array.isArray(data) || data.length !== 2) return undefined;
+  const [a, b] = data.map((id: unknown) => (typeof id === 'string' && /^[0-9a-z]{6,16}$/.test(id) ? id : null));
+  return a || b ? [a, b] : undefined;
 }
 
 export interface ReadAnimal extends Animal {

@@ -196,7 +196,7 @@ export function drawProfile(data: MeshSuccess, pixelsPerMetre: number, { terrain
 }
 
 /** 1 for every bone on the right side of the body, which is the far one in the picture. */
-export const farSide = ({ bones }: Skeleton): Uint8Array => Uint8Array.from(bones, ({ name }) => (/Right\./.test(name) ? 1 : 0));
+export const farSide = ({ bones }: Skeleton, turned = false): Uint8Array => Uint8Array.from(bones, ({ name }) => ((turned ? /Left\./ : /Right\./).test(name) ? 1 : 0));
 
 /** Lines lie on the side that is further away, so that near parts keep their full shape. */
 function isEdge(depth: Float32Array, width: number, height: number, x: number, y: number, line: number): boolean {

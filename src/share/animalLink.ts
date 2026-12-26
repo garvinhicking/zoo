@@ -44,9 +44,9 @@ export const JOINT_CODES: Record<JointId, number> = {
   armLeft: 26, armRight: 27, elbowLeft: 28, elbowRight: 29, finFrontLeft: 30, finFrontRight: 31, finHindLeft: 32, finHindRight: 33,
 };
 const JOINT_COUNT = Math.max(...Object.values(JOINT_CODES)) + 1;
-const SLOT_COUNT = Math.max(...Object.values(SLOT_CODES)) + 1;
+export const SLOT_COUNT = Math.max(...Object.values(SLOT_CODES)) + 1;
 
-const SECTION = {
+export const SECTION = {
   /** Number of slots, main species, mask of the slots that differ, their species. */
   parts: 1,
   /** Mask of slots. */
@@ -67,14 +67,30 @@ const SECTION = {
   pose: 7,
   /** Number of slots, mask of those with a weight, their weights plus 4 as half bytes. */
   weights: 8,
+  /** Parents and older ancestors, see familyCode.ts. */
+  family: 9,
+  /** Reserved for the colours of children whose parents have mixed them. */
+  colors: 10,
 } as const;
 
 export type ReadLink =
-  | { ok: true; animal: ReadAnimal; name: string | null }
+  | { ok: true; animal: ReadAnimal; name: string | null; family?: Uint8Array }
   | { ok: false; problem: 'damaged' | 'newer' };
 
-/** The part of a link behind the `#`. The same animal always gives the same text. */
-export function encodeAnimal(animal: Animal, name: string | null = null): string {
+/** The part of a link behind the `#`. The same animal always gives the same text. `family` comes from `encodeFamily`. */
+export function encodeAnimal(animal: Animal, name: string | null = null, family: ArrayLike<number> = []): string {
+  const bytes = pack([...sectionsOf(animal), [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.family, family]]);
+  const sum = checksum(bytes);
+  return `tier${VERSION}-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
+}
+
+type Section = [number: number, content: ArrayLike<number>];
+
+/** Empty sections are left out. */
+export const pack = (sections: readonly Section[]): number[] => sections.flatMap(([section, content]) => (content.length > 0 ? [section, ...toVarint(content.length), ...Array.from(content)] : []));
+
+/** Everything about an animal but its name, the parts first. */
+export function sectionsOf(animal: Animal): Section[] {
   const { parts, removed, sizes, stance, swapped = [], pose = {}, weights = {} } = writeAnimal(animal);
   const species = new Array<number>(SLOT_COUNT).fill(-1);
   for (const slot of SLOT_IDS) species[SLOT_CODES[slot]] = SPECIES_CODES[parts[slot] as SpeciesId];
@@ -82,10 +98,8 @@ export function encodeAnimal(animal: Animal, name: string | null = null): string
   const others = species.flatMap((code, slot) => (code >= 0 && code !== main ? [slot] : []));
   const resized = SLOT_IDS.filter((slot) => sizes[slot] && (percent(sizes[slot].length) !== 100 || percent(sizes[slot].width) !== 100)).sort((a, b) => SLOT_CODES[a] - SLOT_CODES[b]);
 
-  const bytes: number[] = [];
-  const add = (section: number, content: ArrayLike<number>) => {
-    if (content.length > 0) bytes.push(section, ...toVarint(content.length), ...Array.from(content));
-  };
+  const sections: Section[] = [];
+  const add = (section: number, content: ArrayLike<number>) => void sections.push([section, content]);
   add(SECTION.parts, [SLOT_COUNT, main, ...toMask(others, SLOT_COUNT), ...others.map((slot) => species[slot])]);
   if (removed.length > 0) add(SECTION.removed, toMask(removed.map((slot) => SLOT_CODES[slot as SlotId]), SLOT_COUNT));
   add(SECTION.sizes, resized.flatMap((slot) => [SLOT_CODES[slot], percent(sizes[slot].length), percent(sizes[slot].width)]));
@@ -103,9 +117,7 @@ export function encodeAnimal(animal: Animal, name: string | null = null): string
     const halves = weighted.map((slot) => weights[slot] + 4);
     add(SECTION.weights, [SLOT_COUNT, ...toMask(weighted.map((slot) => SLOT_CODES[slot]), SLOT_COUNT), ...halves.flatMap((half, i) => (i % 2 ? [] : [half | ((halves[i + 1] ?? 0) << 4)]))]);
   }
-  if (name) add(SECTION.name, new TextEncoder().encode(cleanText(name)));
-  const sum = checksum(bytes);
-  return `tier${VERSION}-${toBase32(new Uint8Array([...bytes, sum >> 8, sum & 255]))}`;
+  return sections;
 }
 
 /** Whether both look the same, however they were put together. */
@@ -127,7 +139,8 @@ export function readLink(hash: string): ReadLink | null {
     const sections = readSections(content);
     // Nothing but unknown species: they must be newer than this code.
     const animal = readAnimal(toStored(sections));
-    return animal ? { ok: true, animal, name: readName(sections.get(SECTION.name)) } : { ok: false, problem: 'newer' };
+    const family = sections.get(SECTION.family);
+    return animal ? { ok: true, animal, name: readName(sections.get(SECTION.name)), ...(family && { family }) } : { ok: false, problem: 'newer' };
   } catch {
     return damaged;
   }
@@ -137,12 +150,12 @@ export function readLink(hash: string): ReadLink | null {
  * The address that is open right now, with the animal instead of whatever stood behind the `#`.
  * Only the second half consists of nothing but the letters that QR codes store compactly.
  */
-export function animalUrl(address: string, animal: Animal, name: string | null): [string, string] {
+export function animalUrl(address: string, animal: Animal, name: string | null, family: ArrayLike<number> = []): [string, string] {
   const url = new URL(address);
   url.hash = '';
   // Never hand on a password.
   url.username = url.password = '';
-  const [version, data] = encodeAnimal(animal, name).split('-');
+  const [version, data] = encodeAnimal(animal, name, family).split('-');
   return [`${url.href.replace(/#$/, '')}#${version}-`, data];
 }
 
@@ -152,7 +165,7 @@ export const isLocalAddress = (host: string): boolean => /^(localhost|.*\.localh
 // --- content --------------------------------------------------------------
 
 /** Throws if anything is not exactly as `encodeAnimal` writes it. */
-function readSections(bytes: Uint8Array): Map<number, Uint8Array> {
+export function readSections(bytes: Uint8Array): Map<number, Uint8Array> {
   const sections = new Map<number, Uint8Array>();
   for (let at = 0; at < bytes.length; ) {
     const section = bytes[at++];
@@ -171,7 +184,7 @@ function readSections(bytes: Uint8Array): Map<number, Uint8Array> {
 }
 
 /** The form of a saved animal, so that `readAnimal` treats old and unknown data in one place. */
-function toStored(sections: Map<number, Uint8Array>): unknown {
+export function toStored(sections: Map<number, Uint8Array>): unknown {
   const parts: Record<string, string> = {};
   const [count = 0, main = 0, ...rest] = sections.get(SECTION.parts) ?? [];
   const maskSize = Math.ceil(count / 8);
@@ -232,33 +245,33 @@ function maskedList(bytes: Uint8Array | undefined, least: (codes: number) => num
 
 const slotOf = (code: number): SlotId | undefined => SLOT_IDS.find((slot) => SLOT_CODES[slot] === code);
 
-function readName(bytes: Uint8Array | undefined): string | null {
+export function readName(bytes: Uint8Array | undefined): string | null {
   return bytes ? cleanText(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) || null : null;
 }
 
 /** Control characters and those that turn the writing direction could garble the text around the name. */
-const cleanText = (name: string): string => cleanName(name.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''));
+export const cleanText = (name: string): string => cleanName(name.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ''));
 
 // --- bytes ----------------------------------------------------------------
 
 const percent = (value: number): number => Math.min(255, Math.max(0, Math.round(value * 100)));
 
-function mostFrequent(codes: readonly number[]): number {
+export function mostFrequent(codes: readonly number[]): number {
   const count = (code: number) => codes.filter((other) => other === code).length;
   return codes.reduce((best, code) => (count(code) > count(best) ? code : best));
 }
 
-function toVarint(value: number): number[] {
+export function toVarint(value: number): number[] {
   return value < 128 ? [value] : [(value & 127) | 128, ...toVarint(value >> 7)];
 }
 
-function toMask(bits: readonly number[], count: number): number[] {
+export function toMask(bits: readonly number[], count: number): number[] {
   const mask = new Array<number>(Math.ceil(count / 8)).fill(0);
   for (const bit of bits) mask[bit >> 3] |= 1 << (bit & 7);
   return mask;
 }
 
-const fromMask = (mask: readonly number[]): number[] => mask.flatMap((byte, i) => [0, 1, 2, 3, 4, 5, 6, 7].filter((bit) => byte & (1 << bit)).map((bit) => i * 8 + bit));
+export const fromMask = (mask: readonly number[]): number[] => mask.flatMap((byte, i) => [0, 1, 2, 3, 4, 5, 6, 7].filter((bit) => byte & (1 << bit)).map((bit) => i * 8 + bit));
 
 /** CRC-16/CCITT. Finds typing errors and links that were cut off. */
 function checksum(bytes: ArrayLike<number>): number {

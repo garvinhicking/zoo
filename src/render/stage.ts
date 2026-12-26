@@ -24,7 +24,8 @@ import { flatWindow } from '../view/flatWindow';
 import { inPose } from '../view/posed';
 import type { MeshSuccess } from '../worker/meshJob';
 import { CreatureGeometry, CreatureInstance, boxesOfBones } from './creature';
-import { FlatLook } from './flatLook';
+import { Couple, type Partner } from './couple';
+import { FlatLook, outline } from './flatLook';
 import { Ground, createBlobShadow } from './ground';
 import { createMaterials, type CreatureMaterials } from './materials';
 import { Surroundings, paleness } from './surroundings';
@@ -58,6 +59,8 @@ export class Stage {
   private geometry: CreatureGeometry | null = null;
   private animals: Animal[] = [];
   private count = 1;
+  /** Two animals that face each other take the place of the single one. */
+  private pair: Couple | null = null;
   private width = 1;
   private height = 1;
   /** Height that is not covered by controls. */
@@ -151,6 +154,7 @@ export class Stage {
       this.sun.intensity = high ? 2.9 : 2.3;
       this.sun.position.set(5, 9, 6);
     }
+    this.renewCouple();
     for (const animal of this.animals) {
       animal.poser.terrain = this.terrain;
       if (animal.blob) animal.blob.visible = this.showsBlob;
@@ -166,6 +170,8 @@ export class Stage {
   setFlat(on: boolean): void {
     if (on === this.isFlat) return;
     this.clearAnimals();
+    const { pair } = this;
+    this.setCouple(null);
     if (on) {
       const ratio = this.renderer.getPixelRatio();
       this.flat = new FlatLook(this.mode === 'highQuality' && ratio < 2 ? 2 : 1);
@@ -177,6 +183,7 @@ export class Stage {
     }
     this.sun.castShadow = !on && this.mode === 'highQuality';
     this.setScenery(this.scenery);
+    if (pair) this.setCouple(pair.data, pair.partners);
     if (!this.geometry) return;
     const { data } = this.geometry;
     this.geometry.dispose();
@@ -226,7 +233,7 @@ export class Stage {
   }
 
   get animalTriangles(): number {
-    return this.geometry?.triangles ?? 0;
+    return this.pair?.triangles ?? this.geometry?.triangles ?? 0;
   }
 
   /** Draw calls and triangles of the last frame. */
@@ -256,9 +263,56 @@ export class Stage {
 
   private shape(data: MeshSuccess): void {
     this.geometry = new CreatureGeometry(data, this.flat ? 'flat' : this.mode);
-    if (!this.flat) return;
-    this.flat.setSurfaces(data.skeleton.surfaces);
-    this.boxes = boxesOfBones(data);
+    if (this.flat) this.boxes = boxesOfBones(data);
+  }
+
+  /** Shows two animals that face each other instead of the single one, until `setAnimal` or `clear`. */
+  setCouple(data: null): void;
+  setCouple(data: readonly [MeshSuccess, MeshSuccess], partners: readonly [Partner, Partner]): void;
+  setCouple(data: readonly [MeshSuccess, MeshSuccess] | null, partners?: readonly [Partner, Partner]): void {
+    if (data) this.clear();
+    if (this.pair) {
+      this.pair.dispose();
+      this.pair = null;
+      this.flat?.undress(1);
+      this.stretchShadows(5);
+      if (this.flat) this.flat.shadow.visible = this.terrain.flat && !this.terrain.afloat;
+    }
+    if (!data || !partners) return;
+    const { flat, blobTemplate } = this;
+    const look = flat ? 'flat' : this.mode;
+    const dressed = (i: 0 | 1) => flat?.dress(i, data[i].skeleton.surfaces, data[i].skeleton.pitch) ?? this.materials;
+    const spot = (): Mesh => {
+      const mesh: Mesh = flat ? flat.shadow.clone() : blobTemplate!.clone();
+      mesh.visible = flat ? this.terrain.flat && !this.terrain.afloat : this.showsBlob;
+      this.scene.add(mesh);
+      return mesh;
+    };
+    this.pair = new Couple(data, partners, {
+      look, materials: [dressed(0), dressed(1)], terrain: this.terrain, scene: flat?.scene ?? this.scene,
+      shadows: look === 'highQuality', spot: flat || blobTemplate ? spot : null,
+    });
+    if (flat) flat.shadow.visible = false;
+    this.follow.set(0, 0, 0);
+    this.level = this.pair.level;
+    this.hull = this.pair.hull;
+    this.stretchShadows(Math.max(5, ...partners.map(({ away }, i) => away + this.pair!.front(i))));
+  }
+
+  get couple(): Couple | null {
+    return this.pair;
+  }
+
+  /** Other ground needs other steps. */
+  private renewCouple(): void {
+    if (this.pair) this.setCouple(this.pair.data, this.pair.partners);
+  }
+
+  private stretchShadows(reach: number): void {
+    const { camera } = this.sun.shadow;
+    if (camera.right === reach) return;
+    Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+    camera.updateProjectionMatrix();
   }
 
   /** Moves joints and changes weights without a new skin. The pose has to fit already, see animation/fit.ts. */
@@ -292,6 +346,7 @@ export class Stage {
 
   /** Gives back all memory of the current animal. */
   clear(): void {
+    this.setCouple(null);
     this.clearAnimals();
     this.geometry?.dispose();
     this.geometry = null;
@@ -302,9 +357,7 @@ export class Stage {
     this.count = count;
     this.clearAnimals();
     this.fillAnimals();
-    const reach = 5 + 3 * (Math.sqrt(count) - 1);
-    Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach });
-    this.sun.shadow.camera.updateProjectionMatrix();
+    this.stretchShadows(5 + 3 * (Math.sqrt(count) - 1));
   }
 
   /** `inset` is the height at the bottom that is covered by controls. */
@@ -338,6 +391,7 @@ export class Stage {
       instance.apply(poser, this.mode === 'highQuality' ? soft.ears : null);
     }
     this.travel = motion.ground;
+    this.pair?.update(motion.ground, this.mode === 'highQuality');
     this.ground?.update(motion.ground);
     // On a slope the camera follows the animal, whose views are all planned for level ground.
     const poser = this.count === 1 ? this.animals[0]?.poser : undefined;
@@ -351,7 +405,7 @@ export class Stage {
       distance = Math.max(distance * figure.room, figure.spin * this.reach);
     }
     let wide: number | undefined;
-    if (this.flat && poser) {
+    if (this.flat && (poser || this.pair)) {
       wide = this.aimFlat(this.flat, target, distance, view, poser);
     } else {
       this.camera.position.copy(viewPosition({ ...view, distance, target }));
@@ -363,19 +417,20 @@ export class Stage {
     }
     const height = poser?.carry.y ?? 0;
     if (this.blobTemplate) this.blobTemplate.material.opacity = paleness(height);
-    this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull, height, wide });
+    this.surroundings?.update({ travel: motion.ground, time: motion.time, eye: this.camera.position, level: this.level, hull: this.hull, height, wide, apart: this.pair?.apart });
     this.renderer.render(this.scene, this.camera);
   }
 
   /** Returns the tangent of half the angle that the whole view covers sideways. */
-  private aimFlat(flat: FlatLook, target: Vector3, distance: number, view: View, poser: Poser): number {
+  private aimFlat(flat: FlatLook, target: Vector3, distance: number, view: View, poser: Poser | undefined): number {
     const whole = this.whole ?? view;
-    const eye = poser.settle(this.spot.copy(whole.target)).add(this.follow);
-    const window = flatWindow({ target, distance }, { target: eye, distance: whole.distance * poser.figure.room }, this.width, this.height, this.free);
+    const eye = this.spot.copy(whole.target);
+    if (poser) poser.settle(eye).add(this.follow);
+    const window = flatWindow({ target, distance }, { target: eye, distance: whole.distance * (poser?.figure.room ?? 1) }, this.width, this.height, this.free);
     this.flatMetre = window.metre;
-    flat.aim(this.camera, window, this.geometry!.data.skeleton.pitch, this.renderer.getPixelRatio());
-    flat.shadow.material.opacity = 0.3 * paleness(poser.carry.y);
-    flat.draw(this.renderer, poser, this.boxes);
+    flat.aim(this.camera, window, this.renderer.getPixelRatio());
+    flat.shadow.material.opacity = 0.3 * paleness(poser?.carry.y ?? 0);
+    flat.draw(this.renderer, poser ? outline(poser, this.boxes) : this.pair!.outline());
     return (this.width / this.free) * Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
   }
 
@@ -444,7 +499,11 @@ export class Stage {
 
   /** Screen position of a point in the rest pose and the size of one metre there, in pixels. */
   projectPoint(point: Vector3): { x: number; y: number; metre: number } | null {
-    const posed = this.animals[0]?.poser.attach(point.clone()) ?? point;
+    return this.projectWorld(this.animals[0]?.poser.attach(point.clone()) ?? point);
+  }
+
+  /** The same for a point that is already where it belongs in the world. Changes the point. */
+  projectWorld(posed: Vector3): { x: number; y: number; metre: number } | null {
     const metre = this.metreAt(posed.distanceTo(this.camera.position));
     const screen = posed.project(this.lens);
     if (screen.z > 1) return null;
@@ -469,11 +528,13 @@ export class Stage {
   private fillAnimals(): void {
     const { geometry } = this;
     if (!geometry) return;
+    const { skeleton } = geometry.data;
+    const materials = this.flat?.dress(0, skeleton.surfaces, skeleton.pitch) ?? this.materials;
     const columns = Math.ceil(Math.sqrt(this.count));
     const rows = Math.ceil(this.count / columns);
     for (let i = 0; i < this.count; i++) {
       const soft = new SoftBody(geometry.data.skeleton);
-      const instance = new CreatureInstance(geometry, this.flat?.materials ?? this.materials, soft, !this.flat && this.mode === 'highQuality');
+      const instance = new CreatureInstance(geometry, materials, soft, !this.flat && this.mode === 'highQuality');
       const x = ((i % columns) - (columns - 1) / 2) * 2.8;
       const z = (Math.floor(i / columns) - (rows - 1) / 2) * 5.8;
       instance.group.position.set(x, 0, z);
