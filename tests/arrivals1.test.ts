@@ -1,9 +1,12 @@
 import { expect, test } from 'vitest';
-import { ARRIVAL_IDS, NATURAL, SPECIES_IDS, catalog, choosePart, uniformSelection, type Selection, type SpeciesId } from '../src/catalog';
+import { ARRIVAL_IDS as ALL_ARRIVALS, NATURAL, SPECIES_IDS, catalog, choosePart, uniformSelection, type Selection, type SpeciesId } from '../src/catalog';
 import { motionState } from '../src/animation/motion';
 import { Poser } from '../src/animation/poser';
 import { SPECIES_CODES } from '../src/share/animalLink';
 import { runMeshJob, type MeshSuccess } from '../src/worker/meshJob';
+
+// The first group of arrivals; later groups stand behind it and have tests of their own.
+const ARRIVAL_IDS = ALL_ARRIVALS.slice(0, 8) as unknown as readonly ['meerkat', 'wombat', 'wolf', 'koala', 'duck', 'octopus', 'snake', 'polarBear'];
 
 function build(selection: Selection): MeshSuccess {
   const result = runMeshJob({ id: 1, selection, shaping: NATURAL, mode: 'performance', level: 1 });
@@ -22,7 +25,8 @@ const rest = (animal: MeshSuccess, bone: string) => animal.skeleton.bones.find((
 const withParts = (animal: SpeciesId, slots: readonly Parameters<typeof choosePart>[1][], from: SpeciesId) => slots.reduce((a, slot) => choosePart(a, slot, from), { selection: uniformSelection(animal), shaping: NATURAL }).selection;
 
 test('the arrivals stand at the end of the list in the order in which they were asked for', () => {
-  expect(SPECIES_IDS.slice(-ARRIVAL_IDS.length)).toEqual([...ARRIVAL_IDS]);
+  expect(SPECIES_IDS.slice(-ALL_ARRIVALS.length)).toEqual([...ALL_ARRIVALS]);
+  expect(SPECIES_IDS.slice(50, 58)).toEqual([...ARRIVAL_IDS]);
   expect(ARRIVAL_IDS.map((id) => SPECIES_CODES[id])).toEqual([50, 51, 52, 53, 54, 55, 56, 57]);
   expect(ARRIVAL_IDS.map((id) => catalog[id].label)).toEqual(['Erdmännchen', 'Wombat', 'Wolf', 'Koala', 'Ente', 'Krake', 'Schlange', 'Eisbär']);
 });

@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { LIFT_OFF, type JointId, type Pose, type Vec3 } from '../catalog';
+import { LIFT_OFF, poseSteps, type JointId, type Pose, type Vec3 } from '../catalog';
 import { ARM_SPREAD, LEG_SLOTS, type LegSlot, type Skeleton } from '../skeleton/build';
 import { LEG_LENGTH } from '../skeleton/body';
 import { legIndex } from './gait';
@@ -71,6 +71,7 @@ export class PostureRig {
   private readonly movers: Mover[] = [];
   private readonly all: (Quaternion | null)[];
   private readonly lengths = new Float32Array(4);
+  private readonly heights = new Float32Array(4);
   private readonly length: number;
   private readonly legs: { slot: LegSlot; index: number; side: 1 | -1; contact: Vec3 }[];
   /** Only an animal that stands on its feet can lean and crouch. */
@@ -171,7 +172,7 @@ export class PostureRig {
   }
 
   private placeFeet(pose: Pose): void {
-    const { legs, steps, knees, raised, lengths, shift } = this;
+    const { legs, steps, knees, raised, lengths, heights, shift } = this;
     let up = 0;
     for (const { slot, index, side, contact } of legs) {
       const step = pose[stepOf(slot)];
@@ -188,12 +189,14 @@ export class PostureRig {
         continue;
       }
       raised[index] = 1;
+      heights[index] = Math.round(step[1] * poseSteps(stepOf(slot))) * lengths[index];
       up++;
     }
-    // Enough feet have to carry the animal: the lowest ones come down again.
+    // Enough feet have to carry the animal: the lowest ones come down again. Heights are compared as they are stored, or two
+    // feet of nearly the same height would change places once the pose is rounded.
     while (up > this.most) {
       let lowest = -1;
-      for (const { index } of legs) if (raised[index] > 0 && (lowest < 0 || steps[index].y < steps[lowest].y)) lowest = index;
+      for (const { index } of legs) if (raised[index] > 0 && (lowest < 0 || heights[index] < heights[lowest])) lowest = index;
       raised[lowest] = 0;
       steps[lowest].y = 0;
       up--;

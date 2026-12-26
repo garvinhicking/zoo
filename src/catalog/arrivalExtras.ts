@@ -7,6 +7,9 @@ const STIFF = 'Federt kaum';
 const WOLF = 0x7d7a74;
 const WOLF_PALE = 0xd9d3c6;
 const POLAR = 0xf1eee2;
+const GORILLA = 0x2c2a2d;
+const SQUIRREL = 0xb04e1b;
+const DONKEY_DARK = 0x3a3432;
 const close = (parts: ReturnType<typeof g.shag>) => parts.map((part) => ({ ...part, lift: 0.08, droop: 0.8 }));
 const whiskers = (length: number) => hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(length, 0x2b1d14, 0.005), STIFF);
 
@@ -37,4 +40,36 @@ export const ARRIVAL_EXTRAS: Record<ArrivalId, Partial<Record<HairSlot | 'tongue
     hairBelly: hair('Zotteliger Bauch', 'Dichtes weißes Fell', POLAR, 0xfbf9f2, close(g.fringe(0.1, 5, 140))),
     tongue: tongue('Breit, blauschwarz', { reach: 0.14, every: 11, color: 0x6a5a78 }, 'Leckt sich gelegentlich das Maul', 'Dunkel, feucht'),
   },
+  gorilla: {
+    // Short and close to the skull: the high crown is a shape of the head, hair only roughens it.
+    hairHead: hair('Kurzer, dichter Schopf auf dem hohen Scheitel', 'Schwarzes Fell', GORILLA, 0x4a474a, g.tuft(0.09).map((part) => ({ ...part, lift: 0.14 }))),
+    hairArms: hair('Langes, zotteliges Armfell', 'Schwarzes Fell', GORILLA, 0x4a474a, g.shag(0.2, [0.05, 0.82]).map((part) => ({ ...part, lift: 0.1, droop: 0.7 }))),
+    hairLegs: hair('Dichtes Beinfell', 'Schwarzes Fell', GORILLA, 0x4a474a, g.shag(0.13, [0.05, 0.8]).map((part) => ({ ...part, lift: 0.1 }))),
+    hairRump: hair('Struppig', 'Schwarzes Fell', GORILLA, 0x4a474a, g.breeches(0.12)),
+    tongue: tongue('Breit und rosa', { reach: 0.09, every: 10 }),
+  },
+  parrot: { tongue: tongue('Dick, rund und dunkel', { width: 1.1, reach: 0.05, every: 9, color: 0x5a4648 }, 'Tastet und hält Körner fest', 'Dunkel, trocken') },
+  cheetah: { hairFace: hair('Schnurrhaare', 'Lange, feine Tasthaare', 0xf3efe6, undefined, g.whiskers(0.34), STIFF), tongue: tongue('Schmal und rau', { width: 0.9, reach: 0.12, every: 9 }) },
+  squirrel: {
+    hairFace: whiskers(0.3),
+    hairTail: hair('Sehr buschig, lange Haare stehen rundum ab', 'Langes rotbraunes Fell', SQUIRREL, 0xd98a4a, g.brush(0.24, 0.12, 1.02, 7).map((part) => ({ ...part, columns: 7 }))),
+    tongue: tongue('Winzig', { width: 0.8, reach: 0.05, every: 10 }),
+  },
+  donkey: {
+    hairHead: hair('Kurze, dunkle Stehmähne', 'Kurz und borstig', DONKEY_DARK, 0x6a625c, g.upright(0.17, 22), STIFF),
+    // Single dark hairs that lie on the coat: the stripe along the back and the bar across the shoulders, which a pattern cannot draw.
+    hairBelly: hair('Dunkles Schulterkreuz und Aalstrich auf dem Rücken', 'Kurzes dunkles Fell', DONKEY_DARK, undefined, [
+      { place: 'torso', along: [-0.2, 1.1], rows: 14, around: [0, 0], columns: 1, mirror: false, length: 0.3, comb: [0, 0, -1], lift: 0.02, droop: 0, soft: 0.05, fine: 0.034 },
+      { place: 'torso', along: [0.0, 0.05], rows: 2, around: [4, 72], columns: 6, length: 0.27, comb: [1, -1, 0], lift: 0.02, droop: 0, soft: 0.05, fine: 0.034 },
+    ], 'Liegt an'),
+    hairTail: hair('Dunkle Quaste', 'Langes dunkles Haar', DONKEY_DARK, undefined, g.tassel(0.34)),
+    tongue: tongue('Lang und schmal', { reach: 0.13, every: 13 }),
+  },
+  raccoon: { hairFace: hair('Weißer Backenbart, Tasthaare', 'Dichtes helles Fell', 0xe9e5dc, undefined, [...g.cheeks(0.12).map((part) => ({ ...part, lift: 0.12, droop: 0.7 })), ...g.whiskers(0.26)]), tongue: tongue('Schmal und rosa', { width: 0.85, reach: 0.08, every: 9 }) },
+  whale: {
+    // The grooves of the throat: dark lines that run from the chin to the belly and follow the skin.
+    hairBelly: hair('Lange Kehlfurchen von der Kehle bis zum Bauch', 'Dunkle Rillen in heller Haut', 0x59626b, undefined, [{ place: 'torso', along: [-0.3, 0.52], rows: 9, around: [118, 180], columns: 5, length: 0.42, comb: [0, 0, -1], lift: 0.02, droop: 0, soft: 0.05, fine: 0.016 }], 'Dehnen sich beim Fressen'),
+    tongue: tongue('Riesig und weich', { width: 1.2, reach: 0.3, every: 14, color: 0xd98a8e }, 'Drückt das Wasser durch die Barten'),
+  },
+  orca: { tongue: tongue('Breit und rosa', { reach: 0.14, every: 12 }) },
 };

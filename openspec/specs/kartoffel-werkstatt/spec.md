@@ -1,4 +1,10 @@
-## ADDED Requirements
+# kartoffel-werkstatt Specification
+
+## Purpose
+
+In der Werkstatt baut man ein Wesen frei aus Körperteilen aller Arten: Teile ziehen, an Löchern anstecken, abnehmen, vergrößern und das Ergebnis laufen lassen.
+
+## Requirements
 
 ### Requirement: Einstieg in die Werkstatt
 Das Spiel MUST unter „Modus“ den Eintrag „Kartoffel“ anbieten. Eine leere Werkstatt MUST ohne Lesen dazu einladen, einen Bauch aus der Liste in die Welt zu ziehen, und MUST bis dahin nur Bäuche anbieten.

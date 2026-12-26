@@ -18,6 +18,10 @@ const FOOT_TOLERANCE = 0.004;
 const TOUCH = 0.02;
 /** Whoever moves the joints stays a bit away from the limits, so that rounded values still fit later. */
 const CAREFUL = 0.7;
+/** Rounding may cost a bit more than that margin. A stored pose is only bent when it misses by more, because bending changes a lot. */
+export const FORGIVING = 1.6;
+/** Shares of the whole pose that are tried before single parts of the body are held back. */
+const EASED = [0.99, 0.98, 0.96, 0.93];
 /** Degrees by which a trunk rolls up or a tail rises when it would hit the ground, step by step. */
 const ASIDE = [10, 20, 30, 42, 55, 70, 85];
 
@@ -166,7 +170,12 @@ export class PoseCheck {
 
   /** The pose itself, or as much of it as this body can hold. */
   fit(pose: Pose | undefined): Pose | undefined {
-    if (!pose || this.fits(pose)) return pose;
+    if (!pose || this.fits(pose, null, FORGIVING)) return pose;
+    // Often a little less of everything is enough, and hardly to be seen.
+    for (const share of EASED) {
+      const eased = Object.fromEntries(Object.entries(pose).map(([joint, value]) => [joint, value.map((v) => v * share)])) as Pose;
+      if (this.fits(eased)) return eased;
+    }
     // Each part of the body for itself, the stance first, because everything else hangs on it.
     let result: Pose = {};
     const aside = this.giveWay(pose, 1);
