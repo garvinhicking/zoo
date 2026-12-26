@@ -6,8 +6,8 @@ import type { SpeciesId } from './types';
  * obliquely from the front and at the head; a review writes it anew.
  */
 export const QUALITY_ORDER: readonly SpeciesId[] = [
-  'elephant', 'mammoth', 'triceratops', 'flamingo', 'brachiosaurus', 'dog', 'rhino', 'trex', 'bear', 'peacock', 'hedgehog', 'giraffe', 'rabbit',
-  'fox', 'shark', 'sheep', 'deer', 'dolphin', 'turtle', 'dragon', 'frog', 'camel', 'kangaroo', 'pig', 'goat', 'crocodile',
-  'goldfish', 'stegosaurus', 'chameleon', 'hippo', 'chicken', 'mouse', 'ostrich', 'unicorn', 'lobster', 'cow', 'griffin', 'eagle', 'zebra',
-  'human', 'horse', 'owl', 'tiger', 'penguin', 'lion', 'cat', 'pegasus', 'monkey', 'panda', 'butterfly',
+  'elephant', 'flamingo', 'giraffe', 'mammoth', 'unicorn', 'lion', 'hedgehog', 'peacock', 'fox', 'zebra', 'pegasus', 'dog', 'triceratops',
+  'sheep', 'brachiosaurus', 'frog', 'dragon', 'kangaroo', 'horse', 'pig', 'goat', 'camel', 'trex', 'deer', 'shark', 'tiger',
+  'rabbit', 'cow', 'goldfish', 'ostrich', 'cat', 'griffin', 'bear', 'penguin', 'crocodile', 'panda', 'chameleon', 'monkey', 'turtle',
+  'chicken', 'stegosaurus', 'human', 'dolphin', 'eagle', 'lobster', 'hippo', 'mouse', 'rhino', 'butterfly', 'owl',
 ];
