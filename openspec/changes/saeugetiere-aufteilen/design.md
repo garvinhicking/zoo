@@ -25,4 +25,5 @@ Die Gruppe steht nur als `group` in der Beschreibung jeder Art. `GROUP_FACES` ne
 
 - Auf 320 Pixeln sind neben dem Haken nur vier bis fünf Gruppen zu sehen, die übrigen erst nach dem Wischen.
 - „Andere Säugetiere“ ist ein Sammelname. Ohne zu lesen, führt nur der Elefant dorthin.
+- Das Starttier Elefant steht mitten in der Liste. Beim ersten Öffnen einer Stelle laden deshalb mehr Bilddateien (Füße: 14 statt 4, 190 statt 52 KB). Mehr als an anderen Orten der Liste sind es nicht, die Grenze von 250 KB hält.
 - `neue-arten-5` entsteht gleichzeitig: Der Biber muss beim Zusammenführen in „Kleine Säugetiere“, sonst meldet es die Typprüfung. Beide Changes ändern die Anforderung „Umfang der Arten“; beim Archivieren des zweiten müssen beide Änderungen darin stehen.
