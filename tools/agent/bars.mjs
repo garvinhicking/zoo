@@ -121,7 +121,7 @@ await Promise.all(formats.map(async (format) => {
             if (!point) bad.add('no point at the creature');
             else {
               zoo.creature.select(point.part);
-              await frame();
+              for (let i = 0; i < 30; i++) await frame();
               root = document.getElementById('part');
               check('part of a creature');
               click('#part-remove');

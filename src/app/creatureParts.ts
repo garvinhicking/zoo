@@ -122,8 +122,9 @@ export class CreatureParts {
     this.active = id;
     this.gone = false;
     potato.resting = id !== null;
-    this.sync();
+    // The host shows the bar and fills it through `sync`; the list can only find its place once it is to be seen.
     this.host.changed();
+    if (id !== null) this.host.options.reveal();
     this.look();
   }
 

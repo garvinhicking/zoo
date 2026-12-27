@@ -1427,7 +1427,21 @@ export class App {
       this.editor.release(slipped);
       return true;
     };
-    stage.addEventListener('pointerup', (e) => letGo(e.pointerId) || apply(this.gestures.up(e.pointerId, e.timeStamp)));
+    /** Last tap of a finger on the picture. */
+    let tapped = { x: 0, y: 0, time: -Infinity };
+    stage.addEventListener('pointerup', (e) => {
+      if (letGo(e.pointerId)) return;
+      const gesture = this.gestures.up(e.pointerId, e.timeStamp);
+      if (gesture?.kind === 'tap' && e.pointerType !== 'mouse') tapped = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+      apply(gesture);
+    });
+    // After the tap of a finger the browser sends a click to whatever lies there by then. A bar that the tap has just
+    // opened must not take it for a press on one of its buttons.
+    window.addEventListener('click', (e) => {
+      if (e.timeStamp - tapped.time > 700 || Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) > 12 || stage.contains(e.target as Node)) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
     stage.addEventListener('pointercancel', (e) => letGo(e.pointerId, true) || this.gestures.cancel(e.pointerId));
     stage.addEventListener(
       'wheel',
@@ -1671,7 +1685,7 @@ export class App {
   private placeMarkers(time: number): void {
     if (this.potato.isStanding) {
       // Its points come from its plan; those of the animal behind it rest.
-      if (element('markers').hidden) for (const { button } of this.markers) button.hidden = true;
+      for (const { button } of this.markers) if (!button.hidden) button.hidden = true;
       element('markers').hidden = false;
       this.spots = [];
       return this.creature.frame();

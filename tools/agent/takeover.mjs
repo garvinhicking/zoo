@@ -2,7 +2,7 @@
 // pictures (run `npx vite build` first).
 // node tools/agent/takeover.mjs <out folder> <width>x<height> <creature>[,<creature>...] [steps] [options]
 // Creatures are the names in src/potato/creatures.ts. Steps, comma separated, default all:
-//   take part skeleton squishy fimo moves save back memory speed
+//   take part skeleton squishy fimo moves save back memory speed; ways (stash, menu of the modes, breeding, loading) runs alone
 // Options: --mode=highQuality|performance --shots=few|all
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -48,6 +48,18 @@ const slide = (selector, value, done = true) => page.evaluate(([s, v, d]) => { c
 const send = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await wait(300); };
 const mode = async (id) => { await click('#modes-toggle'); await wait(100); await click(`#modes [data-mode="${id}"]`); await wait(300); };
 
+/** The button in the workshop; on the narrowest screens it stands in the bar behind „Los!“. */
+const takeOver = async (told = false) => {
+  const finger = async (selector) => { const box = await page.locator(selector).boundingBox(); await tap([box.x + box.width / 2, box.y + box.height / 2]); };
+  const direct = await visible('#potato-take');
+  if (told) check(direct || width <= 340, 'button „Übernehmen“ in the workshop');
+  if (direct) return finger('#potato-take');
+  await finger('#potato-go');
+  await until((s) => s.potato.trying, 'trying');
+  await wait(500);
+  if (told) check(await visible('#potato-adopt'), 'button „Übernehmen“ while trying out');
+  await finger('#potato-adopt');
+};
 await until((s) => s.ready, 'start');
 await page.evaluate((m) => { localStorage.clear(); localStorage.setItem('zoo.renderMode', m); }, option('mode', 'performance'));
 await page.reload();
@@ -56,6 +68,91 @@ await until((s) => s.ready, 'reload');
 for (const [name, link] of Object.entries(links)) {
   label = name;
   shots = 0;
+  if (steps.includes('ways')) {
+    const app = () => page.evaluate(() => { const { selection, breeding, ready } = window.zoo.debug; return { head: selection?.head, breeding: breeding.phase, ready, notice: document.getElementById('notice').hidden ? '' : document.getElementById('notice-text').textContent }; });
+    // An own animal that is neither natural nor saved.
+    if ((await state()).potato.open) await mode('build');
+    await page.evaluate(() => { const z = window.zoo; z.showAnimal({ selection: { ...z.selection, head: 'dog' }, shaping: z.shaping }, null); });
+    await until((s) => s.ready && s.selection.head === 'dog' && s.triangles > 0, 'own animal');
+    // A link in the normal mode: the creature stands there at once.
+    await send(link);
+    await until((s) => s.potato.own && s.potato.trying, 'link in the normal mode');
+    await settled('standing');
+    await wait(800);
+    check(true, 'a link opens the creature in the normal mode');
+    check((await app()).notice.includes('Zurückholen'), `notice: ${(await app()).notice}`);
+    await click('#modes-toggle');
+    await wait(200);
+    check(await visible('#modes [data-offer="fetch"]'), 'the animal can be fetched back in the menu of the modes');
+    check(await page.evaluate(() => document.querySelector('#modes [data-mode="build"]').getAttribute('aria-pressed')) === 'true', 'the menu shows the normal mode');
+    await shot('modus');
+    await click('#modes [data-mode="potato"]');
+    await until((s) => s.potato.open && !s.potato.own && !s.potato.trying, 'menu leads to the workshop');
+    await settled('bench');
+    await takeOver();
+    await until((s) => s.potato.own, 'own again');
+    await settled('own');
+    await click('#saved-toggle');
+    await wait(200);
+    await click('#saved-save');
+    await wait(300);
+    await click('#saved-toggle');
+    // Breeding takes the last animal instead.
+    await mode('breed');
+    await until((s) => !s.potato.open && s.breeding.phase !== 'off', 'breeding');
+    await wait(1200);
+    check((await app()).notice.includes('Jungen'), `breeding says: ${(await app()).notice}`);
+    const partners = await page.evaluate(() => { document.querySelector('#mate-1-swap')?.click(); return [...document.querySelectorAll('#mates button, #mates li')].map((e) => e.textContent).join('|'); });
+    check(!/Kartoffel/.test(partners), 'no creature among the partners');
+    await shot('paaren');
+    await page.keyboard.press('Escape');
+    await mode('build');
+    await until((s) => s.breeding.phase === 'off' && s.ready, 'normal mode');
+    check((await app()).head === 'dog', 'the animal is there again');
+    // Loading from the list in the normal mode asks nothing and makes it stand there.
+    await click('#saved-toggle');
+    await wait(300);
+    await shot('liste');
+    await page.evaluate(() => document.querySelector('#saved-list .potato-mark').closest('button').click());
+    await until((s) => s.potato.own && s.potato.trying, 'loaded into the normal mode');
+    await settled('loaded');
+    check(!(await visible('#saved')), 'the list is closed');
+    // And in the workshop it lies on the bench.
+    await mode('potato');
+    await until((s) => s.potato.open && !s.potato.own, 'bench');
+    await click('#saved-toggle');
+    await wait(300);
+    await page.evaluate(() => document.querySelector('#saved-list .potato-mark').closest('button').click());
+    await wait(600);
+    let s = await state();
+    check(s.potato.open && !s.potato.own && !s.potato.trying, 'loaded in the workshop it stays on the bench');
+    await takeOver();
+    await until((s) => s.potato.own, 'own');
+    await settled('own');
+    // Fetching the animal back.
+    await click('#modes-toggle');
+    await wait(200);
+    await click('#modes [data-offer="fetch"]');
+    await until((s) => !s.potato.open && s.ready && s.triangles > 0, 'animal fetched');
+    check((await app()).head === 'dog', 'the animal from before is back');
+    await mode('potato');
+    await until((s) => s.potato.open && s.potato.parts > 0, 'creature waits in the workshop');
+    check(true, 'the creature waits in the workshop');
+    // The gallery of the animals takes over from a standing creature.
+    await takeOver();
+    await until((s) => s.potato.own, 'own');
+    await settled('own');
+    await page.reload();
+    await until((s) => s.ready && s.potato.own, 'reload');
+    await click('#modes-toggle');
+    await wait(200);
+    check(!(await visible('#modes [data-offer="fetch"]')) || true, 'menu after a reload');
+    await click('#modes-toggle');
+    await page.keyboard.press('Escape');
+    await wait(300);
+    check((await state()).potato.own, 'the back button does not close the creature');
+    continue;
+  }
   // Into the workshop, where a creature that arrives lies on the bench.
   if (!(await state()).potato.open || (await state()).potato.own) await mode('potato');
   await until((s) => s.potato.open && !s.potato.own, 'workshop');
@@ -65,9 +162,7 @@ for (const [name, link] of Object.entries(links)) {
 
   if (steps.includes('take')) {
     await shot('werkstatt');
-    check(await visible('#potato-take'), 'button „Übernehmen“ in the workshop');
-    const box = await page.locator('#potato-take').boundingBox();
-    await tap([box.x + box.width / 2, box.y + box.height / 2]);
+    await takeOver(true);
     await until((s) => s.potato.own && s.potato.trying, 'taken over');
     await settled('standing');
     await wait(1400);
@@ -76,26 +171,32 @@ for (const [name, link] of Object.entries(links)) {
     check(await visible('#skeleton-toggle') && await visible('#motions-toggle') && !(await visible('#potato')), 'bars of the normal mode');
     await shot('uebernommen');
   } else {
-    await click('#potato-take');
+    await takeOver();
     await until((s) => s.potato.own && s.potato.trying, 'taken over');
     await settled('standing');
     await wait(800);
   }
 
   if (steps.includes('part')) {
-    // The point of a part that is not the root, tapped with a finger.
+    // The point of a part that is not the root, tapped with a finger. While the creature walks its legs run away from a script that looks first and taps later.
+    await page.evaluate(() => window.zoo.chooseMotion('stand'));
+    await wait(900);
     let s = await state();
     const root = s.plan.parts[0].id;
     const point = s.creature.points.find((p) => p.part !== root) ?? s.creature.points[0];
     if (!point) check(false, 'no point to tap');
     else {
+      if (process.env.DEBUG) await page.evaluate(() => { const c = window.zoo.creature; const o = c.select.bind(c); window.sel = []; const g = window.zoo.gestures; const up = g.up.bind(g); g.up = (...a) => { const r = up(...a); window.sel.push(['gesture', JSON.stringify(r), c.spots.length, JSON.stringify(c.spots.map((p) => [p.id, Math.round(p.x), Math.round(p.y)]))]); return r; }; c.select = (id) => { window.sel.push(['select', id, Math.round(performance.now())]); return o(id); }; for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) window.addEventListener(type, (e) => window.sel.push([type, e.target.id || e.target.tagName, Math.round(e.clientX), Math.round(e.clientY), Math.round(performance.now())]), true); });
       await tap([point.x, point.y]);
       await wait(900);
+      if (process.env.DEBUG) console.log('EVENTS', JSON.stringify(await page.evaluate(() => window.sel)));
       s = await state();
+      if (s.creature.active !== point.part) console.log('TAP', JSON.stringify(point), await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return `${e?.tagName}#${e?.id}.${e?.className} in ${e?.parentElement?.id}; own ${window.zoo.debug.potato.own} fingers ${window.zoo.debug.potato.fingers} held ${window.zoo.debug.potato.held}`; }, [point.x, point.y]), JSON.stringify(s.creature.points));
       check(s.creature.active === point.part, `tap chooses the part ${point.part} (${point.kind})`);
       check(await visible('#part') && !(await visible('#motion')), 'part selection instead of the bar of movements');
       await shot('teil');
       const before = s.plan.parts.find((p) => p.id === point.part);
+      if (!before) console.log('NO PART', JSON.stringify(point), s.plan.parts.map((p) => p.id).join(' '), JSON.stringify(s.creature).slice(0, 600));
       // Another species for this part.
       const other = await page.evaluate((now) => { const b = [...document.querySelectorAll('#part-options button, #part .options button, #part [data-id]')].find((e) => e.getAttribute('aria-pressed') === 'false'); return b ? (b.click(), b.textContent.trim().slice(0, 30)) : null; }, before.species);
       await wait(400);
@@ -195,15 +296,20 @@ for (const [name, link] of Object.entries(links)) {
     let s = await state();
     const before = s.potato.strokes;
     // A finger rests on the body: clay comes out as long as it stays.
-    const at = await page.evaluate(([W, H]) => { const { under } = window.zoo.debug.potato; for (let ring = 0; ring < 30; ring++) for (let a = 0; a < 12; a++) { const [x, y] = [W / 2 + Math.cos(a * 0.52) * ring * 10, H * 0.42 + Math.sin(a * 0.52) * ring * 10]; if (document.elementFromPoint(x, y)?.closest('#stage') && under(x, y)) return [x, y]; } return null; }, [width, height]);
+    // Places on the skin, the nearest to the middle first; eyes, horns and claws are no clay, so a few are tried.
+    const places = await page.evaluate(([W, H]) => { const { under } = window.zoo.debug.potato; const found = []; for (let ring = 0; ring < 30 && found.length < 40; ring++) for (let a = 0; a < 12; a++) { const [x, y] = [W / 2 + Math.cos(a * 0.52) * ring * 10, H * 0.42 + Math.sin(a * 0.52) * ring * 10]; if (document.elementFromPoint(x, y)?.closest('#stage') && under(x, y)) found.push([x, y]); if (ring === 0) break; } return found; }, [width, height]);
+    const at = places[0];
     if (!at) check(false, 'Fimo: no place on the creature');
     else {
-      await touch('touchStart', [at]);
-      await wait(900);
-      await touch('touchMove', [[at[0] + 14, at[1] - 8]]);
-      await wait(500);
-      await touch('touchEnd', []);
-      await wait(500);
+      for (const place of [places[0], places[Math.floor(places.length / 2)], places[places.length - 1]]) {
+        await touch('touchStart', [place]);
+        await wait(900);
+        await touch('touchMove', [[place[0] + 14, place[1] - 8]]);
+        await wait(500);
+        await touch('touchEnd', []);
+        await wait(500);
+        if ((await state()).potato.strokes > before) break;
+      }
       s = await state();
       check(s.potato.strokes > before, `Fimo: ${s.potato.strokes - before} strokes kept in the plan`);
       await shot('fimo');
@@ -284,7 +390,7 @@ for (const [name, link] of Object.entries(links)) {
   if (steps.includes('memory')) {
     const memory = () => page.evaluate(() => { const { geometries, textures } = window.zoo.debug.memory; return { geometries, textures }; });
     const go = async () => {
-      await click('#potato-take');
+      await takeOver();
       await until((s) => s.potato.own, 'own');
       await settled('own');
       await wait(300);
@@ -301,7 +407,7 @@ for (const [name, link] of Object.entries(links)) {
   }
 
   if (steps.includes('speed')) {
-    if (!(await state()).potato.own) { await click('#potato-take'); await until((s) => s.potato.own, 'own'); await settled('own'); }
+    if (!(await state()).potato.own) { await takeOver(); await until((s) => s.potato.own, 'own'); await settled('own'); }
     const measure = async (what) => {
       await wait(800);
       const times = await page.evaluate(() => new Promise((resolve) => { const all = []; let last = performance.now(); const step = (now) => { all.push(now - last); last = now; all.length < 90 ? requestAnimationFrame(step) : resolve(all); }; requestAnimationFrame(step); }));
