@@ -65,6 +65,12 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
   #motion #potato-try { position: absolute; left: -1px; bottom: calc(100% + 6px); padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: 0 3px 14px rgb(30 45 40 / 18%); }
 }
 
+/* At an animal on a low and narrow screen the toolbar reaches down to the bar: the way into the workshop shows its symbol only. */
+@media (min-width: 481px) and (max-width: 700px) and (max-height: 420px) {
+  body:not(.potato) #motion #potato-try #potato-build { width: 46px; padding: 0; justify-content: center; }
+  body:not(.potato) #potato-try #potato-build span { display: none; }
+}
+
 /* A creature in the list of own animals. */
 .potato-mark { position: relative; flex: none; display: block; }
 .potato-mark > svg { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; padding: 2px; border-radius: 50%; background: #f2dcae; color: #5b4322; box-shadow: 0 0 0 2px var(--paper); }
