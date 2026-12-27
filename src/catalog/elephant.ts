@@ -101,7 +101,7 @@ const trunk = chain(
 
 export const elephant: SpeciesDef = {
   label: 'Elefant',
-  group: 'Säugetiere',
+  group: 'Andere Säugetiere',
   added: '2026-12-25',
   stance: 4,
   upright: 72,

@@ -157,3 +157,13 @@ Festgelegt, solange der Nutzer nichts anderes sagt:
 - Fimo: Ziehen reicht deutlich weiter als bisher, ohne dass die Haut reißt oder zerknittert. Bereits geknetete Tiere behalten ihre Form.
 - Squishy und das Tempo des Faultiers bleiben, wie sie sind.
 - Aus „Säugetiere“ werden drei Gruppen: „Raubtiere“, „Kleine Säugetiere“ und „Andere Säugetiere“. Die übrigen Gruppen bleiben.
+
+## Tiere in die Kartoffel-Werkstatt nehmen (27.12.2026, wörtlich)
+
+> Auch normale tiere sollen in die kartoffelwernstatt genommen werden können
+
+Festgelegt, solange der Nutzer nichts anderes sagt:
+
+- Jedes Tier des normalen Modus geht: natürliche, gemischte, gespeicherte, geteilte und Kinder aus dem Paaren. Es kommt so in die Werkstatt, wie es dasteht (Arten je Teil, Größen, entfernte Teile, Haltung, Gewichte, Knete), soweit der Bauplan das abbilden kann. Was nicht mitkommt, sagt das Spiel.
+- Einstieg ist derselbe grüne Knopf „Werkstatt“ in der Bewegungsleiste, den übernommene Wesen schon haben.
+- Nichts geht verloren: Das Tier bleibt zurückholbar, und ein Wesen, das schon auf dem Tisch lag, kommt in die Ablage.

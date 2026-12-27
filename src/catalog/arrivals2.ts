@@ -120,7 +120,7 @@ export const arrivals2 = {
     eyes: eyes('side', 0.05, 0xf0e3a0, 0xf7f1e8, 'Hell und wach, mitten im weißen Gesichtsfeld', { yaw: 78, look: 'Kleine dunkle Pupille', glint: true }),
   }), { wings: bandedWings(wings('feathers', RED, BLUE, 1.12, 'Rot an der Schulter, gelbes Band, blaue Schwungfedern', 'Rote, gelbe und blaue Federn', 'tucked', 16), YELLOW, BLUE, 0x1f469a) }),
   cheetah: species('cheetah', {
-    label: 'Gepard', group: 'Säugetiere', added: ADDED, coat: 'Goldgelbes Fell mit schwarzen Punkten', body: cheetah,
+    label: 'Gepard', group: 'Raubtiere', added: ADDED, coat: 'Goldgelbes Fell mit schwarzen Punkten', body: cheetah,
     // A greyhound among the cats: a deep chest, a belly drawn far up and a long, level back on very long legs.
     torso: torso({ surface: cheetah, coat: 'Goldgelbes Fell mit vollen schwarzen Punkten', chest: [0.37, 0.6], belly: [0.31, 0.4], rump: [0.36, 0.45], tuck: 0.15, span: 1.08, neck: [0, 0.36, 0.38], forms: ['Tief und schmal', 'Schlank, weit hochgezogen', 'Schmal und sehnig'] }),
     head: skull({
@@ -136,7 +136,7 @@ export const arrivals2 = {
     eyes: eyes('front', 0.074, 0xc98a2a, 0x8a5a2a, 'Bernsteinfarben, hoch im Gesicht', { yaw: 10, bulge: 0.95, sunk: 0.1, glint: true }),
   }),
   squirrel: wearing(species('squirrel', {
-    label: 'Eichhörnchen', group: 'Säugetiere', added: ADDED, stance: 2, upright: 47, coat: 'Rotbraunes Fell', body: squirrel,
+    label: 'Eichhörnchen', group: 'Kleine Säugetiere', added: ADDED, stance: 2, upright: 47, coat: 'Rotbraunes Fell', body: squirrel,
     // Sits on its haunches: narrow shoulders, a round belly and broad hips that carry the tail.
     torso: torso({ surface: squirrel, coat: 'Rotbraunes Fell, weißer Bauch', chest: [0.31, 0.32], belly: [0.42, 0.42], rump: [0.48, 0.46], span: 0.4, depth: [0.44, 0.54, 0.5], neck: [0, 0.04, 0.3], tailAt: [0, 0.12, -0.36], forms: ['Schmale Schultern, weiße Brust', 'Rund, weißer Bauch', 'Breit, hockt auf den Schenkeln'] }),
     head: skull({ surface: squirrelRed, size: [0.29, 0.28, 0.3], at: [0, 0.3, 0.2], neck: [0.27, 0.24, 0.22], form: 'Rundlich mit spitzem Gesicht und großen Augen', coat: 'Rotbraunes Fell', motion: 'Ruckt wachsam', anchors: { eyesSide: [0.13, 0.1, 0.16], ear: [0.15, 0.25, -0.08], mouth: [0, -0.07, 0.25] } }),
@@ -167,7 +167,7 @@ export const arrivals2 = {
     eyes: eyes('side', 0.07, 0x24150c, 0x3a3432, 'Groß, dunkel und sanft', { look: 'Dunkel, sanft', bulge: 1.0, glint: true }),
   }),
   raccoon: species('raccoon', {
-    label: 'Waschbär', group: 'Säugetiere', added: ADDED, coat: 'Dichtes graues Fell', body: raccoon,
+    label: 'Waschbär', group: 'Kleine Säugetiere', added: ADDED, coat: 'Dichtes graues Fell', body: raccoon,
     // Hunched: the back rises from low shoulders to a round rump, which is the highest point.
     torso: torso({ surface: raccoon, coat: 'Dichtes graues Fell', chest: [0.44, 0.46], belly: [0.56, 0.58], rump: [0.58, 0.6], span: 0.56, tuck: 0.02, depth: [0.56, 0.7, 0.6], neck: [0, 0.06, 0.32], tailAt: [0, 0.1, -0.44], forms: ['Schmal und tief getragen', 'Rundlich, hoher Buckel', 'Rund und hoch'], back: { shapes: [ellipsoid('spine', [0, 0.22, -0.22], [0.5, 0.5, 0.6])] } }),
     head: skull({

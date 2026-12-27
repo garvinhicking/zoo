@@ -21,9 +21,9 @@ export interface SpiderLegOptions {
 }
 
 /** Height of the ankle in the units of a leg, as for every thin leg. */
-const ANKLE = -0.94;
+export const ANKLE = -0.94;
 /** Metres per unit of a leg of natural width. */
-const UNIT = 1.75;
+export const UNIT = 1.75;
 
 /**
  * Knee and foot in metres from the hip as [to the side, up, ahead], for a front leg; hind legs mirror the last one.
@@ -48,7 +48,7 @@ const turned = (p: Vec3, axis: Vec3, angle: number): Vec3 => add(add(add([0, 0, 
  * thigh, but everything else that hangs on it swings away. This gives the way back: where a point must lie in the
  * mesh so that it stands at the given place once the leg is posed. Knee and foot are those of a left leg in metres.
  */
-function standing(knee: Vec3, foot: Vec3): (point: Vec3) => Vec3 {
+export function standing(knee: Vec3, foot: Vec3): (point: Vec3) => Vec3 {
   const along = unit(foot);
   const bend = Math.sign(knee[2] - (foot[2] * knee[1]) / foot[1]) || 1;
   const ahead = unit(add([0, 0, bend], along, -along[2] * bend));

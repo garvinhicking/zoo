@@ -44,6 +44,7 @@ export const ARRIVAL_IDS = [
   'gorilla', 'parrot', 'cheetah', 'squirrel', 'donkey', 'raccoon', 'whale', 'orca',
   'seal', 'sloth', 'otter', 'redPanda', 'bee', 'ladybug', 'guineaPig', 'hamster',
   'llama', 'leopard', 'blackPanther', 'bat', 'seahorse', 'swan', 'snail', 'spider',
+  'crab', 'clownfish', 'velociraptor', 'pterosaur', 'chimpanzee', 'wildBoar', 'moose', 'beaver',
 ] as const;
 export type ArrivalId = (typeof ARRIVAL_IDS)[number];
 
@@ -417,7 +418,7 @@ export interface PartDef {
   noseAnchor?: { bone?: string; at: Vec3 };
 }
 
-export type SpeciesGroup = 'Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen' | 'Insekten und Krebse';
+export type SpeciesGroup = 'Raubtiere' | 'Kleine Säugetiere' | 'Andere Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen' | 'Insekten und Krebse';
 
 export interface SpeciesDef {
   label: string;

@@ -49,6 +49,39 @@ export function apeHead({ surface, skin, size: k = 1, crest = 1, at, neck, form,
   };
 }
 
+/**
+ * Head of a chimpanzee: a round skull without a crest, a low bar above the eyes and a bare, pale face that stands out
+ * of the fur. The cranium comes first, because the hair of the head grows around the first ball.
+ */
+export function chimpHead({ surface, skin, size: k = 1, at, neck, form, coat }: Omit<ApeHeadOptions, 'crest'>): PartDef {
+  const p = (x: number, y: number, z: number): Vec3 => [x * k, y * k, z * k];
+  return {
+    traits: { form, surface: coat, motion: 'Nickt und wiegt sich' },
+    surface,
+    motion: { frequency: 0.3, amplitude: 1 },
+    bones: [],
+    shapes: [
+      ball(p(0, 0.1, -0.02), p(0.34, 0.34, 0.36)),
+      // Bare face: a flat plate from the brows to the chin that steps out of the fur.
+      ball(p(0, -0.06, 0.26), p(0.19, 0.24, 0.14), skin),
+      // Brow ridge: a dark bar that overhangs the eyes.
+      ball(p(0, 0.135, 0.33), p(0.22, 0.06, 0.085)),
+      // Fur on temples and cheeks, so that the bare skin ends beside the eyes.
+      ball(p(0.2, 0.0, 0.06), p(0.16, 0.27, 0.26)),
+      ball(p(-0.2, 0.0, 0.06), p(0.16, 0.27, 0.26)),
+      ball(p(0, 0.24, 0.16), p(0.26, 0.14, 0.2)),
+    ],
+    head: {
+      at, neckRadii: neck,
+      eyesSide: p(0.12, 0.03, 0.33), eyesFront: p(0.1, 0.03, 0.35),
+      ear: p(0.31, 0.04, -0.02),
+      mouth: p(0, -0.19, 0.34),
+      nose: p(0, -0.06, 0.44),
+      brow: p(0, 0.3, 0.24),
+    },
+  };
+}
+
 /** Flat, wide nose of an ape: two large nostrils side by side in a low, heart-shaped pad. */
 export function apeNose(surface: SurfaceId, size: number, form: string, coat: string): PartDef {
   const v = (x: number, y: number, z: number): Vec3 => [x * size, y * size, z * size];

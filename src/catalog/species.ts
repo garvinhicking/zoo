@@ -37,7 +37,7 @@ const lionNose = surface('lionNose', { kind: 'wet', color: 0x4a2c22 });
 
 const mammals = {
   cat: species('cat', {
-    label: 'Katze', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Getigertes Fell', body: cat,
+    label: 'Katze', group: 'Raubtiere', added: FIRST_BATCH, coat: 'Getigertes Fell', body: cat,
     // Short and deep, on short legs: a long body with a high waist reads as a small greyhound.
     torso: torso({ surface: cat, coat: 'Getigertes Fell', chest: [0.38, 0.46], belly: [0.42, 0.47], rump: [0.42, 0.48], tuck: -0.02, span: 0.6, neck: [0, 0.22, 0.34], forms: ['Schmal und geschmeidig', 'Kurz und tief', 'Rund und beweglich'] }),
     head: skull({
@@ -52,7 +52,7 @@ const mammals = {
     eyes: eyes('front', 0.09, 0x7fae3c, 0xc98a4a, 'Sehr groß, grün, nach vorn', { look: 'Leuchtend, große Pupille', yaw: 8, bulge: 0.9, sunk: 0.14, glint: true }),
   }),
   fox: species('fox', {
-    label: 'Fuchs', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Rotes Fell', body: fox,
+    label: 'Fuchs', group: 'Raubtiere', added: FIRST_BATCH, coat: 'Rotes Fell', body: fox,
     torso: torso({ surface: fox, coat: 'Rotes Fell, heller Bauch', chest: [0.36, 0.5], belly: [0.34, 0.42], rump: [0.35, 0.44], tuck: 0.08, forms: ['Schmal', 'Schlank', 'Schmal'] }),
     head: skull({ surface: fox, size: [0.33, 0.3, 0.34], at: [0, 0.42, 0.62], neck: [0.34, 0.29, 0.25], form: 'Keilförmig', coat: 'Rotes Fell' }),
     legs: { front: paws('Zierlich, dunkle Pfote', 0.8, 0.88, { footSurface: foxDark }), hind: paws('Zierlich, dunkle Pfote', 0.82, 0.9, { footSurface: foxDark }) },
@@ -63,7 +63,7 @@ const mammals = {
     eyes: eyes('front', 0.07, 0xb5761c, 0x8a4316, 'Schräg, bernsteinfarben'),
   }),
   lion: species('lion', {
-    label: 'Löwe', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Sandfarbenes Fell', body: lion,
+    label: 'Löwe', group: 'Raubtiere', added: FIRST_BATCH, coat: 'Sandfarbenes Fell', body: lion,
     torso: torso({ surface: lion, coat: 'Sandfarbenes Fell', chest: [0.5, 0.64], belly: [0.44, 0.5], rump: [0.44, 0.52], tuck: 0.1, span: 1.1, forms: ['Mächtig', 'Straff', 'Muskulös'] }),
     head: skull({
       surface: lion, size: [0.46, 0.44, 0.42], at: [0, 0.4, 0.66], neck: [0.5, 0.46, 0.4], form: 'Kastig, Mähne rund ums Gesicht', coat: 'Sandfarbenes Fell',
@@ -79,7 +79,7 @@ const mammals = {
     eyes: eyes('front', 0.07, 0xc98f2b, 0x8a6030, 'Goldgelb, ruhig, nach vorn', { yaw: 12, bulge: 0.95, sunk: 0.1 }),
   }),
   tiger: species('tiger', {
-    label: 'Tiger', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Gestreiftes Fell', body: tiger,
+    label: 'Tiger', group: 'Raubtiere', added: FIRST_BATCH, coat: 'Gestreiftes Fell', body: tiger,
     torso: torso({ surface: tiger, coat: 'Schwarze Streifen auf Orange', chest: [0.54, 0.7], belly: [0.5, 0.6], rump: [0.49, 0.58], tuck: 0.03, span: 1.15, neck: [0, 0.3, 0.36], forms: ['Tief und schwer', 'Lang gestreckt', 'Muskulös'] }),
     head: skull({
       surface: tiger, size: [0.52, 0.47, 0.44], at: [0, 0.3, 0.62], neck: [0.5, 0.45, 0.4], form: 'Schwer und breit, weißer Backenbart', coat: 'Gestreift, weiße Flecken über den Augen',
@@ -98,7 +98,7 @@ const mammals = {
     eyes: eyes('front', 0.074, 0xe0b02c, 0x8a4a1c, 'Gelb, nach vorn', { yaw: 12, bulge: 0.95, sunk: 0.1 }),
   }),
   bear: species('bear', {
-    label: 'Bär', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Dichtes braunes Fell', body: bear, upright: 68,
+    label: 'Bär', group: 'Raubtiere', added: FIRST_BATCH, coat: 'Dichtes braunes Fell', body: bear, upright: 68,
     torso: torso({ surface: bear, coat: 'Dichtes braunes Fell', chest: [0.6, 0.68], belly: [0.64, 0.68], rump: [0.6, 0.64], forms: ['Breit, mit Buckel', 'Rund', 'Rund und massig'], back: { shapes: [ellipsoid('spine', [0, 0.45, 0.55], [0.4, 0.32, 0.45])] } }),
     head: skull({ surface: bear, size: [0.44, 0.4, 0.42], at: [0, 0.22, 0.64], neck: [0.5, 0.45, 0.4], form: 'Massig, breite Stirn', coat: 'Dichtes braunes Fell' }),
     legs: { front: { style: 'sole', form: 'Dick, lange Krallen', thick: 1.45, reach: 0.78, softness: 0.8 }, hind: { style: 'sole', form: 'Dick, Sohlengänger', thick: 1.35, reach: 0.78, softness: 0.8 } },
@@ -109,7 +109,7 @@ const mammals = {
     eyes: eyes('front', 0.055, 0x3a2412, 0x4a2f1c, 'Klein, dunkel'),
   }),
   panda: species('panda', {
-    label: 'Panda', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Schwarz-weißes Fell', body: pandaWhite, upright: 68,
+    label: 'Panda', group: 'Raubtiere', added: FIRST_BATCH, coat: 'Schwarz-weißes Fell', body: pandaWhite, upright: 68,
     torso: (() => {
       const t = torso({ surface: pandaWhite, coat: 'Weißes Fell', chest: [0.6, 0.66], belly: [0.68, 0.7], rump: [0.62, 0.64], span: 0.9, forms: ['Breit, schwarzer Schulterstreif', 'Kugelrund', 'Rund'] });
       return { ...t, chest: { ...t.chest, surface: pandaBlack } };
@@ -128,7 +128,7 @@ const mammals = {
     eyes: eyes('front', 0.055, 0x2a1a10, 0x232123, 'Dunkel, mitten in schwarzen Flecken', { yaw: 20, bulge: 1.0 }),
   }),
   mouse: species('mouse', {
-    label: 'Maus', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Graues Fell', body: mouse,
+    label: 'Maus', group: 'Kleine Säugetiere', added: FIRST_BATCH, coat: 'Graues Fell', body: mouse,
     // A small egg: short, with a round back whose highest point lies over the hips, and hardly any neck.
     torso: torso({ surface: mouse, coat: 'Graues Fell', chest: [0.4, 0.42], belly: [0.52, 0.56], rump: [0.56, 0.6], span: 0.46, tuck: 0.04, depth: [0.5, 0.6, 0.56], neck: [0, 0.02, 0.26], tailAt: [0, -0.06, -0.46], forms: ['Zart', 'Rund wie ein Ei', 'Rund und breit, hoher Rücken'], back: { shapes: [ellipsoid('spine', [0, 0.2, -0.26], [0.46, 0.46, 0.56])] } }),
     head: skull({ surface: mouse, size: [0.34, 0.33, 0.36], at: [0, 0.0, 0.34], neck: [0.42, 0.38, 0.34], form: 'Spitz, große Ohren, sitzt dicht am Körper', coat: 'Graues Fell', anchors: { ear: [0.15, 0.27, -0.08] } }),
@@ -140,7 +140,7 @@ const mammals = {
     eyes: eyes('side', 0.085, 0x0f0b0a, 0x7a726c, 'Schwarze Knopfaugen'),
   }),
   rabbit: species('rabbit', {
-    label: 'Hase', group: 'Säugetiere', added: FIRST_BATCH, coat: 'Graubraunes Fell', body: rabbit,
+    label: 'Hase', group: 'Kleine Säugetiere', added: FIRST_BATCH, coat: 'Graubraunes Fell', body: rabbit,
     // Crouched and round: short, with the rump higher than the shoulders and a back that arches up to it.
     torso: torso({ surface: rabbit, coat: 'Graubraunes Fell', chest: [0.4, 0.44], belly: [0.5, 0.54], rump: [0.58, 0.62], span: 0.5, tuck: 0.02, neck: [0, 0.16, 0.3], forms: ['Schmal, geduckt', 'Runder Rücken', 'Rund und hoch, große Schenkel'], back: { shapes: [ellipsoid('spine', [0, 0.2, -0.24], [0.44, 0.44, 0.5])] } }),
     head: skull({ surface: rabbit, size: [0.33, 0.34, 0.38], at: [0, 0.3, 0.34], neck: [0.37, 0.33, 0.29], form: 'Oval, dicht am Körper', coat: 'Graubraunes Fell', anchors: { ear: [0.11, 0.3, -0.1] } }),

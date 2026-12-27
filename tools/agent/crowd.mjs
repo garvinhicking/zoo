@@ -7,14 +7,13 @@ import { relative, resolve } from 'node:path';
 import { build } from 'vite';
 
 const root = new URL('../..', import.meta.url).pathname;
-const [S, H, A, V, R, W, D, , I] = ['Säugetiere', 'Huftiere', 'Menschen und Affen', 'Vögel', 'Reptilien und Frösche', 'Wassertiere', 'Dinosaurier', 'Fabelwesen', 'Insekten und Krebse'];
+const [P, S, O, H, A, V, R, W, D, , I] = ['Raubtiere', 'Kleine Säugetiere', 'Andere Säugetiere', 'Huftiere', 'Menschen und Affen', 'Vögel', 'Reptilien und Frösche', 'Wassertiere', 'Dinosaurier', 'Fabelwesen', 'Insekten und Krebse'];
 const NAMES = [
 
 
-  ['Krabbe', I, 'lobster'], ['Clownfisch', W, 'goldfish'], ['Velociraptor', D, 'trex'], ['Flugsaurier', D, 'dragon'], ['Schimpanse', A, 'monkey'], ['Wildschwein', H, 'pig'], ['Elch', H, 'deer'], ['Biber', S, 'wombat'],
-  ['Truthahn', V, 'peacock'], ['Tukan', V, 'eagle'], ['Schnabeltier', S, 'duck'], ['Axolotl', R, 'chameleon'], ['Walross', W, 'hippo'], ['Ameisenbär', S, 'bear'], ['Gürteltier', S, 'hedgehog'], ['Stinktier', S, 'fox'],
+  ['Truthahn', V, 'peacock'], ['Tukan', V, 'eagle'], ['Schnabeltier', S, 'duck'], ['Axolotl', R, 'chameleon'], ['Walross', W, 'hippo'], ['Ameisenbär', O, 'bear'], ['Gürteltier', S, 'hedgehog'], ['Stinktier', S, 'fox'],
   ['Pelikan', V, 'flamingo'], ['Lemur (Katta)', A, 'monkey'], ['Qualle', W, 'octopus'], ['Rochen', W, 'shark'], ['Hammerhai', W, 'shark'], ['Kugelfisch', W, 'goldfish'], ['Libelle', I, 'butterfly'], ['Skorpion', I, 'lobster'],
-  ['Hyäne', S, 'wolf'], ['Bison', H, 'cow'], ['Stachelschwein', S, 'hedgehog'], ['Tapir', H, 'pig'], ['Warzenschwein', H, 'pig'], ['Kiwi', V, 'ostrich'],
+  ['Hyäne', P, 'wolf'], ['Bison', H, 'cow'], ['Stachelschwein', S, 'hedgehog'], ['Tapir', O, 'pig'], ['Warzenschwein', H, 'pig'], ['Kiwi', V, 'ostrich'],
 ];
 const id = (i) => `crowd${i + 1}`;
 

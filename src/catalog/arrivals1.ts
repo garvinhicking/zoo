@@ -88,7 +88,7 @@ const trailing = (side: number): Vec3[] => ([[0.1, 0.02, 0.1], [0.2, -0.2, -0.22
 
 export const arrivals1 = {
   meerkat: species('meerkat', {
-    label: 'Erdmännchen', group: 'Säugetiere', added: ADDED, stance: 2, upright: 84, coat: 'Sandfarbenes Fell', body: meerkat,
+    label: 'Erdmännchen', group: 'Kleine Säugetiere', added: ADDED, stance: 2, upright: 84, coat: 'Sandfarbenes Fell', body: meerkat,
     // A pear: narrow shoulders, a belly that widens downwards, and broad hips that run into the thighs without a step.
     torso: torso({ surface: meerkat, coat: 'Sandfarbenes Fell, dunkle Querbänder auf dem Rücken', chest: [0.265, 0.26], belly: [0.34, 0.33], rump: [0.43, 0.39], span: 0.72, depth: [0.5, 0.72, 0.56], neck: [0, 0.02, 0.34], tailAt: [0, 0.2, -0.3], forms: ['Schmale Schultern', 'Birnenförmig und aufrecht, heller Bauch', 'Breit, sitzt tief auf den Schenkeln'] }),
     head: skull({
@@ -109,7 +109,7 @@ export const arrivals1 = {
     eyes: eyes('front', 0.052, 0x1d120c, 0x3a2a20, 'Dunkel und wach, mitten in den Augenflecken', { yaw: 26, bulge: 1.0, glint: true }),
   }),
   wombat: species('wombat', {
-    label: 'Wombat', group: 'Säugetiere', added: ADDED, coat: 'Dichtes graubraunes Fell', body: wombat,
+    label: 'Wombat', group: 'Andere Säugetiere', added: ADDED, coat: 'Dichtes graubraunes Fell', body: wombat,
     // A barrel with a flat back that ends in a round, steep rump; the belly nearly touches the ground.
     torso: torso({ surface: wombat, coat: 'Dichtes graubraunes Fell', chest: [0.6, 0.6], belly: [0.68, 0.66], rump: [0.66, 0.66], span: 0.7, tuck: 0.04, depth: [0.72, 0.86, 0.66], neck: [0, 0.02, 0.36], tailAt: [0, 0.0, -0.6], forms: ['Breit und tief', 'Tonne mit flachem Rücken', 'Rund und steil abfallend'] }),
     head: skull({ surface: wombat, size: [0.47, 0.4, 0.4], at: [0, -0.04, 0.5], neck: [0.58, 0.54, 0.48], form: 'Breit, flach und stumpf, sitzt ohne Hals am Rumpf', coat: 'Dichtes graubraunes Fell', anchors: { eyesFront: [0.2, 0.14, 0.26], ear: [0.3, 0.34, -0.04], mouth: [0, -0.1, 0.3] } }),
@@ -121,7 +121,7 @@ export const arrivals1 = {
     eyes: eyes('front', 0.046, 0x1d120c, 0x6a5848, 'Klein, dunkel, weit auseinander', { yaw: 38, bulge: 1.0, glint: true }),
   }),
   wolf: species('wolf', {
-    label: 'Wolf', group: 'Säugetiere', added: ADDED, coat: 'Dichtes graues Fell', body: wolf,
+    label: 'Wolf', group: 'Raubtiere', added: ADDED, coat: 'Dichtes graues Fell', body: wolf,
     torso: torso({ surface: wolf, coat: 'Graues Fell, dunkler Sattel, heller Bauch', chest: [0.5, 0.68], belly: [0.45, 0.54], rump: [0.45, 0.54], tuck: 0.08, span: 1.0, neck: [0, 0.3, 0.34], forms: ['Tief und schmal', 'Schlank, hochgezogen', 'Kräftig'], back: { shapes: [ellipsoid('spine', [0, 0.36, 0.15], [0.3, 0.2, 0.95], wolfDark)] } }),
     head: skull({
       surface: wolf, size: [0.42, 0.37, 0.4], at: [0, 0.3, 0.66], neck: [0.5, 0.42, 0.34], form: 'Breit, helle Maske, Halskrause', coat: 'Graues Fell, helle Wangen',
@@ -141,7 +141,7 @@ export const arrivals1 = {
     eyes: eyes('front', 0.06, 0xd9a31c, 0x6a655e, 'Schräg, gelb', { yaw: 22, glint: true }),
   }),
   koala: wearing(species('koala', {
-    label: 'Koala', group: 'Säugetiere', added: ADDED, upright: 72, coat: 'Dichtes graues Fell', body: koala,
+    label: 'Koala', group: 'Andere Säugetiere', added: ADDED, upright: 72, coat: 'Dichtes graues Fell', body: koala,
     // Short and round on all fours, with a head that is nearly as large as the body and sits on it without a neck.
     torso: torso({ surface: koala, coat: 'Dichtes graues Fell, weißer Latz', chest: [0.5, 0.52], belly: [0.58, 0.58], rump: [0.6, 0.6], span: 0.5, tuck: 0.03, depth: [0.56, 0.62, 0.58], neck: [0, 0.12, 0.3], tailAt: [0, 0.0, -0.5], forms: ['Rund, weißer Latz', 'Kugelrund', 'Breit und rund, ohne Schwanz'] }),
     head: skull({ surface: koala, size: [0.5, 0.46, 0.42], at: [0, 0.1, 0.42], neck: [0.48, 0.46, 0.42], form: 'Groß und kugelrund', coat: 'Dichtes graues Fell', anchors: { eyesFront: [0.2, 0.14, 0.3], mouth: [0, -0.18, 0.39], nose: [0, 0.0, 0.46], ear: [0.4, 0.3, -0.02] } }),
@@ -213,7 +213,7 @@ export const arrivals1 = {
     eyes: eyes('side', 0.058, 0xe9c22e, 0x57a83f, 'Rund, gelb, ohne Lidschlag', { yaw: 62, frequency: 0.03, look: 'Große dunkle Pupille', bulge: 1.1, glint: true }),
   }),
   polarBear: species('polarBear', {
-    label: 'Eisbär', group: 'Säugetiere', added: ADDED, coat: 'Dichtes weißes Fell', body: polar, upright: 70,
+    label: 'Eisbär', group: 'Raubtiere', added: ADDED, coat: 'Dichtes weißes Fell', body: polar, upright: 70,
     // No hump: the back rises from low shoulders to the hips, which are the highest point.
     torso: torso({ surface: polar, coat: 'Dichtes weißes Fell', chest: [0.55, 0.6], belly: [0.62, 0.64], rump: [0.64, 0.68], span: 1.08, tuck: 0.03, neck: [0, 0.14, 0.4], forms: ['Tief, schmaler als der Po', 'Lang und schwer', 'Hoch und mächtig, höchster Punkt des Rückens'] }),
     head: skull({ surface: polar, size: [0.35, 0.32, 0.42], at: [0, 0.2, 1.02], neck: [0.52, 0.42, 0.34], form: 'Klein und schmal auf langem Hals, gerades Profil', coat: 'Dichtes weißes Fell', anchors: { eyesFront: [0.15, 0.14, 0.3], ear: [0.26, 0.26, -0.1] } }),

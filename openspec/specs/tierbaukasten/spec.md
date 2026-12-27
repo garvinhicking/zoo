@@ -97,6 +97,18 @@ Das System MUST alle Arten nach Gruppen geordnet für ganze Tiere und je Körper
 - **WHEN** die Schaltfläche einer Gruppe gedrückt wird
 - **THEN** steht der Anfang dieser Gruppe im Bild, und beim Weiterwischen ist immer die Gruppe hervorgehoben, die gerade zu sehen ist
 
+#### Scenario: Reihenfolge der Gruppen
+- **WHEN** eine Liste nach Gruppen gezeigt wird
+- **THEN** stehen die Gruppen überall in dieser Reihenfolge, jede mit dem Gesicht eines Tiers: Raubtiere (Löwe), Kleine Säugetiere (Hase), Andere Säugetiere (Elefant), Huftiere (Kuh), Menschen und Affen (Affe), Vögel (Ente), Reptilien und Frösche (Frosch), Wassertiere (Goldfisch), Dinosaurier (T-Rex), Fabelwesen (Drache), Insekten und Krebse (Hummer)
+
+#### Scenario: Mehr Gruppen als Platz
+- **WHEN** nicht alle Gruppenschaltflächen in die Reihe passen
+- **THEN** lässt sie sich wischen, jede Schaltfläche bleibt mindestens 44 CSS-Pixel groß, und an jedem Ende, an dem es weitergeht, zeigt ein Pfeil dorthin; er nimmt keinen Platz weg, fängt keinen Tipp ab und verschwindet am Ende der Reihe
+
+#### Scenario: Gruppe der gewählten Art
+- **WHEN** die Liste die gewählte Art in die Mitte stellt
+- **THEN** ist deren Gruppe hervorgehoben, bis jemand weiterwischt
+
 #### Scenario: Zurück zum gewählten Teil
 - **WHEN** das gewählte Teil nicht mehr zu sehen ist
 - **THEN** führt eine Schaltfläche mit dem Symbol seiner Art und einem Haken, die immer am Anfang der Reihe steht, dorthin zurück; ist das Teil entfernt oder nicht vorhanden, fehlt sie

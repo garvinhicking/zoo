@@ -5,8 +5,7 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 | Platz | Change |
 |---|---|
 | 4 | `fimo-weiter-ziehen`: Knete lässt sich deutlich weiter ziehen (siehe `docs/anforderungen.md`) |
-| 5 | `saeugetiere-aufteilen`: drei Gruppen statt einer (siehe `docs/anforderungen.md`) |
-| 6 | `neue-arten-5`: Krabbe*, Clownfisch, Velociraptor, Flugsaurier*, Schimpanse, Wildschwein, Elch, Biber |
+| 6 | `tier-in-werkstatt`: normale Tiere in die Kartoffel-Werkstatt nehmen (siehe `docs/anforderungen.md`) |
 | 7 | `neue-arten-6`: Truthahn, Tukan, Schnabeltier*, Axolotl*, Walross, Ameisenbär*, Gürteltier*, Stinktier |
 | 8 | `neue-arten-7`: Pelikan, Lemur (Katta), Qualle*, Rochen*, Hammerhai, Kugelfisch*, Libelle*, Skorpion* |
 | 9 | `neue-arten-8`: Hyäne, Bison, Stachelschwein, Tapir, Warzenschwein, Kiwi |

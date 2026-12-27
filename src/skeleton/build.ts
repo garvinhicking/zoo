@@ -116,6 +116,22 @@ export function turnPoint([x, y, z]: Vec3, turn: JawTurn | null): Vec3 {
   return [x, turn.y + dy * c - dz * s, turn.z + dy * s + dz * c];
 }
 
+/** Lowest point of details in metres above the ground, as they are built. */
+function lowestBuilt(placed: readonly PlacedDetail[]): number {
+  let low = Infinity;
+  for (const entry of placed) {
+    const { detail, frame } = entry;
+    const points: (readonly [Vec3, number])[] =
+      detail.kind === 'limb' || detail.kind === 'tube' ? detail.points.map((p, i) => [p, detail.radii[i]] as const)
+      : detail.kind === 'stud' ? [[detail.from, detail.radii[1]]]
+      : detail.kind === 'ball' ? [[detail.center, detail.radii[1]]]
+      : detail.kind === 'sheet' ? detail.rows.flat().map((p) => [p, 0] as const)
+      : [];
+    for (const [p, r] of points) low = Math.min(low, placeOnPart(entry, p)[1] - toRadius(frame, r));
+  }
+  return low;
+}
+
 export function placeOnPart({ frame, turn }: Pick<PlacedDetail, 'frame' | 'turn'>, p: Vec3): Vec3 {
   return turnPoint(toWorld(frame, p), turn);
 }
@@ -474,13 +490,27 @@ export function buildSkeleton(selection: Selection, shaping: Shaping = NATURAL, 
     const length = legLength(slot);
     if (!legSlots.includes(slot)) {
       // Arms hang down from the shoulders.
-      const share = partOf(slot).armLength ?? 0.8;
       const reach = 0.3 * Math.sin(pitch);
-      attach(slot, 'chest', {
-        kind: 'leg', origin: [(chestWidth * 0.98 + 0.02) * side, chestAt[1] + reach, chestAt[2] + 0.3 * Math.cos(pitch)],
-        scale: LEG_LENGTH, side, length: length * share, width: size.width * Math.min(1, share + 0.15), ankle, blend: 0.14, spread: ARM_SPREAD,
-      });
-      attachFoot(slot, frames[slot]!);
+      const hangArm = (share: number) => {
+        attach(slot, 'chest', {
+          kind: 'leg', origin: [(chestWidth * 0.98 + 0.02) * side, chestAt[1] + reach, chestAt[2] + 0.3 * Math.cos(pitch)],
+          scale: LEG_LENGTH, side, length: length * share, width: size.width * Math.min(1, share + 0.15), ankle, blend: 0.14, spread: ARM_SPREAD,
+        });
+        attachFoot(slot, frames[slot]!);
+      };
+      // A body on very short legs carries its shoulders low: an arm that would reach into the ground becomes shorter.
+      // Measured as it is built, spread from the body: apes that lean on their hands keep their arms.
+      let share = partOf(slot).armLength ?? 0.8;
+      for (let attempt = 0; ; attempt++) {
+        const before = [bones.length, shapes.length, details.length];
+        hangArm(share);
+        const low = lowestBuilt(details.slice(before[2]));
+        if (low >= -0.008 || attempt === 3 || share <= 0.2) break;
+        for (const bone of bones.splice(before[0])) index.delete(bone.name);
+        shapes.length = before[1];
+        details.length = before[2];
+        share = Math.max(0.2, share - (0.03 - low) / (length * LEG_LENGTH));
+      }
       legs[slot] = { upper: boneIndex(`${slot}.upper`), lower: boneIndex(`${slot}.lower`), foot: boneIndex(`${slot}.foot`), contact: [0, 0, 0] };
       continue;
     }

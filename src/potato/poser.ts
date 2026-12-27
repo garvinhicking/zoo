@@ -704,9 +704,18 @@ export class PotatoPoser {
     const seed = piece.index * 1.618 + 0.4;
     const more = new Quaternion();
     const also = (q: Quaternion, axis: Vector3, angle: number) => (angle === 0 ? q : q.multiply(more.setFromAxisAngle(axis, angle)));
+    // A part on which a standing leg hangs does not look around or wag by itself, or it would pull the foot off the ground.
+    const bears = piece.parent >= 0 && !piece.def.leg && this.legs.some((leg) => {
+      if (!leg.carries) return false;
+      for (let at = leg.piece.parent; at >= 0; at = pieces[at].parent) if (at === piece.index) return true;
+      return false;
+    });
     /** Turns given in the axes of the donor become turns of the piece as it sits in the creature. */
     const placed = (driver: Driver): Driver => (state, move, q) => {
+      const { ease } = move;
+      if (bears) move.ease = 0;
       driver(state, move, q);
+      move.ease = ease;
       q.premultiply(turn).multiply(back);
     };
     const wave = (state: MotionState, frequency: number, lag = 0) => Math.sin((state.time + seed) * frequency * Math.PI * 2 - lag);
@@ -936,7 +945,44 @@ export class PotatoPoser {
     const low = this.lowest(air, figure.ball);
     if (Number.isFinite(low)) {
       const touch = Math.min(1, figure.touch + lying);
-      const shift = held * (touch * (leap * lying - low) + (1 - touch) * Math.max(0, -low));
+      let shift = held * (touch * (leap * lying - low) + (1 - touch) * Math.max(0, -low));
+      // Only while it stands: in a walk the feet leave the ground anyway, and the share fades with the change of the motion.
+      const still = mix[STAND];
+      if (shift > 0 && carrying && air === 0 && still > 0) {
+        // A part that sways into the ground must not lift a standing body off its feet: the body rises only as far as its
+        // legs reach, and whatever looks around or wags does so less, until nothing is below the ground.
+        const reach = (): number => {
+          let most = Infinity;
+          for (const leg of legs) {
+            if (!leg.carries || leg.lift > 0) continue;
+            const hip = this.worldPosition[leg.upper];
+            this.footTarget(leg, size, scale, this.target);
+            const longest = (leg.l1 + leg.l2) * LONGEST;
+            const away = (hip.x - this.target.x) ** 2 + (hip.z - this.target.z) ** 2;
+            most = Math.min(most, Math.max(0, Math.sqrt(Math.max(0, longest * longest - away)) - (hip.y - this.target.y)));
+          }
+          return most;
+        };
+        const wanted = (): number => Math.max(0, -this.lowest(air, figure.ball));
+        if (shift > reach() + 1e-4 && move.ease > 0) {
+          const full = move.ease;
+          const fits = (share: number): boolean => {
+            move.ease = full * share;
+            this.pose(state, size, scale);
+            return wanted() <= reach() + 1e-4;
+          };
+          // Only where standing still helps at all; a part that hangs into the ground by itself carries the body as before.
+          let [calm, wild] = [fits(0) ? 0 : 1, 1];
+          for (let i = 0; i < 5 && calm < wild; i++) {
+            const middle = (calm + wild) / 2;
+            if (fits(middle)) calm = middle;
+            else wild = middle;
+          }
+          move.ease = full * (1 - (1 - calm) * still);
+          this.pose(state, size, scale);
+          shift = calm < 1 ? wanted() : shift;
+        }
+      }
       if (Math.abs(shift) > 1e-5) {
         this.rootAt.y += shift;
         // Legs that stand have to follow the body, and tails the ground.
