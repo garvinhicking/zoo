@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { strengthOf, type Clay, type ClayKind } from '../clay/clay';
-import { Kneader, type Hit, type KneadData, type Vec } from '../clay/knead';
+import { Kneader, pullTo, startPull, type Hit, type KneadData, type Pulling, type Vec } from '../clay/knead';
 import type { Stage } from '../render/stage';
 import type { IconName } from './icons';
 
@@ -47,6 +47,8 @@ interface Grip {
   since: number;
   before: Clay;
   hit: Hit;
+  /** The pull in hand, if the tool is one. */
+  pulling: Pulling | null;
   /** Place in the picture that the pulled clay left from. */
   from: Vector3;
   /** Pixels that a radius covers at the finger. */
@@ -110,7 +112,7 @@ export class Fimo {
     if (!kneader || !hit) return false;
     const stage = this.host.stage();
     const ring = FIMO_SIZES[this.size].radius * stage.metreAt(this.spot.set(...hit.posed).distanceTo(stage.eye));
-    this.grip = { tool: this.tool, x, y, startX: x, startY: y, seconds: 0, since: 0, before: this.clay, hit, from: new Vector3(...hit.posed), ring };
+    this.grip = { tool: this.tool, x, y, startX: x, startY: y, seconds: 0, since: 0, before: this.clay, hit, pulling: null, from: new Vector3(...hit.posed), ring };
     if (!this.start(kneader, hit)) this.host.full();
     this.show(false);
     return true;
@@ -128,8 +130,9 @@ export class Fimo {
       if (clay !== kneader.clay) kneader.set(clay);
       return true;
     }
+    if (grip.tool === 'pull') return (grip.pulling = startPull(kneader, hit, FIMO_SIZES[this.size].radius)) !== null;
     if (!kneader.begin(grip.tool, hit, FIMO_SIZES[this.size].radius)) return false;
-    if (grip.tool !== 'pull') kneader.press(0);
+    kneader.press(0);
     return true;
   }
 
@@ -165,18 +168,11 @@ export class Fimo {
   }
 
   private pull(kneader: Kneader, grip: Grip): void {
-    const stage = this.host.stage();
-    if (!kneader.holding || !stage.under(grip.x, grip.y, grip.from, false, this.spot)) return;
-    kneader.drag([this.spot.x - grip.from.x, this.spot.y - grip.from.y, this.spot.z - grip.from.z]);
-    const reached = kneader.reached;
-    if (!reached || reached.share < 1) return;
-    // A long way is made of straight pieces. The next one starts on the skin below the finger, if that is where the clay has gone.
-    const { hit } = grip;
-    const radius = kneader.radius;
-    kneader.commit();
-    const below = this.pick(kneader, grip.x, grip.y);
-    const near = below && Math.hypot(below.point[0] - reached.point[0], below.point[1] - reached.point[1], below.point[2] - reached.point[2]) < 0.8 * radius;
-    this.start(kneader, near ? below : { ...hit, point: reached.point, posed: this.spot.toArray() as Vec });
+    const { pulling } = grip;
+    if (!pulling || !kneader.holding) return;
+    grip.from.set(...pulling.from);
+    if (!this.host.stage().under(grip.x, grip.y, grip.from, false, this.spot)) return;
+    pullTo(kneader, pulling, this.spot.toArray() as Vec, () => this.pick(kneader, grip.x, grip.y));
   }
 
   /** The finger is gone. With `slipped`, a touch that has only just begun leaves nothing: it was meant for the camera. */

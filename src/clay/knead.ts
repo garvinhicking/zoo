@@ -40,11 +40,37 @@ export const WIDER = { dent: 1.4, bulge: 1, pull: 1.3 } as const;
 export const PRESS = { dent: { first: 0.07, most: 0.8, seconds: 0.9 }, bulge: { first: 0.12, most: 1.5, seconds: 1.1 } } as const;
 /** A pull is cut into straight pieces of at most this share of the radius. */
 export const PIECE = 2.4;
-/** Further than this, in metres, no hand brings clay from where it was built; the worker never has to hold it back then (`REACH_FREE`). */
-export const FAR_ENOUGH = 0.8;
-/** The skin between two neighbouring points gets at most this many times longer or shorter than it was built. Beyond that it would look torn or crumpled. */
-export const STRETCH = 3.5;
+/**
+ * Further than this, in metres, no hand brings clay from where it was built. It stays just below `REACH_FREE`, so the
+ * worker never has to hold back what a hand has made.
+ */
+export const FAR_ENOUGH = 1.45;
+/**
+ * The skin between two neighbouring points gets at most this many times longer or shorter than it was built. What is
+ * pulled may get longer than what is pressed in or blown up: those keep the form they always had.
+ */
+export const STRETCH = { dent: 3.5, bulge: 3.5, pull: 6 } as const;
+/** At sharp edges of the built skin, such as the rim of an ear, nothing tells a crease; there the skin stretches no more than this. */
+export const STRETCH_AT_EDGES = 3.5;
 export const SQUEEZE = 4.5;
+/**
+ * What really crumples kneaded skin is not its length: it is a triangle that no longer lies the way the clay has turned
+ * the skin at its corners, because a later stroke bent the room more sharply than the stretched mesh can show. So a stroke
+ * stops where a triangle would lose more than this of the cosine between its face and the normals of its corners,
+ * compared to how it was built. With that guard the skin can be stretched much further than without.
+ */
+export const CREASE = 0.4;
+/** Only triangles that fit their corners when built are asked: this cosine at least, and normals of the corners that agree this much. */
+const FITTING = 0.7;
+const AGREEING = 0.5;
+/** Clay that stays this share of its radius behind the finger cannot take more: the pull goes on with a narrower ball. */
+export const BEHIND = 0.3;
+/** Each time the ball of a pull gets this much narrower, at most so many times, and never narrower than so many edges of the skin. */
+export const NARROWER = 0.55;
+export const NARROWINGS = 2;
+const GRAINS = 2;
+/** So many times the longest way that fits is looked for in halves, down to 1/64 of what the finger wants. */
+const TRIES = 6;
 /** One touch with the smoothing tool takes this share of the clay below its middle away. */
 const SMOOTHING = 0.55;
 /** Ways shorter than this, in steps, are no clay any more. */
@@ -89,7 +115,15 @@ export class Kneader {
   private readonly firstNeighbour: Uint32Array;
   private readonly neighbours: Uint32Array;
   private readonly pieces: Pieces;
-  private live: { stroke: ClayStroke; sweep: Sweep | null; box: PartBox; radius: number; skin: number; details: number; normal: Vec; bone: number; start: Vec } | null = null;
+  /** Triangles of every point of the skin: those of point i from `firstFace[i]` on, each as the place of its first corner in the indices. */
+  private readonly firstFace: Uint32Array;
+  private readonly faces: Uint32Array;
+  private readonly builtCos: Float32Array;
+  /** For every point of the skin: 1 if none of its triangles lies at a sharp edge, 2 if one does, 0 if nobody has asked yet. */
+  private readonly told: Uint8Array;
+  /** Usual length of an edge of the built skin in metres. */
+  readonly grain: number;
+  private live: { stroke: ClayStroke; sweep: Sweep | null; box: PartBox; radius: number; skin: number; details: number; normal: Vec; bone: number; start: Vec; behind: boolean } | null = null;
   private patches: Patch[] = [];
   private dirty: Dirty = { skin: null, details: null };
 
@@ -119,6 +153,22 @@ export class Kneader {
         this.neighbours[filled[v]++] = indices[i + ((k + 2) % 3)];
       }
     }
+    let [edges, total] = [0, 0];
+    const step = Math.max(3, Math.floor(indices.length / 3 / 3000) * 3);
+    for (let i = 0; i + 2 < indices.length; i += step) {
+      const [a, b] = [indices[i] * 3, indices[i + 1] * 3];
+      total += Math.hypot(this.rest.positions[a] - this.rest.positions[b], this.rest.positions[a + 1] - this.rest.positions[b + 1], this.rest.positions[a + 2] - this.rest.positions[b + 2]);
+      edges++;
+    }
+    this.grain = edges > 0 ? total / edges : 0;
+    this.firstFace = new Uint32Array(this.skinCount + 1);
+    for (let i = 0; i < indices.length; i++) this.firstFace[indices[i] + 1]++;
+    for (let i = 0; i < this.skinCount; i++) this.firstFace[i + 1] += this.firstFace[i];
+    this.faces = new Uint32Array(indices.length);
+    this.builtCos = new Float32Array(indices.length / 3).fill(NaN);
+    this.told = new Uint8Array(this.skinCount);
+    const placed = this.firstFace.slice(0, this.skinCount);
+    for (let i = 0; i < indices.length; i++) this.faces[placed[indices[i]]++] = i - (i % 3);
     if (data.parts) {
       this.partOfBone = [...data.parts.ofBone];
       this.anyPart = this.partOfBone.find((part) => part !== null) ?? '';
@@ -241,7 +291,7 @@ export class Kneader {
     const at = [0, 1, 2].map((a) => Math.min(AT_LIMIT, Math.max(-AT_LIMIT, Math.round((inside[a] / box.half[a]) * AT_STEPS))) + 0) as Vec;
     const stroke: ClayStroke = { part: hit.part, kind, size: sizeFor((radius * WIDER[kind]) / box.scale), at, way: [0, 0, 0], ...(kind === 'pull' && { up: packUp(...toBox(box, hit.normal)) }) };
     const probe = sweepOf({ ...stroke, way: [1, 0, 0] }, this.boxes)!;
-    this.live = { stroke, sweep: null, box, radius: probe.radius, skin: 0, details: 0, normal: hit.normal, bone: hit.bone, start: [probe.cx, probe.cy, probe.cz] };
+    this.live = { stroke, sweep: null, box, radius: probe.radius, skin: 0, details: 0, normal: hit.normal, bone: hit.bone, start: [probe.cx, probe.cy, probe.cz], behind: false };
     return true;
   }
 
@@ -266,13 +316,16 @@ export class Kneader {
     this.setWay(this.unturn(live.bone, posedWay));
   }
 
-  /** Where the clay below the finger is now, in the built animal, and how much of the longest piece is used. */
-  get reached(): { point: Vec; share: number } | null {
+  /**
+   * Where the clay below the finger is now, in the built animal, how much of the longest piece is used, and whether the
+   * clay has stayed behind the finger because it cannot take more.
+   */
+  get reached(): { point: Vec; share: number; behind: boolean } | null {
     const { live } = this;
     if (!live) return null;
     // The ball itself knows best how far it came: the ground may have held it up.
     const way = live.sweep ? [live.sweep.vx, live.sweep.vy, live.sweep.vz] : fromBox(live.box, live.stroke.way.map((v) => (v / WAY_STEPS) * live.radius));
-    return { point: [live.start[0] + way[0], live.start[1] + way[1], live.start[2] + way[2]], share: Math.hypot(...way) / (PIECE * live.radius) };
+    return { point: [live.start[0] + way[0], live.start[1] + way[1], live.start[2] + way[2]], share: Math.hypot(...way) / (PIECE * live.radius), behind: live.behind };
   }
 
   /** Sets the way of the stroke in hand, in metres of the built animal, and shows it. Clay that has gone far enough follows less and less. */
@@ -282,14 +335,30 @@ export class Kneader {
     let steps = toBox(live.box, way).map((v) => (v / live.radius) * WAY_STEPS);
     const longest = Math.max(...steps.map(Math.abs));
     if (longest > WAY_LIMIT) steps = steps.map((v) => (v * WAY_LIMIT) / longest);
-    let rounded = steps.map((v) => Math.round(v) + 0) as Vec;
-    if (rounded.every((v, a) => v === live.stroke.way[a])) return;
-    for (let attempt = 0; ; attempt++) {
-      this.show(rounded);
-      if (this.farthest() <= FAR_ENOUGH && !this.overstrained()) return;
-      // Nothing of it stays if even a short way leads too far.
-      rounded = attempt < 8 ? (rounded.map((v) => Math.trunc(v * 0.8) + 0) as Vec) : [0, 0, 0];
+    const full = steps.map((v) => Math.round(v) + 0) as Vec;
+    if (full.every((v, a) => v === live.stroke.way[a])) return;
+    const held = Math.hypot(...live.stroke.way);
+    live.behind = false;
+    if (this.fits(full)) return;
+    // The longest part of the way that the clay can follow: first what it took last time, then halves.
+    const whole = Math.hypot(...full);
+    const part = (share: number) => full.map((v) => Math.trunc(v * share) + 0) as Vec;
+    let [good, bad] = [0, 1];
+    let shown = 1;
+    for (let attempt = 0; attempt < TRIES && bad - good > 1 / 64; attempt++) {
+      const share = attempt === 0 && held > 0 && held < whole ? held / whole : (good + bad) / 2;
+      shown = share;
+      if (this.fits(part(share))) good = share;
+      else bad = share;
     }
+    // Nothing of it stays if even a short way leads too far.
+    if (shown !== good) this.show(part(good));
+    live.behind = (1 - good) * whole > BEHIND * WAY_STEPS;
+  }
+
+  private fits(way: Vec): boolean {
+    this.show(way);
+    return this.farthest() <= FAR_ENOUGH && !this.overstrained();
   }
 
   private show(way: Vec): void {
@@ -331,7 +400,10 @@ export class Kneader {
     const { live, firstNeighbour, neighbours } = this;
     if (!live?.sweep) return false;
     const [now, before, rest] = [this.data.mesh.positions, this.base.positions, this.rest.positions];
-    const [most, least] = [STRETCH * STRETCH, 1 / (SQUEEZE * SQUEEZE)];
+    // One sharp edge within the ball, and the whole stroke is as careful as it has to be there.
+    let wary = false;
+    for (let k = 0; k < live.skin && !wary; k++) wary = this.tells(this.scratchSkin[k]) === 2;
+    const [most, least] = [(wary ? Math.min(STRETCH[live.stroke.kind], STRETCH_AT_EDGES) : STRETCH[live.stroke.kind]) ** 2, 1 / (SQUEEZE * SQUEEZE)];
     for (let k = 0; k < live.skin; k++) {
       const i = this.scratchSkin[k];
       const a = i * 3;
@@ -346,7 +418,58 @@ export class Kneader {
         if (length > most * built ? length > was * 1.02 : length < was * 0.98) return true;
       }
     }
+    return this.creased();
+  }
+
+  /** Whether the stroke in hand bends the skin more sharply than its triangles can show. */
+  private creased(): boolean {
+    const { live, firstFace, faces } = this;
+    if (!live?.sweep) return false;
+    const { positions: now, normals, indices } = this.data.mesh;
+    const [before, beforeNormals] = [this.base.positions, this.base.normals];
+    for (let k = 0; k < live.skin; k++) {
+      const i = this.scratchSkin[k];
+      for (let f = firstFace[i]; f < firstFace[i + 1]; f++) {
+        const [a, b, c] = [indices[faces[f]] * 3, indices[faces[f] + 1] * 3, indices[faces[f] + 2] * 3];
+        const cos = cosOf(now, normals, a, b, c);
+        if (cos >= this.builtOf(faces[f]) - CREASE) continue;
+        // As with the lengths: what was creased before may stay so, but not get worse.
+        if (cos < cosOf(before, beforeNormals, a, b, c) - 0.02) return true;
+      }
+    }
     return false;
+  }
+
+  /**
+   * Cosine between a built triangle and its corners. -9 stands for one at a sharp edge of the built skin, where face and
+   * corners never fitted and nothing tells a crease, -8 for a sliver, which says nothing at all. `first` is the place of
+   * its first corner in the indices.
+   */
+  private builtOf(first: number): number {
+    const face = first / 3;
+    if (Number.isNaN(this.builtCos[face])) {
+      const { indices } = this.data.mesh;
+      const { positions: p, normals: n } = this.rest;
+      const [a, b, c] = [indices[first] * 3, indices[first + 1] * 3, indices[first + 2] * 3];
+      const [ux, uy, uz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];
+      const [vx, vy, vz] = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+      const area2 = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+      const longest = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2);
+      const agree = (u: number, v: number) => n[u] * n[v] + n[u + 1] * n[v + 1] + n[u + 2] * n[v + 2] > AGREEING;
+      const built = cosOf(p, n, a, b, c);
+      this.builtCos[face] = !(area2 > 0.2 * longest) ? -8 : agree(a, b) && agree(b, c) && agree(c, a) && built > FITTING ? built : -9;
+    }
+    return this.builtCos[face];
+  }
+
+  /** 1 if no triangle of a point lies at a sharp edge of the built skin, 2 if one does. */
+  private tells(point: number): number {
+    if (this.told[point] === 0) {
+      let all = 1;
+      for (let f = this.firstFace[point]; f < this.firstFace[point + 1] && all === 1; f++) if (this.builtOf(this.faces[f]) === -9) all = 2;
+      this.told[point] = all;
+    }
+    return this.told[point];
   }
 
   private markLive(): void {
@@ -493,6 +616,16 @@ export class Kneader {
   }
 }
 
+/** Cosine between the face of a triangle and the mean of the normals at its corners. */
+function cosOf(p: Float32Array, n: Float32Array, a: number, b: number, c: number): number {
+  const [ux, uy, uz] = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]];
+  const [vx, vy, vz] = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+  const [fx, fy, fz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const [mx, my, mz] = [n[a] + n[b] + n[c], n[a + 1] + n[b + 1] + n[c + 1], n[a + 2] + n[b + 2] + n[c + 2]];
+  const length = Math.sqrt((fx * fx + fy * fy + fz * fz) * (mx * mx + my * my + mz * mz));
+  return length > 1e-12 ? (fx * mx + fy * my + fz * mz) / length : 1;
+}
+
 function copyPoints(from: Float32Array, to: Float32Array, indices: Uint32Array, count: number): void {
   for (let k = 0; k < count; k++) {
     const at = indices[k] * 3;
@@ -500,4 +633,42 @@ function copyPoints(from: Float32Array, to: Float32Array, indices: Uint32Array, 
     to[at + 1] = from[at + 1];
     to[at + 2] = from[at + 2];
   }
+}
+
+/** A pull that follows a finger: the stroke in hand, where it began in the picture, and how much narrower its ball has become. */
+export interface Pulling {
+  hit: Hit;
+  from: Vec;
+  /** Radius of the finger in metres. */
+  radius: number;
+  narrowed: number;
+}
+
+/** A finger starts to pull at a place. Null if the animal can take no more clay. */
+export function startPull(kneader: Kneader, hit: Hit, radius: number): Pulling | null {
+  return kneader.begin('pull', hit, radius) ? { hit, from: hit.posed, radius, narrowed: 0 } : null;
+}
+
+/**
+ * The finger is at `spot` in the picture now. A long way is made of straight pieces, and where the clay cannot follow any
+ * more, the next piece takes less of it along: what is pulled far gets thinner towards its end, as clay does.
+ * `below` finds the skin under the finger.
+ */
+export function pullTo(kneader: Kneader, pulling: Pulling, spot: Vec, below: () => Hit | null): void {
+  if (!kneader.holding) return;
+  kneader.drag([spot[0] - pulling.from[0], spot[1] - pulling.from[1], spot[2] - pulling.from[2]]);
+  const reached = kneader.reached;
+  if (!reached) return;
+  // A ball that is hardly wider than the triangles of the skin would pull out single corners.
+  const narrower = reached.behind && pulling.narrowed < NARROWINGS && kneader.radius * NARROWER >= GRAINS * kneader.grain;
+  if (reached.share < 1 && !narrower) return;
+  const radius = kneader.radius;
+  kneader.commit();
+  if (narrower) pulling.narrowed++;
+  // The next piece starts on the skin below the finger, if that is where the clay has gone.
+  const skin = below();
+  const near = skin && Math.hypot(skin.point[0] - reached.point[0], skin.point[1] - reached.point[1], skin.point[2] - reached.point[2]) < 0.8 * radius;
+  pulling.hit = near ? skin : { ...pulling.hit, point: reached.point, posed: spot };
+  pulling.from = pulling.hit.posed;
+  kneader.begin('pull', pulling.hit, pulling.radius * NARROWER ** pulling.narrowed);
 }
