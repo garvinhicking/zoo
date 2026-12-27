@@ -51,9 +51,10 @@ test.each(SPECIES_IDS)('%s is whole, stands firmly and can walk', (species) => {
   expect(problems(result)).toEqual([]);
   const { skeleton } = result;
   const { stance, group } = catalog[species];
-  // A snake has no legs and still lives on land: it crawls.
-  if (group !== 'Wassertiere' && species !== 'snake') expect(skeleton.legSlots).toHaveLength(stance);
-  if (species === 'snake') expect(skeleton.legSlots).toHaveLength(0);
+  // A snake and a snail have no legs and still live on land: they crawl.
+  const crawls = species === 'snake' || species === 'snail';
+  if (group !== 'Wassertiere' && !crawls) expect(skeleton.legSlots).toHaveLength(stance);
+  if (crawls) expect(skeleton.legSlots).toHaveLength(0);
   const poser = new Poser(skeleton);
   const soft = new SoftBody(skeleton);
   for (let i = 0; i < 24; i++) {
@@ -108,7 +109,7 @@ describe('stance', () => {
 });
 
 test('patterns cover a sensible part of the skin', () => {
-  for (const kind of ['stripes', 'spots', 'net', 'patches', 'bars'] as const) {
+  for (const kind of ['stripes', 'spots', 'net', 'patches', 'bars', 'rosettes'] as const) {
     let sum = 0;
     let count = 0;
     for (let y = 1.2; y < 2.8; y += 0.07) for (let z = -1.5; z < 1.5; z += 0.06) for (const x of [-0.5, 0.5]) {

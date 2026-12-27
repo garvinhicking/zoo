@@ -10,7 +10,7 @@ const root = new URL('../..', import.meta.url).pathname;
 const [S, H, A, V, R, W, D, , I] = ['Säugetiere', 'Huftiere', 'Menschen und Affen', 'Vögel', 'Reptilien und Frösche', 'Wassertiere', 'Dinosaurier', 'Fabelwesen', 'Insekten und Krebse'];
 const NAMES = [
 
-  ['Lama', H, 'camel'], ['Leopard', S, 'tiger'], ['Schwarzer Panther', S, 'lion'], ['Fledermaus', S, 'mouse'], ['Seepferdchen', W, 'goldfish'], ['Schwan', V, 'duck'], ['Schnecke', I, 'snake'], ['Spinne', I, 'lobster'],
+
   ['Krabbe', I, 'lobster'], ['Clownfisch', W, 'goldfish'], ['Velociraptor', D, 'trex'], ['Flugsaurier', D, 'dragon'], ['Schimpanse', A, 'monkey'], ['Wildschwein', H, 'pig'], ['Elch', H, 'deer'], ['Biber', S, 'wombat'],
   ['Truthahn', V, 'peacock'], ['Tukan', V, 'eagle'], ['Schnabeltier', S, 'duck'], ['Axolotl', R, 'chameleon'], ['Walross', W, 'hippo'], ['Ameisenbär', S, 'bear'], ['Gürteltier', S, 'hedgehog'], ['Stinktier', S, 'fox'],
   ['Pelikan', V, 'flamingo'], ['Lemur (Katta)', A, 'monkey'], ['Qualle', W, 'octopus'], ['Rochen', W, 'shark'], ['Hammerhai', W, 'shark'], ['Kugelfisch', W, 'goldfish'], ['Libelle', I, 'butterfly'], ['Skorpion', I, 'lobster'],
