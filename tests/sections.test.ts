@@ -62,4 +62,15 @@ describe('sections of a long list', () => {
     for (const [group, species] of Object.entries(GROUP_FACES)) expect(catalog[species].group).toBe(group);
     expect(new Set(SPECIES_IDS.map((id) => catalog[id].group))).toEqual(new Set(GROUPS));
   });
+  it('hold every species exactly once, the mammals in three groups', () => {
+    const sections = sectionsOf(SPECIES_IDS, (id) => catalog[id].group, GROUPS);
+    expect(sections.map(({ group }) => group)).toEqual(GROUPS);
+    expect(sections.flatMap(({ items }) => items).sort()).toEqual([...SPECIES_IDS].sort());
+    const names = Object.fromEntries(sections.map(({ group, items }) => [group, items.map((id) => catalog[id].label)]));
+    expect(GROUPS.slice(0, 3)).toEqual(['Raubtiere', 'Kleine Säugetiere', 'Andere Säugetiere']);
+    // The order inside a group is the one in which the species came into the game.
+    expect(names.Raubtiere).toEqual(['Hund', 'Katze', 'Fuchs', 'Löwe', 'Tiger', 'Bär', 'Panda', 'Wolf', 'Eisbär', 'Gepard', 'Leopard', 'Schwarzer Panther']);
+    expect(names['Kleine Säugetiere']).toEqual(['Maus', 'Hase', 'Igel', 'Erdmännchen', 'Eichhörnchen', 'Waschbär', 'Otter', 'Roter Panda', 'Meerschweinchen', 'Hamster', 'Fledermaus']);
+    expect(names['Andere Säugetiere']).toEqual(['Elefant', 'Mammut', 'Känguru', 'Wombat', 'Koala', 'Faultier']);
+  });
 });

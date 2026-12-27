@@ -82,7 +82,7 @@ const unevenClaws = (def: SpeciesDef): SpeciesDef => ({
 
 export const newcomers = {
   kangaroo: species('kangaroo', {
-    label: 'Känguru', group: 'Säugetiere', added: ADDED, stance: 2, upright: 48, coat: 'Rotbraunes Fell', body: roo,
+    label: 'Känguru', group: 'Andere Säugetiere', added: ADDED, stance: 2, upright: 48, coat: 'Rotbraunes Fell', body: roo,
     torso: torso({
       surface: roo, coat: 'Rotbraunes Fell', chest: [0.34, 0.38], belly: [0.45, 0.47], rump: [0.52, 0.55], span: 0.72, neck: [0, 0.16, 0.34], tailAt: [0, 0.02, -0.36],
       forms: ['Schmal', 'Mit Beutel, aus dem ein Junges schaut', 'Schwer und sprungkräftig'],
@@ -100,7 +100,7 @@ export const newcomers = {
     eyes: eyes('side', 0.075, 0x20130b, 0x7c4a28, 'Groß und dunkel'),
   }),
   hedgehog: species('hedgehog', {
-    label: 'Igel', group: 'Säugetiere', added: ADDED, coat: 'Struppiges Fell', body: hedgehog,
+    label: 'Igel', group: 'Kleine Säugetiere', added: ADDED, coat: 'Struppiges Fell', body: hedgehog,
     torso: torso({ surface: hedgehog, coat: 'Struppiges Fell unter Stacheln', chest: [0.54, 0.58], belly: [0.66, 0.74], rump: [0.56, 0.6], span: 0.5, tuck: -0.05, depth: [0.62, 0.84, 0.64], neck: [0, -0.06, 0.24], tailAt: [0, -0.1, -0.4], forms: ['Rund', 'Halbkugel, kann sich einrollen', 'Rund'] }),
     head: skull({ surface: hedgehogFace, size: [0.29, 0.28, 0.3], at: [0, -0.02, 0.36], neck: [0.42, 0.36, 0.3], form: 'Klein und spitz, helles Gesicht', coat: 'Helles, kurzes Fell' }),
     legs: { front: { style: 'sole', surface: hedgehog, footSurface: hedgehogSkin, form: 'Kurze Stummelbeine', thick: 0.75, reach: 0.4 }, hind: { style: 'sole', surface: hedgehog, footSurface: hedgehogSkin, form: 'Kurze Stummelbeine', thick: 0.8, reach: 0.4 } },

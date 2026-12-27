@@ -69,6 +69,20 @@ await Promise.all(formats.map(async (format) => {
             const { width, height } = groups.getBoundingClientRect();
             if (Math.max(width, height) < 180) bad.add(`${name}: only ${Math.floor(Math.max(width, height) / 48)} groups in sight`);
             if (!groups.querySelector('[aria-current]')) bad.add(`${name}: no current group`);
+            // Every button can be brought into sight, and an arrow shows where the row goes on.
+            const at = [groups.scrollLeft, groups.scrollTop];
+            const buttons = [...groups.children].filter((button) => !button.hidden);
+            const more = [buttons[0], buttons.at(-1)].map((button) => { const [a, b] = [button, groups].map((e) => e.getBoundingClientRect()); return a.left < b.left - 2 || a.top < b.top - 2 || a.right > b.right + 2 || a.bottom > b.bottom + 2; });
+            if (at[0] + at[1] > 2) more[0] = true; // The button of the chosen animal stays at the front.
+            const shown = ['::before', '::after'].map((side) => getComputedStyle(groups, side).display !== 'none');
+            if (String(more) !== String(shown)) bad.add(`${name}: arrows of the groups ${shown} instead of ${more}`);
+            for (const button of buttons) {
+              groups.scrollLeft = button.offsetLeft + button.offsetWidth / 2 - groups.clientWidth / 2;
+              groups.scrollTop = button.offsetTop + button.offsetHeight / 2 - groups.clientHeight / 2;
+              const box = button.getBoundingClientRect();
+              if (!button.contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2))) bad.add(`${name}: ${button.title} cannot be tapped`);
+            }
+            [groups.scrollLeft, groups.scrollTop] = at;
           }
           if (bar === 'part') {
             if (innerHeight === 390 && box.height > 200) bad.add(`${name}: higher than 200`);

@@ -330,8 +330,24 @@ legend { padding: 0 0 6px; }
 .groups .symbol { display: block; width: 38px; height: 38px; border-radius: 50%; background-color: #a9c6d6; background-repeat: no-repeat; }
 .groups [aria-current] .symbol { box-shadow: 0 0 0 3px var(--ink); }
 .groups .heart { display: grid; place-items: center; background: #f6d3df; color: #c2255c; }
+/* An arrow over the end of the row shows that it goes on there. It takes no room and lets every tap through to the button below. */
+.groups::before, .groups::after {
+  content: ''; flex: none; position: sticky; z-index: 1; display: none; pointer-events: none; width: 26px; height: 44px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23223029' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") right center / 20px no-repeat, linear-gradient(to right, transparent, var(--paper) 55%);
+}
+.groups[data-more~='before']::before, .groups[data-more~='after']::after { display: block; }
+.groups::before { left: 0; margin-right: -30px; transform: rotate(180deg); }
+.groups::after { right: 0; margin-left: -30px; }
+/* In a column it points up and down. */
+.animal-list .groups::before, .animal-list .groups::after {
+  width: 44px; height: 26px; margin: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23223029' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center bottom / 20px no-repeat, linear-gradient(to bottom, transparent, var(--paper) 55%);
+}
+.animal-list .groups::before { top: 0; margin-bottom: -30px; }
+.animal-list .groups::after { bottom: 0; margin-top: -30px; }
 /* The way back to what is chosen stays at the front, square like the animals and with a tick. */
 #part .groups .chosen { position: sticky; left: 0; z-index: 1; border-radius: 0; background: var(--paper); }
+#part .groups:has(.chosen:not([hidden]))::before { left: 44px; }
 .groups .chosen .symbol { border-radius: 10px; box-shadow: 0 0 0 2px var(--ok); }
 .groups .chosen::after {
   content: ''; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; border-radius: 50%;

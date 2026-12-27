@@ -126,6 +126,12 @@ body:has(#notice:not([hidden])) #potato-note { top: calc(var(--edge) + 64px + en
     border-top: 0; border-right: 1px solid var(--line); box-shadow: 3px 0 14px rgb(30 45 40 / 14%);
   }
   #potato .kinds, #potato .groups { flex-direction: column; overflow: hidden auto; min-height: 0; }
+  #potato .groups::before, #potato .groups::after {
+    width: 44px; height: 26px; margin: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23223029' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center bottom / 20px no-repeat, linear-gradient(to bottom, transparent, var(--paper) 55%);
+  }
+  #potato .groups::before { top: 0; margin-bottom: -30px; }
+  #potato .groups::after { bottom: 0; margin-top: -30px; }
   #potato .kinds[hidden] { display: none; }
   #potato .kinds[hidden] ~ .entries { grid-column: span 2; }
   #potato .kinds button { width: 56px; }

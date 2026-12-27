@@ -1,4 +1,4 @@
-// Writes the species tables of the catalogue as delta spec of a change; only species whose table differs from the main spec.
+// Writes the species tables of the catalogue as delta spec of a change; only species whose table or group differs from the main spec.
 // node tools/agent/catalog.mjs <change>   (overwrites everything from the first "Merkmale" on, keeps what stands before it)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -15,7 +15,7 @@ for (const [id, { label, group, stance, parts }] of Object.entries(catalog)) {
   const old = main.find((b) => b.startsWith(`### Requirement: ${title}\n`));
   if (!old) added.push(`### Requirement: ${title}\nDer Katalog MUST die Art „${label}“ (Gruppe „${group}“, steht natürlich auf ${stance === 2 ? 'zwei' : 'vier'} Beinen) mit allen Körperstellen beschreiben.\n\n#### Scenario: ${label} vollständig beschrieben\n- **WHEN** die Merkmale von „${label}“ abgefragt werden\n- **THEN** gelten diese Werte:\n\n| Körperstelle | Form | Oberfläche | Bewegung |\n|---|---|---|---|\n${rows.join('\n')}`);
   else {
-    const now = old.replace(/(\|---\|---\|---\|---\|\n)[\s\S]*?(?=\n\n|$)/, `$1${rows.join('\n')}`);
+    const now = old.replace(/\(Gruppe „[^“]*“/, `(Gruppe „${group}“`).replace(/(\|---\|---\|---\|---\|\n)[\s\S]*?(?=\n\n|$)/, `$1${rows.join('\n')}`);
     if (now !== old) modified.push(now);
   }
 }
