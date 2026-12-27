@@ -5,7 +5,6 @@ Diese Liste legt die Reihenfolge fest. Den Inhalt beschreibt das Proposal des je
 | Platz | Change |
 |---|---|
 | 2 | `kartoffel-uebernehmen`: Kartoffel-Wesen im normalen Modus weiter bearbeiten (siehe `docs/anforderungen.md`); nach `kartoffel-teilen` und `fimo` |
-| 5 | `neue-arten-4`: Lama, Leopard, Schwarzer Panther, Fledermaus*, Seepferdchen*, Schwan, Schnecke*, Spinne* |
 | 6 | `neue-arten-5`: Krabbe*, Clownfisch, Velociraptor, Flugsaurier*, Schimpanse, Wildschwein, Elch, Biber |
 | 7 | `neue-arten-6`: Truthahn, Tukan, Schnabeltier*, Axolotl*, Walross, Ameisenbär*, Gürteltier*, Stinktier |
 | 8 | `neue-arten-7`: Pelikan, Lemur (Katta), Qualle*, Rochen*, Hammerhai, Kugelfisch*, Libelle*, Skorpion* |

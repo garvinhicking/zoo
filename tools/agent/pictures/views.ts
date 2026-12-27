@@ -46,11 +46,13 @@ const FACE: readonly SlotId[] = ['mouth', 'nose', 'eyes', 'horns', 'hairFace', '
 /** Nothing of an ear can be seen here, so the picture shows the whole head without one. */
 const earless = (species: SpeciesId) => catalog[species].parts.earLeft.shapes.length === 0;
 /** Nostrils without a nose of their own are shown together with the beak or muzzle. */
-const NOSELESS: readonly SpeciesId[] = ['owl', 'flamingo', 'peacock', 'chameleon', 'chicken', 'eagle', 'penguin', 'ostrich', 'griffin', 'turtle', 'frog', 'triceratops', 'stegosaurus', 'duck', 'snake', 'ladybug'];
+const NOSELESS: readonly SpeciesId[] = ['owl', 'flamingo', 'peacock', 'chameleon', 'chicken', 'eagle', 'penguin', 'ostrich', 'griffin', 'turtle', 'frog', 'triceratops', 'stegosaurus', 'duck', 'snake', 'ladybug', 'swan'];
 /** Pale whiskers only stand out from the fur behind them. */
 const WHISKERED: readonly SpeciesId[] = ['cat', 'mouse', 'rabbit'];
 const LOOSE: readonly SlotId[] = ['wings', 'hairHead', 'hairArms', 'hairLegs', 'hairTail'];
 const TRUNKS: readonly SpeciesId[] = ['elephant', 'mammoth'];
+/** Folded wings hang down behind the body and cover a short tail from every side. */
+const FOLDED_OVER_TAIL: readonly SpeciesId[] = ['bat'];
 
 export const speciesOf = (cell: string): SpeciesId => cell.split(':')[0] as SpeciesId;
 
@@ -87,6 +89,7 @@ export function animalFor(sheet: SheetId, cell: string): { selection: Selection;
   const covering: readonly SlotId[] =
     sheet === 'rump' || sheet === 'hairRump' ? [...LOOSE, 'tail']
     : sheet === 'feet' || sheet === 'chest' || sheet === 'belly' ? LOOSE
+    : sheet === 'tail' && FOLDED_OVER_TAIL.includes(species) ? ['wings']
     : sheet === 'tongue' || sheet === 'hairFace' ? (TRUNKS.includes(species) ? ['nose'] : [])
     : [];
   return { selection, shaping: { removed: covering, sizes: {} } };

@@ -2,16 +2,19 @@ import type { SurfaceId } from './types';
 
 /** Structure of a surface; it decides about relief and shine. */
 export type SurfaceKind = 'skin' | 'soft' | 'folds' | 'fur' | 'wet' | 'moist' | 'scales' | 'feathers' | 'smooth';
-export type PatternKind = 'stripes' | 'spots' | 'net' | 'patches' | 'bars';
+export type PatternKind = 'stripes' | 'spots' | 'net' | 'patches' | 'bars' | 'rosettes';
 /** The four channels of the vertex attribute `patternMix`. */
 export const PATTERN_KINDS: readonly PatternKind[] = ['stripes', 'spots', 'net', 'patches'];
 
 /**
  * Channel and sign under which a pattern travels to the shader. The four channels are taken, so `bars` rides on the
- * channel of the spots with a negative share. Where both meet on one animal they cancel each other at the seam.
+ * channel of the spots with a negative share and `rosettes` on that of the net. Where both patterns of a channel meet
+ * on one animal they cancel each other at the seam.
  */
 export function patternChannel(kind: PatternKind): { channel: number; sign: 1 | -1 } {
-  return kind === 'bars' ? { channel: 1, sign: -1 } : { channel: PATTERN_KINDS.indexOf(kind), sign: 1 };
+  if (kind === 'bars') return { channel: 1, sign: -1 };
+  if (kind === 'rosettes') return { channel: 2, sign: -1 };
+  return { channel: PATTERN_KINDS.indexOf(kind), sign: 1 };
 }
 
 export interface SurfaceDef {
@@ -70,10 +73,19 @@ export function patternAt(kind: PatternKind, x: number, y: number, z: number): n
     case 'bars':
       // Narrow stripes of a face that hangs down at an angle: they cross the line of the nose and lean over the cheek.
       return step(-0.05, 0.3, Math.sin((z * 0.82 - y * 0.57) * 58 + Math.abs(x) * 9 + 0.6 * wave));
+    case 'rosettes': {
+      // Rings instead of dots: only the rim of every blob is dark, and a second wave breaks some rings into two or three pieces.
+      // Where the skin only grazes a blob, the ring closes to a small full spot, as on the flanks of a leopard.
+      const blob = Math.abs(Math.sin(x * ROSETTE + wave) * Math.sin(y * ROSETTE - wave * 1.3) * Math.sin(z * ROSETTE + wave * 0.9));
+      return (step(0.2, 0.3, blob) - step(0.5, 0.6, blob)) * step(-0.9, -0.6, Math.sin(x * 23 + y * 19 - z * 21));
+    }
     case 'patches':
       return step(0.05, 0.2, Math.sin(z * 3.9 + 1.3) * Math.sin(y * 4.6 + x * 2.1 + 0.4) + 0.32 * Math.sin(x * 6.1 + z * 5.3));
   }
 }
+
+/** Waves per metre of the rosettes; the shader repeats the number. */
+const ROSETTE = 13;
 
 function step(a: number, b: number, value: number): number {
   const t = Math.min(1, Math.max(0, (value - a) / (b - a)));

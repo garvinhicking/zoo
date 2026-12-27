@@ -11,6 +11,7 @@ const GORILLA = 0x2c2a2d;
 const SQUIRREL = 0xb04e1b;
 const DONKEY_DARK = 0x3a3432;
 const [SLOTH, SLOTH_TIP] = [0x85825f, 0xa3a077];
+const [LLAMA, LLAMA_TIP] = [0xa9683a, 0xc98a58];
 const close = (parts: ReturnType<typeof g.shag>) => parts.map((part) => ({ ...part, lift: 0.08, droop: 0.8 }));
 const whiskers = (length: number) => hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(length, 0x2b1d14, 0.005), STIFF);
 
@@ -108,4 +109,32 @@ export const ARRIVAL_EXTRAS: Record<ArrivalId, Partial<Record<HairSlot | 'tongue
   ladybug: {},
   guineaPig: { hairFace: whiskers(0.24), tongue: tongue('Winzig', { width: 0.8, reach: 0.05, every: 10 }) },
   hamster: { hairFace: hair('Lange, helle Schnurrhaare', 'Feine Tasthaare', 0xf3efe6, undefined, g.whiskers(0.3), STIFF), tongue: tongue('Winzig', { width: 0.9, reach: 0.13, every: 10 }) },
+  llama: {
+    hairHead: hair('Wollschopf zwischen den Ohren und dichte Wolle rund um den Hals', 'Dichte rotbraune Wolle', LLAMA, LLAMA_TIP, [
+      ...g.wool(0.2).map((part) => ({ ...part, along: [50, 88] as const })),
+      { place: 'neck', along: [0.1, 1.05], rows: 6, around: [0, 180], columns: 5, length: 0.24, comb: [0.4, -0.2, -0.7], lift: 0.35, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 },
+    ], STIFF),
+    hairBrows: hair('Lange, dunkle Wimpern', 'Feine dunkle Haare', 0x1a1412, undefined, g.lashes(0.07), STIFF),
+    hairBelly: hair('Dichtes Vlies', 'Dichte rotbraune Wolle', LLAMA, LLAMA_TIP, g.fleece(0.3), STIFF),
+    hairRump: hair('Dichtes Vlies', 'Dichte rotbraune Wolle', LLAMA, LLAMA_TIP, g.fleeceRump(0.3), STIFF),
+    hairArms: hair('Wollige Manschetten bis zum Knie', 'Dichte rotbraune Wolle', LLAMA, LLAMA_TIP, [{ place: 'limb', along: [0.06, 0.44], rows: 3, around: [-180, 180], columns: 5, length: 0.22, comb: [0, -1, -0.2], lift: 0.3, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 }], STIFF),
+    hairLegs: hair('Wollige Hosen bis zum Knie', 'Dichte rotbraune Wolle', LLAMA, LLAMA_TIP, [{ place: 'limb', along: [0.06, 0.46], rows: 3, around: [-180, 180], columns: 5, length: 0.24, comb: [0, -1, -0.2], lift: 0.3, droop: 0.3, soft: 0.04, full: 2.3, stout: 0.75, puff: 0.6 }], STIFF),
+    hairTail: hair('Wolliger Puschel', 'Dichte Wolle', LLAMA, LLAMA_TIP, [{ place: 'tail', along: [0.3, 1.0], rows: 2, around: [0, 180], columns: 3, length: 0.16, comb: [0, 0, 0], lift: 0.4, droop: 0.2, soft: 0.1, full: 2.3, stout: 0.75, puff: 0.6 }], STIFF),
+    tongue: tongue('Lang und schmal', { reach: 0.1, every: 12 }),
+  },
+  leopard: { hairFace: hair('Lange weiße Schnurrhaare', 'Feine, steife Tasthaare', 0xf3efe6, undefined, g.whiskers(0.36), STIFF), tongue: tongue('Breit und rau', { reach: 0.13, every: 9 }) },
+  blackPanther: { hairFace: hair('Lange helle Schnurrhaare', 'Feine, steife Tasthaare', 0xe6e2da, undefined, g.whiskers(0.36), STIFF), tongue: tongue('Breit und rau, rosa', { reach: 0.13, every: 8 }) },
+  bat: {
+    hairHead: hair('Flauschiger Kragen rund um den Hals', 'Weiches, helles Fell', 0xb98a5c, 0xd9b88a, [{ place: 'neck', along: [0.2, 1.15], rows: 3, around: [0, 180], columns: 7, length: 0.1, comb: [0.3, -0.5, -0.6], lift: 0.4, droop: 0.4, soft: 0.5, full: 2.3 }]),
+    hairBelly: hair('Weicher Pelz rundum', 'Weiches braunes Fell', 0x7a5236, 0xa87a52, [{ place: 'torso', along: [0.0, 1.0], rows: 4, around: [0, 180], columns: 6, length: 0.09, comb: [0.2, -0.6, -0.7], lift: 0.35, droop: 0.4, soft: 0.5, full: 2.3 }]),
+    tongue: tongue('Winzig und rosa', { width: 0.8, reach: 0.05, every: 9 }),
+  },
+  // No tongue for the three without a jaw: seahorse, snail and spider have mouths that cannot open.
+  seahorse: {},
+  swan: { tongue: tongue('Schmal und fest', { width: 0.8, reach: 0.03, every: 13, color: 0xd87f7c }, 'Seiht Wasserpflanzen durch den Schnabel') },
+  snail: {},
+  spider: {
+    hairBelly: hair('Kurzer, weicher Pelz auf dem Vorderkörper', 'Kurze, feine Haare', 0x8b6a4a, 0xc9a57a, [{ place: 'torso', along: [0.0, 0.6], rows: 3, around: [0, 150], columns: 6, length: 0.06, comb: [0.3, 0.5, -0.3], lift: 0.5, droop: 0.2, soft: 0.5, full: 2.3 }]),
+    hairTail: hair('Dichter, weicher Pelz rund um den Hinterleib', 'Kurze, feine Haare', 0x8b6a4a, 0xc9a57a, g.brush(0.09, 0.1, 0.95, 5).map((part) => ({ ...part, columns: 7, lift: 0.4, droop: 0.2 }))),
+  },
 };
