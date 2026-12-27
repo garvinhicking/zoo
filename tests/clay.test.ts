@@ -4,16 +4,16 @@ import { breed } from '../src/breeding/mix';
 import { CLAY_KINDS, MAX_STROKES, WAY_STEPS, strongest, tidyClay, type Clay, type ClayStroke } from '../src/clay/clay';
 import { clayText, packClay, readClayText, unpackClay } from '../src/clay/code';
 import { inheritedClay, keptClay } from '../src/clay/inherit';
-import { FAR_ENOUGH, PIECE } from '../src/clay/knead';
+import { FAR_ENOUGH, NARROWINGS, PIECE } from '../src/clay/knead';
 import { KNEAD_PEAK, knead as kneadSound } from '../src/clay/sound';
-import { REACH, applySweep, partBoxes, piecesOf, sweepOf, sweepsOf, warpPoint, type PartBox } from '../src/clay/warp';
+import { REACH, REACH_FREE, applySweep, partBoxes, piecesOf, sweepOf, sweepsOf, warpPoint, type PartBox } from '../src/clay/warp';
 import type { MeshSuccess } from '../src/worker/meshJob';
 import { readAnimal, writeAnimal } from '../src/save/animal';
 import { readText, writeText } from '../src/save/animalText';
 import { encodeAnimal, readLink } from '../src/share/animalLink';
 import { clayNotice, sharedUrl } from '../src/share/clayLink';
 import { isEasyToScan } from '../src/share/qr';
-import { buildAnimal, knead, kneaderFor, type Touch } from './kneading';
+import { buildAnimal, hitAt, knead, kneadWildly, kneaderFor, pullWithFinger, type Touch } from './kneading';
 
 const BOX: PartBox = { center: [0, 1.2, 0], half: [0.5, 0.5, 0.5], scale: 0.5 };
 const boxes = new Map([['belly', BOX] as const]);
@@ -270,6 +270,79 @@ test('too much kneading stays soft: thirty strokes at one place, and a whole ani
   // Smoothing all of it leads back.
   kneader.set([]);
   expect(farthest(data.mesh.positions, plain.mesh.positions)).toBe(0);
+});
+
+// --- pulling far ------------------------------------------------------------------
+
+/** How far the stroke of Build 105 went at the back of the elephant with the middle finger, in metres; it ended there however far the finger went. */
+const REACHED_BEFORE = 0.44;
+
+test('a pull goes far: more than twice as far as it used to, thinner towards its end, and still skin', () => {
+  expect(FAR_ENOUGH).toBeLessThan(REACH_FREE);
+  for (const [mode, level] of [['performance', 3], ['highQuality', 1]] as const) {
+    const data = buildAnimal(ELEPHANT, undefined, mode, level);
+    const built = data.mesh.positions.slice();
+    const kneader = kneaderFor(data);
+    const hit = hitAt(kneader, data, { part: 'rump', where: [0, 0.9, 0], from: [0, 0.4, 1] })!;
+    const view = [0, -0.4, -1].map((v) => v / Math.hypot(0.4, 1)) as [number, number, number];
+    expect(pullWithFinger(kneader, hit, [0, 2.5, 0], 0.42, view)).toBe(true);
+    const far = (now: Float32Array) => {
+      let most = 0;
+      for (let i = 0; i < now.length; i += 3) most = Math.max(most, Math.hypot(now[i] - built[i], now[i + 1] - built[i + 1], now[i + 2] - built[i + 2]));
+      return most;
+    };
+    const reached = far(data.mesh.positions);
+    expect(reached).toBeGreaterThan(2 * REACHED_BEFORE);
+    expect(reached).toBeLessThanOrEqual(FAR_ENOUGH + 1e-4);
+    // The way is made of a few pieces, each with a ball no wider than the one before.
+    const { clay } = kneader;
+    expect(clay.length).toBeGreaterThan(1);
+    expect(clay.length).toBeLessThanOrEqual(2 + NARROWINGS + 1);
+    for (let i = 1; i < clay.length; i++) expect(clay[i].size).toBeLessThanOrEqual(clay[i - 1].size);
+    expect(clay[clay.length - 1].size).toBeLessThan(clay[0].size);
+    expect(turnedOver(data, clay)).toBe(0);
+    // The worker makes the same of it, and does not have to hold anything back.
+    const again = buildAnimal(ELEPHANT, shaped(clay), mode, level);
+    expect(farthest(again.mesh.positions, data.mesh.positions)).toBeLessThan(1e-5);
+    // Pulling at its end once more does not tear it either.
+    const tip = kneader.pick([hit.point[0], hit.point[1] + reached - 0.05, hit.point[2] + 8], [0, 0, -1]);
+    if (tip) pullWithFinger(kneader, tip, [0.4, 1.5, 0], 0.28, [0, 0, -1]);
+    expect(far(data.mesh.positions)).toBeLessThanOrEqual(FAR_ENOUGH + 1e-4);
+    expect(turnedOver(data, kneader.clay)).toBe(0);
+  }
+});
+
+test('wild kneading stays skin: no heap of folded triangles, nothing below the ground, the same in the worker', () => {
+  for (const [species, seed] of [['elephant', 1], ['dog', 2]] as const) {
+    const selection = uniformSelection(species);
+    const data = buildAnimal(selection);
+    const floor = data.mesh.positions.reduce((low, v, i) => (i % 3 === 1 ? Math.min(low, v) : low), Infinity);
+    const kneader = kneadWildly(data, random(seed));
+    expect(kneader.clay.length).toBe(MAX_STROKES);
+    for (const values of [data.mesh.positions, data.mesh.normals, data.details.positions, data.details.normals]) expect(finite(values)).toBe(true);
+    expect(data.mesh.positions.reduce((low, v, i) => (i % 3 === 1 ? Math.min(low, v) : low), Infinity)).toBeGreaterThanOrEqual(Math.min(0, floor) - 1e-6);
+    // With the limits of Build 105 a quarter of a square metre of skin lay turned over after this; a wider sample is in the design of `fimo-weiter-ziehen`.
+    expect(turnedOver(data, kneader.clay)).toBeLessThan(0.1);
+    const again = buildAnimal(selection, shaped(kneader.clay));
+    expect(farthest(again.mesh.positions, data.mesh.positions)).toBeLessThan(1e-4);
+    expect(farthest(again.details.positions, data.details.positions)).toBeLessThan(1e-4);
+  }
+});
+
+test('clay that was kneaded before keeps its form: the numbers of Build 105', () => {
+  const strokes: ClayStroke[] = [
+    { part: 'belly', kind: 'pull', size: 30, at: [0, 200, 100], way: [10, 70, -20], up: [20, 100] },
+    { part: 'belly', kind: 'dent', size: 34, at: [120, -40, 0], way: [-30, 5, 8] },
+    { part: 'belly', kind: 'bulge', size: 26, at: [-60, 90, 180], way: [4, 20, 40] },
+    { part: 'belly', kind: 'pull', size: 40, at: [0, -500, 0], way: [60, -90, 30], up: [0, 0] },
+  ];
+  const sweeps = strokes.map((stroke) => sweepOf(stroke, boxes)!);
+  const points: [number, number, number][] = [[0, 1.6, 0.2], [0.25, 1.1, 0], [-0.1, 1.4, 0.35], [0.1, 0.15, 0.05], [0.02, 1.75, 0.1]];
+  const before = [[0.095152, 2.266064, 0.009694], [-0.109209, 1.159868, 0.095789], [-0.06943, 1.546261, 0.638639], [1.24961, 0.15, 0.878022], [0.106297, 2.345571, -0.062595]];
+  points.forEach((point, i) => warpPoint(sweeps, point).forEach((value, a) => expect(value).toBeCloseTo(before[i][a], 5)));
+  // And the bytes of a link are read as before.
+  const read = unpackClay(packClay(strokes.map((stroke) => ({ ...stroke, part: 'belly' }))));
+  expect(read).toEqual(strokes);
 });
 
 // --- keeping and sharing --------------------------------------------------------
