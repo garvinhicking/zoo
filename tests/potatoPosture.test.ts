@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { motionState, advanceMotion, MOTION_IDS } from '../src/animation/motion';
 import { Squish } from '../src/animation/squish';
+import { strongest } from '../src/clay/clay';
 import { Kneader } from '../src/clay/knead';
 import { clayParts } from '../src/potato/clay';
 import { compactPlan, isSamePlan } from '../src/potato/compact';
@@ -15,6 +16,11 @@ import { potatoBody } from '../src/potato/rubber';
 import { buildPotatoSkeleton } from '../src/potato/skeleton';
 import { buildPotato } from '../src/potato/skin';
 import { LEVEL } from '../src/scenery/terrain';
+import { SPECIES_IDS } from '../src/catalog';
+import { pieceDef } from '../src/potato/donor';
+import { POTATO_KINDS } from '../src/potato/plan';
+import { nameOfJoint } from '../src/potato/posture';
+import { JOINT_NAMES, encodePotato, readPotatoLink, sharedPotatoUrl } from '../src/share/potatoLink';
 
 const NAMES = ['dog', 'nineLegs', 'threeHeads', 'headOnTail', 'onlyBody', 'tentacles', 'legChain', 'centipede'];
 const STILL = motionState('stand');
@@ -251,5 +257,53 @@ describe('rubber and clay on a creature', () => {
     let off = 0;
     for (let i = 0; i < again.mesh.positions.length; i++) off = Math.max(off, Math.abs(again.mesh.positions[i] - plain.mesh.positions[i]));
     expect(off).toBeLessThan(1e-5);
+  });
+});
+
+describe('what a creature takes along in a link', () => {
+  it('knows every joint', () => {
+    const known = new Set<string>(JOINT_NAMES);
+    const missing = new Set<string>();
+    for (const species of SPECIES_IDS) for (const kind of POTATO_KINDS) for (const flip of [false, true]) {
+      const def = pieceDef(kind, species, flip);
+      for (const bone of def?.bones ?? []) if (!known.has(def!.view.bones[bone].name)) missing.add(def!.view.bones[bone].name);
+    }
+    expect([...missing]).toEqual([]);
+    expect(new Set(JOINT_NAMES).size).toBe(JOINT_NAMES.length);
+  });
+
+  it('brings joints, weights and clay through a link, and the second link is the first', () => {
+    for (const name of NAMES) {
+      const plan = compactPlan(dressed(CREATURES[name]()));
+      const code = encodePotato(plan, 'Emil');
+      const read = readPotatoLink(`#${code}`);
+      expect(read?.ok, name).toBe(true);
+      if (!read?.ok) continue;
+      expect(read.name).toBe('Emil');
+      expect(Object.keys(read.plan.pose ?? {}).sort(), name).toEqual(Object.keys(plan.pose ?? {}).sort());
+      for (const [key, turn] of Object.entries(plan.pose ?? {})) for (let a = 0; a < 3; a++) expect(Math.abs(read.plan.pose![key][a] - turn[a]), `${name} ${key}`).toBeLessThanOrEqual(nameOfJoint(key) === 'step' || nameOfJoint(key) === 'shift' ? 1 : 0.5);
+      expect(read.plan.weights, name).toEqual(plan.weights);
+      expect(read.plan.kneading, name).toEqual(plan.kneading);
+      expect(encodePotato(read.plan, 'Emil'), name).toBe(code);
+    }
+  });
+
+  it('leaves the weakest clay behind when a code would get too large, and says how much', () => {
+    const base = compactPlan(CREATURES.dog());
+    const [piece] = [...pieceIds(base)];
+    const plan = repairPlan({ ...base, kneading: Array.from({ length: 60 }, (_, i) => ({ ...stroke(piece), size: i % 30 })) });
+    const all = sharedPotatoUrl('https://example.org/zoo/', plan, null, () => true);
+    expect(all.strokes).toBe(60);
+    const limit = all.url.join('').length - 200;
+    const short = sharedPotatoUrl('https://example.org/zoo/', plan, null, (prefix, code) => prefix.length + code.length <= limit);
+    expect(short.strokes).toBe(60);
+    expect(short.told).toBeGreaterThan(0);
+    expect(short.told).toBeLessThan(60);
+    const read = readPotatoLink(`#${short.url.join('').split('#')[1]}`);
+    // The strongest strokes are the ones that stay, in their order.
+    expect(read?.ok && read.plan.kneading).toEqual(strongest(plan.kneading!, short.told));
+    const none = sharedPotatoUrl('https://example.org/zoo/', plan, null, () => false);
+    // Too large even without clay: then nothing is left out.
+    expect(none.told).toBe(60);
   });
 });

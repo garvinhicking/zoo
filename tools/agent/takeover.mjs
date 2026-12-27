@@ -40,7 +40,7 @@ let failed = 0;
 let label = '';
 const check = (ok, what) => { if (!ok) failed++; checks.push(`${ok ? 'ok  ' : 'FAIL'} ${label}: ${what}`); };
 let shots = 0;
-const shot = async (what) => { if (option('shots', 'all') === 'none') return; await page.screenshot({ path: `${out}/${label}-${String(shots++).padStart(2, '0')}-${what}.png` }); };
+const shot = async (what) => { if (option('shots', 'few') === 'none') return; await page.screenshot({ path: `${out}/${label}-${String(shots++).padStart(2, '0')}-${what}.png` }); };
 const settled = (what = 'settled') => until((s) => s.potato.flights === 0 && s.potato.held === null && (s.potato.parts === 0 || s.potato.shown === 'soft'), what, 60000);
 const click = (selector) => page.evaluate((s) => document.querySelector(s).click(), selector);
 const visible = (selector) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const box = e.getBoundingClientRect(); return !e.closest('[hidden]') && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && box.width > 0 && box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight; }, selector);
@@ -137,7 +137,7 @@ for (const [name, link] of Object.entries(links)) {
 
   if (steps.includes('skeleton')) {
     await openSkeleton();
-    await setTouch('bones');
+    await setTouch('off');
     let s = await state();
     check(s.skeleton.points.length > 0, `${s.skeleton.points.length} points of the skeleton`);
     await shot('skelett');
@@ -218,7 +218,7 @@ for (const [name, link] of Object.entries(links)) {
       await wait(1100);
       const s = await state();
       check(s.potato.motion === motion && errors.length === 0, `moves: ${motion}`);
-      if (option('shots', 'all') === 'all') await shot(`bewegung-${motion}`);
+      if (option('shots', 'few') === 'all') await shot(`bewegung-${motion}`);
     }
     await page.evaluate(() => window.zoo.chooseMotion('stand'));
     // 2D and pause.
@@ -263,6 +263,7 @@ for (const [name, link] of Object.entries(links)) {
     await wait(600);
     s = await state();
     const same = (plan) => JSON.stringify({ ...plan, kneading: undefined });
+    if (same(s.plan) !== same(want)) console.log('LINK', address, '\n', same(want), '\n', same(s.plan));
     check(same(s.plan) === same(want) && s.potato.own, `the link brings it back into the normal mode, ${s.plan.kneading?.length ?? 0} of ${want.kneading?.length ?? 0} strokes`);
   }
 

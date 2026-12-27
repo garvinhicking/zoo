@@ -272,8 +272,9 @@ export class CreatureParts {
     if (!part || part.on === undefined) return;
     this.settle();
     const along = subtreeOf(this.plan, part.id).length - 1;
-    potato.change(removePart(this.plan, part.id).plan, 'Entfernt');
+    // Set first: the new skin asks at once whether the chosen part is still there.
     this.gone = true;
+    potato.change(removePart(this.plan, part.id).plan, 'Entfernt');
     this.host.say(along > 0 ? `Entfernt, zusammen mit ${along === 1 ? 'dem Teil' : `den ${along} Teilen`} daran. „Einsetzen“ bringt alles zurück.` : 'Entfernt. „Einsetzen“ bringt es zurück.');
     this.sync();
     this.look();

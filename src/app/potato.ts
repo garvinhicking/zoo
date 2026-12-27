@@ -206,6 +206,8 @@ export class Potato {
    * out, so `trying` is set as well; only the bars of the workshop are gone.
    */
   private standing = false;
+  /** The actor whose posture the camera has been fitted to in the normal mode. */
+  private risen: PotatoActor | null = null;
   /** The grown skin is live and was kneaded by hand; the one with plugs below it does not know that clay yet. */
   private mainStale = false;
   /** Clay of the plan for which the grown skin was ordered. */
@@ -589,6 +591,7 @@ export class Potato {
     this.open = false;
     const outside = this.trying;
     this.trying = this.standing = this.mainStale = false;
+    this.risen = null;
     this.performer.resting = false;
     this.performer.forget();
     this.introduce();
@@ -674,6 +677,11 @@ export class Potato {
         const idle = this.standing ? stage.idle : 1;
         if (!stage.held && poser.ease !== idle) poser.ease = Math.abs(idle - poser.ease) < 0.004 ? idle : poser.ease + (idle - poser.ease) * 0.12;
         performer.show(live.actor, stage.terrain, this.lift);
+        if (this.standing && performer.rising >= 1 && this.risen !== live.actor && !performer.resting) {
+          // Now it is known how it really stands, which may be higher than it was built.
+          this.risen = live.actor;
+          this.reframe('follow');
+        }
       }
     } else if (live) {
       live.actor.poser.frozen = true;
@@ -1083,8 +1091,22 @@ export class Potato {
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     for (const piece of build.skeleton.pieces) this.boxOf(piece, min, max);
     const lift = this.trying ? this.live?.actor.poser.stand.lift ?? 0 : this.lift;
+    min.y += lift;
+    max.y += lift;
+    // In the normal mode joints may be bent and legs of very different length let it rear up: what counts is where its bones are.
+    const poser = this.standing ? this.live?.actor.poser : null;
+    if (poser && this.performer.rising >= 1) {
+      for (const piece of this.live!.build.skeleton.pieces) {
+        const radius = piece.def.reach * piece.scale * 0.4;
+        for (const bone of [piece.core, ...piece.bones]) {
+          const at = poser.worldPosition[bone];
+          if (!at) continue;
+          min.min(this.v.set(at.x - radius, Math.max(0, at.y - radius), at.z - radius));
+          max.max(this.v.set(at.x + radius, at.y + radius, at.z + radius));
+        }
+      }
+    }
     const target = min.clone().add(max).multiplyScalar(0.5);
-    target.y += lift;
     // The corners of the box are empty, so the ball may be smaller than the box; while building there is room for the next part.
     const radius = Math.max(0.7, (min.distanceTo(max) / 2) * (this.trying ? 0.9 : 0.96));
     return { target, distance: fitDistance(radius, this.host.aspect()), azimuth, polar };

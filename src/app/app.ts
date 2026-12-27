@@ -704,6 +704,7 @@ export class App {
 
   /** The creature has taken the place of the animal, which stays within reach. */
   private stoodCreature(fresh: boolean): void {
+    this.creature.rebuilt();
     if (!fresh) return;
     const { animal } = this.current;
     // A natural or saved animal is one tap away anyway.
