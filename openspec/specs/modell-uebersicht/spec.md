@@ -69,7 +69,7 @@ Das System MUST per Dropdown die Reihenfolgen „Alphabetisch“, „Nach Gattun
 
 #### Scenario: Nach Gattung
 - **WHEN** nach Gattung sortiert wird
-- **THEN** stehen die Arten unter den Überschriften der Tiergruppen aus der Tierliste, innerhalb jeder Gruppe alphabetisch
+- **THEN** stehen die Arten unter den Überschriften der Tiergruppen aus der Tierliste und in deren Reihenfolge, innerhalb jeder Gruppe alphabetisch
 
 #### Scenario: Nach Erstellungsdatum
 - **WHEN** nach Erstellungsdatum sortiert wird

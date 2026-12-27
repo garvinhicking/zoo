@@ -146,16 +146,26 @@ async function shapeAndSpecies({ page, debug, until }) {
   await page.locator('#parts').getByRole('button', { name: 'Fuß/Hand hinten links' }).click();
   // Symbol and picture of the chosen animal arrive, and only files of what is close to it.
   await page.waitForFunction(() => ['.symbol', '.picture'].every((kind) => /\.webp/.test(document.querySelector(`#part-options [aria-pressed=true] ${kind}`)?.style.backgroundImage)));
-  const { pictures } = await debug();
+  const strays = await page.evaluate(() => {
+    const list = document.getElementById('part-options');
+    const near = new Set([...list.children].filter((entry) => entry.offsetLeft < list.scrollLeft + 2 * list.clientWidth + 8 && entry.offsetLeft + entry.offsetWidth > list.scrollLeft - list.clientWidth - 8).flatMap((entry) => [...entry.querySelectorAll('[data-file]')].map(({ dataset }) => dataset.file)));
+    return window.zoo.debug.pictures.parts.filter((file) => !near.has(file));
+  });
+  assert.deepEqual(strays, [], 'only files of what is less than a screen away');
+  const left = () => page.evaluate(() => document.getElementById('part-options').scrollLeft);
+  const middle = await left();
+  // At the front of the list, where the elephant once stood.
+  await page.getByRole('button', { name: 'Gruppe Raubtiere' }).click();
+  const { pictures } = await until((s) => s.pictures.parts.some((file) => /first1.symbols/.test(file)) && s.pictures.parts.length < 10, 'few files at the front');
   assert.ok(pictures.parts.length < 10 && pictures.parts.every((file) => /symbols|feet/.test(file)), `few files: ${pictures.parts}`);
   assert.deepEqual(await page.evaluate(() => [...new Set(performance.getEntriesByType('resource').flatMap(({ name }) => /(\w+)-[^/]*\.webp/.exec(name)?.[1] ?? []))].sort()), ['feet', 'groups', 'legFront', 'legHind', 'symbols', 'tail']);
   // A group is one tap away, and so is the way back.
-  const left = () => page.evaluate(() => document.getElementById('part-options').scrollLeft);
   await page.getByRole('button', { name: 'Gruppe Insekten und Krebse' }).click();
   const far = await left();
   assert.ok(far > 3000 && await page.locator('#part-options').getByRole('button', { name: /^Hummer/ }).first().isVisible(), 'jump to a group');
   await page.getByRole('button', { name: /^Zum gewählten Teil: Elefant/ }).click();
-  assert.ok(await left() < 200, 'back to the chosen part');
+  assert.ok(Math.abs(await left() - middle) < 2, 'back to the chosen part');
+  assert.equal(await page.locator('#part-groups [aria-current]').getAttribute('aria-label'), 'Gruppe Andere Säugetiere');
   await page.locator('#part-options').getByRole('button', { name: /^Mensch.*Hand/ }).click();
   await until((s) => s.ready && s.selection.footHindLeft === 'human' && s.shaping.swapped?.[0] === 'footHindLeft' && s.selection.legHindLeft === 'elephant', 'hand on a hind leg');
   await page.getByRole('button', { name: 'OK', exact: true }).click();

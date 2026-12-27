@@ -99,7 +99,7 @@ const leopardLike = (o: {
 }): SpeciesDef => {
   const way = o.crouch ? CROUCH_TAIL : TAIL;
   return species(o.id, {
-    label: o.label, group: 'Säugetiere', added: ADDED, coat: o.coat, body: o.body,
+    label: o.label, group: 'Raubtiere', added: ADDED, coat: o.coat, body: o.body,
     // A heavy cat: a deep, wide chest, a belly that hardly rises and strong hips, on legs that are short for its length.
     torso: torso({ surface: o.body, coat: o.coat, chest: [0.5, 0.6], belly: [0.48, 0.52], rump: [0.47, 0.52], tuck: 0.03, span: 1.12, neck: o.crouch ? [0, 0.16, 0.42] : [0, 0.3, 0.38], forms: o.forms }),
     head: skull({
@@ -156,7 +156,7 @@ export const arrivals4 = {
   }),
 
   bat: wearing(species('bat', {
-    label: 'Fledermaus', group: 'Säugetiere', added: ADDED, stance: 2, upright: 52, coat: 'Weiches braunes Fell', body: bat,
+    label: 'Fledermaus', group: 'Kleine Säugetiere', added: ADDED, stance: 2, upright: 52, coat: 'Weiches braunes Fell', body: bat,
     // A small ball of fur below a head that is as wide as the body.
     torso: torso({ surface: bat, coat: 'Weiches braunes Fell, heller Bauch', chest: [0.45, 0.43], belly: [0.52, 0.5], rump: [0.44, 0.42], span: 0.0, depth: [0.36, 0.42, 0.36], neck: [0, 0.1, 0.16], tailAt: [0, 0.0, -0.4], forms: ['Klein und pelzig', 'Rund wie ein Wollknäuel', 'Schmal, mit kurzen Beinen'] }),
     head: skull({

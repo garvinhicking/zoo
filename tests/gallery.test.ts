@@ -5,6 +5,7 @@ import { Poser } from '../src/animation/poser';
 import { RenderQueue } from '../src/app/renderQueue';
 import { arrange } from '../src/app/speciesOrder';
 import { QUALITY_ORDER, SPECIES_IDS, catalog, uniformSelection } from '../src/catalog';
+import { GROUPS } from '../src/pictures/groups';
 import { FIELD_OF_VIEW, viewPosition } from '../src/view/camera';
 import { portraitView } from '../src/view/portrait';
 import { runMeshJob } from '../src/worker/meshJob';
@@ -31,10 +32,10 @@ test('umlauts follow the German alphabet', () => {
   expect(names[names.length - 1]).toBe('Ziege');
 });
 
-test('groups keep the order of the animal list and are sorted inside', () => {
+test('groups stand as in every other list and are sorted inside', () => {
   const groups = labels('group');
-  expect(groups.map(([title]) => title)).toEqual([...new Set(SPECIES_IDS.map((id) => catalog[id].group))]);
-  expect(groups[0][1]).toEqual(['Bär', 'Biber', 'Eichhörnchen', 'Eisbär', 'Elefant', 'Erdmännchen', 'Faultier', 'Fledermaus', 'Fuchs', 'Gepard', 'Hamster', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Koala', 'Leopard', 'Löwe', 'Mammut', 'Maus', 'Meerschweinchen', 'Otter', 'Panda', 'Roter Panda', 'Schwarzer Panther', 'Tiger', 'Waschbär', 'Wolf', 'Wombat']);
+  expect(groups.map(([title]) => title)).toEqual(GROUPS);
+  expect(groups[0][1]).toEqual(['Bär', 'Eisbär', 'Fuchs', 'Gepard', 'Hund', 'Katze', 'Leopard', 'Löwe', 'Panda', 'Schwarzer Panther', 'Tiger', 'Wolf']);
 });
 
 test('the newest species come first', () => {

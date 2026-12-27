@@ -242,7 +242,7 @@ export const arrivals5 = {
   }),
 
   beaver: species('beaver', {
-    label: 'Biber', group: 'Säugetiere', added: ADDED, coat: 'Dichtes, glänzend braunes Fell', body: beaver,
+    label: 'Biber', group: 'Kleine Säugetiere', added: ADDED, coat: 'Dichtes, glänzend braunes Fell', body: beaver,
     // A round lump that is thickest behind: the back is one hump from the neck to the tail.
     torso: torso({
       surface: beaver, coat: 'Dichtes braunes Fell, hellerer Bauch', chest: [0.44, 0.44], belly: [0.56, 0.55], rump: [0.56, 0.54], span: 0.56, tuck: 0.02, depth: [0.5, 0.62, 0.52], neck: [0, 0.08, 0.34], tailAt: [0, -0.16, -0.4],
