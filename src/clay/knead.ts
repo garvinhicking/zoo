@@ -69,8 +69,8 @@ export const BEHIND = 0.3;
 export const NARROWER = 0.55;
 export const NARROWINGS = 2;
 const GRAINS = 2;
-/** So many times the longest way that fits is looked for in halves, down to 1/64 of what the finger wants. */
-const TRIES = 6;
+/** So many times the longest way that fits is looked for in halves, down to 1/32 of what the finger wants. */
+const TRIES = 5;
 /** One touch with the smoothing tool takes this share of the clay below its middle away. */
 const SMOOTHING = 0.55;
 /** Ways shorter than this, in steps, are no clay any more. */
@@ -345,7 +345,7 @@ export class Kneader {
     const part = (share: number) => full.map((v) => Math.trunc(v * share) + 0) as Vec;
     let [good, bad] = [0, 1];
     let shown = 1;
-    for (let attempt = 0; attempt < TRIES && bad - good > 1 / 64; attempt++) {
+    for (let attempt = 0; attempt < TRIES && bad - good > 1 / 32; attempt++) {
       const share = attempt === 0 && held > 0 && held < whole ? held / whole : (good + bad) / 2;
       shown = share;
       if (this.fits(part(share))) good = share;
