@@ -541,6 +541,7 @@ export class App {
       aspect: () => this.aspect(),
       quality: () => ({ mode: this.mode, level: this.level }),
       stood: (fresh) => this.stoodCreature(fresh),
+      leaving: () => this.leaveCreature(),
       rebuilt: () => {
         this.creature.rebuilt();
         if (this.potato.isStanding) this.editor.adopt();

@@ -34,3 +34,19 @@ Das Projekt MUST bei Wesen, die im normalen Modus stehen, diese Regeln einhalten
 #### Scenario: Fallstricke
 - **WHEN** an `CreatureParts`, `Potato.take` oder der Kamera gearbeitet wird
 - **THEN** gilt: beim Entfernen zuerst merken, dass das gewählte Teil weg ist, dann den Plan ändern (die neue Haut fragt sofort nach); `take` darf ein stehendes Wesen nicht aus dem Ausprobieren holen; die Kamera misst im normalen Modus die gestellten Knochen, weil ungleiche Beine das Wesen aufrichten; `SavedPanel.missing` zählt das Tier hinter einem offenen Wesen als fehlend, und `restoreAnimal` lässt es dann in der Ablage
+
+#### Scenario: Tipp und Klick
+- **WHEN** ein Tipp mit dem Finger auf das Bild eine Leiste öffnet
+- **THEN** schluckt `bindGestures` in `app.ts` den Klick, den der Browser danach an dieselbe Stelle schickt (700 ms, 12 Pixel), sonst drückt er einen Knopf der eben erschienenen Leiste; aufgefallen bei 640x360, wo „Entfernen“ unter dem Punkt lag
+
+#### Scenario: Verlassen
+- **WHEN** ein stehendes Wesen den normalen Modus verlässt (Werkstatt, Tier, Paaren, Messung)
+- **THEN** ruft `Potato` zuerst `host.leaving`, damit Skelettmodus und Teileauswahl schließen, solange das Wesen noch dasteht; sonst schriebe der Editor die Haltung des Wesens in das Tier
+
+#### Scenario: Schmale Leisten
+- **WHEN** Knöpfe in die Bewegungsleiste oder die Werkzeugreihe der Werkstatt kommen
+- **THEN** misst `tools/agent/bars.mjs` alle Formate: Unter 480 Pixel Breite steht `#potato-try` als eigene kleine Leiste über dem linken Ende der Bewegungsleiste, „Los!“ zeigt bis 430 Pixel nur sein Symbol, und unter 340 Pixel fehlt „Übernehmen“ in der Werkzeugreihe (es steht dann nach „Los!“ in der Leiste)
+
+#### Scenario: Skripte und laufende Wesen
+- **WHEN** ein Skript einen Punkt eines Wesens antippen will
+- **THEN** stellt es das Wesen vorher auf „Stehend“, weil die Punkte an gehenden Beinen zwischen Hinsehen und Tippen weiterwandern

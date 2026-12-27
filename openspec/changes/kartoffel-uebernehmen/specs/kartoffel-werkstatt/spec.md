@@ -14,3 +14,7 @@ Die Werkstatt MUST einen Knopf „Übernehmen“ mit eigenem Symbol zeigen, in d
 #### Scenario: Beim Ausprobieren
 - **WHEN** das Wesen ausprobiert wird
 - **THEN** steht „Übernehmen“ neben „Bauen“ in der Bewegungsleiste
+
+#### Scenario: Schmale Bildschirme
+- **WHEN** der Bildschirm schmaler als 340 Pixel ist
+- **THEN** fehlt der Knopf in der Werkzeugleiste, damit sie nicht umbricht, und „Übernehmen“ steht nach „Los!“ in der Leiste; auf Bildschirmen bis 480 Pixel Breite stehen „Bauen“ oder „Werkstatt“ und „Übernehmen“ als eigene kleine Leiste über der Bewegungsleiste

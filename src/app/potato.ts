@@ -64,6 +64,8 @@ export interface PotatoHost {
   stood?(fresh: boolean): void;
   /** The creature has another skin or other bones: whoever shows points at it reads them again. */
   rebuilt?(): void;
+  /** The creature is about to leave the normal mode: whatever is open at it closes while it is still there. */
+  leaving?(): void;
 }
 
 /** Kinds in the order of their tabs: what a creature needs first comes first. */
@@ -356,6 +358,7 @@ export class Potato {
   /** Back to building, with everything that was changed outside. */
   toWorkshop(): void {
     if (!this.open || !this.standing) return;
+    this.host.leaving?.();
     this.standing = false;
     this.performer.resting = false;
     document.body.classList.remove('potato-standing');
@@ -585,6 +588,7 @@ export class Potato {
 
   close(): void {
     if (!this.open) return;
+    if (this.standing) this.host.leaving?.();
     this.finishWheel();
     this.land();
     this.dropHand();
