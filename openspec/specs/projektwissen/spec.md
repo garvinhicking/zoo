@@ -574,7 +574,7 @@ Das Projektwissen MUST festhalten, wie frei gebaute Wesen entstehen und was Änd
 | Dünne Teile | Vogelbeine, Fangarme, Flügel bestehen aus Details ohne Form. Bodenkontakt und Größe immer auch über `PieceDef.outline` rechnen, sonst versinkt das Wesen (Flamingo stand 1,4 m zu tief) |
 | Plan | `POTATO_KINDS` nur anhängen. Löcher zählen ab dem Stecker des Trägers bei Größe 1, ungespiegelt. `repairPlan` muss beim zweiten Mal nichts ändern: Richtungen nicht erneut normieren, kein −0 |
 | Drehungen | Richtungen aus dem Plan sind gerundet; vor jeder Drehung normieren, sonst strecken sich Knochen |
-| Grenzen | 240 Knochen (`STIFFENS`), 32 Oberflächen, `triangleLimit`: 15.000 bis 25 Teile, danach 600 je Teil, 150.000 in „High Quality“ |
+| Grenzen | 240 Knochen (`STIFFENS`), 32 Oberflächen, `triangleLimit`: 15.000 bis 23 Teile, darüber 650 mal Teilezahl; füllen Details es allein, kommt höchstens ein Drittel für die Haut dazu (schwerstes von 80 Zufallswesen: 44.400), 150.000 in „High Quality“ |
 | Bauzeit (Sandbox, Stufe 3) | Gesteckt erst/versetzt: 5 Teile 36/4 ms, 10: 40/5, 25: 114/13, 50: 98/14 („Performance“); 100/14, 154/20, 765/66, 606/74 („High Quality“). Weich, erst/nach einer Änderung: 8 Teile 54/9, 25: 113/14 bis 58, 50: 205/14 bis 95 ms („Performance“), 0,41/0,03, 0,64/0,04, 1,5/0,1 s („High Quality“). Fire-Tablet rund das Zehnfache. Gang 0,02 ms je Bild in allen Bewegungen |
 | Ziehen | Gezogenes als `fragment` gesteckt zeigen; weich erst nach dem Loslassen und im Worker |
 | Gleichgewicht | `STEADY` 1,2 Rumpfradien lässt alle 58 nachgebauten Arten stehen (Frosch 1,0, T-Rex 0,78). Kleiner gewählt, fallen Ente und Huhn um |

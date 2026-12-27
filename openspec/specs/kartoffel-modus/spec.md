@@ -49,7 +49,7 @@ Das System MUST die Haut wahlweise weich verwachsen oder sichtbar gesteckt mit e
 
 #### Scenario: Budget
 - **WHEN** ein Wesen mit bis zu 25 Teilen in „Performance“ gebaut wird
-- **THEN** hat es höchstens 15.000 Dreiecke; jedes weitere Teil erlaubt 600 mehr, „High Quality“ höchstens 150.000
+- **THEN** hat es höchstens 650 Dreiecke je Teil, mindestens sind 15.000 erlaubt; nur wenn Augen, Zähne und Federn das schon füllen, darf es mehr sein, nie über 60.000 bei 50 Teilen, „High Quality“ höchstens 150.000
 
 #### Scenario: Teil versetzen
 - **WHEN** bei gesteckten Teilen nur der Ort eines Teils wechselt
