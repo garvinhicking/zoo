@@ -147,3 +147,13 @@ Festgelegt, solange der Nutzer nichts anderes sagt:
 > Ja füge alle der todo liste hinzu. Und den grüffelo.
 
 Bestellt sind damit Yeti, fünf eigene Figuren anstelle der geschützten Vorbilder, 31 weitere vorgeschlagene Wesen und ein eigenes Zottelmonster anstelle des Grüffelo. Liste und Regeln stehen in `docs/backlog.md`.
+
+## Antworten zu Fimo, Squishy, Faultier und Säugetieren (27.12.2026, wörtlich)
+
+> Ja, Fimo stärker ziehen können. Squishy soweit gut. Faultiertempo so lassen. Säugetiere gerne aufteilen.
+
+Festgelegt, solange der Nutzer nichts anderes sagt:
+
+- Fimo: Ziehen reicht deutlich weiter als bisher, ohne dass die Haut reißt oder zerknittert. Bereits geknetete Tiere behalten ihre Form.
+- Squishy und das Tempo des Faultiers bleiben, wie sie sind.
+- Aus „Säugetiere“ werden drei Gruppen: „Raubtiere“, „Kleine Säugetiere“ und „Andere Säugetiere“. Die übrigen Gruppen bleiben.
