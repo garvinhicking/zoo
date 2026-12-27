@@ -32,6 +32,7 @@ import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
 import { AnimalList } from './animalList';
 import PotatoWorker from '../potato/potato.worker?worker';
+import { lossText, planOfAnimal } from '../potato/fromAnimal';
 import type { PotatoPlan } from '../potato/plan';
 import type { OwnPotato } from '../potato/shelf';
 import { loadStanding } from '../potato/store';
@@ -483,6 +484,7 @@ export class App {
       this.breeding.resume();
       this.potato.resume();
     }
+    if (first) this.potato.offer();
   }
 
   /** View of everything that is on the stage: one animal, or two in the breeding mode. */
@@ -563,6 +565,8 @@ export class App {
       seen: (view) => this.seen(view),
       isSaved: (plan) => this.saved.holdsPotato(plan),
       isReady: () => this.build !== null,
+      offers: () => this.build !== null && !this.benchmark && !this.breeding.isOpen && !this.editor.isOpen,
+      bench: () => this.benchAnimal(),
       calm: () => this.motion.calm,
       restore: () => {
         this.creature.close();
@@ -714,6 +718,12 @@ export class App {
       this.say('Dein Wesen steht jetzt hier. Dein Tier von vorhin wartet im Menü „Modus“ unter „Zurückholen“.');
     }
     this.syncNotice();
+  }
+
+  /** The animal goes into the workshop as a creature of single parts. It stays the animal of the game, so nothing is lost. */
+  private benchAnimal(): void {
+    const { plan, lost } = planOfAnimal(this.current.animal);
+    this.potato.take({ plan, name: null }, `Dein Tier liegt jetzt in der Werkstatt. Auf der Wiese bleibt es, wie es ist.${lost.length > 0 ? ` ${lossText(lost)}` : ''}`);
   }
 
   /** Everything that only belongs to the creature in the normal mode closes before it goes. */
@@ -1326,6 +1336,7 @@ export class App {
     const opened = element('part').hidden === true;
     const piece = this.creature.active;
     element('part').hidden = !slot && !piece;
+    this.potato.offer();
     element('motion').hidden = slot !== null || piece !== null || this.editor.isOpen || this.breeding.bar !== null || (this.potato.isOpen && !this.potato.isTrying);
     document.body.classList.toggle('editing', this.editor.isOpen);
     document.body.classList.toggle('choosing', slot !== null || piece !== null);

@@ -66,6 +66,10 @@ export interface PotatoHost {
   rebuilt?(): void;
   /** The creature is about to leave the normal mode: whatever is open at it closes while it is still there. */
   leaving?(): void;
+  /** Whether the animal of the game can go into the workshop right now. */
+  offers?(): boolean;
+  /** Puts the animal of the game onto the workbench as a creature. */
+  bench?(): void;
 }
 
 /** Kinds in the order of their tabs: what a creature needs first comes first. */
@@ -353,6 +357,11 @@ export class Potato {
     this.sync();
     this.host.stood?.(fresh);
     this.host.changed();
+  }
+
+  /** The game around has changed: the way into the workshop for its animal appears or goes. */
+  offer(): void {
+    if (!this.open && this.tryBar.hidden === (this.host.offers?.() === true)) this.sync();
   }
 
   /** Back to building, with everything that was changed outside. */
@@ -768,6 +777,12 @@ export class Potato {
     });
     on('potato-go', () => this.setTrying(true));
     on('potato-build', () => (this.standing ? this.toWorkshop() : this.setTrying(false)));
+    // The same button takes an animal along while the workshop is closed.
+    document.getElementById('potato-build')!.addEventListener('click', () => {
+      if (this.open || !this.host.offers?.()) return;
+      this.sound.unlock();
+      this.host.bench?.();
+    });
     on('potato-take', () => this.stand());
     on('potato-adopt', () => this.stand());
     on('potato-smaller', () => this.tweak(1 / SIZE_STEP, 0));
@@ -840,7 +855,8 @@ export class Potato {
     const empty = ws.plan.parts.length === 0;
     this.panel.hidden = !open || trying;
     this.tools.hidden = !open || trying;
-    this.tryBar.hidden = !open || !trying;
+    const offered = !open && this.host.offers?.() === true;
+    this.tryBar.hidden = open ? !trying : !offered;
     this.glow.hidden = !open || trying;
     this.invite.hidden = !open || trying || this.ws.settled.parts.length > 0;
     this.partTools.hidden = !open || trying || !ws.selected;
@@ -848,12 +864,13 @@ export class Potato {
     document.body.classList.toggle('potato-trying', open && trying);
     document.body.classList.toggle('potato-standing', open && this.standing);
     const [build, adopt] = [document.getElementById('potato-build')!, document.getElementById('potato-adopt')!];
-    adopt.hidden = this.standing;
-    const way = this.standing ? 'Werkstatt' : 'Bauen';
-    if (build.querySelector('span')!.textContent !== way) {
+    adopt.hidden = this.standing || !open;
+    const way = this.standing || !open ? 'Werkstatt' : 'Bauen';
+    const title = !open ? 'In die Werkstatt: dein Tier als Wesen weiterbauen' : this.standing ? 'Zurück in die Werkstatt' : 'Weiterbauen';
+    if (build.querySelector('span')!.textContent !== way || build.title !== title) {
       build.querySelector('span')!.textContent = way;
-      build.title = this.standing ? 'Zurück in die Werkstatt' : 'Weiterbauen';
-      build.setAttribute('aria-label', build.title);
+      build.title = title;
+      build.setAttribute('aria-label', title);
     }
     if (!open) {
       if (this.layout !== 'closed') {

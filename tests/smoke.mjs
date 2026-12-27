@@ -622,9 +622,45 @@ async function potato({ page, debug, until }) {
   assert.equal(await page.locator('#motion').isVisible(), true);
 }
 
+/** An animal goes into the workshop as a creature, is built on there and comes back; the animal itself stays. */
+async function animalToWorkshop({ page, until }) {
+  await until((s) => s.ready && s.triangles > 0, 'start');
+  const build = page.locator('#potato-build');
+  assert.equal(await build.isVisible(), true, 'button at the animal');
+  assert.equal((await build.textContent()).trim(), 'Werkstatt');
+  assert.equal(await page.locator('#potato-adopt').isVisible(), false);
+  await page.locator('#skeleton-toggle').click();
+  await until((s) => s.skeleton.open, 'skeleton');
+  assert.equal(await build.isVisible(), false, 'not in the skeleton mode');
+  await page.locator('#skeleton-ok').click();
+  await page.evaluate(() => { const z = window.zoo; z.showAnimal({ selection: { ...z.selection, head: 'dog', tail: 'peacock' }, shaping: z.shaping }, null); });
+  await until((s) => s.ready && s.selection.head === 'dog' && s.triangles > 0, 'own animal');
+  await page.locator('#motion-pause').click();
+  await build.click();
+  const bench = await until((s) => s.potato.open && !s.potato.own && !s.potato.trying && s.potato.parts > 0 && s.potato.shown === 'soft', 'animal on the bench');
+  const { parts } = bench.potato.plan;
+  assert.equal(parts[0].kind, 'body');
+  assert.equal(parts[0].species, 'elephant');
+  assert.ok(parts.some((part) => part.kind === 'skull' && part.species === 'dog'), 'head of the dog');
+  assert.ok(parts.some((part) => part.kind === 'tail' && part.species === 'peacock'), 'tail of the peacock');
+  assert.equal(parts.filter((part) => part.kind === 'legFront' || part.kind === 'legHind').every((part) => part.mirror), true);
+  assert.match(await page.locator('#potato-note p').textContent(), /Werkstatt.*Wiese/);
+  assert.equal(bench.potato.paused, false);
+  await page.locator('#potato-take').click();
+  const own = await until((s) => s.potato.own && s.potato.trying && s.potato.shown === 'soft', 'taken over');
+  assert.equal(own.potato.standing.legs, 4);
+  assert.equal(own.potato.standing.lying, false);
+  assert.match(await page.locator('#notice-text').textContent(), /Zurückholen/);
+  await page.locator('#modes-toggle').click();
+  await page.locator('#modes [data-offer="fetch"]').click();
+  const back = await until((s) => !s.potato.open && s.ready && s.selection?.head === 'dog' && s.triangles > 0, 'animal fetched back');
+  assert.equal(back.selection.tail, 'peacock');
+  assert.equal(await build.isVisible(), true);
+}
+
 const started = Date.now();
 const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode, breeding, potato];
+const parts = [selectionAndPause, flatMode, shapeAndSpecies, pauseDuringMove, modesAndMemory, savedAnimals, sharedAnimals, gallery, surroundings, skeletonMode, breeding, potato, animalToWorkshop];
 const only = process.argv.slice(2);
 /** Every game draws without a graphics card. More of them at once starve each other until a click waits for seconds. */
 const AT_ONCE = 6;
