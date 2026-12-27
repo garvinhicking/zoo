@@ -91,7 +91,7 @@ const tail = chain(
 
 export const dog: SpeciesDef = {
   label: 'Hund',
-  group: 'Säugetiere',
+  group: 'Raubtiere',
   added: '2026-12-25',
   stance: 4,
   upright: 72,

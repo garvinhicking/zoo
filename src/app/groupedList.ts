@@ -26,7 +26,7 @@ export class GroupedList {
   private groups: { button: HTMLButtonElement; first: HTMLElement }[] = [];
   private chosen: string | null = null;
   private readonly back = document.createElement('button');
-  /** Group that was just tapped. It counts until somebody scrolls, even if the list ends before it reaches the edge. */
+  /** Group that was just tapped, or the one of the chosen entry that was just brought to the middle. It counts until somebody scrolls, even if the list ends before it reaches the edge. */
   private held: number | null = null;
   private waiting = false;
   /** The list stands where it should, so that its place counts. */
@@ -38,8 +38,7 @@ export class GroupedList {
     this.back.hidden = true;
     this.back.addEventListener('click', () => {
       const entry = this.entries.find(({ id }) => id === this.chosen);
-      if (entry) this.scrollTo(this.middleOf(entry.element));
-      this.held = null;
+      if (entry) this.showEntry(entry);
     });
     list.addEventListener('scroll', () => {
       if (this.waiting) return;
@@ -49,6 +48,9 @@ export class GroupedList {
         this.follow();
       });
     }, { passive: true });
+    strip.addEventListener('scroll', () => this.hint(), { passive: true });
+    // Also tells when the row appears or the screen is turned.
+    new ResizeObserver(() => this.hint()).observe(strip);
     for (const event of ['pointerdown', 'wheel', 'keydown'] as const) list.addEventListener(event, () => (this.held = null), { passive: true });
   }
 
@@ -108,7 +110,9 @@ export class GroupedList {
   /** Called when the list has just become visible: goes back to the old place, or to what is chosen. */
   reveal(): void {
     const entry = this.entries.find(({ id }) => id === this.chosen);
-    this.scrollTo(this.places.get(this.name, this.chosen) ?? (entry ? this.middleOf(entry.element) : 0));
+    const place = this.places.get(this.name, this.chosen);
+    if (place === null && entry) this.showEntry(entry);
+    else this.scrollTo(place ?? 0);
     this.settled = true;
     this.follow();
   }
@@ -127,6 +131,13 @@ export class GroupedList {
   private scrollTo(at: number): void {
     if (this.axis === 'x') this.list.scrollLeft = at;
     else this.list.scrollTop = at;
+  }
+
+  private showEntry({ element }: Entry): void {
+    this.scrollTo(this.middleOf(element));
+    const behind = this.groups.findIndex(({ first }) => this.startOf(first) > this.startOf(element));
+    this.held = (behind < 0 ? this.groups.length : behind) - 1;
+    this.mark(this.held);
   }
 
   /** The list is the offset parent of its entries. */
@@ -162,5 +173,14 @@ export class GroupedList {
     const { strip } = this;
     strip.scrollLeft = button.offsetLeft + button.offsetWidth / 2 - strip.clientWidth / 2;
     strip.scrollTop = button.offsetTop + button.offsetHeight / 2 - strip.clientHeight / 2;
+    this.hint();
+  }
+
+  /** Says on which sides of the row more buttons follow. The styles draw an arrow there. */
+  private hint(): void {
+    const { strip } = this;
+    const before = Math.max(strip.scrollLeft, strip.scrollTop);
+    const after = Math.max(strip.scrollWidth - strip.clientWidth - strip.scrollLeft, strip.scrollHeight - strip.clientHeight - strip.scrollTop);
+    strip.dataset.more = [before > 2 ? 'before' : '', after > 2 ? 'after' : ''].join(' ').trim();
   }
 }

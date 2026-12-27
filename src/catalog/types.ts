@@ -418,7 +418,7 @@ export interface PartDef {
   noseAnchor?: { bone?: string; at: Vec3 };
 }
 
-export type SpeciesGroup = 'Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen' | 'Insekten und Krebse';
+export type SpeciesGroup = 'Raubtiere' | 'Kleine Säugetiere' | 'Andere Säugetiere' | 'Huftiere' | 'Menschen und Affen' | 'Vögel' | 'Reptilien und Frösche' | 'Wassertiere' | 'Dinosaurier' | 'Fabelwesen' | 'Insekten und Krebse';
 
 export interface SpeciesDef {
   label: string;

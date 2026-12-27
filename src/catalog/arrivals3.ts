@@ -105,7 +105,7 @@ export const arrivals3 = {
     eyes: eyes('front', 0.088, 0x1a1210, 0x5a616a, 'Sehr groß, dunkel und rund', { yaw: 28, bulge: 1.0, sunk: 0.1, frequency: 0.2, look: 'Dunkel und glänzend', glint: true }),
   }),
   sloth: species('sloth', {
-    label: 'Faultier', group: 'Säugetiere', added: ADDED, stance: 2, upright: 58, coat: 'Langes, zottiges graubraunes Fell mit grünem Schimmer', body: sloth,
+    label: 'Faultier', group: 'Andere Säugetiere', added: ADDED, stance: 2, upright: 58, coat: 'Langes, zottiges graubraunes Fell mit grünem Schimmer', body: sloth,
     // A sack between very long arms: narrow shoulders, a round belly and hardly any hips.
     torso: torso({ surface: sloth, coat: 'Langes, zottiges Fell mit grünem Schimmer', chest: [0.38, 0.38], belly: [0.45, 0.45], rump: [0.4, 0.4], span: 0.6, depth: [0.48, 0.6, 0.48], neck: [0, 0.12, 0.3], tailAt: [0, -0.02, -0.38], forms: ['Schmale Schultern', 'Rund wie ein Sack, zottig', 'Rundlich, fast ohne Schwanz'] }),
     head: skull({
@@ -130,7 +130,7 @@ export const arrivals3 = {
     eyes: eyes('front', 0.046, 0x1a100c, SLOTH_STRIPE, 'Klein, dunkel und schläfrig, mitten in den Augenstreifen', { yaw: 20, bulge: 0.95, frequency: 0.08, glint: true }),
   }),
   otter: species('otter', {
-    label: 'Otter', group: 'Säugetiere', added: ADDED, coat: 'Dichtes, glattes braunes Fell', body: otter,
+    label: 'Otter', group: 'Kleine Säugetiere', added: ADDED, coat: 'Dichtes, glattes braunes Fell', body: otter,
     // A long, supple roll on short legs: as thick at the shoulders as at the hips, with a back that arches a little.
     torso: torso({ surface: otter, coat: 'Dichtes braunes Fell, helle Kehle und Brust', chest: [0.36, 0.37], belly: [0.39, 0.39], rump: [0.39, 0.39], span: 1.2, tuck: 0.04, neck: [0, 0.14, 0.42], tailAt: [0, 0.04, -0.44], forms: ['Schlank, helle Brust', 'Lang und geschmeidig wie eine Rolle', 'Kräftig, geht ohne Absatz in den Schwanz über'] }),
     head: skull({
@@ -150,7 +150,7 @@ export const arrivals3 = {
     eyes: eyes('front', 0.052, 0x1a100c, 0x4a3224, 'Klein, dunkel und munter', { yaw: 26, bulge: 1.0, glint: true }),
   }),
   redPanda: species('redPanda', {
-    label: 'Roter Panda', group: 'Säugetiere', added: ADDED, coat: 'Dichtes rostrotes Fell', body: redPanda,
+    label: 'Roter Panda', group: 'Kleine Säugetiere', added: ADDED, coat: 'Dichtes rostrotes Fell', body: redPanda,
     // Round like a cat in a thick coat: red on top, black below and on the legs.
     torso: torso({ surface: redPanda, coat: 'Rostrotes Fell, schwarzer Bauch', chest: [0.42, 0.45], belly: [0.5, 0.5], rump: [0.5, 0.5], span: 0.64, tuck: 0.02, depth: [0.56, 0.7, 0.6], neck: [0, 0.1, 0.32], tailAt: [0, 0.1, -0.44], forms: ['Rostrot, schwarze Brust', 'Rundlich, schwarzer Bauch', 'Rund, trägt den dicken Schwanz'] }),
     head: skull({
@@ -215,7 +215,7 @@ export const arrivals3 = {
     wings: shellWings({ color: LADY_RED, spots: LADY_BLACK, clear: 0xe4ecf0, vein: 0x6a5a4c, size: [0.74, 0.92, 1.75], middle: 0.44, ahead: 0.4, drop: 0.55, form: 'Rote, halbkugelige Deckflügel mit schwarzen Punkten, darunter durchsichtige Flügel', coat: 'Glänzend rote Deckflügel mit schwarzen Punkten' }),
   }),
   guineaPig: wearing(species('guineaPig', {
-    label: 'Meerschweinchen', group: 'Säugetiere', added: ADDED, coat: 'Glattes, dreifarbig geschecktes Fell', body: guineaPig,
+    label: 'Meerschweinchen', group: 'Kleine Säugetiere', added: ADDED, coat: 'Glattes, dreifarbig geschecktes Fell', body: guineaPig,
     // A loaf: one long, round body without neck, waist or tail, on legs that hardly show.
     torso: (() => {
       const t = torso({ surface: guineaPig, coat: 'Weißes Fell mit orangen Flecken', chest: [0.47, 0.47], belly: [0.55, 0.53], rump: [0.53, 0.52], span: 0.72, tuck: 0.03, depth: [0.58, 0.78, 0.62], neck: [0, 0.0, 0.3], tailAt: [0, -0.1, -0.5], forms: ['Rund, geht ohne Hals in den Kopf über', 'Länglicher, runder Laib', 'Rund, ohne Schwanz'] });
@@ -235,7 +235,7 @@ export const arrivals3 = {
     eyes: eyes('side', 0.07, 0x120c0a, 0x8a5a2a, 'Dunkle, glänzende Knopfaugen', { yaw: 64, bulge: 1.0, glint: true }),
   }), (() => { const ear = petalEar(guineaPigEar, 1.15, 0xd9a09a, 'Dünn und rund wie ein Blütenblatt, hängt seitlich', 'Dünne, fast nackte Haut'); return { earLeft: ear, earRight: ear }; })()),
   hamster: species('hamster', {
-    label: 'Hamster', group: 'Säugetiere', added: ADDED, coat: 'Weiches goldbraunes Fell', body: hamster,
+    label: 'Hamster', group: 'Kleine Säugetiere', added: ADDED, coat: 'Weiches goldbraunes Fell', body: hamster,
     // A ball: as high and as wide as it is long, with a head that is a third of the animal.
     torso: torso({ surface: hamster, coat: 'Goldbraunes Fell, weißer Bauch', chest: [0.47, 0.49], belly: [0.58, 0.6], rump: [0.56, 0.58], span: 0.36, tuck: 0.03, depth: [0.5, 0.56, 0.52], neck: [0, 0.02, 0.26], tailAt: [0, -0.16, -0.46], forms: ['Rund, weiße Brust', 'Kugelrund, weißer Bauch', 'Rund und breit'], back: { shapes: [ellipsoid('spine', [0, 0.16, -0.1], [0.5, 0.5, 0.5])] } }),
     head: skull({

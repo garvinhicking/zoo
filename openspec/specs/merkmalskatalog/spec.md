@@ -121,11 +121,11 @@ Die im Spiel wählbaren Körperteile MUST vollständig mit dem Katalog übereins
 - **THEN** schlägt die automatische Katalogprüfung fehl und nennt Art und Körperstelle
 
 ### Requirement: Umfang der Arten
-Der Katalog MUST mindestens 90 Arten aus Säugetieren, Huftieren, Menschen und Affen, Vögeln, Reptilien und Fröschen, Wassertieren, Dinosauriern, Fabelwesen sowie Insekten und Krebsen enthalten.
+Der Katalog MUST mindestens 90 Arten aus Raubtieren, kleinen und anderen Säugetieren, Huftieren, Menschen und Affen, Vögeln, Reptilien und Fröschen, Wassertieren, Dinosauriern, Fabelwesen sowie Insekten und Krebsen enthalten.
 
 #### Scenario: Gruppen
 - **WHEN** die Arten nach Gruppen aufgelistet werden
-- **THEN** ist jede dieser neun Gruppen mit mindestens zwei Arten vertreten
+- **THEN** ist jede dieser elf Gruppen mit mindestens zwei Arten vertreten
 
 #### Scenario: Erste Gruppe der bestellten Arten
 - **WHEN** die Liste der Arten gelesen wird
@@ -155,7 +155,7 @@ Der Katalog MUST neue Arten allein durch eine Beschreibung aus Bauformen, Maßen
 - **THEN** ist jedes ihrer Teile ohne weitere Programmlogik mit allen anderen Arten kombinierbar
 
 ### Requirement: Merkmale: Katze
-Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Katze“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Katze vollständig beschrieben
 - **WHEN** die Merkmale von „Katze“ abgefragt werden
@@ -189,7 +189,7 @@ Der Katalog MUST die Art „Katze“ (Gruppe „Säugetiere“, steht natürlich
 | Zunge | Schmal und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Fuchs
-Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Fuchs“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Fuchs vollständig beschrieben
 - **WHEN** die Merkmale von „Fuchs“ abgefragt werden
@@ -223,7 +223,7 @@ Der Katalog MUST die Art „Fuchs“ (Gruppe „Säugetiere“, steht natürlich
 | Zunge | Schmal | Rosa, feucht | Hechelt, hängt dabei über die Zähne |
 
 ### Requirement: Merkmale: Löwe
-Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Löwe“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Löwe vollständig beschrieben
 - **WHEN** die Merkmale von „Löwe“ abgefragt werden
@@ -257,7 +257,7 @@ Der Katalog MUST die Art „Löwe“ (Gruppe „Säugetiere“, steht natürlich
 | Zunge | Breit und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Tiger
-Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Tiger“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Tiger vollständig beschrieben
 - **WHEN** die Merkmale von „Tiger“ abgefragt werden
@@ -291,7 +291,7 @@ Der Katalog MUST die Art „Tiger“ (Gruppe „Säugetiere“, steht natürlich
 | Zunge | Breit und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Bär
-Der Katalog MUST die Art „Bär“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Bär“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Bär vollständig beschrieben
 - **WHEN** die Merkmale von „Bär“ abgefragt werden
@@ -325,7 +325,7 @@ Der Katalog MUST die Art „Bär“ (Gruppe „Säugetiere“, steht natürlich 
 | Zunge | Lang und beweglich | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Panda
-Der Katalog MUST die Art „Panda“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Panda“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Panda vollständig beschrieben
 - **WHEN** die Merkmale von „Panda“ abgefragt werden
@@ -359,7 +359,7 @@ Der Katalog MUST die Art „Panda“ (Gruppe „Säugetiere“, steht natürlich
 | Zunge | Breit | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Maus
-Der Katalog MUST die Art „Maus“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Maus“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Maus vollständig beschrieben
 - **WHEN** die Merkmale von „Maus“ abgefragt werden
@@ -393,7 +393,7 @@ Der Katalog MUST die Art „Maus“ (Gruppe „Säugetiere“, steht natürlich 
 | Zunge | Winzig | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Hase
-Der Katalog MUST die Art „Hase“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Hase“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Hase vollständig beschrieben
 - **WHEN** die Merkmale von „Hase“ abgefragt werden
@@ -1514,7 +1514,7 @@ Der Katalog MUST Haare, Augenbrauen und Zunge jeder Art mit eigener Form beschre
 - **THEN** gibt es unter anderem Löwenmähne, fallende und stehende Pferdemähne, Schweif, Quaste, Ziegenbart, Schnurrhaare, Bartfäden, Mammutzotteln, Behang an den Fesseln, Frisur, gespaltene Zunge, Greifzunge und Klebezunge
 
 ### Requirement: Merkmale: Mammut
-Der Katalog MUST die Art „Mammut“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Mammut“ (Gruppe „Andere Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Mammut vollständig beschrieben
 - **WHEN** die Merkmale von „Mammut“ abgefragt werden
@@ -1548,7 +1548,7 @@ Der Katalog MUST die Art „Mammut“ (Gruppe „Säugetiere“, steht natürlic
 | Zunge | Dick und kurz | Rosa, feucht | Kommt selten hervor |
 
 ### Requirement: Merkmale: Känguru
-Der Katalog MUST die Art „Känguru“ (Gruppe „Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Känguru“ (Gruppe „Andere Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Känguru vollständig beschrieben
 - **WHEN** die Merkmale von „Känguru“ abgefragt werden
@@ -1582,7 +1582,7 @@ Der Katalog MUST die Art „Känguru“ (Gruppe „Säugetiere“, steht natürl
 | Zunge | Schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Igel
-Der Katalog MUST die Art „Igel“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Igel“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Igel vollständig beschrieben
 - **WHEN** die Merkmale von „Igel“ abgefragt werden
@@ -1820,7 +1820,7 @@ Der Katalog MUST die Art „Hummer“ (Gruppe „Insekten und Krebse“, steht n
 | Zunge | Keine | – | – |
 
 ### Requirement: Merkmale: Erdmännchen
-Der Katalog MUST die Art „Erdmännchen“ (Gruppe „Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Erdmännchen“ (Gruppe „Kleine Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Erdmännchen vollständig beschrieben
 - **WHEN** die Merkmale von „Erdmännchen“ abgefragt werden
@@ -1854,7 +1854,7 @@ Der Katalog MUST die Art „Erdmännchen“ (Gruppe „Säugetiere“, steht nat
 | Zunge | Schmal und rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Wombat
-Der Katalog MUST die Art „Wombat“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Wombat“ (Gruppe „Andere Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Wombat vollständig beschrieben
 - **WHEN** die Merkmale von „Wombat“ abgefragt werden
@@ -1888,7 +1888,7 @@ Der Katalog MUST die Art „Wombat“ (Gruppe „Säugetiere“, steht natürlic
 | Zunge | Breit und kurz | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Wolf
-Der Katalog MUST die Art „Wolf“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Wolf“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Wolf vollständig beschrieben
 - **WHEN** die Merkmale von „Wolf“ abgefragt werden
@@ -1922,7 +1922,7 @@ Der Katalog MUST die Art „Wolf“ (Gruppe „Säugetiere“, steht natürlich 
 | Zunge | Lang und breit | Rosa, feucht | Hechelt, hängt dabei über die Zähne |
 
 ### Requirement: Merkmale: Koala
-Der Katalog MUST die Art „Koala“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Koala“ (Gruppe „Andere Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Koala vollständig beschrieben
 - **WHEN** die Merkmale von „Koala“ abgefragt werden
@@ -2058,7 +2058,7 @@ Der Katalog MUST die Art „Schlange“ (Gruppe „Reptilien und Frösche“, st
 | Zunge | Lang, dünn und gespalten | Dunkelrot, feucht | Züngelt |
 
 ### Requirement: Merkmale: Eisbär
-Der Katalog MUST die Art „Eisbär“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Eisbär“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Eisbär vollständig beschrieben
 - **WHEN** die Merkmale von „Eisbär“ abgefragt werden
@@ -2160,7 +2160,7 @@ Der Katalog MUST die Art „Papagei“ (Gruppe „Vögel“, steht natürlich au
 | Zunge | Dick, rund und dunkel | Dunkel, trocken | Tastet und hält Körner fest |
 
 ### Requirement: Merkmale: Gepard
-Der Katalog MUST die Art „Gepard“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Gepard“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Gepard vollständig beschrieben
 - **WHEN** die Merkmale von „Gepard“ abgefragt werden
@@ -2194,7 +2194,7 @@ Der Katalog MUST die Art „Gepard“ (Gruppe „Säugetiere“, steht natürlic
 | Zunge | Schmal und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Eichhörnchen
-Der Katalog MUST die Art „Eichhörnchen“ (Gruppe „Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Eichhörnchen“ (Gruppe „Kleine Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Eichhörnchen vollständig beschrieben
 - **WHEN** die Merkmale von „Eichhörnchen“ abgefragt werden
@@ -2262,7 +2262,7 @@ Der Katalog MUST die Art „Esel“ (Gruppe „Huftiere“, steht natürlich auf
 | Zunge | Lang und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Waschbär
-Der Katalog MUST die Art „Waschbär“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Waschbär“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Waschbär vollständig beschrieben
 - **WHEN** die Merkmale von „Waschbär“ abgefragt werden
@@ -2398,7 +2398,7 @@ Der Katalog MUST die Art „Robbe“ (Gruppe „Wassertiere“, steht natürlich
 | Zunge | Breit und rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Faultier
-Der Katalog MUST die Art „Faultier“ (Gruppe „Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Faultier“ (Gruppe „Andere Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Faultier vollständig beschrieben
 - **WHEN** die Merkmale von „Faultier“ abgefragt werden
@@ -2432,7 +2432,7 @@ Der Katalog MUST die Art „Faultier“ (Gruppe „Säugetiere“, steht natürl
 | Zunge | Lang und schmal | Rosa, feucht | Leckt sich sehr langsam das Maul |
 
 ### Requirement: Merkmale: Otter
-Der Katalog MUST die Art „Otter“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Otter“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Otter vollständig beschrieben
 - **WHEN** die Merkmale von „Otter“ abgefragt werden
@@ -2466,7 +2466,7 @@ Der Katalog MUST die Art „Otter“ (Gruppe „Säugetiere“, steht natürlich
 | Zunge | Schmal und rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Roter Panda
-Der Katalog MUST die Art „Roter Panda“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Roter Panda“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Roter Panda vollständig beschrieben
 - **WHEN** die Merkmale von „Roter Panda“ abgefragt werden
@@ -2568,7 +2568,7 @@ Der Katalog MUST die Art „Marienkäfer“ (Gruppe „Insekten und Krebse“, s
 | Zunge | Keine | – | – |
 
 ### Requirement: Merkmale: Meerschweinchen
-Der Katalog MUST die Art „Meerschweinchen“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Meerschweinchen“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Meerschweinchen vollständig beschrieben
 - **WHEN** die Merkmale von „Meerschweinchen“ abgefragt werden
@@ -2602,7 +2602,7 @@ Der Katalog MUST die Art „Meerschweinchen“ (Gruppe „Säugetiere“, steht 
 | Zunge | Winzig | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Hamster
-Der Katalog MUST die Art „Hamster“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Hamster“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Hamster vollständig beschrieben
 - **WHEN** die Merkmale von „Hamster“ abgefragt werden
@@ -2670,7 +2670,7 @@ Der Katalog MUST die Art „Lama“ (Gruppe „Huftiere“, steht natürlich auf
 | Zunge | Lang und schmal | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Leopard
-Der Katalog MUST die Art „Leopard“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Leopard“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Leopard vollständig beschrieben
 - **WHEN** die Merkmale von „Leopard“ abgefragt werden
@@ -2704,7 +2704,7 @@ Der Katalog MUST die Art „Leopard“ (Gruppe „Säugetiere“, steht natürli
 | Zunge | Breit und rau | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Schwarzer Panther
-Der Katalog MUST die Art „Schwarzer Panther“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Schwarzer Panther“ (Gruppe „Raubtiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Schwarzer Panther vollständig beschrieben
 - **WHEN** die Merkmale von „Schwarzer Panther“ abgefragt werden
@@ -2738,7 +2738,7 @@ Der Katalog MUST die Art „Schwarzer Panther“ (Gruppe „Säugetiere“, steh
 | Zunge | Breit und rau, rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Fledermaus
-Der Katalog MUST die Art „Fledermaus“ (Gruppe „Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Fledermaus“ (Gruppe „Kleine Säugetiere“, steht natürlich auf zwei Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Fledermaus vollständig beschrieben
 - **WHEN** die Merkmale von „Fledermaus“ abgefragt werden
@@ -3146,7 +3146,7 @@ Der Katalog MUST die Art „Elch“ (Gruppe „Huftiere“, steht natürlich auf
 | Zunge | Lang und breit | Rosa, feucht | Leckt sich gelegentlich das Maul |
 
 ### Requirement: Merkmale: Biber
-Der Katalog MUST die Art „Biber“ (Gruppe „Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
+Der Katalog MUST die Art „Biber“ (Gruppe „Kleine Säugetiere“, steht natürlich auf vier Beinen) mit allen Körperstellen beschreiben.
 
 #### Scenario: Biber vollständig beschrieben
 - **WHEN** die Merkmale von „Biber“ abgefragt werden
@@ -3178,3 +3178,41 @@ Der Katalog MUST die Art „Biber“ (Gruppe „Säugetiere“, steht natürlich
 | Po-Haare | Keine | – | – |
 | Schwanzhaare | Keine | – | – |
 | Zunge | Klein und rosa | Rosa, feucht | Leckt sich gelegentlich das Maul |
+
+### Requirement: Säugetiere in drei Gruppen
+Der Katalog MUST jede Art genau einer Gruppe zuordnen und die Säugetiere ohne Hufe auf „Raubtiere“, „Kleine Säugetiere“ und „Andere Säugetiere“ verteilen; Menschen, Affen und Meeressäuger bleiben in ihren eigenen Gruppen.
+
+#### Scenario: Vorhandene Arten
+- **WHEN** die Arten einer dieser drei Gruppen gelesen werden
+- **THEN** gilt:
+
+| Gruppe | Arten |
+|---|---|
+| Raubtiere | Hund, Katze, Fuchs, Löwe, Tiger, Bär, Panda, Wolf, Eisbär, Gepard, Leopard, Schwarzer Panther |
+| Kleine Säugetiere | Maus, Hase, Igel, Erdmännchen, Eichhörnchen, Waschbär, Otter, Roter Panda, Meerschweinchen, Hamster, Fledermaus |
+| Andere Säugetiere | Elefant, Mammut, Känguru, Koala, Wombat, Faultier |
+
+#### Scenario: Bestellte Arten
+- **WHEN** eine Art aus `docs/backlog.md` gebaut wird
+- **THEN** kommt sie in diese Gruppe:
+
+| Gruppe | Bestellte Arten |
+|---|---|
+| Raubtiere | Hyäne, Säbelzahntiger |
+| Kleine Säugetiere | Biber, Schnabeltier, Gürteltier, Stinktier, Stachelschwein |
+| Andere Säugetiere | Ameisenbär, Tapir |
+| Huftiere | Wildschwein, Elch, Bison, Warzenschwein |
+| Menschen und Affen | Schimpanse, Lemur (Katta) |
+| Vögel | Truthahn, Tukan, Pelikan, Kiwi, Dodo |
+| Reptilien und Frösche | Axolotl |
+| Wassertiere | Clownfisch, Walross, Qualle, Rochen, Hammerhai, Kugelfisch, Megalodon |
+| Dinosaurier | Velociraptor, Flugsaurier, Ankylosaurus |
+| Insekten und Krebse | Krabbe, Libelle, Skorpion |
+
+#### Scenario: Weitere Säugetiere
+- **WHEN** ein Säugetier hinzukommt, das in keiner Tabelle steht
+- **THEN** entscheidet, worunter ein Kind es suchen würde: große Jäger sowie Hunde, Katzen und Bären zu den Raubtieren, Tiere bis etwa zur Größe eines Bibers zu den kleinen, alle mit Hufen zu den Huftieren und der Rest zu den anderen
+
+#### Scenario: Gruppe wechselt
+- **WHEN** eine Art in eine andere Gruppe kommt oder eine Gruppe umbenannt wird
+- **THEN** bleiben Kennung, Nummer im Link, gespeicherte Tiere und ihre Bilder unverändert, weil nichts davon die Gruppe nennt

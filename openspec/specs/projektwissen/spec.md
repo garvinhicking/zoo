@@ -534,7 +534,7 @@ Neue Arten der bestellten Gruppen MUST nach diesen Regeln gebaut werden.
 
 #### Scenario: Engstellen bei wachsender Zahl
 - **WHEN** weitere Gruppen folgen
-- **THEN** tragen Bilder, Listen und Übersicht 112 Arten (gemessen mit `tools/agent/crowd.mjs`); eng wird die Gruppe „Säugetiere“ mit dann rund 37 Arten, sie ließe sich im Katalog teilen
+- **THEN** tragen Bilder, Listen und Übersicht 112 Arten (gemessen mit `tools/agent/crowd.mjs`); die Säugetiere sind seit `saeugetiere-aufteilen` auf drei Gruppen verteilt, mit allen Bestellungen höchstens 16 Arten je Gruppe dieser drei. In welche Gruppe eine bestellte Art kommt, steht im `merkmalskatalog` unter „Säugetiere in drei Gruppen“
 
 ### Requirement: Regeln für den Paarungsmodus und den Stammbaum
 Das Projektwissen MUST festhalten, wie Paarung, Stammbaum und Spielmodi gebaut sind und was Änderungen dabei beachten.
@@ -597,6 +597,8 @@ Das Projektwissen MUST festhalten, wie Listen vieler Arten gebaut sind und was �
 | Modus „Kartoffel“ | Kann `GroupedList` unverändert nehmen: Es kennt keine Arten und keine Klicks. Das Ziehen hängt der Modus an seine eigenen Elemente |
 | Bilder in Listen | Nur über `data-file` und `PartPictures`: Es setzt das Bild in der Nähe und nimmt es außerhalb wieder weg. Ein festes Hintergrundbild für alle hielte alle Dateien im Speicher |
 | Versteckte Liste | Verliert ihre Scrollposition und meldet 0. Deshalb zählt der Ort nur zwischen `reveal` und dem Verstecken |
+| Pfeile an der Gruppenreihe | `GroupedList.hint` setzt `data-more` (`before`, `after`), die Pfeile sind `::before` und `::after` von `.groups`, haftend und ohne eigene Breite. Steht die Reihe senkrecht, brauchen sie eine eigene Regel wie bei `.animal-list` und im flachen Querformat von `#potato`. `bars.mjs` prüft, ob sie zur Lage passen und jede Schaltfläche antippbar ist |
+| Neue oder geteilte Gruppe | `SpeciesGroup` in `types.ts`, `group` der Arten, `GROUP_FACES` in `groups.ts`, `crowd.mjs`, Listen in `tests/sections.test.ts`; danach `pictures.mjs` (nur `groups.webp` ändert sich) und `catalog.mjs <Change>`, das auch geänderte Gruppen in das Delta schreibt. Gespeichert wird eine Gruppe nirgends |
 | Raster der Leiste | `#part` ordnet seine Teile über `grid-template-areas` je Format. Neues bekommt einen Bereich in jedem davon; danach `bars.mjs part` |
 | Prüfen mit 112 Arten | `node tools/agent/crowd.mjs <Ordner>` baut das Spiel mit 54 Kopien unter den Namen der bestellten Arten nach `<Ordner>/dist`; ansehen und messen mit `ZOO_DIST=<Ordner>/dist` und `ui.mjs` oder `bars.mjs`. Die Bilder entstehen nur beim ersten Mal (rund zwei Minuten). Sind Gruppen gebaut, ihre Namen aus `NAMES` streichen |
 | Übersicht im Test | Sie zeichnet nur nahe Karten: Wer alle Bilder braucht, muss scrollen. `busy` heißt, dass gerade gezeichnet wird, `held`, dass Kontext und Worker noch da sind |

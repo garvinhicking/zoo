@@ -32,7 +32,7 @@ test('the fifth group stands behind the fourth in the order in which it was aske
   expect(SPECIES_IDS.slice(82, 90)).toEqual([...GROUP]);
   expect(GROUP.map((id) => SPECIES_CODES[id])).toEqual([82, 83, 84, 85, 86, 87, 88, 89]);
   expect(GROUP.map((id) => catalog[id].label)).toEqual(['Krabbe', 'Clownfisch', 'Velociraptor', 'Flugsaurier', 'Schimpanse', 'Wildschwein', 'Elch', 'Biber']);
-  expect(GROUP.map((id) => catalog[id].group)).toEqual(['Insekten und Krebse', 'Wassertiere', 'Dinosaurier', 'Dinosaurier', 'Menschen und Affen', 'Huftiere', 'Huftiere', 'Säugetiere']);
+  expect(GROUP.map((id) => catalog[id].group)).toEqual(['Insekten und Krebse', 'Wassertiere', 'Dinosaurier', 'Dinosaurier', 'Menschen und Affen', 'Huftiere', 'Huftiere', 'Kleine Säugetiere']);
   for (const id of GROUP) expect(QUALITY_ORDER, id).toContain(id);
 });
 

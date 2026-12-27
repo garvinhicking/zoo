@@ -1,4 +1,5 @@
 import { QUALITY_ORDER, SPECIES_IDS, catalog, type SpeciesId } from '../catalog';
+import { GROUPS } from '../pictures/groups';
 
 export const ORDERS = { name: 'Alphabetisch', group: 'Nach Gattung', added: 'Nach Erstellungsdatum', quality: 'Nach Qualität' } as const;
 export type Order = keyof typeof ORDERS;
@@ -17,8 +18,7 @@ export function arrange(order: Order): Section[] {
   // A species that has not been judged yet comes last.
   if (order === 'quality') return [{ title: null, species: [...QUALITY_ORDER, ...names.filter((species) => !QUALITY_ORDER.includes(species))] }];
   const keyOf = (species: SpeciesId): string => catalog[species][order];
-  // Groups follow the list of animals, days start with the newest.
-  const keys = [...new Set(SPECIES_IDS.map(keyOf))];
-  if (order === 'added') keys.sort().reverse();
+  // Groups stand as in every other list, days start with the newest.
+  const keys: readonly string[] = order === 'group' ? GROUPS : [...new Set(SPECIES_IDS.map(keyOf))].sort().reverse();
   return keys.map((key) => ({ title: order === 'added' ? key.split('-').reverse().join('.') : key, species: names.filter((species) => keyOf(species) === key) }));
 }
