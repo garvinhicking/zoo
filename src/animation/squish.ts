@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { footOf, type SlotId, type Weights } from '../catalog';
+import { footOf, type SlotId } from '../catalog';
 import { type LegSlot, type PlacedShape, type Skeleton } from '../skeleton/build';
 import { boneEnd } from '../skeleton/ends';
 import type { BonePoint } from '../skeleton/handles';
@@ -24,7 +24,8 @@ const LONG_ENOUGH = 4.2;
 const REACH = 1.5 * FARTHEST;
 const FASTEST = 45;
 
-type Kind = 'torso' | 'neck' | 'head' | 'leg' | 'foot' | 'hand' | 'fin' | 'tail' | 'trunk' | 'ear' | 'wing';
+export type SquishKind = 'torso' | 'neck' | 'head' | 'leg' | 'foot' | 'hand' | 'fin' | 'tail' | 'trunk' | 'ear' | 'wing';
+type Kind = SquishKind;
 
 /**
  * How a part is held and how it stretches. All forces are counted in what speeds up the mass of
@@ -72,7 +73,7 @@ const ZERO = new Vector3();
 const TORSO = ['root', 'pelvis', 'spine', 'chest'];
 const NEXT: Record<string, string> = { neck: 'nape', nape: 'head', upper: 'lower', lower: 'foot', base: 'tip', armL: 'handL', handL: 'tipL', armR: 'handR', handR: 'tipR' };
 
-function volumeOf(shapes: readonly PlacedShape[]): number {
+export function squishVolume(shapes: readonly PlacedShape[]): number {
   return shapes.reduce((sum, s) => {
     if (s.kind !== 'capsule') return sum + (4 / 3) * Math.PI * s.radii[0] * s.radii[1] * s.radii[2];
     const length = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1], s.to[2] - s.from[2]);
@@ -133,7 +134,8 @@ export class Squish {
   private readonly offset: (Vector3 | null)[];
   private readonly kind: Kind[];
   private readonly natural: Float64Array;
-  private readonly slot: (SlotId | null)[];
+  private readonly slot: (string | null)[];
+  private readonly swims: boolean;
   private readonly links: Link[] = [];
   /** Natural mass of the whole body. */
   private readonly weight: number;
@@ -172,17 +174,14 @@ export class Squish {
   private readonly other = new Vector3();
   private readonly turn = new Quaternion();
 
-  constructor(private readonly skeleton: Skeleton, weights?: Weights) {
-    const { bones, shapes, legs, legSlots } = skeleton;
-    const kinds = bones.map(({ name }) => kindIn(skeleton, name));
+  constructor(given: Skeleton | SquishBody, weights?: Readonly<Record<string, number>>) {
+    const body = 'kinds' in given ? given : bodyOf(given);
+    const { bones, kinds, loose = false } = body;
+    this.swims = body.swims;
     const rest = (i: number) => new Vector3(...bones[i].rest);
-    const endAt = (i: number) => new Vector3(...boneEnd(skeleton, i)).sub(rest(i));
-    // Many ears are hardly more than a hole in the skin; those stay where the head is.
-    for (const side of ['Left', 'Right']) {
-      const [base, tip] = ['base', 'tip'].map((part) => bones.findIndex((b) => b.name === `ear${side}.${part}`));
-      if (base >= 0 && tip >= 0 && endAt(tip).add(rest(tip)).distanceTo(rest(base)) > 0.14) continue;
-      for (const bone of [base, tip]) if (bone >= 0) kinds[bone] = null;
-    }
+    const endAt = (i: number) => body.end(i);
+    /** Bone whose point carries what hangs on a bone. */
+    const carrier = (i: number) => (loose ? this.leader[i] : i);
     this.nodeOf = new Int16Array(bones.length).fill(-1);
     this.endOf = new Int16Array(bones.length).fill(-1);
     this.leader = new Int16Array(bones.length);
@@ -194,23 +193,15 @@ export class Squish {
     const nodeBone: number[] = [];
     const offset: (Vector3 | null)[] = [];
     bones.forEach(({ parent }, i) => {
-      const leads = kinds[i] !== null && (parent < 0 || this.nodeOf[parent] >= 0);
+      const leads = kinds[i] !== null && (parent < 0 || this.nodeOf[carrier(parent)] >= 0);
       this.leader[i] = leads ? i : parent < 0 ? i : this.leader[parent];
       if (!leads) return;
       this.nodeOf[i] = nodeBone.length;
       nodeBone.push(i);
       offset.push(null);
     });
-    const named = (name: string) => {
-      const i = bones.findIndex((b) => b.name === name);
-      return i < 0 ? -1 : this.nodeOf[i];
-    };
-    const childOf = (i: number): number => {
-      const [part, own = part] = bones[i].name.split('.');
-      const wanted = /^seg\d+$/.test(own) ? `seg${Number(own.slice(3)) + 1}` : NEXT[own];
-      if (!wanted) return -1;
-      return bones.findIndex((b, k) => b.parent === i && this.nodeOf[k] >= 0 && b.name === (bones[i].name.includes('.') ? `${part}.${wanted}` : wanted));
-    };
+    const node = (i: number) => (i < 0 ? -1 : this.nodeOf[i]);
+    const childOf = (i: number): number => body.child(i, (k) => this.nodeOf[k] >= 0);
     // Whatever ends freely gets a point at its end, so that it can be stretched and turned.
     bones.forEach((_, i) => {
       const kind = kinds[i];
@@ -229,19 +220,14 @@ export class Squish {
     this.kind = nodeBone.map((i) => kinds[i]!);
 
     // Between which two points every bone lies. Those of the torso take long levers, or it would kink.
-    const [root, pelvis, spine, chest, neck] = ['root', 'pelvis', 'spine', 'chest', 'neck'].map(named);
     const pair = (a: number, b: number): [number, number] | null => (a >= 0 && b >= 0 && a !== b ? [a, b] : null);
-    bones.forEach(({ name }, i) => {
+    bones.forEach((_, i) => {
       const own = this.nodeOf[i];
       if (own < 0) return;
       const child = childOf(i);
       const next = child >= 0 ? this.nodeOf[child] : this.endOf[i];
-      const found =
-        name === 'root' ? pair(pelvis, chest) ?? pair(own, spine) :
-        name === 'pelvis' ? pair(own, root) :
-        name === 'spine' ? pair(own, chest) ?? pair(root, own) :
-        name === 'chest' ? pair(spine >= 0 ? spine : root, neck >= 0 ? neck : own) ?? pair(root, own) :
-        pair(own, next);
+      const lever = body.lever?.(i, node);
+      const found = lever === undefined ? pair(own, next) : lever;
       if (found) [this.from[i], this.to[i]] = found;
       this.rigid[i] = KINDS[kinds[i]!].rigid ? 1 : 0;
     });
@@ -249,8 +235,8 @@ export class Squish {
     // --- masses ---
     const n = this.count;
     this.natural = new Float64Array(n);
-    this.slot = nodeBone.map((i) => slotOf(bones[i].name));
-    const volumes = bones.map((_, i) => volumeOf(shapes.filter((s) => s.bone === i)));
+    this.slot = nodeBone.map((i) => body.slot(i));
+    const { volumes } = body;
     const least = LIGHTEST * volumes.reduce((sum, v) => sum + v, 0);
     for (let k = 0; k < n; k++) {
       const whole = volumes[nodeBone[k]];
@@ -264,7 +250,7 @@ export class Squish {
     const total = (this.weight = this.natural.reduce((sum, m) => sum + m, 0));
     const reach = [0, 1, 2].map((axis) => Math.max(...bones.map((b) => b.rest[axis])) - Math.min(...bones.map((b) => b.rest[axis])));
     const size = Math.min(1, Math.max(SMALLEST, Math.hypot(...reach) / GROWN));
-    const carrying = new Set(legSlots.flatMap((slot) => (legs[slot] ? [legs[slot].foot] : [])));
+    const carrying = { size: body.feet };
     this.hold = new Float64Array(n);
     this.give = new Float64Array(n);
     for (let k = 0; k < n; k++) {
@@ -292,19 +278,19 @@ export class Squish {
       if (own < 0) return;
       if (this.endOf[i] >= 0) link(own, this.endOf[i], kinds[i]!);
       if (parent < 0) return;
-      const above = this.nodeOf[parent];
+      const carried = carrier(parent);
+      const above = this.nodeOf[carried];
       // A part that begins somewhere on a bone hangs on a short tendon of its own kind.
-      const along = this.to[parent] === own || this.from[parent] === own;
-      link(above, own, along ? kinds[parent]! : kinds[i]!, 1, along ? undefined : 0.3);
+      const along = this.to[carried] === own || this.from[carried] === own;
+      link(above, own, along ? kinds[carried]! : kinds[i]!, 1, along ? undefined : 0.3);
       // It keeps its place on the bone that carries it, wherever that turns.
-      for (const brace of [this.from[parent], this.to[parent], this.endOf[parent]]) link(brace, own, kinds[i]!, BRACE, 0.4);
-      if (bones[parent].parent >= 0) link(this.nodeOf[bones[parent].parent], own, kinds[i]!, BEND, 0.5);
+      for (const brace of [this.from[carried], this.to[carried], this.endOf[carried]]) link(brace, own, kinds[i]!, BRACE, 0.4);
+      if (bones[carried].parent >= 0) link(this.nodeOf[carrier(bones[carried].parent)], own, kinds[i]!, BEND, 0.5);
       // Not for a stiff head: it would nod whenever its neck gets longer.
       if (this.endOf[i] >= 0 && !KINDS[kinds[i]!].rigid) link(above, this.endOf[i], kinds[i]!, BEND, 0.5);
     });
     // Left and right belong together, or shoulders and hips would fold up.
-    for (const end of ['Front', 'Hind']) link(named(`leg${end}Left.upper`), named(`leg${end}Right.upper`), 'leg', BRACE, 0.4);
-    link(pelvis, chest, 'torso', BRACE, 0.4);
+    for (const [a, b, kind] of body.braces) link(node(a), node(b), kind, BRACE, 0.4);
 
     this.u = new Float64Array(n * 3);
     this.v = new Float64Array(n * 3);
@@ -320,7 +306,7 @@ export class Squish {
   }
 
   /** Heavy parts are slow to follow and slow to come back, light ones flutter. */
-  setWeights(weights: Weights | undefined): void {
+  setWeights(weights: Readonly<Record<string, number>> | undefined): void {
     for (let k = 0; k < this.count; k++) {
       const slot = this.slot[k];
       const mass = this.natural[k] * 2 ** ((slot ? weights?.[slot] ?? 0 : 0) / 2);
@@ -417,7 +403,7 @@ export class Squish {
   }
 
   /** Takes the pose of this moment as the place of everything, without moving anything. */
-  rest(poser: Pick<Poser, 'worldPosition' | 'worldRotation' | 'terrain'>): void {
+  rest(poser: SquishPoser): void {
     const { homeAt, homeTurn, home, bone, offset, vector } = this;
     const { worldPosition, worldRotation } = poser;
     let lowest = Infinity;
@@ -438,7 +424,7 @@ export class Squish {
       lowest = Math.min(lowest, home[k * 3 + 1]);
     }
     const { terrain } = poser;
-    this.floor = this.skeleton.swims || terrain.afloat || terrain.medium !== 'land' ? -Infinity : lowest;
+    this.floor = this.swims || terrain.afloat || terrain.medium !== 'land' ? -Infinity : lowest;
     // Head and belly stay as far above the ground as they are thick, or as they were.
     for (let k = 0; k < this.count; k++) this.lowest[k] = this.floor + Math.min(this.thick[k], home[k * 3 + 1] - this.floor);
     for (const link of this.links) link.length = this.span(link.a, link.b, false);
@@ -459,7 +445,7 @@ export class Squish {
    * Call it after the poser has found its pose and before anything reads that: moves joints
    * and turns of the poser to where the rubber body is.
    */
-  apply(poser: Poser): void {
+  apply(poser: SquishPoser): void {
     if (!this.active) return;
     this.rest(poser);
     const steps = Math.floor((this.left + 1e-9) / SQUISH_STEP);
@@ -643,7 +629,7 @@ export class Squish {
   }
 
   /** Works out where every bone is and how it is stretched, and tells the poser. */
-  private write(poser: Poser): void {
+  private write(poser: SquishPoser): void {
     const { maps, nodeOf, leader, from, to, rigid, homeAt, homeTurn, home, u, vector, other, turn, strain, time } = this;
     const { worldPosition, worldRotation } = poser;
     const bones = homeTurn.length;
@@ -704,7 +690,7 @@ export class Squish {
     }
     this.margin = margin;
     // Belly and loose skin feel the way of the torso like a leap.
-    poser.rootOffset += u[nodeOf[0] * 3 + 1];
+    if (poser.rootOffset !== undefined) poser.rootOffset += u[nodeOf[0] * 3 + 1];
   }
 
   /** Where a point that lies at `offset` from a bone in the built shape is now. */
@@ -719,6 +705,78 @@ export class Squish {
       maps[m + 8] * px + maps[m + 9] * py + maps[m + 10] * pz + maps[m + 11],
     );
   }
+}
+
+/** What moves the bones that the rubber body reads and changes. */
+export type SquishPoser = Pick<Poser, 'worldPosition' | 'worldRotation' | 'terrain'> & { rootOffset?: number };
+
+/**
+ * A body as the rubber sees it. The animals of the catalogue give one by the names of their bones (`bodyOf`); whatever
+ * is built in another way describes itself.
+ */
+export interface SquishBody {
+  bones: readonly { name: string; parent: number; rest: readonly [number, number, number] }[];
+  /** What every bone is; null for one that only follows the bone that carries it. */
+  kinds: (SquishKind | null)[];
+  /** A bone with a kind gets a point even if the bone that carries it has none: it then hangs on the nearest one that has. */
+  loose?: boolean;
+  /** Way from a bone to its far end in the built shape. */
+  end(bone: number): Vector3;
+  /** The bone that goes on where this one ends, or -1. `isNode` tells whether a bone has a point. */
+  child(bone: number, isNode: (bone: number) => boolean): number;
+  /** The two points between which a bone lies, if these are not its own and the next one; null for none. `node` gives the point of a bone. */
+  lever?(bone: number, node: (bone: number) => number): [number, number] | null | undefined;
+  /** Name under which the weight of a bone is told. */
+  slot(bone: number): string | null;
+  volumes: number[];
+  /** Number of feet that carry. */
+  feet: number;
+  /** Pairs of bones that keep their distance, such as both hips. */
+  braces: [number, number, SquishKind][];
+  swims: boolean;
+}
+
+/** The body of an animal of the catalogue. */
+export function bodyOf(skeleton: Skeleton): SquishBody {
+  const { bones, shapes, legs, legSlots } = skeleton;
+  const kinds = bones.map(({ name }) => kindIn(skeleton, name));
+  const rest = (i: number) => new Vector3(...bones[i].rest);
+  const endAt = (i: number) => new Vector3(...boneEnd(skeleton, i)).sub(rest(i));
+  // Many ears are hardly more than a hole in the skin; those stay where the head is.
+  for (const side of ['Left', 'Right']) {
+    const [base, tip] = ['base', 'tip'].map((part) => bones.findIndex((b) => b.name === `ear${side}.${part}`));
+    if (base >= 0 && tip >= 0 && endAt(tip).add(rest(tip)).distanceTo(rest(base)) > 0.14) continue;
+    for (const bone of [base, tip]) if (bone >= 0) kinds[bone] = null;
+  }
+  const at = (name: string) => bones.findIndex((b) => b.name === name);
+  const pair = (a: number, b: number): [number, number] | null => (a >= 0 && b >= 0 && a !== b ? [a, b] : null);
+  return {
+    bones, kinds, end: endAt,
+    child: (i, isNode) => {
+      const [part, own = part] = bones[i].name.split('.');
+      const wanted = /^seg\d+$/.test(own) ? `seg${Number(own.slice(3)) + 1}` : NEXT[own];
+      if (!wanted) return -1;
+      return bones.findIndex((b, k) => b.parent === i && isNode(k) && b.name === (bones[i].name.includes('.') ? `${part}.${wanted}` : wanted));
+    },
+    lever: (i, node) => {
+      const { name } = bones[i];
+      if (!TORSO.includes(name)) return undefined;
+      const [root, pelvis, spine, chest, neck] = ['root', 'pelvis', 'spine', 'chest', 'neck'].map((other) => node(at(other)));
+      const own = node(i);
+      return name === 'root' ? pair(pelvis, chest) ?? pair(own, spine) :
+        name === 'pelvis' ? pair(own, root) :
+        name === 'spine' ? pair(own, chest) ?? pair(root, own) :
+        pair(spine >= 0 ? spine : root, neck >= 0 ? neck : own) ?? pair(root, own);
+    },
+    slot: (i) => slotOf(bones[i].name),
+    volumes: bones.map((_, i) => squishVolume(shapes.filter((s) => s.bone === i))),
+    feet: new Set(legSlots.flatMap((slot) => (legs[slot] ? [legs[slot].foot] : []))).size,
+    braces: [
+      ...['Front', 'Hind'].map((end): [number, number, SquishKind] => [at(`leg${end}Left.upper`), at(`leg${end}Right.upper`), 'leg']),
+      [at('pelvis'), at('chest'), 'torso'],
+    ],
+    swims: skeleton.swims,
+  };
 }
 
 function kindIn({ legs, legSlots }: Skeleton, name: string): Kind | null {

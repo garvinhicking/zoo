@@ -144,7 +144,8 @@ describe('links of creatures', () => {
     expect(more).not.toBe(code);
     expect(readPotatoLink(more)).toEqual(readPotatoLink(code));
     const plan = CREATURES.dog();
-    expect(readPlan({ ...plan, pose: { '1~1': { upper: [5, 0, 0] } }, weights: { 1: 2 } })).toEqual({ ok: true, plan, replaced: false });
+    // Since the change `kartoffel-uebernehmen` pose and weights are known; whatever else comes is still dropped.
+    expect(readPlan({ ...plan, pose: { '1~1': { upper: [5, 0, 0] } }, mood: { 1: 2 } })).toEqual({ ok: true, plan, replaced: false });
   });
 
   it('are recognised as the creature from which they were made', () => {

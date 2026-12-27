@@ -52,6 +52,23 @@ export interface PartBox {
   half: [number, number, number];
   /** One length for the whole part: radii follow it. */
   scale: number;
+  /**
+   * Directions of the three sides of the box, for a part that can be plugged in anywhere: nine numbers, the first three
+   * are the direction of its first side. Missing for a box along the axes of the world, as all animals have them.
+   */
+  axes?: readonly number[];
+}
+
+/** A direction told in the sides of a box, in the world. */
+export function fromBox({ axes }: PartBox, [x, y, z]: readonly number[]): [number, number, number] {
+  if (!axes) return [x, y, z];
+  return [axes[0] * x + axes[3] * y + axes[6] * z, axes[1] * x + axes[4] * y + axes[7] * z, axes[2] * x + axes[5] * y + axes[8] * z];
+}
+
+/** A direction of the world, told in the sides of a box. */
+export function toBox({ axes }: PartBox, [x, y, z]: readonly number[]): [number, number, number] {
+  if (!axes) return [x, y, z];
+  return [axes[0] * x + axes[1] * y + axes[2] * z, axes[3] * x + axes[4] * y + axes[5] * z, axes[6] * x + axes[7] * y + axes[8] * z];
 }
 
 /**
@@ -91,11 +108,12 @@ export function sweepOf(stroke: ClayStroke, boxes: Map<string, PartBox>): Sweep 
   const box = boxes.get(stroke.part);
   if (!box) return null;
   const radius = radiusOn(box, stroke.size);
-  const [cx, cy, cz] = [0, 1, 2].map((a) => box.center[a] + (stroke.at[a] / AT_STEPS) * box.half[a]);
-  const [vx, down, vz] = stroke.way.map((v) => (v / WAY_STEPS) * radius);
+  const from = fromBox(box, [0, 1, 2].map((a) => (stroke.at[a] / AT_STEPS) * box.half[a]));
+  const [cx, cy, cz] = [0, 1, 2].map((a) => box.center[a] + from[a]);
+  const [vx, down, vz] = fromBox(box, stroke.way.map((v) => (v / WAY_STEPS) * radius));
   // The ball slides along the ground instead of diving into it; clay below it would be pressed to nothing.
   const vy = Math.max(down, Math.min(cy, KEEP_ABOVE * radius) - cy);
-  const [nx, ny, nz] = stroke.kind === 'pull' ? unpackUp(stroke.up ?? [0, 0]) : [0, 0, 0];
+  const [nx, ny, nz] = stroke.kind === 'pull' ? fromBox(box, unpackUp(stroke.up ?? [0, 0])) : [0, 0, 0];
   const length = Math.hypot(vx, vy, vz);
   const lowest = Math.min(cy, cy + vy) - radius;
   const mirror = lowest < 0;

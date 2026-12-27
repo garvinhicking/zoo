@@ -7,6 +7,7 @@ import { LEVEL, restOn, soleOf, type Hull, type Rest, type Sole, type Terrain } 
 import { LEG_LENGTH } from '../skeleton/body';
 import { PotatoFigure, type Limb } from './figure';
 import { Footing, isLimp } from './footing';
+import { SHIFT, STEP, jointKey, nameOfJoint, pieceOfJoint, type PlanPose, type PlanWeights } from './posture';
 import type { Piece, PotatoSkeleton } from './skeleton';
 import { toWorld } from './skeleton';
 
@@ -213,7 +214,11 @@ export class PotatoPoser {
   private readonly ikFoot = new Quaternion();
   private readonly inverse = new Quaternion();
 
-  constructor(readonly skeleton: PotatoSkeleton) {
+  /**
+   * `weights` makes parts heavier or lighter than they are built, by the id of their piece: the creature balances and
+   * moves differently then. Joints that were moved come from the plan and can be changed with `setPosture`.
+   */
+  constructor(readonly skeleton: PotatoSkeleton, readonly weights: PlanWeights | undefined = skeleton.plan.weights) {
     const { bones, pieces } = skeleton;
     const count = bones.length;
     this.local = Array.from({ length: count }, () => new Quaternion());
@@ -229,7 +234,7 @@ export class PotatoPoser {
     let reach = 0;
     const root = this.rest[0] ?? new Vector3();
     for (const piece of pieces) {
-      const weight = piece.def.mass * piece.scale ** 3;
+      const weight = piece.def.mass * piece.scale ** 3 * 2 ** ((weights?.[piece.id] ?? 0) / 2);
       const centre = new Vector3(...toWorld(piece, piece.def.center));
       this.heart.addScaledVector(centre, weight);
       mass += weight;
@@ -274,8 +279,66 @@ export class PotatoPoser {
     // On stilts of legs even a small nod moves the feet far.
     build.nod = Math.min(1, ...carrying.map((leg) => (0.7 * (leg.l1 + leg.l2)) / Math.max(0.3, leg.hip.length())));
     [this.level, this.outline] = this.waterline();
+    // Heavy parts swing less and light ones more.
+    if (weights) for (const piece of pieces) {
+      const weight = weights[piece.id];
+      if (!weight) continue;
+      for (const bone of new Set([piece.core, ...piece.bones])) if (bones[bone].name.startsWith(`${piece.id}:`)) (this.gains ??= new Float32Array(count).fill(1))[bone] = 2 ** (-weight / 4);
+    }
+    this.setPosture(skeleton.plan.pose);
     this.update(still);
   }
+
+  /** Per bone how far it follows its movement, 1 for all without weights. */
+  private gains: Float32Array | null = null;
+  /** Turns that somebody has given to joints, per bone; where feet were put that carry, per leg in metres; and the way of the whole body. */
+  private turns: (Quaternion | undefined)[] = [];
+  private readonly steps = new Map<LegRig, Vector3>();
+  private readonly shift = new Vector3();
+  private bent = false;
+  private boneNames: Map<string, number> | null = null;
+
+  /**
+   * Joints that were moved, see `PlanPose`: a turn in degrees for the bone of that name, around the axes in which the
+   * creature was put together; `step` for the foot of a leg that carries, in percent of its length; `shift` for the body.
+   * It lies below every movement. A creature that is shown as it was built (`frozen`) does not show it.
+   */
+  setPosture(pose: PlanPose | undefined): void {
+    const { bones, pieces } = this.skeleton;
+    this.turns = [];
+    this.steps.clear();
+    this.shift.set(0, 0, 0);
+    this.bent = false;
+    this.posedAt = NaN;
+    if (!pose) return;
+    this.boneNames ??= new Map(bones.map(({ name }, i) => [name, i]));
+    for (const [key, value] of Object.entries(pose)) {
+      const joint = nameOfJoint(key);
+      if (joint === SHIFT) {
+        if (pieces[0]?.id === pieceOfJoint(key)) this.shift.set(value[0], value[1], value[2]).multiplyScalar(0.01);
+      } else if (joint === STEP) {
+        const leg = this.legs.find((one) => one.piece.id === pieceOfJoint(key) && one.carries);
+        if (leg) this.steps.set(leg, new Vector3(value[0], value[1], value[2]).multiplyScalar(0.01 * (leg.l1 + leg.l2)));
+      } else {
+        const bone = this.boneNames.get(key);
+        const angle = Math.hypot(value[0], value[1], value[2]);
+        if (bone === undefined || angle === 0) continue;
+        // Legs that carry stand where their feet are; nothing can turn them.
+        const leg = this.legOf.get(bone);
+        if (leg?.carries && !leg.holds) continue;
+        this.turns[bone] = new Quaternion().setFromAxisAngle(new Vector3(value[0] / angle, value[1] / angle, value[2] / angle), angle * RAD);
+      }
+      this.bent = true;
+    }
+  }
+
+  /** Forgets the picture before: the next one shows every bend at once instead of following softly. For whoever tries poses. */
+  forget(): void {
+    this.posedAt = NaN;
+  }
+
+  /** Name of the joint of a piece, as a pose tells it. */
+  static joint = jointKey;
 
   /** Sorts all bones by what they do when they meet the ground. */
   private sortBones(): (Vector3 | undefined)[] {
@@ -835,7 +898,9 @@ export class PotatoPoser {
     // A body that leans on something else wobbles along instead of gliding.
     root.multiply(this.q.setFromAxisAngle(Z, figure.roll + walking * (1 - air) * (0.035 + 0.09 * Math.min(1, stand.tipped)) * Math.sin(state.phase * Math.PI * 2)));
     root.multiply(this.q.setFromAxisAngle(X, walking * (1 - air) * (0.02 + 0.25 * gait.reach) * Math.sin(state.phase * Math.PI * 2 + 1) + 0.006 * Math.sin(state.time * 1.5) * this.ease - 0.5 * leap));
+    if (this.turns[0]) root.multiply(this.turns[0]);
     this.rootAt.copy(this.rest[0]).addScaledVector(this.tipShift, 1 - air);
+    if (this.bent) this.rootAt.add(this.shift);
     // Without ground it turns around its own middle.
     if (air > 0) this.rootAt.addScaledVector(this.middle, air).addScaledVector(this.a.copy(this.middle).applyQuaternion(root), -air);
     this.rootAt.x += figure.shift;
@@ -900,6 +965,8 @@ export class PotatoPoser {
         const driver = this.drivers[i];
         if (driver) driver(state, move, this.local[i]);
         else this.local[i].identity();
+        if (this.gains && this.gains[i] !== 1 && driver) this.local[i].copy(this.q.identity().slerp(this.local[i], this.gains[i]));
+        if (this.turns[i]) this.local[i].premultiply(this.turns[i]!);
         this.worldRotation[i].multiplyQuaternions(parentTurn, this.local[i]);
         const away = this.limp[i];
         if (away && this.terrain.medium !== 'surface') {
@@ -908,11 +975,29 @@ export class PotatoPoser {
         }
         continue;
       }
-      if (i === leg.upper) this.poseLeg(leg, state, parentTurn, size, scale, figure.air);
+      if (i === leg.upper) {
+        this.poseLeg(leg, state, parentTurn, size, scale, figure.air);
+        if (this.bent && (!leg.carries || leg.holds)) this.bendLeg(leg, parentTurn);
+      }
       const world = i === leg.upper ? this.ikUpper : i === leg.lower ? this.ikLower : this.ikFoot;
       this.worldRotation[i].copy(world);
       this.local[i].copy(this.inverse.copy(parentTurn).invert()).multiply(world);
     }
+  }
+
+  /** Turns the bones of a leg that hangs by what somebody has given its joints: each one in the frame of the bone that carries it. */
+  private bendLeg(leg: LegRig, parentTurn: Quaternion): void {
+    const [tu, tl, tf] = [this.turns[leg.upper], this.turns[leg.lower], this.turns[leg.foot]];
+    if (!tu && !tl && !tf) return;
+    const { ikUpper, ikLower, ikFoot, q, inverse } = this;
+    // The lower bone as the upper one sees it, and the foot as the lower one does, before anything turns.
+    const lower = this.hangLower.copy(inverse.copy(ikUpper).invert()).multiply(ikLower);
+    const foot = this.hangUpper.copy(inverse.copy(ikLower).invert()).multiply(ikFoot);
+    if (tu) ikUpper.copy(q.copy(parentTurn).multiply(tu).multiply(inverse.copy(parentTurn).invert()).multiply(ikUpper));
+    if (tl) lower.premultiply(tl);
+    ikLower.copy(ikUpper).multiply(lower);
+    if (tf) foot.premultiply(tf);
+    ikFoot.copy(ikLower).multiply(foot);
   }
 
   /** Lays the sole of a leg onto the ground below its step; in the air it changes smoothly from where it left to where it will land. */
@@ -999,6 +1084,8 @@ export class PotatoPoser {
     out.add(leg.home).add(this.rest[0]).sub(this.a2.set(0, this.rest[0].y, 0));
     out.x += leg.aside;
     out.z += leg.step.z * size;
+    const put = this.bent ? this.steps.get(leg) : undefined;
+    if (put) out.add(put);
     // In a flight the feet stay below the body.
     out.y += rest.y + dip + lift * height + this.hop * 0.92;
     return out;

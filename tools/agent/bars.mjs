@@ -1,9 +1,9 @@
 // Measures the bars at the bottom of the built game (run `npx vite build` first) in all common screen formats:
 // how high they are, whether every control is at least 44 pixels large, and whether any text is cut off.
-// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|animals|breeding|born|mates|potato|potato-try] [<width>x<height>...]
+// node tools/agent/bars.mjs [part|skeleton|motion|toolbar|animals|breeding|born|mates|potato|potato-try|potato-own] [<width>x<height>...]
 // Prints one line per bar and format; exits with 1 if something is wrong.
 import { open } from '../../tests/browser.mjs';
-const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'animals', 'breeding', 'mates', 'born', 'potato', 'potato-try'];
+const BARS = ['part', 'skeleton', 'motion', 'toolbar', 'animals', 'breeding', 'mates', 'born', 'potato', 'potato-try', 'potato-own'];
 const FORMATS = ['1280x800', '800x1280', '1024x600', '844x390', '640x360', '390x844', '360x640', '320x600', '740x340'];
 const args = process.argv.slice(2);
 const bars = args.some((a) => BARS.includes(a)) ? args.filter((a) => BARS.includes(a)) : BARS;
@@ -92,7 +92,7 @@ await Promise.all(formats.map(async (format) => {
           }
           zoo.shaping = before;
           zoo.select(null);
-        } else if (bar === 'potato' || bar === 'potato-try') {
+        } else if (bar === 'potato' || bar === 'potato-try' || bar === 'potato-own') {
           // A belly and a head by taps; the belly stays chosen, so its tools are there as well.
           zoo.chooseMode('potato');
           await frame();
@@ -111,6 +111,39 @@ await Promise.all(formats.map(async (format) => {
             if (free < innerWidth * innerHeight * 0.4) bad.add(`only ${Math.round((100 * free) / (innerWidth * innerHeight))} % of the screen left for the creature`);
             const bar2 = document.getElementById('toolbar').getBoundingClientRect();
             for (const [name, box] of [['tools', tools], ['part tools', part]]) if (box.top < bar2.bottom && box.right > bar2.left && box.left < bar2.right && bar2.height > 0) bad.add(`${name} cover the toolbar`);
+          } else if (bar === 'potato-own') {
+            // Taken over into the normal mode: the bars of the animals, for a creature.
+            click('#potato-take');
+            for (let i = 0; i < 240 && zoo.debug.creature.points.length === 0; i++) await frame();
+            root = document.getElementById('motion');
+            check('taken over');
+            const [point] = zoo.debug.creature.points.filter(({ part }) => part !== zoo.debug.potato.plan.parts[0].id);
+            if (!point) bad.add('no point at the creature');
+            else {
+              zoo.creature.select(point.part);
+              for (let i = 0; i < 30; i++) await frame();
+              root = document.getElementById('part');
+              check('part of a creature');
+              click('#part-remove');
+              await frame();
+              check('part taken off');
+              click('#part-remove');
+              click('#part-ok');
+            }
+            click('#skeleton-toggle');
+            await frame();
+            root = document.getElementById('skeleton');
+            check('skeleton of a creature');
+            document.querySelector('#handles button')?.click();
+            await frame();
+            check('point of a creature');
+            click('#skeleton-touch');
+            click('#skeleton-touch');
+            await frame();
+            check('clay on a creature');
+            click('#skeleton-touch');
+            click('#skeleton-ok');
+            click('#potato-build');
           } else {
             click('#potato-go');
             await frame();

@@ -1,12 +1,10 @@
 import { Vector3 } from 'three';
-import { fittedPosture } from '../animation/fit';
 import type { MotionState } from '../animation/motion';
-import { PoseSolver } from '../animation/reach';
 import type { Squish } from '../animation/squish';
-import { tidyPose, tidyWeights, type JointId, type Pose, type Posture, type Weights } from '../catalog';
+import type { JointId, Pose, Posture, Weights } from '../catalog';
 import type { Stage } from '../render/stage';
-import type { Skeleton } from '../skeleton/build';
-import { boneLines, handlesOf, type BoneLine, type Handle } from '../skeleton/handles';
+import type { BoneLine, Handle } from '../skeleton/handles';
+import type { EditRig, Solver } from './editRig';
 import type { Clay } from '../clay/clay';
 import { declutter, type CrowdedPoint } from '../view/declutter';
 import { HIT_RADIUS } from '../view/gestures';
@@ -54,7 +52,8 @@ interface Line {
 
 export interface EditorHost {
   stage(): Stage;
-  skeleton(): Skeleton | null;
+  /** What stands on the stage, in the words of the editor; null while nothing can be edited. */
+  rig(): EditRig | null;
   motion(): MotionState;
   /** Shows a posture; `done` keeps it. */
   show(posture: Posture, done: boolean): void;
@@ -90,10 +89,11 @@ export class SkeletonEditor {
   private clay: Clay = [];
   private readonly fimo: Fimo;
   private points: Point[] = [];
-  private order = new Uint8Array(0);
+  private order = new Uint16Array(0);
   private lines: Line[] = [];
   private chosen: string | null = null;
-  private solver: PoseSolver | null = null;
+  private solver: Solver | null = null;
+  private rig: EditRig | null = null;
   /** Finger that pulls right now, and where the handle was compared to it. */
   private drag: { handle: Handle; before: Posture; x: number; y: number; dx: number; dy: number; moved: boolean; start: Vector3 } | null = null;
   /** What a finger does to a point, see `TOUCHES`. It lasts until the page is left. */
@@ -123,7 +123,7 @@ export class SkeletonEditor {
         this.sync();
       },
       squelch: (strength) => host.squelched?.(strength),
-      full: () => this.say('Mehr Knete passt nicht an dein Tier. Mach erst etwas glatt.'),
+      full: () => this.say(`Mehr Knete passt nicht an dein ${this.rig?.noun ?? 'Tier'}. Mach erst etwas glatt.`),
     });
     find('fimo-redo').addEventListener('click', () => this.redo());
     find('fimo-flat').addEventListener('click', () => this.knead([]));
@@ -183,34 +183,33 @@ export class SkeletonEditor {
   }
 
   open(): void {
-    const skeleton = this.host.skeleton();
-    if (!skeleton || this.isOpen) return;
+    const rig = this.host.rig();
+    if (!rig || this.isOpen) return;
     this.isOpen = true;
     this.isTrying = false;
     this.history = [];
     this.undone = [];
     this.chosen = null;
-    this.clay = skeleton.shaping.clay ?? [];
-    this.adopt(skeleton);
+    this.clay = rig.clay;
+    this.adopt(rig);
     this.find('skeleton').hidden = false;
     this.canvas.hidden = this.find('handles').hidden = false;
     this.sync();
   }
 
   /** The animal has got a new skin, or is another one. */
-  adopt(skeleton: Skeleton): void {
-    if (!this.isOpen) return;
+  adopt(rig: EditRig | null = this.host.rig()): void {
+    if (!this.isOpen || !rig) return;
     this.release();
+    this.rig = rig;
     this.fimo.adopt(this.clay);
-    // What people see is what they go on with, not what another body once could do.
-    const fitted = fittedPosture(skeleton);
-    this.pose = { ...skeleton.shaping.pose, ...fitted.pose };
-    this.weights = { ...skeleton.shaping.weights };
+    this.pose = rig.posture.pose ?? {};
+    this.weights = rig.posture.weights ?? {};
     this.solver = null;
-    this.lines = boneLines(skeleton).map((line) => ({ line, a: { x: 0, y: 0, distance: 0 }, b: { x: 0, y: 0, distance: 0 } }));
+    this.lines = rig.lines.map((line) => ({ line, a: { x: 0, y: 0, distance: 0 }, b: { x: 0, y: 0, distance: 0 } }));
     // Far bones are drawn first; their order hardly changes.
-    this.points = handlesOf(skeleton).map((handle) => ({ handle, button: this.createButton(handle), x: 0, y: 0, distance: 0, rank: handle.rank, shown: false }));
-    this.order = Uint8Array.from(this.points, (_, i) => i);
+    this.points = rig.handles.map((handle) => ({ handle, button: this.createButton(handle), x: 0, y: 0, distance: 0, rank: handle.rank, shown: false }));
+    this.order = Uint16Array.from(this.points, (_, i) => i);
     this.find('handles').replaceChildren(...this.points.map(({ button }) => button));
     if (!this.points.some(({ handle }) => handle.id === this.chosen)) this.chosen = null;
   }
@@ -221,6 +220,7 @@ export class SkeletonEditor {
     this.calmDown(true);
     this.isOpen = this.isTrying = false;
     this.solver = null;
+    this.rig = null;
     document.body.classList.remove('kneading');
     this.find('skeleton').hidden = this.canvas.hidden = this.find('handles').hidden = true;
     this.find('handles').replaceChildren();
@@ -307,9 +307,8 @@ export class SkeletonEditor {
 
   private take(point: Point, x: number, y: number): void {
     const stage = this.host.stage();
-    const skeleton = this.host.skeleton()!;
     this.chosen = point.handle.id;
-    this.solver ??= new PoseSolver(skeleton, this.weights);
+    this.solver ??= this.rig!.solver(this.weights);
     stage.held = true;
     const start = this.solver.grab(point.handle, this.pose, this.host.motion(), stage.terrain, stage.ease).clone();
     this.drag = { handle: point.handle, before: this.posture, x, y, dx: point.x - x, dy: point.y - y, moved: false, start };
@@ -391,7 +390,7 @@ export class SkeletonEditor {
 
   /** Remembers what was before, if anything is different now. */
   private keep(before: Posture): void {
-    const text = ({ pose, weights }: Posture) => JSON.stringify([tidyPose(pose) ?? 0, tidyWeights(weights) ?? 0]);
+    const text = (posture: Posture) => JSON.stringify(Object.values(this.rig!.tidy(posture)).map((value) => value ?? 0));
     if (text(before) !== text(this.posture)) this.remember({ ...before, clay: this.clay });
     this.host.show(this.posture, true);
   }
@@ -519,7 +518,7 @@ export class SkeletonEditor {
     const weight = handle ? this.weights[handle.slot] ?? 0 : 0;
     this.find('skeleton-name').textContent = this.isTrying ? 'Ausprobieren' : handle?.label ?? 'Skelett bearbeiten';
     const button = (id: string) => this.find(id) as HTMLButtonElement;
-    const [pose, weights] = [tidyPose(this.pose), tidyWeights(this.weights)];
+    const { pose, weights } = (this.rig?.tidy(this.posture) ?? {}) as { pose?: Pose; weights?: Weights };
     const touch = TOUCHES.find(({ id }) => id === this.touch)!;
     const kneading = this.kneading;
     document.body.classList.toggle('kneading', kneading);
