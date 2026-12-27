@@ -184,6 +184,16 @@ export function restOn(terrain: Terrain, x: number, along: number, { front, back
   }
   out.along = give * clamp((ahead - behind) / (front + back));
   out.across = give * clamp((left - right) / (2 * side));
+  // The lean comes from averages. Where a single high corner lies on its low side, as on a sole that bridges two
+  // stones, it would lift the middle above the highest ground below the sole: lean less, until a level sole would not lie lower.
+  let [highest, share] = [-Infinity, 1];
+  for (let i = 0; i < 9; i++) highest = Math.max(highest, samples[i]);
+  for (let i = 0; i < 9; i++) {
+    const rise = out.across * (Math.floor(i / 3) - 1) * side + out.along * [-back, 0, front][i % 3];
+    if (rise < 0) share = Math.min(share, (highest - samples[i]) / -rise);
+  }
+  out.along *= share;
+  out.across *= share;
   out.y = -Infinity;
   for (let i = 0; i < 9; i++) {
     const dx = (Math.floor(i / 3) - 1) * side;
