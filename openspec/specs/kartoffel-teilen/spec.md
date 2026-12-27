@@ -15,8 +15,8 @@ Das System MUST Kartoffel-Wesen unter einem Namen in „Meine Tiere“ speichern
 - **AND** während die Werkstatt offen ist, gelten Speichern und Teilen dem Wesen, sonst dem Tier; bei leerer Werkstatt fehlen beide
 
 #### Scenario: Laden
-- **WHEN** ein Wesen in der Liste angetippt wird, in der Werkstatt oder außerhalb
-- **THEN** steht es in der offenen Werkstatt, und die Kamera zeigt es ganz
+- **WHEN** ein Wesen in der Liste angetippt wird
+- **THEN** erscheint es ohne Rückfrage dort, wo man gerade ist: in der Werkstatt liegt es auf dem Tisch, im normalen Modus (mit einem Tier oder einem übernommenen Wesen) steht es dort mit den Leisten der Tiere, und die Kamera zeigt es ganz
 
 #### Scenario: Was dort lag, bleibt
 - **WHEN** ein geladenes, zurückgeholtes oder empfangenes Wesen ein nicht gespeichertes ersetzt
@@ -62,7 +62,7 @@ Das System MUST Wesen aus Links und Texten streng prüfen und bei jedem Fehler n
 
 #### Scenario: Öffnen
 - **WHEN** ein Link mit einem Wesen geöffnet wird, beim Start oder im laufenden Spiel
-- **THEN** öffnet sich die Werkstatt mit dem Wesen, ein Hinweis nennt es beim Namen, die Adresse ist wieder leer, und ein schon vergebener Name bekommt eine Nummer
+- **THEN** erscheint das Wesen dort, wo man gerade ist (in der Werkstatt auf dem Tisch, sonst stehend im normalen Modus), ein Hinweis nennt es beim Namen, die Adresse ist wieder leer, und ein schon vergebener Name bekommt eine Nummer
 
 #### Scenario: Unsinn
 - **WHEN** der Bauplan im Kreis führt, einen fehlenden Träger, doppelte oder ungültige Kennungen, keinen Bauch zuerst oder abgeschnittene Daten enthält
@@ -79,3 +79,26 @@ Das System MUST Wesen aus Links und Texten streng prüfen und bei jedem Fehler n
 #### Scenario: Spätere Angaben
 - **WHEN** ein Link Unterabschnitte oder ein Bauplan Felder enthält, die diese Version nicht kennt, etwa Haltung, Gewichte oder Verformung je Teil
 - **THEN** wird das Wesen ohne sie gelesen
+
+### Requirement: Haltung, Gewichte und Knete reisen mit
+Das System MUST Haltung, Gewichte und Knete eines Wesens zusammen mit seinem Bauplan speichern und teilen. Sie stehen als optionale Felder `pose`, `weights` und `kneading` im Bauplan und gehören zu den gebauten Stücken (`Piece.id`).
+
+#### Scenario: Speichern und Neuladen
+- **WHEN** ein Wesen mit verstellten Gelenken, Gewichten und Knete gespeichert, überschrieben, in die Ablage gelegt oder die Seite neu geladen wird
+- **THEN** kommt es exakt so wieder, und ein gespeichertes Wesen gilt erst dann als dasselbe, wenn auch diese Zusätze gleich sind
+
+#### Scenario: Als Text
+- **WHEN** das Wesen als JSON-Text geteilt und wieder eingelesen wird
+- **THEN** sind Haltung, Gewichte und alle Striche der Knete dieselben
+
+#### Scenario: Link und QR-Code
+- **WHEN** das Wesen als Link geteilt wird
+- **THEN** trägt der Link Haltung (auf ganze Grad), Gewichte und Knete in eigenen Blöcken; passt er nicht in einen QR-Code, werden wie bei Tieren die schwächsten Striche zuerst weggelassen, und das Fenster sagt, wie viele fehlen
+
+#### Scenario: Ältere und neuere Versionen
+- **WHEN** eine Version ohne diese Blöcke den Link liest, oder ein Block beschädigt oder neuer ist
+- **THEN** erscheint das Wesen ohne den betreffenden Zusatz, und der Bauplan bleibt lesbar
+
+#### Scenario: Aufräumen
+- **WHEN** ein Teil entfernt, umgesteckt oder der Plan für den Link verdichtet wird
+- **THEN** verschwinden Zusätze, die zu keinem Stück mehr gehören, und die übrigen folgen den neuen Kennungen

@@ -32,7 +32,9 @@ import type { MeshSuccess } from '../worker/meshJob';
 import { MeshBuilder } from '../worker/meshBuilder';
 import { AnimalList } from './animalList';
 import PotatoWorker from '../potato/potato.worker?worker';
+import type { PotatoPlan } from '../potato/plan';
 import type { OwnPotato } from '../potato/shelf';
+import { loadStanding } from '../potato/store';
 import type { SkinWorker } from '../potato/skinClient';
 import { Breeding } from './breeding';
 import { FLAT, MARKERS, TOOLBAR, browserName, loadMode, loadMotion, saveMode, saveMotion, suggestMode } from './device';
@@ -45,6 +47,8 @@ import { Gallery } from './gallery';
 import { MARKER_BONES, SLOT_LABELS, missingPlace, relatedTo, shortLabel, sizeLabels, titleOf } from './labels';
 import { GroupedList } from './groupedList';
 import { ModePanel, type GameMode, type Offer } from './modes';
+import { CreatureParts } from './creatureParts';
+import { animalRig, creatureRig, type EditRig } from './editRig';
 import { Potato } from './potato';
 import { MotionPanel } from './motionPanel';
 import { chosenSymbol, faceOf, pictureOf, symbolOf } from './partPictures';
@@ -114,6 +118,10 @@ export class App {
   private readonly tree: FamilyTree;
   private readonly breeding: Breeding;
   private readonly potato: Potato;
+  /** Points and part selection of a creature that stands in the normal mode. */
+  private readonly creature: CreatureParts;
+  /** The creature only walks for the try of its skeleton and stands again afterwards. */
+  private creatureTrial = false;
   /** A mesh that arrived while the potato mode had the stage. */
   private heldBack: MeshSuccess | null = null;
   private readonly modes: ModePanel;
@@ -213,6 +221,23 @@ export class App {
     this.markers = SLOT_IDS.map((slot) => this.createMarker(slot));
     this.breeding = this.createBreeding(createWorker);
     this.potato = this.createPotato();
+    this.creature = new CreatureParts({
+      potato: this.potato,
+      stage: () => this.stage,
+      rig: () => this.rig,
+      aspect: () => this.aspect(),
+      seen: (view) => this.seen(view),
+      options: this.options,
+      element,
+      shows: () => !this.benchmark && !this.editor.isOpen && !this.potato.paused && this.showMarkers,
+      changed: () => {
+        this.togglePanel(null);
+        this.syncControls();
+        this.layout();
+        this.trail.changed();
+      },
+      say: (text) => this.say(text),
+    });
     this.snapshots = new Snapshots(createWorker, new PictureStore(__BUILD__), () => new PotatoWorker() as unknown as SkinWorker);
     this.modes = new ModePanel(element('modes'), (mode) => this.chooseMode(mode));
     this.bindControls();
@@ -228,7 +253,7 @@ export class App {
         get kept() { return potato.kept; },
         setName: (name) => potato.setName(name),
         keep: (own) => potato.keep(own),
-        show: (own) => potato.take(own, own.name ? `„${own.name}“ ist da.` : 'Dein Wesen ist wieder da.'),
+        show: (own) => this.takePotato(own, own.name ? `„${own.name}“ ist da.` : 'Dein Wesen ist wieder da.'),
         share: ({ plan, name }) => this.share.openPotato(plan, name),
         picture: (plan) => this.snapshots.ofPotato(plan),
       },
@@ -280,20 +305,21 @@ export class App {
     });
     this.editor = new SkeletonEditor(element, {
       stage: () => this.stage,
-      skeleton: () => this.build?.data.skeleton ?? null,
-      motion: () => this.motion,
-      show: (posture, done) => this.showPosture(posture, done),
+      rig: () => this.editRig(),
+      motion: () => this.potato.motionState ?? this.motion,
+      show: (posture, done) => (this.potato.isStanding ? this.potato.pose(posture as unknown as Pick<PotatoPlan, 'pose' | 'weights'>, done) : this.showPosture(posture, done)),
       closed: () => this.leaveSkeleton(),
       trying: (on) => {
         this.stage.idle = on ? 1 : EDIT_IDLE;
-        this.trial = on && this.motionChoice === 'stand' ? 'walk' : null;
+        if (this.potato.isStanding) this.tryCreature(on);
+        else this.trial = on && this.motionChoice === 'stand' ? 'walk' : null;
         this.motions.show(false);
         this.syncMotion();
         this.layout();
       },
       free: () => window.innerHeight - this.bottomInset,
       flicked: (strength) => this.potato.boing(strength),
-      kneaded: (clay) => this.showClay(clay),
+      kneaded: (clay) => (this.potato.isStanding ? this.potato.kneaded(clay) : this.showClay(clay)),
       squelched: (strength) => this.potato.squelch(strength),
       resized: () => this.layout(),
     });
@@ -359,6 +385,7 @@ export class App {
       skeleton: this.editor.debug,
       breeding: this.breeding.debug,
       potato: this.potato.debug,
+      creature: this.creature.debug,
       tree: this.tree.debug,
       pictures: { parts: this.options.shownPictures, animals: this.animals.shownPictures },
       name: this.savedName,
@@ -413,7 +440,7 @@ export class App {
     const { pose, weights } = this.shaping;
     if (!data.preview) data.skeleton.shaping = withPosture(data.skeleton.shaping, { pose, weights });
     this.stage.setAnimal(data);
-    this.editor.adopt(data.skeleton);
+    this.editor.adopt();
     const spots = spotsOf(data.skeleton);
     for (const marker of this.markers) {
       const { slot } = marker;
@@ -481,9 +508,15 @@ export class App {
 
   private chooseMode(mode: GameMode): void {
     this.togglePanel(null);
+    const { isStanding } = this.potato;
+    // A creature that was taken over stands in the normal mode already.
+    if (mode === 'build' && isStanding) return;
+    if (isStanding) this.leaveCreature();
     if (mode !== 'potato') this.potato.close();
+    if (mode === 'breed' && isStanding) this.say('Wesen aus der Werkstatt können noch keine Jungen bekommen. Dein letztes Tier macht mit, dein Wesen wartet in der Werkstatt.');
     if (mode === 'potato') {
-      if (this.build && !this.benchmark) this.potato.enter();
+      if (isStanding) this.potato.toWorkshop();
+      else if (this.build && !this.benchmark) this.potato.enter();
     } else if (mode === 'breed' && !this.breeding.isOpen) {
       this.select(null);
       this.resume();
@@ -496,7 +529,7 @@ export class App {
   }
 
   private syncMode(): void {
-    this.modes.sync(this.potato.isOpen ? 'potato' : this.breeding.isOpen ? 'breed' : 'build');
+    this.modes.sync(this.potato.isOpen && !this.potato.isStanding ? 'potato' : this.breeding.isOpen ? 'breed' : 'build');
   }
 
   private createPotato(): Potato {
@@ -507,6 +540,12 @@ export class App {
       rig: () => this.rig,
       aspect: () => this.aspect(),
       quality: () => ({ mode: this.mode, level: this.level }),
+      stood: (fresh) => this.stoodCreature(fresh),
+      leaving: () => this.leaveCreature(),
+      rebuilt: () => {
+        this.creature.rebuilt();
+        if (this.potato.isStanding) this.editor.adopt();
+      },
       enter: () => {
         this.togglePanel(null);
         this.breeding.close();
@@ -526,6 +565,8 @@ export class App {
       isReady: () => this.build !== null,
       calm: () => this.motion.calm,
       restore: () => {
+        this.creature.close();
+        this.stage.idle = 1;
         this.stage.setScenery(this.scenery);
         const data = this.heldBack ?? this.build?.data;
         this.heldBack = null;
@@ -604,13 +645,20 @@ export class App {
 
   private enterSkeleton(): void {
     if (!this.build || !this.rig || this.editor.isOpen) return;
+    this.creature.select(null);
     this.select(null);
     this.resume();
     this.togglePanel(null);
+    const standing = this.potato.isStanding;
+    if (standing) this.potato.paused = false;
     this.editor.open();
+    if (!this.editor.isOpen) return;
     this.stage.idle = EDIT_IDLE;
+    this.potato.resting = standing;
     this.syncControls();
     this.layout();
+    const whole = standing && this.potato.whole();
+    if (whole) return this.rig.glideTo(this.seen({ ...whole, distance: whole.distance * (this.aspect() < 1 ? 1 : 0.9), azimuth: 1.12, polar: 1.36 }));
     const view = overview(inPose(this.build.data.skeleton), this.aspect());
     const room = this.build.data.skeleton.stance === 2 ? 1.06 : this.aspect() < 1 ? 1 : 0.86;
     this.rig.glideTo(this.seen({ ...view, distance: view.distance * room, azimuth: 1.12, polar: 1.36 }));
@@ -622,9 +670,70 @@ export class App {
     this.trial = null;
     this.motions.show(false);
     this.trail.changed();
+    this.tryCreature(false);
+    this.potato.resting = false;
     this.syncControls();
     this.layout();
-    if (this.rig && this.build) this.rig.glideTo({ ...overview(inPose(this.build.data.skeleton), this.aspect()), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar });
+    const whole = this.potato.whole();
+    if (this.rig && this.build) this.rig.glideTo(this.seen({ ...(whole ?? overview(inPose(this.build.data.skeleton), this.aspect())), azimuth: this.rig.goal.azimuth, polar: this.rig.goal.polar }));
+  }
+
+  /** What the skeleton mode works on: the animal, or the creature that stands in its place. */
+  private editRig(): EditRig | null {
+    if (this.potato.isOpen) {
+      const shown = this.potato.isStanding ? this.potato.shown : null;
+      return shown && creatureRig(shown.build.skeleton, shown.actor.poser);
+    }
+    return this.build ? animalRig(this.build.data.skeleton) : null;
+  }
+
+  /** A creature that only stands shows how it walks while its skeleton is tried out. */
+  private tryCreature(on: boolean): void {
+    const { potato } = this;
+    if (!potato.isStanding) return void (this.creatureTrial = false);
+    potato.resting = this.editor.isOpen && !on;
+    if (on && potato.motion === 'stand') {
+      potato.setMotion('walk');
+      this.creatureTrial = true;
+    } else if (!on && this.creatureTrial) {
+      potato.setMotion('stand');
+      this.creatureTrial = false;
+    }
+  }
+
+  // --- a creature of the workshop in the normal mode ----------------------------
+
+  /** The creature has taken the place of the animal, which stays within reach. */
+  private stoodCreature(fresh: boolean): void {
+    this.creature.rebuilt();
+    if (!fresh) return;
+    const { animal } = this.current;
+    // A natural or saved animal is one tap away anyway.
+    if ((this.parents || !isNatural(animal)) && !this.saved.holds(animal)) {
+      this.stash.keep(this.current, true);
+      this.say('Dein Wesen steht jetzt hier. Dein Tier von vorhin wartet im Menü „Modus“ unter „Zurückholen“.');
+    }
+    this.syncNotice();
+  }
+
+  /** Everything that only belongs to the creature in the normal mode closes before it goes. */
+  private leaveCreature(): void {
+    this.editor.close();
+    this.creature.select(null);
+  }
+
+  /** A creature from the list, a link or a text opens where the game is: in the normal mode it stands there, in the workshop it lies on the bench. */
+  private takePotato(own: OwnPotato, text: string): void {
+    const outside = !this.potato.isOpen || this.potato.isStanding;
+    if (this.potato.isStanding) this.leaveCreature();
+    this.breeding.close();
+    this.potato.take(own, text, outside);
+  }
+
+  /** A short word in the notice of the game. */
+  private say(text: string): void {
+    this.note = { kind: 'swapped', text };
+    this.syncNotice();
   }
 
   /** Bones move without a new skin, so this may happen in every frame. */
@@ -691,8 +800,8 @@ export class App {
       this.savedName = last.name;
       this.parents = last.parents;
       this.restored = true;
-      // The page was left before the animal was replaced.
-      this.stash.drop(last.animal);
+      // The page was left before the animal was replaced. Behind a creature that was taken over, it waits to be fetched back.
+      if (!loadStanding(localStorageOrStub())) this.stash.drop(last.animal);
     }
     this.remembered = this.fingerprint({ selection: this.selection, shaping: this.shaping });
     this.syncNotice();
@@ -726,7 +835,7 @@ export class App {
   private receivePotato({ plan, name: sent }: OwnPotato, replaced: boolean): void {
     const name = sent && this.saved.freePotatoName(sent, plan);
     this.togglePanel(null);
-    this.potato.take({ plan, name }, `${name ? `„${name}“` : 'Das geteilte Wesen'} ist da.${replaced ? ' Einige Teile sind hier unbekannt und wurden ersetzt.' : ''}`);
+    this.takePotato({ plan, name }, `${name ? `„${name}“` : 'Das geteilte Wesen'} ist da.${replaced ? ' Einige Teile sind hier unbekannt und wurden ersetzt.' : ''}`);
   }
 
   /** Shows an animal that somebody has sent as a link or as text, and keeps the own one. */
@@ -895,7 +1004,7 @@ export class App {
       this.note = null;
       this.syncNotice();
     });
-    element('part-ok').addEventListener('click', () => this.select(null));
+    element('part-ok').addEventListener('click', () => (this.creature.active ? this.creature.select(null) : this.select(null)));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') this.closeTop();
     });
@@ -911,7 +1020,7 @@ export class App {
   /** Things that lie on top of each other right now, for the back button of the browser. */
   private get openThings(): number {
     const { active, editor, gallery, share, tree, panelOpen } = this;
-    return this.potato.openThings + this.breeding.openThings + [active !== null || editor.isOpen, gallery.isOpen, tree.isOpen, panelOpen, share.isOpen, !element('benchmark').hidden].filter(Boolean).length;
+    return this.potato.openThings + this.breeding.openThings + [active !== null || this.creature.active !== null || editor.isOpen, gallery.isOpen, tree.isOpen, panelOpen, share.isOpen, !element('benchmark').hidden].filter(Boolean).length;
   }
 
   /** What the Escape key and the back button do. */
@@ -922,6 +1031,7 @@ export class App {
     else if (this.tree.isOpen) this.tree.close();
     else if (this.panelOpen) this.togglePanel(null);
     else if (this.editor.isOpen) this.editor.close();
+    else if (this.creature.active) this.creature.select(null);
     else if (this.active) this.select(null);
     else if (!this.potato.closeTop()) this.breeding.closeTop();
   }
@@ -1136,15 +1246,18 @@ export class App {
         this.syncShape(this.active);
       };
       input.addEventListener('input', () => {
+        if (this.creature.active) return this.creature.resize(Number(input.value), false);
         change();
         this.requestPreview();
       });
       input.addEventListener('change', () => {
+        if (this.creature.active) return this.creature.resize(Number(input.value), true);
         change();
         this.requestBuild(this.active, false);
       });
     }
     element('part-reset').addEventListener('click', () => {
+      if (this.creature.active) return this.creature.reset();
       if (!this.active) return;
       const { [this.active]: _old, ...sizes } = this.shaping.sizes;
       this.shaping = { ...this.shaping, sizes };
@@ -1157,7 +1270,8 @@ export class App {
       this.requestBuild();
     });
     element('part-remove').addEventListener('click', () => {
-      if (this.active) this.setRemoved(this.active, !this.shaping.removed.includes(this.active));
+      if (this.creature.active) this.creature.remove();
+      else if (this.active) this.setRemoved(this.active, !this.shaping.removed.includes(this.active));
     });
   }
 
@@ -1180,6 +1294,8 @@ export class App {
     for (const key of ['length', 'width'] as const) {
       const row = element(`size-${key}`);
       row.hidden = labels[key] === null || removed;
+      // A creature has other limits for its one slider.
+      Object.assign(row.querySelector('input')!, { min: '50', max: '170' });
       row.querySelector('span')!.textContent = labels[key];
       row.querySelector('output')!.textContent = `${Math.round(size[key] * 100)} %`;
       row.querySelector('input')!.value = String(Math.round(size[key] * 100));
@@ -1208,10 +1324,12 @@ export class App {
     this.syncPartList();
     const slot = this.active;
     const opened = element('part').hidden === true;
-    element('part').hidden = !slot;
-    element('motion').hidden = slot !== null || this.editor.isOpen || this.breeding.bar !== null || (this.potato.isOpen && !this.potato.isTrying);
+    const piece = this.creature.active;
+    element('part').hidden = !slot && !piece;
+    element('motion').hidden = slot !== null || piece !== null || this.editor.isOpen || this.breeding.bar !== null || (this.potato.isOpen && !this.potato.isTrying);
     document.body.classList.toggle('editing', this.editor.isOpen);
-    document.body.classList.toggle('choosing', slot !== null);
+    document.body.classList.toggle('choosing', slot !== null || piece !== null);
+    if (piece) return this.creature.sync();
     if (!slot) return;
     element('part-name').textContent = titleOf(slot);
     this.syncShape(slot);
@@ -1273,7 +1391,9 @@ export class App {
       if (!gesture || this.benchmark || this.pausedFrom) return;
       if (gesture.kind === 'tap') {
         const slot = pickHotSpot(this.spots, gesture.x, gesture.y);
-        if (slot) this.select(slot);
+        const piece = this.potato.isStanding && !this.editor.isOpen ? pickHotSpot(this.creature.spots, gesture.x, gesture.y) : null;
+        if (piece) this.creature.select(piece);
+        else if (slot) this.select(slot);
         else if (this.panelOpen || !this.breeding.tap(gesture.x, gesture.y)) this.togglePanel(null);
       } else if (gesture.kind === 'drag') {
         if (!this.wantsFlat) this.rig?.orbit(-gesture.dx * 0.008, -gesture.dy * 0.006);
@@ -1308,7 +1428,21 @@ export class App {
       this.editor.release(slipped);
       return true;
     };
-    stage.addEventListener('pointerup', (e) => letGo(e.pointerId) || apply(this.gestures.up(e.pointerId, e.timeStamp)));
+    /** Last tap of a finger on the picture. */
+    let tapped = { x: 0, y: 0, time: -Infinity };
+    stage.addEventListener('pointerup', (e) => {
+      if (letGo(e.pointerId)) return;
+      const gesture = this.gestures.up(e.pointerId, e.timeStamp);
+      if (gesture?.kind === 'tap' && e.pointerType !== 'mouse') tapped = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+      apply(gesture);
+    });
+    // After the tap of a finger the browser sends a click to whatever lies there by then. A bar that the tap has just
+    // opened must not take it for a press on one of its buttons.
+    window.addEventListener('click', (e) => {
+      if (e.timeStamp - tapped.time > 700 || Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) > 12 || stage.contains(e.target as Node)) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
     stage.addEventListener('pointercancel', (e) => letGo(e.pointerId, true) || this.gestures.cancel(e.pointerId));
     stage.addEventListener(
       'wheel',
@@ -1426,7 +1560,7 @@ export class App {
     const above = (id: string) => window.innerHeight - element(id).getBoundingClientRect().top;
     // The motions stand above the bar of the skeleton, however high it is.
     if (this.editor.isOpen) document.body.style.setProperty('--bar', `${above('skeleton')}px`);
-    const bar = above(this.motions.open ? 'motions' : this.breeding.bar && !this.active ? this.breeding.bar : this.editor.isOpen ? 'skeleton' : this.active ? 'part' : 'motion');
+    const bar = above(this.motions.open ? 'motions' : this.breeding.bar && !this.active ? this.breeding.bar : this.editor.isOpen ? 'skeleton' : this.active || this.creature.active ? 'part' : 'motion');
     // On an upright screen the surroundings lie at the bottom as well.
     const scenery = element('scenery').hidden ? 0 : above('scenery');
     return scenery < window.innerHeight * 0.7 ? Math.max(bar, scenery) : bar;
@@ -1550,6 +1684,13 @@ export class App {
   }
 
   private placeMarkers(time: number): void {
+    if (this.potato.isStanding) {
+      // Its points come from its plan; those of the animal behind it rest.
+      for (const { button } of this.markers) if (!button.hidden) button.hidden = true;
+      element('markers').hidden = false;
+      this.spots = [];
+      return this.creature.frame();
+    }
     if (this.benchmark || this.pausedFrom || this.editor.isOpen || this.breeding.bar || this.potato.isOpen || !this.showMarkers) {
       element('markers').hidden = true;
       this.spots = [];

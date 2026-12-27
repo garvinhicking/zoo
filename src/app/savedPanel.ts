@@ -131,7 +131,9 @@ export class SavedPanel {
 
   /** Replaced or deleted animals that are neither in the list nor on the stage, the newest first. */
   missing(animals = this.library.list().animals): CurrentAnimal[] {
-    const others = new Set([this.host.current().animal, ...animals.flatMap(({ animal }) => animal ?? [])].map((animal) => encodeAnimal(animal)));
+    // Behind a creature of the workshop the animal is not to be seen, so it counts as missing as well.
+    const shown = this.host.potato.isOpen ? [] : [this.host.current().animal];
+    const others = new Set([...shown, ...animals.flatMap(({ animal }) => animal ?? [])].map((animal) => encodeAnimal(animal)));
     return this.host.kept().filter(({ animal }) => !others.has(encodeAnimal(animal)));
   }
 

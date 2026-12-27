@@ -4,7 +4,13 @@ import type { Poser } from '../animation/poser';
 import { DATA_MATRICES, type SoftBody } from '../animation/softBody';
 import { CreatureGeometry, CreatureInstance, boxesOfBones, type Look } from '../render/creature';
 import type { CreatureMaterials } from '../render/materials';
-import type { Guest } from '../render/stage';
+import { boneMatrices } from '../render/boneMatrices';
+import type { Guest, GuestTouch, Kneading } from '../render/stage';
+import { Squish } from '../animation/squish';
+import type { KneadData } from '../clay/knead';
+import { clayParts, type ClayParts } from './clay';
+import type { PlanPose, PlanWeights } from './posture';
+import { potatoBody } from './rubber';
 import type { MeshSuccess } from '../worker/meshJob';
 import { PotatoPoser } from './poser';
 import type { PotatoBuild } from './skin';
@@ -26,13 +32,20 @@ export function potatoGeometry(build: PotatoBuild, look: Look): CreatureGeometry
 /** What a stage has to know about a creature that it did not make itself: water, shadow and the flat look depend on it. */
 export function guestOf(actor: PotatoActor, follow: Vector3): Guest {
   const { poser, build } = actor;
-  return { poser, level: poser.level, hull: poser.outline, boxes: boxesOfBones(asAnimal(build)), group: actor.group, follow };
+  return {
+    // Other weights give the actor another poser.
+    get poser() { return actor.poser; },
+    level: poser.level, hull: poser.outline, boxes: boxesOfBones(asAnimal(build)), group: actor.group, follow, touch: actor,
+  };
 }
 
 /** One visible creature: its bones, its meshes and what moves them. */
-export class PotatoActor {
-  readonly poser: PotatoPoser;
+export class PotatoActor implements GuestTouch {
+  poser: PotatoPoser;
   private readonly instance: CreatureInstance;
+  /** Made once somebody pulls at the creature. */
+  private rubber: Squish | null = null;
+  private parts: ClayParts | null = null;
 
   constructor(readonly build: PotatoBuild, readonly geometry: CreatureGeometry, materials: CreatureMaterials, shadows: boolean) {
     this.poser = new PotatoPoser(build.skeleton);
@@ -68,9 +81,54 @@ export class PotatoActor {
     for (const piece of [...this.adjusted.keys()]) this.adjust(piece, 1);
   }
 
+  /** Other weights: the creature balances anew. Joints that were moved stay. */
+  reweigh(weights: PlanWeights | undefined, pose: PlanPose | undefined): void {
+    const { frozen, rising, terrain, ease } = this.poser;
+    this.poser = new PotatoPoser(this.build.skeleton, weights);
+    Object.assign(this.poser, { frozen, rising, terrain, ease });
+    this.poser.setPosture(pose);
+    this.rubber?.setWeights(weights);
+  }
+
+  // --- what fingers do, see `GuestTouch` -------------------------------------
+
+  squish(): Squish | null {
+    if (this.poser.frozen) return null;
+    this.rubber ??= new Squish(potatoBody(this.build.skeleton, this.poser), this.poser.weights);
+    if (!this.rubber.active) this.rubber.rest(this.poser);
+    return this.rubber;
+  }
+
+  kneading(): Kneading | null {
+    const { build, poser } = this;
+    this.parts ??= clayParts(build.skeleton);
+    const data = build as unknown as KneadData;
+    data.parts ??= this.parts;
+    return { data, clay: build.skeleton.plan.kneading, matrices: boneMatrices(build.skeleton.bones, poser.worldRotation, poser.worldPosition) };
+  }
+
+  reshape(skin: readonly [number, number] | null, details: readonly [number, number] | null): void {
+    this.geometry.reshape(skin, details);
+  }
+
+  get stride(): number {
+    return this.poser.stride;
+  }
+
+  get tempo(): number {
+    return this.poser.heft.tempo;
+  }
+
+  get ease(): number {
+    return this.poser.ease;
+  }
+
   update(state: MotionState): void {
     this.poser.update(state);
+    const pulled = this.rubber?.active === true;
+    if (pulled) this.rubber!.apply(this.poser);
     this.instance.apply(this.poser as unknown as Poser, null);
+    if (pulled) this.instance.stretch(this.rubber!);
     for (const { bone, size, turn } of this.adjusted.values()) {
       bone.scale.setScalar(size);
       if (turn) bone.quaternion.premultiply(turn);

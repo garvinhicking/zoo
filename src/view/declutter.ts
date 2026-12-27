@@ -11,7 +11,7 @@ export interface CrowdedPoint {
 }
 
 /** Keeps every point at least a fingertip away from all more important ones. Needs the points in order of their rank to be stable; allocates nothing. */
-export function declutter(points: readonly CrowdedPoint[], order: Uint8Array): void {
+export function declutter(points: readonly CrowdedPoint[], order: Uint8Array | Uint16Array): void {
   // Few places change from one frame to the next, so insertion sort is the fastest.
   for (let i = 1; i < order.length; i++) {
     const moving = order[i];

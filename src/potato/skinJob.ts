@@ -12,7 +12,7 @@ export interface SkinRequest {
   level: DetailLevel;
 }
 
-type Parts = Pick<PotatoBuild, 'mesh' | 'tissue' | 'paint' | 'details' | 'owners' | 'detailOwners'>;
+type Parts = Pick<PotatoBuild, 'mesh' | 'tissue' | 'paint' | 'details' | 'owners' | 'detailOwners' | 'unkneaded'>;
 
 export interface SkinSuccess {
   id: number;
@@ -32,8 +32,9 @@ export function runSkinJob({ id, plan, joint, mode, level }: SkinRequest): SkinA
     const build = buildPotato({ plan, joint, mode, level });
     const { mesh, tissue, paint, details, owners, detailOwners, cell, segments, triangles, duration } = build;
     const rests = new Float32Array(build.skeleton.bones.flatMap((bone) => bone.rest));
-    const parts: Parts = { mesh, tissue, paint, details, owners, detailOwners };
-    const arrays = [...Object.values(mesh), ...Object.values(tissue), ...Object.values(paint), ...Object.values(details), owners, detailOwners, rests].filter((value) => ArrayBuffer.isView(value)) as SkinSuccess['arrays'];
+    const { unkneaded } = build;
+    const parts: Parts = { mesh, tissue, paint, details, owners, detailOwners, ...(unkneaded && { unkneaded }) };
+    const arrays = [...Object.values(mesh), ...Object.values(tissue), ...Object.values(paint), ...Object.values(details), ...Object.values(unkneaded ?? {}), owners, detailOwners, rests].filter((value) => ArrayBuffer.isView(value)) as SkinSuccess['arrays'];
     return { id, parts, rests, facts: { joint, cell, segments, triangles, duration }, arrays: [...new Set(arrays)] };
   } catch (error) {
     return { id, error: error instanceof Error ? error.message : String(error) };

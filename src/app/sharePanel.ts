@@ -7,7 +7,7 @@ import { readPotatoText, writePotatoText } from '../save/potatoText';
 import { readText, writeText, type ReadText, type TextProblem } from '../save/animalText';
 import { isLocalAddress } from '../share/animalLink';
 import { clayNotice, sharedUrl } from '../share/clayLink';
-import { potatoUrl } from '../share/potatoLink';
+import { sharedPotatoUrl } from '../share/potatoLink';
 import { drawQrCode, isEasyToScan, qrPath } from '../share/qr';
 import { copyField } from './copy';
 
@@ -78,10 +78,11 @@ export class SharePanel {
   /** The same for a creature of the potato mode, which may be too large for a code that a camera reads. */
   openPotato(plan: PotatoPlan, name: string | null): void {
     const pieces = countPieces(plan);
-    const url = potatoUrl(location.href, plan, name);
+    const shared = sharedPotatoUrl(location.href, plan, name, isEasyToScan);
+    const { url } = shared;
     const codeless = pieces > MAX_PIECES ? `Dein Wesen hat ${pieces} Teile. Mehr als ${MAX_PIECES} kann niemand anderes öffnen. Leg ein paar weg, dann geht es.`
       : isEasyToScan(...url) ? null : `Dein Wesen hat ${pieces} Teile. Das passt nicht mehr in einen QR-Code, den eine Kamera lesen kann. Gib den Link oder den Text weiter, darin ist alles.`;
-    this.present({ url, text: writePotatoText(plan, name), name, noun: 'Wesen', codeless });
+    this.present({ url, text: writePotatoText(plan, name), name, noun: 'Wesen', codeless, also: clayNotice(shared).replace('Das Tier', 'Das Wesen').replace('Dein Tier', 'Dein Wesen') });
   }
 
   private noun: Shared['noun'] = 'Tier';

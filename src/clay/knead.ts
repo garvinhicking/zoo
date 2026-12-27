@@ -1,12 +1,14 @@
 import type { Skeleton } from '../skeleton/build';
 import { AT_LIMIT, AT_STEPS, MAX_STROKES, WAY_LIMIT, WAY_STEPS, packUp, sizeFor, tidyStroke, type Clay, type ClayKind, type ClayStroke } from './clay';
-import { applySweep, applySweepToDetails, kneadAll, partBoxes, piecesOf, reachOf, reachOfDetails, sweepOf, sweepsOf, unkneadedOf, type PartBox, type Pieces, type Sweep, type Unkneaded } from './warp';
+import { applySweep, applySweepToDetails, fromBox, kneadAll, partBoxes, piecesOf, reachOf, reachOfDetails, sweepOf, toBox, unkneadedOf, type PartBox, type Pieces, type Sweep, type Unkneaded } from './warp';
 
 export type Vec = [number, number, number];
 
 /** What the kneader needs of a finished animal. It changes places and normals of skin and details in place. */
 export interface KneadData {
-  skeleton: Skeleton;
+  skeleton: Pick<Skeleton, 'bones' | 'shapes'>;
+  /** For a body that is not made of the parts of one animal: the boxes of its parts and the part of every bone. */
+  parts?: { boxes: Map<string, PartBox>; ofBone: readonly (string | null)[] };
   mesh: { positions: Float32Array; normals: Float32Array; indices: Uint32Array; boneIndices: Uint8Array; boneWeights: Float32Array };
   details: { positions: Float32Array; normals: Float32Array; indices: Uint32Array; bones: Uint8Array; boneIndices: Uint8Array; boneWeights: Float32Array };
   unkneaded?: Unkneaded;
@@ -74,6 +76,7 @@ export class Kneader {
   private readonly base: Unkneaded;
   private readonly boxes: Map<string, PartBox>;
   private readonly partOfBone: (string | null)[];
+  private readonly anyPart: string;
   private readonly skinCount: number;
   private readonly detailCount: number;
   /** Places in the picture, for finding the finger. */
@@ -96,7 +99,7 @@ export class Kneader {
     this.rest = data.unkneaded ??= unkneadedOf(data);
     this.base = unkneadedOf(data);
     this.pieces = piecesOf(this.rest.detailPositions, data.details.indices);
-    this.boxes = partBoxes(data.skeleton);
+    this.boxes = data.parts?.boxes ?? partBoxes(data.skeleton);
     this.skinCount = data.mesh.positions.length / 3;
     this.detailCount = data.details.positions.length / 3;
     this.posedSkin = new Float32Array(this.skinCount * 3);
@@ -116,7 +119,13 @@ export class Kneader {
         this.neighbours[filled[v]++] = indices[i + ((k + 2) % 3)];
       }
     }
+    if (data.parts) {
+      this.partOfBone = [...data.parts.ofBone];
+      this.anyPart = this.partOfBone.find((part) => part !== null) ?? '';
+      return;
+    }
     const { bones, shapes } = data.skeleton;
+    this.anyPart = shapes[0]?.part ?? '';
     const own: (string | null)[] = bones.map(() => null);
     for (const shape of shapes) own[shape.bone] ??= shape.part;
     // A bone without skin of its own, such as a feather or an eye, belongs to the part that carries it.
@@ -215,7 +224,7 @@ export class Kneader {
     const view = this.unturn(bone, direction);
     if (normal[0] * view[0] + normal[1] * view[1] + normal[2] * view[2] > 0) normal = [-normal[0], -normal[1], -normal[2]];
     return {
-      point, normal, bone, part: this.partOfBone[bone] ?? this.data.skeleton.shapes[0].part,
+      point, normal, bone, part: this.partOfBone[bone] ?? this.anyPart,
       posed: [origin[0] + direction[0] * best.t, origin[1] + direction[1] * best.t, origin[2] + direction[2] * best.t],
       distance: best.t, moved: Math.hypot(point[0] - built[0], point[1] - built[1], point[2] - built[2]),
     };
@@ -228,8 +237,9 @@ export class Kneader {
     this.cancel();
     const box = this.boxes.get(hit.part);
     if (!box || this.full) return false;
-    const at = [0, 1, 2].map((a) => Math.min(AT_LIMIT, Math.max(-AT_LIMIT, Math.round(((hit.point[a] - box.center[a]) / box.half[a]) * AT_STEPS))) + 0) as Vec;
-    const stroke: ClayStroke = { part: hit.part, kind, size: sizeFor((radius * WIDER[kind]) / box.scale), at, way: [0, 0, 0], ...(kind === 'pull' && { up: packUp(...hit.normal) }) };
+    const inside = toBox(box, [0, 1, 2].map((a) => hit.point[a] - box.center[a]));
+    const at = [0, 1, 2].map((a) => Math.min(AT_LIMIT, Math.max(-AT_LIMIT, Math.round((inside[a] / box.half[a]) * AT_STEPS))) + 0) as Vec;
+    const stroke: ClayStroke = { part: hit.part, kind, size: sizeFor((radius * WIDER[kind]) / box.scale), at, way: [0, 0, 0], ...(kind === 'pull' && { up: packUp(...toBox(box, hit.normal)) }) };
     const probe = sweepOf({ ...stroke, way: [1, 0, 0] }, this.boxes)!;
     this.live = { stroke, sweep: null, box, radius: probe.radius, skin: 0, details: 0, normal: hit.normal, bone: hit.bone, start: [probe.cx, probe.cy, probe.cz] };
     return true;
@@ -261,7 +271,7 @@ export class Kneader {
     const { live } = this;
     if (!live) return null;
     // The ball itself knows best how far it came: the ground may have held it up.
-    const way = live.sweep ? [live.sweep.vx, live.sweep.vy, live.sweep.vz] : live.stroke.way.map((v) => (v / WAY_STEPS) * live.radius);
+    const way = live.sweep ? [live.sweep.vx, live.sweep.vy, live.sweep.vz] : fromBox(live.box, live.stroke.way.map((v) => (v / WAY_STEPS) * live.radius));
     return { point: [live.start[0] + way[0], live.start[1] + way[1], live.start[2] + way[2]], share: Math.hypot(...way) / (PIECE * live.radius) };
   }
 
@@ -269,7 +279,7 @@ export class Kneader {
   private setWay(way: Vec): void {
     const { live } = this;
     if (!live) return;
-    let steps = way.map((v) => (v / live.radius) * WAY_STEPS);
+    let steps = toBox(live.box, way).map((v) => (v / live.radius) * WAY_STEPS);
     const longest = Math.max(...steps.map(Math.abs));
     if (longest > WAY_LIMIT) steps = steps.map((v) => (v * WAY_LIMIT) / longest);
     let rounded = steps.map((v) => Math.round(v) + 0) as Vec;
@@ -442,7 +452,7 @@ export class Kneader {
       details.positions.set(this.rest.detailPositions);
       details.normals.set(this.rest.detailNormals);
     }
-    kneadAll(this.data, this.rest, sweepsOf(this.data.skeleton, grown ? clay.slice(this.current.length) : clay), this.pieces);
+    kneadAll(this.data, this.rest, (grown ? clay.slice(this.current.length) : clay).flatMap((stroke) => sweepOf(stroke, this.boxes) ?? []), this.pieces);
     this.base.positions.set(mesh.positions);
     this.base.normals.set(mesh.normals);
     this.base.detailPositions.set(details.positions);
