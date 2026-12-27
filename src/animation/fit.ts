@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { JOINT_IDS, clampJoint, type JointId, type Pose, type Posture, type Weights } from '../catalog';
+import { JOINT_IDS, LIFT_OFF, clampJoint, type JointId, type Pose, type Posture, type Weights } from '../catalog';
 import { shapeDistance } from '../mesh/shapeDistance';
 import type { PlacedShape, Skeleton } from '../skeleton/build';
 import { boneEnd } from '../skeleton/ends';
@@ -172,9 +172,14 @@ export class PoseCheck {
   fit(pose: Pose | undefined): Pose | undefined {
     if (!pose || this.fits(pose, null, FORGIVING)) return pose;
     // Often a little less of everything is enough, and hardly to be seen.
-    for (const share of EASED) {
-      const eased = Object.fromEntries(Object.entries(pose).map(([joint, value]) => [joint, value.map((v) => v * share)])) as Pose;
-      if (this.fits(eased)) return eased;
+    // A lifted foot stays lifted if it can: just below the limit it would come down, and that is no small change.
+    for (const lifted of [true, false]) {
+      if (lifted && !JOINT_IDS.some((joint) => joint.startsWith('step') && (pose[joint]?.[1] ?? 0) >= LIFT_OFF)) continue;
+      for (const share of EASED) {
+        const eased = Object.fromEntries(Object.entries(pose).map(([joint, value]) =>
+          [joint, value.map((v, axis) => (lifted && axis === 1 && joint.startsWith('step') && v >= LIFT_OFF ? Math.max(LIFT_OFF, v * share) : v * share))])) as Pose;
+        if (this.fits(eased)) return eased;
+      }
     }
     // Each part of the body for itself, the stance first, because everything else hangs on it.
     let result: Pose = {};

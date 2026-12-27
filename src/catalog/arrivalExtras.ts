@@ -12,6 +12,9 @@ const SQUIRREL = 0xb04e1b;
 const DONKEY_DARK = 0x3a3432;
 const [SLOTH, SLOTH_TIP] = [0x85825f, 0xa3a077];
 const [LLAMA, LLAMA_TIP] = [0xa9683a, 0xc98a58];
+const CHIMP = 0x2e2a2b;
+const BOAR = 0x3a2e26;
+const MOOSE = 0x4a3428;
 const close = (parts: ReturnType<typeof g.shag>) => parts.map((part) => ({ ...part, lift: 0.08, droop: 0.8 }));
 const whiskers = (length: number) => hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(length, 0x2b1d14, 0.005), STIFF);
 
@@ -136,5 +139,42 @@ export const ARRIVAL_EXTRAS: Record<ArrivalId, Partial<Record<HairSlot | 'tongue
   spider: {
     hairBelly: hair('Kurzer, weicher Pelz auf dem Vorderkörper', 'Kurze, feine Haare', 0x8b6a4a, 0xc9a57a, [{ place: 'torso', along: [0.0, 0.6], rows: 3, around: [0, 150], columns: 6, length: 0.06, comb: [0.3, 0.5, -0.3], lift: 0.5, droop: 0.2, soft: 0.5, full: 2.3 }]),
     hairTail: hair('Dichter, weicher Pelz rund um den Hinterleib', 'Kurze, feine Haare', 0x8b6a4a, 0xc9a57a, g.brush(0.09, 0.1, 0.95, 5).map((part) => ({ ...part, columns: 7, lift: 0.4, droop: 0.2 }))),
+  },
+  // No tongue for crab and clownfish: their mouths have no jaw that could open.
+  crab: {},
+  clownfish: {},
+  velociraptor: {
+    hairHead: hair('Kurzer Federschopf am Hinterkopf, liegt nach hinten', 'Schmale Federn mit blauen Spitzen', 0x7a4a26, 0x3f8fb0, [{ place: 'crown', along: [30, 86], rows: 4, around: [120, 180], columns: 3, length: 0.17, comb: [0.1, 0.25, -1], lift: 0.25, droop: 0.1, soft: 0.12, full: 2.6, stout: 0.5 }], STIFF),
+    tongue: tongue('Schmal und spitz', { tip: 'pointed', width: 0.7, reach: 0.1, every: 11, color: 0xd9787c }),
+  },
+  pterosaur: { tongue: tongue('Schmal und fest', { width: 0.7, reach: 0.04, every: 13, color: 0xd87f7c }, 'Schluckt Fische im Ganzen') },
+  chimpanzee: {
+    hairHead: hair('Kurzes Fell auf dem Scheitel, weißer Bart am Kinn', 'Schwarzes Fell', CHIMP, 0x4c4647, [
+      ...g.tuft(0.07).map((part) => ({ ...part, lift: 0.14 })),
+      ...g.beard(0.07).map((part) => ({ ...part, color: 0xe6e0d6 })),
+    ]),
+    hairArms: hair('Langes, struppiges Armfell', 'Schwarzes Fell', CHIMP, 0x4c4647, g.shag(0.15, [0.05, 0.84]).map((part) => ({ ...part, lift: 0.1, droop: 0.7 }))),
+    hairLegs: hair('Struppiges Beinfell', 'Schwarzes Fell', CHIMP, 0x4c4647, g.shag(0.11, [0.05, 0.8]).map((part) => ({ ...part, lift: 0.1 }))),
+    hairRump: hair('Struppig', 'Schwarzes Fell', CHIMP, 0x4c4647, g.breeches(0.1)),
+    tongue: tongue('Breit und rosa', { reach: 0.09, every: 9 }),
+  },
+  wildBoar: {
+    hairHead: hair('Hoher Borstenkamm vom Scheitel über den Nacken', 'Lange, steife dunkle Borsten', BOAR, 0x8a7460, g.upright(0.2, 16), STIFF),
+    // The comb runs on along the back: it stands highest above the shoulders.
+    hairBelly: hair('Borstenkamm auf dem Rücken, über den Schultern am höchsten', 'Lange, steife dunkle Borsten', BOAR, 0x8a7460, [
+      { place: 'torso', along: [-0.25, 0.55], rows: 12, around: [-5, 5], columns: 1, mirror: false, length: 0.24, comb: [0, 0.3, -1], lift: 0.8, droop: 0, soft: 0.12, full: 2.6 },
+      { place: 'torso', along: [0.55, 1.05], rows: 7, around: [-5, 5], columns: 1, mirror: false, length: 0.13, comb: [0, 0.2, -1], lift: 0.6, droop: 0, soft: 0.12, full: 2.6 },
+    ], STIFF),
+    hairFace: hair('Struppiger Backenbart', 'Dunkle Borsten', 0x4e3d30, 0x7a6654, g.cheeks(0.1).map((part) => ({ ...part, lift: 0.14, droop: 0.6 }))),
+    hairTail: hair('Dunkle Quaste', 'Lange Borsten', BOAR, undefined, g.tassel(0.2)),
+    tongue: tongue('Lang und breit', { reach: 0.12, every: 11 }),
+  },
+  moose: {
+    hairFace: hair('Kehlbart, der wie eine Glocke unter dem Kinn hängt', 'Langes dunkles Fell', MOOSE, undefined, g.beard(0.26)),
+    tongue: tongue('Lang und breit', { reach: 0.14, every: 12 }),
+  },
+  beaver: {
+    hairFace: hair('Kurze, helle Schnurrhaare', 'Steife Tasthaare', 0xf3efe6, undefined, g.whiskers(0.22), STIFF),
+    tongue: tongue('Klein und rosa', { width: 0.85, reach: 0.05, every: 11 }),
   },
 };

@@ -34,6 +34,7 @@ export const SPECIES_CODES: Record<SpeciesId, number> = {
   gorilla: 58, parrot: 59, cheetah: 60, squirrel: 61, donkey: 62, raccoon: 63, whale: 64, orca: 65,
   seal: 66, sloth: 67, otter: 68, redPanda: 69, bee: 70, ladybug: 71, guineaPig: 72, hamster: 73,
   llama: 74, leopard: 75, blackPanther: 76, bat: 77, seahorse: 78, swan: 79, snail: 80, spider: 81,
+  crab: 82, clownfish: 83, velociraptor: 84, pterosaur: 85, chimpanzee: 86, wildBoar: 87, moose: 88, beaver: 89,
 };
 export const SLOT_CODES: Record<SlotId, number> = {
   legFrontLeft: 0, legFrontRight: 1, legHindLeft: 2, legHindRight: 3, tail: 4, nose: 5, mouth: 6, eyes: 7,

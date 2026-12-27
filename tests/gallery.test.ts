@@ -27,14 +27,14 @@ test('the order by quality names each species exactly once and starts with the b
 test('umlauts follow the German alphabet', () => {
   const [[title, names]] = labels('name');
   expect(title).toBeNull();
-  expect(names.slice(0, 6)).toEqual(['Adler', 'Affe', 'Bär', 'Biene', 'Brachiosaurus', 'Buckelwal']);
+  expect(names.slice(0, 6)).toEqual(['Adler', 'Affe', 'Bär', 'Biber', 'Biene', 'Brachiosaurus']);
   expect(names[names.length - 1]).toBe('Ziege');
 });
 
 test('groups keep the order of the animal list and are sorted inside', () => {
   const groups = labels('group');
   expect(groups.map(([title]) => title)).toEqual([...new Set(SPECIES_IDS.map((id) => catalog[id].group))]);
-  expect(groups[0][1]).toEqual(['Bär', 'Eichhörnchen', 'Eisbär', 'Elefant', 'Erdmännchen', 'Faultier', 'Fledermaus', 'Fuchs', 'Gepard', 'Hamster', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Koala', 'Leopard', 'Löwe', 'Mammut', 'Maus', 'Meerschweinchen', 'Otter', 'Panda', 'Roter Panda', 'Schwarzer Panther', 'Tiger', 'Waschbär', 'Wolf', 'Wombat']);
+  expect(groups[0][1]).toEqual(['Bär', 'Biber', 'Eichhörnchen', 'Eisbär', 'Elefant', 'Erdmännchen', 'Faultier', 'Fledermaus', 'Fuchs', 'Gepard', 'Hamster', 'Hase', 'Hund', 'Igel', 'Känguru', 'Katze', 'Koala', 'Leopard', 'Löwe', 'Mammut', 'Maus', 'Meerschweinchen', 'Otter', 'Panda', 'Roter Panda', 'Schwarzer Panther', 'Tiger', 'Waschbär', 'Wolf', 'Wombat']);
 });
 
 test('the newest species come first', () => {

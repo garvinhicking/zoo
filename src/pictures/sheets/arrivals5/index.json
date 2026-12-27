@@ -1,0 +1,173 @@
+{
+ "symbols": {
+  "crab": "176bo39ddym",
+  "clownfish": "tspmfvy86y",
+  "velociraptor": "1cq4qzl4dtu",
+  "pterosaur": "1ls1iwxwexg",
+  "chimpanzee": "1ux5q4yfkg0",
+  "wildBoar": "1tvqgiyqwja",
+  "moose": "2g87xf273gq",
+  "beaver": "198m9ryxszm"
+ },
+ "legFront": {
+  "crab": "2dj3rzczzfw",
+  "clownfish": "2zsr44j2zc",
+  "velociraptor": "la6f8d2buc",
+  "chimpanzee": "1heu7w17el3",
+  "wildBoar": "63i11ezqu0",
+  "moose": "1a12adpl7zc",
+  "beaver": "2gkb50klnd7"
+ },
+ "legHind": {
+  "crab": "1p4zhe0abgz",
+  "clownfish": "1f4ki1z5pcg",
+  "velociraptor": "lki6706lzo",
+  "pterosaur": "vh97cubtkv",
+  "chimpanzee": "28xb8706jen",
+  "wildBoar": "cakpjtou52",
+  "moose": "mue185w4yx",
+  "beaver": "u9vk8lql28"
+ },
+ "feet": {
+  "crab": "2bskqxlcj1b",
+  "clownfish": "ck8t51k62p",
+  "velociraptor": "59fifvzr8i",
+  "velociraptor:hind": "260hkr4hivg",
+  "pterosaur": "2f36kq7amrt",
+  "chimpanzee": "2e5a18h9r50",
+  "chimpanzee:hind": "9t0tsoaa8s",
+  "wildBoar": "l9chlrykdn",
+  "moose": "1yqxloyc9cu",
+  "beaver": "2bp720hpp2v",
+  "beaver:hind": "1wo1c5a45m7"
+ },
+ "tail": {
+  "clownfish": "1zqmdqkl211",
+  "velociraptor": "y74abareq7",
+  "pterosaur": "1f58188lyj9",
+  "wildBoar": "1aukd5zeh8v",
+  "moose": "20z063kcxi5",
+  "beaver": "1xx2sqslw6e"
+ },
+ "nose": {
+  "crab": "25qk9w31z1t",
+  "clownfish": "1ky9izq3zfg",
+  "velociraptor": "1pbg95wmjih",
+  "pterosaur": "1xfizbn4th5",
+  "chimpanzee": "1uva586cmah",
+  "wildBoar": "1tvrmu8gibb",
+  "moose": "ls8io3lyik",
+  "beaver": "7fkquezxa9"
+ },
+ "mouth": {
+  "crab": "2680bchsrf2",
+  "clownfish": "1k3w0m27be1",
+  "velociraptor": "f7ohshb6ps",
+  "pterosaur": "6n40k1nsef",
+  "chimpanzee": "1wq6rlf8pig",
+  "wildBoar": "xohg1sv133",
+  "moose": "igkvh9nii1",
+  "beaver": "24oa1kegbhe"
+ },
+ "eyes": {
+  "crab": "23cguy0ttdg",
+  "clownfish": "1oyxw7lqado",
+  "velociraptor": "178puns58rp",
+  "pterosaur": "zbh47dnsko",
+  "chimpanzee": "1j67shyi33c",
+  "wildBoar": "1kweqaaxxjn",
+  "moose": "2dbp64pyipf",
+  "beaver": "1j1cxfgye34"
+ },
+ "ear": {
+  "crab": "1pxmq7ttz78",
+  "clownfish": "2axwreppcos",
+  "velociraptor": "pustji5x6i",
+  "pterosaur": "277rps8eskz",
+  "chimpanzee": "1rfrud58gmr",
+  "wildBoar": "1k46rvd05ev",
+  "moose": "1oh1kfwuq6x",
+  "beaver": "ckhwrwthx1"
+ },
+ "chest": {
+  "crab": "11wa0c4xq7r",
+  "clownfish": "zcq0t9v2w6",
+  "velociraptor": "1qzlm3ftmyu",
+  "pterosaur": "oqp5wwm9d0",
+  "chimpanzee": "2cos2vz2elx",
+  "wildBoar": "wt1y5rfuq6",
+  "moose": "1t6ikqxjhoq",
+  "beaver": "15dqe55u3v8"
+ },
+ "belly": {
+  "crab": "1np78saxx9d",
+  "clownfish": "1la5xh909lo",
+  "velociraptor": "2j1j0pr5mk",
+  "pterosaur": "28g23gwgwo7",
+  "chimpanzee": "3zk4xxf9k2",
+  "wildBoar": "2cbf1ujacia",
+  "moose": "h0pz57nl5o",
+  "beaver": "20jjg3mqbuu"
+ },
+ "rump": {
+  "crab": "1zgauj1as5n",
+  "clownfish": "15jlt33jbcl",
+  "velociraptor": "l47a6sd7zh",
+  "pterosaur": "caavufpldu",
+  "chimpanzee": "1x9n287hw89",
+  "wildBoar": "x8xjmvhiyf",
+  "moose": "1aqnakd3chi",
+  "beaver": "1r2ciqdcz8l"
+ },
+ "head": {
+  "crab": "1hbjbvue8s3",
+  "clownfish": "1us4g937774",
+  "velociraptor": "2gnxvxdavlo",
+  "pterosaur": "1q9l84a9e3x",
+  "chimpanzee": "szxvvnim4i",
+  "wildBoar": "p7n55w9k6",
+  "moose": "12nqmprlcai",
+  "beaver": "dc68y8kl7m"
+ },
+ "horns": {
+  "crab": "1yeow16uoay",
+  "pterosaur": "1gbpm3ebxmr",
+  "moose": "18sbe553pl8"
+ },
+ "wings": {
+  "pterosaur": "1uwlvoi0jr1"
+ },
+ "hairHead": {
+  "velociraptor": "s3yqrsjvpz",
+  "chimpanzee": "1z7lc2tfxko",
+  "wildBoar": "lxm3e082b5"
+ },
+ "hairFace": {
+  "wildBoar": "1zjsp25pppf",
+  "moose": "dm9hv7t7ww",
+  "beaver": "4uql69c3j9"
+ },
+ "hairArms": {
+  "chimpanzee": "76z655ylvt"
+ },
+ "hairLegs": {
+  "chimpanzee": "265fvni8dqx"
+ },
+ "hairBelly": {
+  "wildBoar": "1xwbpqjl0qz"
+ },
+ "hairRump": {
+  "chimpanzee": "28zoqa5u4hc"
+ },
+ "hairTail": {
+  "wildBoar": "pfh7ahpog3"
+ },
+ "tongue": {
+  "velociraptor": "hhpnw1hmef",
+  "pterosaur": "1lstadikv8e",
+  "chimpanzee": "l9ycovm47u",
+  "wildBoar": "1ucxaf8ufgd",
+  "moose": "2bgqjciq39x",
+  "beaver": "1uaq4azkzqy"
+ }
+}

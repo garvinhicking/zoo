@@ -44,6 +44,7 @@ export const ARRIVAL_IDS = [
   'gorilla', 'parrot', 'cheetah', 'squirrel', 'donkey', 'raccoon', 'whale', 'orca',
   'seal', 'sloth', 'otter', 'redPanda', 'bee', 'ladybug', 'guineaPig', 'hamster',
   'llama', 'leopard', 'blackPanther', 'bat', 'seahorse', 'swan', 'snail', 'spider',
+  'crab', 'clownfish', 'velociraptor', 'pterosaur', 'chimpanzee', 'wildBoar', 'moose', 'beaver',
 ] as const;
 export type ArrivalId = (typeof ARRIVAL_IDS)[number];
 
