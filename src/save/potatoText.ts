@@ -1,6 +1,7 @@
 import { MAX_TEXT } from './animalText';
 import { readPlan, type PlanProblem } from '../potato/foreign';
 import type { PotatoPlan } from '../potato/plan';
+import { prunePlan } from '../potato/posture';
 import { cleanText } from '../share/animalLink';
 
 /** Marked like the text of an animal, but as version 2: a game that knows no creatures says that it is too old, not that the text is wrong. */
@@ -9,7 +10,7 @@ const VERSION = 2;
 
 export type ReadPotatoText = { ok: true; plan: PotatoPlan; name: string | null; replaced: boolean } | { ok: false; problem: PlanProblem };
 
-export const writePotatoText = (plan: PotatoPlan, name: string | null): string => JSON.stringify({ zoo: KIND, version: VERSION, name, potato: plan });
+export const writePotatoText = (plan: PotatoPlan, name: string | null): string => JSON.stringify({ zoo: KIND, version: VERSION, name, potato: prunePlan(plan) });
 
 /** Null if the text is about anything but a creature; `readText` then says what is wrong with it. Never throws. */
 export function readPotatoText(text: string): ReadPotatoText | null {

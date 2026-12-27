@@ -1,8 +1,7 @@
 import { Vector3 } from 'three';
 import { strengthOf, type Clay, type ClayKind } from '../clay/clay';
-import { Kneader, type Hit, type Vec } from '../clay/knead';
+import { Kneader, type Hit, type KneadData, type Vec } from '../clay/knead';
 import type { Stage } from '../render/stage';
-import type { MeshSuccess } from '../worker/meshJob';
 import type { IconName } from './icons';
 
 /** What a finger does to the clay. The order is that of the buttons. */
@@ -59,7 +58,7 @@ export class Fimo {
   tool: FimoTool = 'pull';
   size = 1;
   private kneader: Kneader | null = null;
-  private data: MeshSuccess | null = null;
+  private data: KneadData | null = null;
   private clay: Clay = [];
   private grip: Grip | null = null;
   private readonly origin = new Vector3();
@@ -89,7 +88,7 @@ export class Fimo {
     if (!now) return null;
     if (now.data !== this.data || !this.kneader) {
       this.data = now.data;
-      this.kneader = new Kneader(now.data, now.data.skeleton.shaping.clay);
+      this.kneader = new Kneader(now.data, now.clay);
       // A skin that was ordered before the last stroke does not know it yet.
       if (JSON.stringify(this.kneader.clay) !== JSON.stringify(this.clay)) this.kneader.set(this.clay);
       else this.clay = this.kneader.clay;

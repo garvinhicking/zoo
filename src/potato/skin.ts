@@ -1,9 +1,11 @@
 import type { Vec3 } from '../catalog';
+import type { Unkneaded } from '../clay/warp';
 import { linearRgb, paintBody, type Paint } from '../mesh/colors';
 import type { DetailMesh } from '../mesh/details';
 import { PERFORMANCE_TRIANGLE_LIMIT, cellSize, type DetailLevel, type RenderMode } from '../mesh/quality';
 import type { CreatureMesh } from '../mesh/surfaceNets';
 import type { Tissue } from '../mesh/tissue';
+import { kneadPotato } from './clay';
 import { pieceDetails, pieceMesh, type PieceMesh } from './donor';
 import { CARRIER_CODE, CORE_CODE, PotatoField, ladder, type ActivePieces } from './field';
 import { anyNormal, cross, matrix, rotate, scale as times, add, unit } from './math';
@@ -39,6 +41,8 @@ export interface PotatoBuild {
   triangles: number;
   /** Milliseconds that the build took. */
   duration: number;
+  /** Skin and details as they were before the clay of the plan moved them; missing without clay. */
+  unkneaded?: Unkneaded;
 }
 
 /** Triangles that a creature may have in high quality; more would take too long to build on a tablet. */
@@ -104,7 +108,11 @@ export function buildPotato(request: PotatoRequest): PotatoBuild {
   const limit = triangleLimit(skeleton.pieces.length, request.mode);
   for (let round = 0; ; round++) {
     const build = request.joint === 'soft' ? growTogether(skeleton, cell, segments) : plugTogether(skeleton, cell, segments, request.fragment === true);
-    if (build.triangles <= limit || round === 3) return { ...build, joint: request.joint, duration: performance.now() - start };
+    if (build.triangles <= limit || round === 3) {
+      // Clay comes last, as for animals: it moves the finished skin, whatever its mesh looks like.
+      const unkneaded = request.fragment === true ? undefined : kneadPotato({ skeleton, mesh: build.mesh, details: build.details });
+      return { ...build, joint: request.joint, ...(unkneaded && { unkneaded }), duration: performance.now() - start };
+    }
     // Coarser by what is missing. Eyes, teeth and feathers hardly get smaller, so the skin gives way for them.
     const detailTriangles = build.details.indices.length / 3;
     if (detailTriangles > limit * 0.4 && segments > 3) segments = Math.max(3, Math.floor(segments * 0.7));

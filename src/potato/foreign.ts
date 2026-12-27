@@ -1,5 +1,6 @@
 import { SPECIES_IDS, type SpeciesId, type Vec3 } from '../catalog/types';
 import { pieceDef } from './donor';
+import { prunePlan } from './posture';
 import { PLAN_VERSION, POTATO_KINDS, countPieces, repairPlan, type PotatoKind, type PotatoPlan } from './plan';
 
 /** Built parts, mirrored copies included, that a creature from somebody else may have. More would hold up a tablet for a long time. */
@@ -76,7 +77,8 @@ export function readPlan(data: unknown): ReadPlan {
     replaced = true;
     return { ...part, species: [...common, STANDS_IN[kind] ?? 'dog'].find((other) => pieceDef(kind, other)) };
   });
-  const plan = repairPlan({ parts: suited, holes });
+  const { pose, weights, kneading } = data;
+  const plan = repairPlan({ parts: suited, holes, pose, weights, kneading });
   if (countPieces(plan) > MAX_PIECES) return failed('large');
   // No hole hangs in the air far away from the part that carries it.
   const carriers = new Map(plan.parts.map((part) => [part.id, part]));
@@ -90,7 +92,7 @@ export function readPlan(data: unknown): ReadPlan {
     return away <= most ? at : (at.map((value, a) => middle[a] + ((value - middle[a]) * most) / away) as unknown as Vec3);
   };
   const near = <T extends { on?: string; at?: Vec3 }>(one: T): T => (one.on !== undefined && one.at ? { ...one, at: within(one.on, one.at) } : one);
-  return { ok: true, plan: repairPlan({ parts: plan.parts.map(near), holes: plan.holes?.map(near) }), replaced };
+  return { ok: true, plan: prunePlan(repairPlan({ ...plan, parts: plan.parts.map(near), holes: plan.holes?.map(near) })), replaced };
 }
 
 /** A creature out of the storage of this browser: quick, because whole lists are read again and again. Null if nothing can be built from it. */

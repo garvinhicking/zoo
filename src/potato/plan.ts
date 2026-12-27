@@ -1,5 +1,7 @@
 import { SPECIES_IDS, type SpeciesId, type Vec3 } from '../catalog/types';
+import type { Clay } from '../clay/clay';
 import { unit } from './math';
+import { extrasOf, prunePlan, renameExtras, tidyExtras, withExtras, type PlanPose, type PlanWeights } from './posture';
 
 /**
  * What a part of a potato creature is made from: a place on the body of a species.
@@ -59,14 +61,20 @@ export interface FreeHole extends Hole {
  * A creature as a tree of parts. The first part is the root: a belly.
  *
  * Everything that is added about a creature later on becomes an optional field beside `parts`, with the ids of parts as
- * keys (`id~1` for a mirrored copy, as in `Piece.id`): `pose` for joints, `weights` and `kneading` are reserved for the change
- * `kartoffel-uebernehmen`. They need no new `version`, because older code drops fields that it does not know. A change of
- * the plan that removes or renames parts (`removePart`, `attachParts`, `compactPlan`) has to take them along.
+ * keys (`id~1` for a mirrored copy, as in `Piece.id`): `pose` for joints, `weights` and `kneading`, see `posture.ts`. They
+ * need no new `version`, because older code drops fields that it does not know. Every change of the plan takes them along.
+ * What belongs to a part that was pulled off stays until `prunePlan` or the next new part, so that a part that is plugged
+ * in again has still got its bends and its clay.
  */
 export interface PotatoPlan {
   version: typeof PLAN_VERSION;
   parts: PotatoPart[];
   holes?: FreeHole[];
+  /** Joints that were moved in the normal mode. */
+  pose?: PlanPose;
+  weights?: PlanWeights;
+  /** Skin that was kneaded; `part` of a stroke is `clayPart(piece id)`. */
+  kneading?: Clay;
 }
 
 export const EMPTY_PLAN: PotatoPlan = { version: PLAN_VERSION, parts: [] };
@@ -182,7 +190,7 @@ export function repairPlan(given: unknown): PotatoPlan {
     used.add(id);
     holes.push({ id, on: hole.on, at: point(hole.at), dir: direction(hole.dir) });
   }
-  return { version: PLAN_VERSION, parts, ...(holes.length > 0 ? { holes } : {}) };
+  return { version: PLAN_VERSION, parts, ...(holes.length > 0 ? { holes } : {}), ...tidyExtras(source) };
 }
 
 export const planToJson = (plan: PotatoPlan): string => JSON.stringify(plan);
@@ -238,8 +246,10 @@ export function startPlan(species: SpeciesId, scale = 1): PotatoPlan {
 
 /** Plugs a part into a hole of `on` and returns the new plan and the id of the part. */
 export function addPart(plan: PotatoPlan, part: Omit<PotatoPart, 'id' | 'on' | 'at' | 'dir'>, on: string, hole: Hole): { plan: PotatoPlan; id: string } {
-  const id = nextId(plan);
-  return { id, plan: repairPlan({ ...plan, parts: [...plan.parts, { ...part, id, on, ...tidyHole(hole) }] }) };
+  // Ids are used again: nothing of a part that is gone may stick to the new one.
+  const tidy = prunePlan(plan);
+  const id = nextId(tidy);
+  return { id, plan: repairPlan({ ...tidy, parts: [...tidy.parts, { ...part, id, on, ...tidyHole(hole) }] }) };
 }
 
 /** Pulls a part off. `taken` is what came along, ready for `attachParts`; free holes on it are lost. */
@@ -248,7 +258,7 @@ export function removePart(plan: PotatoPlan, id: string): { plan: PotatoPlan; ta
   const gone = new Set(taken.map((part) => part.id));
   if (plan.parts[0]?.id === id) return { plan: { version: PLAN_VERSION, parts: [] }, taken };
   const holes = (plan.holes ?? []).filter((hole) => !gone.has(hole.on));
-  return { taken, plan: { version: PLAN_VERSION, parts: plan.parts.filter((part) => !gone.has(part.id)), ...(holes.length > 0 ? { holes } : {}) } };
+  return { taken, plan: { version: PLAN_VERSION, parts: plan.parts.filter((part) => !gone.has(part.id)), ...(holes.length > 0 ? { holes } : {}), ...extrasOf(plan) } };
 }
 
 /** Plugs parts that were pulled off into another hole. Their ids stay, unless the plan has got them again meanwhile. */
@@ -263,8 +273,12 @@ export function attachParts(plan: PotatoPlan, taken: readonly PotatoPart[], on: 
     used.push(id);
   }
   const [first, ...rest] = taken;
+  // Whatever belongs to a part that had to get another name goes along with it.
+  const moved = [...names].some(([from, to]) => from !== to);
+  const others = new Map(plan.parts.filter((part) => !names.has(part.id)).map((part) => [part.id, part.id]));
+  const extras = moved ? renameExtras(extrasOf(plan), new Map([...others, ...names])) : extrasOf(plan);
   return repairPlan({
-    ...plan,
+    ...withExtras(plan, extras),
     parts: [...plan.parts, { ...first, id: names.get(first.id), on, ...tidyHole(hole) }, ...rest.map((part) => ({ ...part, id: names.get(part.id), on: names.get(part.on ?? '') }))],
   });
 }

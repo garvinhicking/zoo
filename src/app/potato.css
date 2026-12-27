@@ -1,5 +1,5 @@
 /* The workshop of the potato mode. Everything here only shows while `body` has the class `potato`. */
-.potato :is(#parts-toggle, #animals-toggle), .potato:not(.potato-trying) :is(#flat-toggle, #scenery-toggle) { display: none; }
+.potato #parts-toggle, .potato:not(.potato-standing) #animals-toggle, .potato:not(.potato-trying) :is(#flat-toggle, #scenery-toggle) { display: none; }
 body { --potato-bottom: 0px; --potato-left: 0px; }
 
 #potato {
@@ -54,7 +54,7 @@ body { --potato-bottom: 0px; --potato-left: 0px; }
 #potato-next:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 
 /* The bar of the animals, with the way back to building instead of the tools that only animals have. */
-.potato #motion .tool { display: none; }
+.potato:not(.potato-standing) #motion .tool { display: none; }
 #potato-try { display: flex; }
 #motion #potato-try #potato-build { height: 46px; border-radius: 10px; box-shadow: none; color: #fff; }
 

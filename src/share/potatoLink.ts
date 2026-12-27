@@ -1,6 +1,8 @@
 import { SPECIES_IDS, type Vec3 } from '../catalog/types';
 import { DIRECTION_STEPS, PLACE_STEP, compactPlan, fromPlane, fromSquare, isCentred, toPlane, toSquare } from '../potato/compact';
+import { CLAY_KINDS, strongest, type Clay } from '../clay/clay';
 import { readPlan, type PlanProblem } from '../potato/foreign';
+import { clayPart, jointKey, nameOfJoint, pieceOfClay, pieceOfJoint } from '../potato/posture';
 import { POTATO_KINDS, type Hole, type PotatoPart, type PotatoPlan } from '../potato/plan';
 import { SECTION, SPECIES_CODES, addressOf, cleanText, pack, readName, readSections, sealLink, unsealLink } from './animalLink';
 
@@ -13,7 +15,8 @@ import { SECTION, SPECIES_CODES, addressOf, cleanText, pack, readName, readSecti
  * exist, so they ask for a newer version instead of calling the link damaged.
  *
  * Section 12 has sections of its own, written like those of the link (number, length, content). Whatever this version
- * does not know is skipped, so a creature can get new properties without spoiling any link: see `BLOCK`.
+ * does not know is skipped, so a creature can get new properties without spoiling any link: see `BLOCK`. Beside the plan
+ * these are the joints that were moved, the weights and the kneaded skin of the normal mode.
  *
  * The plan is a row of bits, the highest of each byte first. Links live forever: never change the meaning of a bit,
  * raise `FORMAT` instead and go on reading the older one.
@@ -29,11 +32,31 @@ const FORMAT = 1;
 /** Sections within section 12. Only append, never change or reuse a number. All but the plan name parts by their place in it. */
 export const BLOCK = {
   plan: 1,
-  /** Reserved for the change `kartoffel-uebernehmen`: joints that were moved, weights, and kneaded skin, each by part and mirrored copy. */
+  /** Joints that were moved, weights, and kneaded skin, each by part and mirrored copy, see `packPose`, `packWeights` and `packKneading`. */
   pose: 2,
   weights: 3,
   kneading: 4,
 } as const;
+
+/**
+ * Names of the joints of a pose; the place in this list is the number in a link. Only append. These are the bones of all
+ * donors and what `posture.ts` adds to them. A joint that is missing here would be lost in a link: the test
+ * "knows every joint" fails then.
+ */
+export const JOINT_NAMES = [
+  'core', 'step', 'shift', 'pelvis', 'spine', 'chest', 'neck', 'nape', 'head',
+  'legFrontLeft.upper', 'legFrontLeft.lower', 'legFrontLeft.foot', 'legFrontLeft.hand', 'legFrontRight.upper', 'legFrontRight.lower', 'legFrontRight.foot', 'legFrontRight.hand',
+  'legHindLeft.upper', 'legHindLeft.lower', 'legHindLeft.foot', 'legHindRight.upper', 'legHindRight.lower', 'legHindRight.foot',
+  'mouth.jaw', 'mouth.skull', 'mouth.snout', 'mouth.arm1', 'mouth.arm2', 'tongue.t0', 'tongue.t1', 'tongue.t2',
+  'nose.seg0', 'nose.seg1', 'nose.seg2', 'nose.seg3', 'nose.seg4', 'nose.seg5', 'nose.tip',
+  'earLeft.base', 'earLeft.tip', 'earRight.base', 'earRight.tip', 'eyes.left', 'eyes.leftLid', 'eyes.right', 'eyes.rightLid', 'horns.base',
+  'tail.seg0', 'tail.seg1', 'tail.seg2', 'tail.seg3', 'tail.seg4', 'tail.seg5', 'tail.seg6', 'tail.seg7', 'tail.seg8',
+  'wings.armL', 'wings.handL', 'wings.tipL', 'wings.armR', 'wings.handR', 'wings.tipR',
+] as const;
+/** Format of the three blocks beside the plan; a newer one is skipped. */
+const EXTRAS_FORMAT = 1;
+/** Longest row of mirror images that a piece can name. */
+const TWIN_BITS = 5;
 /** Section 1 with one slot of a species that is no species, see above. */
 export const NO_SPECIES = 255;
 const FOR_OLDER_VERSIONS = [1, NO_SPECIES, 0];
@@ -179,9 +202,160 @@ function unpackPlan(bytes: ArrayLike<number>): { version: number; parts: Record<
   return { version: 1, parts, holes };
 }
 
-/** The part of a link behind the `#`. The same creature always gives the same text. */
-export function encodePotato(plan: PotatoPlan, name: string | null = null): string {
-  return sealLink([[SECTION.parts, FOR_OLDER_VERSIONS], [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.potato, pack([[BLOCK.plan, packPlan(plan)]])]]);
+/**
+ * A piece in bits: its part by its place in the plan, then how many mirror images lie on its way (5 bits) and which they
+ * are. All three blocks begin with 4 bits of format and 12 bits for the number of entries.
+ */
+function putPiece(out: BitWriter, piece: string, parts: number): boolean {
+  const [id, twin = ''] = piece.split('~');
+  const place = parseInt(id, 36);
+  if (!(place < parts) || twin.length >= 2 ** TWIN_BITS) return false;
+  out.put(place, bitsFor(parts));
+  out.put(twin.length, TWIN_BITS);
+  for (const bit of twin) out.flag(bit === '1');
+  return true;
+}
+
+function takePiece(from: BitReader, parts: number): string {
+  const place = from.take(bitsFor(parts));
+  const twin = Array.from({ length: from.take(TWIN_BITS) }, () => (from.flag() ? '1' : '0')).join('');
+  return place.toString(36) + (twin ? `~${twin}` : '');
+}
+
+/** Opens a block: null for one of a format that this version does not know. */
+function begin(bytes: ArrayLike<number>): { from: BitReader; count: number } | null {
+  const from = new BitReader(bytes);
+  return from.take(4) === EXTRAS_FORMAT ? { from, count: from.take(12) } : null;
+}
+
+function started(count: number): BitWriter {
+  const out = new BitWriter();
+  out.put(EXTRAS_FORMAT, 4);
+  out.put(count, 12);
+  return out;
+}
+
+/** Joints: the piece, 8 bits for the name of the joint, 3 bits for the axes that are not zero, 8 bits for each of those. */
+function packPose(pose: NonNullable<PotatoPlan['pose']>, parts: number): number[] {
+  const entries = Object.entries(pose).filter(([key]) => (JOINT_NAMES as readonly string[]).includes(nameOfJoint(key))).slice(0, 4095);
+  const out = started(entries.length);
+  for (const [key, value] of entries) {
+    putPiece(out, pieceOfJoint(key), parts);
+    out.put((JOINT_NAMES as readonly string[]).indexOf(nameOfJoint(key)), 8);
+    for (const v of value) out.flag(v !== 0);
+    for (const v of value) if (v !== 0) out.put(v + 128, 8);
+  }
+  return out.bytes;
+}
+
+function unpackPose(bytes: ArrayLike<number>, parts: number): Record<string, number[]> | undefined {
+  const block = begin(bytes);
+  if (!block) return undefined;
+  const pose: Record<string, number[]> = {};
+  for (let i = 0; i < block.count; i++) {
+    const piece = takePiece(block.from, parts);
+    const joint = JOINT_NAMES[block.from.take(8)];
+    const used = [block.from.flag(), block.from.flag(), block.from.flag()];
+    const value = used.map((one) => (one ? block.from.take(8) - 128 : 0));
+    // A joint that only a newer version knows.
+    if (joint) pose[jointKey(piece, joint)] = value;
+  }
+  return pose;
+}
+
+/** Weights: the piece and 4 bits, the weight plus 4. */
+function packWeights(weights: NonNullable<PotatoPlan['weights']>, parts: number): number[] {
+  const entries = Object.entries(weights).slice(0, 4095);
+  const out = started(entries.length);
+  for (const [piece, weight] of entries) {
+    putPiece(out, piece, parts);
+    out.put(weight + 4, 4);
+  }
+  return out.bytes;
+}
+
+function unpackWeights(bytes: ArrayLike<number>, parts: number): Record<string, number> | undefined {
+  const block = begin(bytes);
+  if (!block) return undefined;
+  return Object.fromEntries(Array.from({ length: block.count }, () => [takePiece(block.from, parts), block.from.take(4) - 4]));
+}
+
+/** Clay: the piece, 2 bits kind, 6 size, three times 16 for the place, three times 8 for the way, and twice 8 for the direction of a pull. */
+function packKneading(clay: Clay, parts: number): number[] {
+  const out = started(clay.length);
+  for (const stroke of clay) {
+    putPiece(out, pieceOfClay(stroke.part) ?? '0', parts);
+    out.put(CLAY_KINDS.indexOf(stroke.kind), 2);
+    out.put(stroke.size, 6);
+    for (const v of stroke.at) out.put(v + 32768, 16);
+    for (const v of stroke.way) out.put(v + 128, 8);
+    if (stroke.kind === 'pull') for (const v of stroke.up ?? [0, 0]) out.put(v + 128, 8);
+  }
+  return out.bytes;
+}
+
+function unpackKneading(bytes: ArrayLike<number>, parts: number): unknown[] | undefined {
+  const block = begin(bytes);
+  if (!block) return undefined;
+  const { from } = block;
+  return Array.from({ length: block.count }, () => {
+    const part = clayPart(takePiece(from, parts));
+    const kind = CLAY_KINDS[from.take(2)];
+    const size = from.take(6);
+    const at = [from.take(16) - 32768, from.take(16) - 32768, from.take(16) - 32768];
+    const way = [from.take(8) - 128, from.take(8) - 128, from.take(8) - 128];
+    return { part, kind, size, at, way, ...(kind === 'pull' && { up: [from.take(8) - 128, from.take(8) - 128] }) };
+  });
+}
+
+/** Reads one of the blocks beside the plan. A block that is damaged or newer leaves the creature without it. */
+function extra<T>(bytes: Uint8Array | undefined, read: (bytes: ArrayLike<number>) => T | undefined): T | undefined {
+  if (!bytes) return undefined;
+  try {
+    return read(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The part of a link behind the `#`. The same creature always gives the same text. `strokes` leaves out all but the
+ * strongest strokes of its clay, for a code that a camera can still read.
+ */
+export function encodePotato(given: PotatoPlan, name: string | null = null, strokes = Infinity): string {
+  const plan = compactPlan(given);
+  const count = plan.parts.length;
+  const clay = strongest(plan.kneading ?? [], strokes);
+  const blocks: [number, number[]][] = [[BLOCK.plan, packPlan(plan)]];
+  if (plan.pose) blocks.push([BLOCK.pose, packPose(plan.pose, count)]);
+  if (plan.weights) blocks.push([BLOCK.weights, packWeights(plan.weights, count)]);
+  if (clay.length > 0) blocks.push([BLOCK.kneading, packKneading(clay, count)]);
+  return sealLink([[SECTION.parts, FOR_OLDER_VERSIONS], [SECTION.name, name ? new TextEncoder().encode(cleanText(name)) : []], [SECTION.potato, pack(blocks)]]);
+}
+
+export interface SharedPotato {
+  url: [string, string];
+  /** Strokes of clay that the creature has, and how many of them the address tells. */
+  strokes: number;
+  told: number;
+}
+
+/**
+ * Address of a creature that a phone can still read from the screen, if there is one: its weakest strokes of clay are left
+ * out until the code fits, as for animals. A creature that is too large even without clay keeps all of it.
+ */
+export function sharedPotatoUrl(address: string, plan: PotatoPlan, name: string | null, fits: (prefix: string, code: string) => boolean): SharedPotato {
+  const strokes = plan.kneading?.length ?? 0;
+  const withStrokes = (count: number) => addressOf(address, encodePotato(plan, name, count));
+  const whole = withStrokes(strokes);
+  if (strokes === 0 || fits(...whole) || !fits(...withStrokes(0))) return { url: whole, strokes, told: strokes };
+  let [low, high] = [0, strokes - 1];
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (fits(...withStrokes(middle))) low = middle;
+    else high = middle - 1;
+  }
+  return { url: withStrokes(low), strokes, told: low };
 }
 
 /** The address that is open right now with a creature behind the `#`, in the two halves that `qrPath` expects. */
@@ -199,7 +373,14 @@ export function readPotatoLink(hash: string): ReadPotatoLink | null {
     // Without a plan that this version knows the rest means nothing.
     const raw = bits && unpackPlan(bits);
     if (!raw) return { ok: false, problem: 'newer' };
-    const read = readPlan(raw);
+    const blocks = readSections(packed);
+    const count = raw.parts.length;
+    const read = readPlan({
+      ...raw,
+      pose: extra(blocks.get(BLOCK.pose), (bytes) => unpackPose(bytes, count)),
+      weights: extra(blocks.get(BLOCK.weights), (bytes) => unpackWeights(bytes, count)),
+      kneading: extra(blocks.get(BLOCK.kneading), (bytes) => unpackKneading(bytes, count)),
+    });
     return read.ok ? { ...read, name: readName(sections.get(SECTION.name)) } : read;
   } catch {
     return { ok: false, problem: 'damaged' };

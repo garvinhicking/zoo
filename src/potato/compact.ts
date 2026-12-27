@@ -2,6 +2,7 @@ import type { Vec3 } from '../catalog/types';
 import { pieceDef, type PieceDef } from './donor';
 import { arc, axisAngle, dot, inverse, multiply, unit, type Quat } from './math';
 import { mirrorsApart, repairPlan, type Hole, type PotatoPart, type PotatoPlan } from './plan';
+import { extrasOf, extrasText, prunePlan, renameExtras } from './posture';
 
 /**
  * The precision in which creatures travel in links: a plan that `compactPlan` has rounded once stays as it is ever after,
@@ -82,11 +83,12 @@ function compactPart(part: PotatoPart): PotatoPart {
 }
 
 /** The plan as a link carries it: rounded, with ids in the order of its parts. Done twice it is the same as done once. */
-export function compactPlan(plan: PotatoPlan): PotatoPlan {
+export function compactPlan(given: PotatoPlan): PotatoPlan {
+  const plan = prunePlan(given);
   const names = new Map(plan.parts.map((part, i) => [part.id, i.toString(36)]));
   const rename = (id: string | undefined) => (id === undefined ? undefined : names.get(id));
   const holes = (plan.holes ?? []).map((hole, i) => ({ ...compactPart({ ...hole, kind: 'body', species: 'elephant' }), id: (plan.parts.length + i).toString(36), on: rename(hole.on) }));
-  return repairPlan({ parts: plan.parts.map((part) => ({ ...compactPart(part), id: rename(part.id), on: rename(part.on) })), holes });
+  return repairPlan({ parts: plan.parts.map((part) => ({ ...compactPart(part), id: rename(part.id), on: rename(part.on) })), holes, ...renameExtras(extrasOf(plan), names) });
 }
 
 /**
@@ -107,6 +109,8 @@ export function isSamePlan(a: PotatoPlan, b: PotatoPlan): boolean {
     turned ||= p.turn !== q.turn;
   }
   if (!ah.every((hole, i) => sits(hole, bh[i]))) return false;
+  const extras = (plan: PotatoPlan) => extrasText(renameExtras(extrasOf(prunePlan(plan)), new Map(plan.parts.map(({ id }, i) => [id, i.toString(36)]))));
+  if (extras(a) !== extras(b)) return false;
   if (!turned) return true;
   // Rounding makes up for a twist now and then, see `compactPart`.
   const turns = ({ parts }: PotatoPlan) => compactPlan({ version: 1, parts }).parts.map(({ turn }) => turn ?? 0).join();

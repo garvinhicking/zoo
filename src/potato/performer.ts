@@ -18,6 +18,8 @@ export class PotatoPerformer {
   motion: Motion = 'walk';
   /** Everything stops in the middle of its movement and can be looked at from all sides. */
   paused = false;
+  /** Stands still whatever its motion is, as an animal does while somebody changes one of its parts. */
+  resting = false;
   /** From 0, lying as it was built, to 1. */
   rising = 1;
   /** How far the camera has followed. */
@@ -59,7 +61,7 @@ export class PotatoPerformer {
     if (!this.own || this.paused) return;
     const poser = actor?.poser;
     this.rising = Math.min(1, this.rising + dt / RISING);
-    this.own = advanceMotion(this.own, dt, this.rising < 1 ? 'stand' : this.motion, poser?.stride ?? 1, poser?.heft.tempo ?? 1);
+    this.own = advanceMotion(this.own, dt, this.rising < 1 || this.resting ? 'stand' : this.motion, poser?.stride ?? 1, poser?.heft.tempo ?? 1);
   }
 
   /** Poses an actor on its ground. `lift` is the height at which it lay before it began to get up. */

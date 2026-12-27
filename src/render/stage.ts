@@ -4,7 +4,6 @@ import {
   DirectionalLight,
   Fog,
   HemisphereLight,
-  Matrix4,
   Mesh,
   type Object3D,
   PCFSoftShadowMap,
@@ -17,6 +16,9 @@ import { initialMotion, type MotionState } from '../animation/motion';
 import { Poser } from '../animation/poser';
 import { SoftBody } from '../animation/softBody';
 import { Squish } from '../animation/squish';
+import type { Clay } from '../clay/clay';
+import type { KneadData } from '../clay/knead';
+import { boneMatrices } from './boneMatrices';
 import type { RenderMode } from '../mesh/quality';
 import type { Scenery } from '../scenery/scenery';
 import { LEVEL, hullAt, waterline, type Hull, type Terrain } from '../scenery/terrain';
@@ -59,6 +61,25 @@ export interface Guest {
   group: Object3D;
   /** How far the camera has followed it. */
   follow: Vector3;
+  /** What fingers can do to it, as to an animal: pull it like rubber and knead its skin. Missing for one that is only looked at. */
+  touch?: GuestTouch;
+}
+
+export interface GuestTouch {
+  /** The body of rubber, resting in the pose of this moment. */
+  squish(): Squish | null;
+  kneading(): Kneading | null;
+  reshape(skin: readonly [number, number] | null, details: readonly [number, number] | null, done: boolean): void;
+  stride: number;
+  tempo: number;
+  ease: number;
+}
+
+/** A body for kneading: what it is made of, its clay, and where its bones are right now, see `boneMatrices`. */
+export interface Kneading {
+  data: KneadData;
+  clay: Clay | undefined;
+  matrices: Float32Array;
 }
 
 /** Everything that lives on the GPU. A mode change replaces the whole stage. */
@@ -367,16 +388,16 @@ export class Stage {
 
   /** Length of the steps and pace of the legs, which depend on pose and weights. */
   get stride(): number {
-    return this.animals[0]?.poser.stride ?? 1;
+    return this.guest?.touch?.stride ?? this.animals[0]?.poser.stride ?? 1;
   }
 
   get tempo(): number {
-    return this.animals[0]?.poser.heft.tempo ?? 1;
+    return this.guest?.touch?.tempo ?? this.animals[0]?.poser.heft.tempo ?? 1;
   }
 
   /** Current share of the idle movement. */
   get ease(): number {
-    return this.animals[0]?.poser.ease ?? 1;
+    return this.guest?.touch?.ease ?? this.animals[0]?.poser.ease ?? 1;
   }
 
   /** Gives back all memory of the current animal. */
@@ -514,7 +535,7 @@ export class Stage {
 
   /** Screen position of a joint and its distance to the camera. */
   projectBone(bone: number, offset: Vector3): { x: number; y: number; distance: number; point: Vector3 } | null {
-    const poser = this.animals[0]?.poser;
+    const poser = this.guest?.poser ?? this.animals[0]?.poser;
     if (!poser) return null;
     const point = this.placeOn(poser, bone, offset.x, offset.y, offset.z, offset.clone());
     const distance = point.distanceTo(this.eye);
@@ -525,7 +546,7 @@ export class Stage {
 
   /** Like `projectBone`, but fills `out` with screen position and distance, so that it can run for many points per frame. False behind the camera. */
   locate(bone: number, [x, y, z]: readonly [number, number, number], out: { x: number; y: number; distance: number }): boolean {
-    const poser = this.animals[0]?.poser;
+    const poser = this.guest?.poser ?? this.animals[0]?.poser;
     if (!poser) return false;
     const point = this.placeOn(poser, bone, x, y, z, this.spot);
     out.distance = point.distanceTo(this.eye);
@@ -536,7 +557,14 @@ export class Stage {
   }
 
   /** Where a point of a bone is in the picture, also on a bone that is stretched. */
-  private placeOn(poser: Poser, bone: number, x: number, y: number, z: number, out: Vector3): Vector3 {
+  private placeOn(poser: Guest['poser'], bone: number, x: number, y: number, z: number, out: Vector3): Vector3 {
+    if (poser === this.guest?.poser) {
+      const rubber = this.guest.touch?.squish();
+      if (rubber?.active) return rubber.place(bone, x, y, z, out);
+      // A creature may have been built anew since the points were made.
+      if (!poser.worldRotation[bone]) return out.set(x, y, z);
+      return out.set(x, y, z).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]).add(this.guest.group.position);
+    }
     const squish = this.animals[0].squish;
     if (squish?.active && poser === this.animals[0].poser) return squish.place(bone, x, y, z, out);
     return out.set(x, y, z).applyQuaternion(poser.worldRotation[bone]).add(poser.worldPosition[bone]);
@@ -547,6 +575,7 @@ export class Stage {
    * pose of this moment. Null while several animals or none are shown.
    */
   get squish(): Squish | null {
+    if (this.guest) return this.guest.touch?.squish() ?? null;
     const animal = this.count === 1 ? this.animals[0] : undefined;
     if (!animal || !this.geometry) return null;
     const { skeleton } = this.geometry.data;
@@ -559,26 +588,17 @@ export class Stage {
    * The single animal for kneading: what it is made of, and twelve numbers per bone that move a point of the built
    * animal to where it is in the picture right now. Null while several animals or none are shown.
    */
-  kneading(): { data: MeshSuccess; matrices: Float32Array } | null {
+  kneading(): Kneading | null {
+    if (this.guest) return this.guest.touch?.kneading() ?? null;
     const animal = this.count === 1 ? this.animals[0] : undefined;
     if (!animal || !this.geometry) return null;
     const { data } = this.geometry;
-    const { bones } = data.skeleton;
-    const { worldRotation, worldPosition } = animal.poser;
-    const matrices = new Float32Array(bones.length * 12);
-    const turned = new Matrix4();
-    bones.forEach(({ rest }, i) => {
-      const e = turned.makeRotationFromQuaternion(worldRotation[i]).elements;
-      for (let row = 0; row < 3; row++) {
-        const [a, b, c] = [e[row], e[row + 4], e[row + 8]];
-        matrices.set([a, b, c, worldPosition[i].getComponent(row) - a * rest[0] - b * rest[1] - c * rest[2]], i * 12 + row * 4);
-      }
-    });
-    return { data, matrices };
+    return { data, clay: data.skeleton.shaping.clay, matrices: boneMatrices(data.skeleton.bones, animal.poser.worldRotation, animal.poser.worldPosition) };
   }
 
   /** Shows skin that has been kneaded, see `CreatureGeometry.reshape`. `done` also measures the animal again. */
   reshape(skin: readonly [number, number] | null, details: readonly [number, number] | null, done: boolean): void {
+    if (this.guest) return this.guest.touch?.reshape(skin, details, done);
     if (!this.geometry) return;
     this.geometry.reshape(skin, details);
     if (done && this.flat) this.boxes = boxesOfBones(this.geometry.data);

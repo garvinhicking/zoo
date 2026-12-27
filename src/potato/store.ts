@@ -60,5 +60,7 @@ export const loadSound = (storage: Reads): boolean => read(storage, SOUND_KEY) !
 export const saveSound = (storage: Writes, on: boolean): boolean => write(storage, SOUND_KEY, on ? 'yes' : 'no');
 
 /** Whether the mode was open when the page was left. */
-export const loadOpen = (storage: Reads): boolean => read(storage, OPEN_KEY) === 'yes';
-export const saveOpen = (storage: Writes, open: boolean): boolean => write(storage, OPEN_KEY, open ? 'yes' : 'no');
+export const loadOpen = (storage: Reads): boolean => ['yes', 'own'].includes(read(storage, OPEN_KEY) ?? '');
+/** Whether the creature stood in the normal mode of the game then, instead of lying on the bench. */
+export const loadStanding = (storage: Reads): boolean => read(storage, OPEN_KEY) === 'own';
+export const saveOpen = (storage: Writes, open: boolean, standing = false): boolean => write(storage, OPEN_KEY, open ? (standing ? 'own' : 'yes') : 'no');

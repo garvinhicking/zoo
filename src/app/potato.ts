@@ -17,7 +17,9 @@ import { seat, toWorld, type Piece } from '../potato/skeleton';
 import { buildPotato, type Joint, type PotatoBuild } from '../potato/skin';
 import { SkinClient, type SkinWorker } from '../potato/skinClient';
 import { adoptSkin } from '../potato/skinJob';
-import { loadJoint, loadOpen, loadSound, loadWorkshop, saveJoint, saveOpen, saveSound, saveWorkshop } from '../potato/store';
+import { loadJoint, loadOpen, loadSound, loadStanding, loadWorkshop, saveJoint, saveOpen, saveSound, saveWorkshop } from '../potato/store';
+import { prunePlan, tidyKneading, tidyPlanPose, tidyPlanWeights, withExtras } from '../potato/posture';
+import type { Clay } from '../clay/clay';
 import { SIZE_STEP, TURN_STEP, Workshop, heldPlan, isHanded, landsRight, resized, turned, type Held } from '../potato/workshop';
 import type { CreatureGeometry } from '../render/creature';
 import type { Stage } from '../render/stage';
@@ -58,6 +60,10 @@ export interface PotatoHost {
   changed(): void;
   /** The last picture disappears softly instead of at once. */
   fade(): void;
+  /** The creature has left the workshop for the normal mode of the game; `fresh` if it was not there a moment ago. */
+  stood?(fresh: boolean): void;
+  /** The creature has another skin or other bones: whoever shows points at it reads them again. */
+  rebuilt?(): void;
 }
 
 /** Kinds in the order of their tabs: what a creature needs first comes first. */
@@ -195,6 +201,15 @@ export class Potato {
   private joint: Joint;
   private open = false;
   private trying = false;
+  /**
+   * The creature stands in the normal mode of the game and is edited there like an animal. It moves as while it is tried
+   * out, so `trying` is set as well; only the bars of the workshop are gone.
+   */
+  private standing = false;
+  /** The grown skin is live and was kneaded by hand; the one with plugs below it does not know that clay yet. */
+  private mainStale = false;
+  /** Clay of the plan for which the grown skin was ordered. */
+  private softClay = '';
   private readonly performer = new PotatoPerformer();
   private readonly shelf: PotatoShelf;
   /** The actor that the stage knows as its guest. */
@@ -298,6 +313,114 @@ export class Potato {
     return this.open && this.trying;
   }
 
+  get isStanding(): boolean {
+    return this.open && this.standing;
+  }
+
+  // --- the creature in the normal mode of the game -----------------------------
+
+  /** The plan as it is built right now. */
+  get plan(): PotatoPlan {
+    return this.ws.plan;
+  }
+
+  get canUndo(): boolean {
+    return this.ws.canUndo;
+  }
+
+  /** What is shown right now: the grown skin if it is there, else the one with plugs. */
+  get shown(): { build: PotatoBuild; actor: PotatoActor } | null {
+    return this.live;
+  }
+
+  /** Takes the creature of the workshop over into the normal mode: it stands in the chosen surroundings with the bars of an animal. */
+  stand(): void {
+    if (this.ws.settled.parts.length === 0 || (this.open && this.standing)) return;
+    const fresh = !this.open || !this.standing;
+    this.standing = true;
+    if (!this.open) this.enter();
+    else if (!this.trying) this.setTrying(true);
+    else {
+      this.sync();
+      this.reframe('force');
+    }
+    saveOpen(this.host.storage, true, true);
+    document.body.classList.add('potato-standing');
+    this.sync();
+    this.host.stood?.(fresh);
+    this.host.changed();
+  }
+
+  /** Back to building, with everything that was changed outside. */
+  toWorkshop(): void {
+    if (!this.open || !this.standing) return;
+    this.standing = false;
+    this.performer.resting = false;
+    document.body.classList.remove('potato-standing');
+    saveOpen(this.host.storage, true, false);
+    if (this.mainStale) this.renew();
+    this.setTrying(false);
+    this.host.changed();
+  }
+
+  /** A changed plan as a step that can be taken back, also in the workshop. */
+  change(plan: PotatoPlan, text: string): void {
+    if (!this.open) return;
+    this.ws.commit(prunePlan(plan));
+    this.changed(text);
+  }
+
+  undo(): void {
+    if (this.open) this.step(this.ws.undo(), 'Zurückgenommen');
+  }
+
+  /** Other joints and weights. They need no new skin, so this may happen in every picture; `done` keeps them. */
+  pose({ pose, weights }: Pick<PotatoPlan, 'pose' | 'weights'>, done: boolean): void {
+    if (!this.open) return;
+    for (const shown of [this.main, this.soft]) {
+      if (!shown) continue;
+      if (JSON.stringify(shown.actor.poser.weights ?? {}) !== JSON.stringify(weights ?? {})) shown.actor.reweigh(weights, pose);
+      else shown.actor.poser.setPosture(pose);
+    }
+    if (!done) return;
+    this.ws.commit(prunePlan(withExtras(this.ws.plan, { pose: tidyPlanPose(pose), weights: tidyPlanWeights(weights), kneading: this.ws.plan.kneading })));
+    saveWorkshop(this.host.storage, this.ws.memory);
+    this.sync();
+  }
+
+  /** The skin that is shown has been kneaded by hand already; this keeps the clay. */
+  kneaded(clay: Clay): void {
+    if (!this.open) return;
+    const { plan } = this.ws;
+    this.ws.commit(prunePlan(withExtras(plan, { pose: plan.pose, weights: plan.weights, kneading: tidyKneading(clay) })));
+    saveWorkshop(this.host.storage, this.ws.memory);
+    this.shownKey = this.keyOf(this.ws.plan);
+    if (this.soft) this.mainStale = true;
+    // A grown skin that is on its way does not know this clay; it is ordered again.
+    else this.bump();
+    // The skeleton of what is shown tells the next kneader which clay the skin has.
+    for (const shown of [this.main, this.soft]) if (shown) shown.build.skeleton.plan = this.ws.plan;
+    this.sync();
+  }
+
+  /** The creature stands still, as an animal does while one of its parts is chosen. */
+  set resting(on: boolean) {
+    this.performer.resting = on;
+  }
+
+  /** Builds everything anew, whatever is shown. */
+  private renew(): void {
+    this.mainStale = false;
+    this.shownKey = '';
+    this.show();
+  }
+
+  /** Skins only differ by what is built and kneaded; joints and weights move the same skin. */
+  private keyOf(plan: PotatoPlan): string {
+    const { mode, level } = this.host.quality();
+    return `${mode}${level}${JSON.stringify(withExtras(plan, { kneading: plan.kneading }))}`;
+  }
+
   // --- names, lists and what comes from somebody else ---------------------------
 
   /** The creature on the workbench; null while the mode is closed or nothing stands there. */
@@ -323,21 +446,23 @@ export class Potato {
   }
 
   /** Puts a creature onto the workbench and opens the workshop. The one that lies there is kept, and one step back brings it back as well. */
-  take({ plan, name }: OwnPotato, text: string): void {
+  take({ plan, name }: OwnPotato, text: string, outside = false): void {
     this.finishWheel();
     this.land();
     this.dropHand();
-    if (this.trying) this.setTrying(false);
+    if (this.trying && !this.standing) this.setTrying(false);
     const before = { plan: this.ws.settled, name: this.ws.name };
     const replaces = before.plan.parts.length > 0 && !isSamePlan(before.plan, plan);
     if (replaces && !this.host.isSaved(before.plan)) this.shelf.keep(before);
     this.shelf.drop(plan);
     this.ws.load(plan, name);
     const kept = saveWorkshop(this.host.storage, this.ws.memory);
-    saveOpen(this.host.storage, true);
+    // It opens where the game is: in the normal mode it stands there, in the workshop it lies on the bench.
+    const stands = outside || this.isStanding;
+    saveOpen(this.host.storage, true, stands);
     if (!this.open) {
       // Before the first animal is there, `resume` opens the mode.
-      if (this.host.isReady()) this.enter();
+      if (this.host.isReady()) stands ? this.stand() : this.enter();
     } else {
       this.changed(text);
       this.reframe('force');
@@ -386,6 +511,8 @@ export class Potato {
 
   /** Things that the back button closes one after the other. */
   get openThings(): number {
+    // A creature in the normal mode is nothing that a step back closes.
+    if (this.standing) return 0;
     return this.open ? 1 + (this.trying ? 1 : 0) + (!this.trying && this.ws.selected ? 1 : 0) : 0;
   }
 
@@ -407,7 +534,7 @@ export class Potato {
   get debug() {
     const { ws, main, soft, hand } = this;
     return {
-      open: this.open, trying: this.trying, motion: this.motion, paused: this.paused, joint: this.joint, name: ws.name, kept: this.shelf.list().length, state: { ground: this.performer.state.ground, time: this.performer.state.time }, parts: ws.plan.parts.length, pieces: ws.pieces, holes: ws.plan.holes?.length ?? 0,
+      open: this.open, trying: this.trying, own: this.standing, bent: Object.keys(ws.plan.pose ?? {}).length, weighed: Object.keys(ws.plan.weights ?? {}).length, strokes: ws.plan.kneading?.length ?? 0, motion: this.motion, paused: this.paused, joint: this.joint, name: ws.name, kept: this.shelf.list().length, state: { ground: this.performer.state.ground, time: this.performer.state.time }, parts: ws.plan.parts.length, pieces: ws.pieces, holes: ws.plan.holes?.length ?? 0,
       selected: ws.selected, both: ws.both, held: hand ? hand.held.parts[0].id : null, snap: hand?.snap ? hand.snap.on : null, via: hand?.snap?.viaHole ?? null, overList: hand?.overList ?? false,
       shown: soft ? 'soft' : main ? 'plugged' : 'none', waiting: this.softly.waiting || this.skin.busy, triangles: (soft ?? main)?.build.triangles ?? 0,
       canUndo: ws.canUndo, canRedo: ws.canRedo, sounds: [...this.sound.played], audio: this.sound.state, times: { ...this.times }, flights: this.flights.length,
@@ -424,7 +551,9 @@ export class Potato {
 
   /** Called once the game has shown its first animal: goes on where a reload has interrupted. */
   resume(): void {
-    if (loadOpen(this.host.storage)) this.enter();
+    if (!loadOpen(this.host.storage)) return;
+    if (loadStanding(this.host.storage) && this.ws.settled.parts.length > 0) this.stand();
+    else this.enter();
   }
 
   enter(): void {
@@ -436,7 +565,7 @@ export class Potato {
     // The workshop stands on the plain meadow, in 3D.
     this.host.outdoors(false);
     this.performer.forget();
-    saveOpen(this.host.storage, true);
+    saveOpen(this.host.storage, true, this.standing);
     document.body.classList.add('potato');
     this.shownKey = '';
     this.show();
@@ -449,6 +578,7 @@ export class Potato {
     this.framed = fit.distance;
     rig?.glideTo({ ...fit, azimuth: 0.7, polar: 1.32 });
     this.warm();
+    if (this.standing) this.setTrying(true);
   }
 
   close(): void {
@@ -458,14 +588,15 @@ export class Potato {
     this.dropHand();
     this.open = false;
     const outside = this.trying;
-    this.trying = false;
+    this.trying = this.standing = this.mainStale = false;
+    this.performer.resting = false;
     this.performer.forget();
     this.introduce();
     if (outside) this.host.outdoors(false);
     this.holing = false;
     window.clearTimeout(this.warming);
     saveOpen(this.host.storage, false);
-    document.body.classList.remove('potato', 'potato-trying', 'potato-side', 'potato-narrow');
+    document.body.classList.remove('potato', 'potato-trying', 'potato-standing', 'potato-side', 'potato-narrow');
     this.unshow();
     this.skin.dispose();
     clearPieceCache();
@@ -478,7 +609,7 @@ export class Potato {
 
   /** What Escape and the back button do. False if nothing of the mode was open. */
   closeTop(): boolean {
-    if (!this.open) return false;
+    if (!this.open || this.standing) return false;
     if (this.trying) this.setTrying(false);
     else if (this.ws.selected) this.select(null);
     else this.close();
@@ -493,6 +624,7 @@ export class Potato {
     this.unshow();
     this.guest = null;
     this.show();
+    this.introduce();
     return true;
   }
 
@@ -535,7 +667,14 @@ export class Potato {
     if (this.trying) {
       performer.advance(dt, live?.actor ?? null);
       this.introduce();
-      if (live) performer.show(live.actor, this.host.stage().terrain, this.lift);
+      if (live) {
+        // In the skeleton mode the creature breathes less, and holds its breath while a finger pulls.
+        const stage = this.host.stage();
+        const { poser } = live.actor;
+        const idle = this.standing ? stage.idle : 1;
+        if (!stage.held && poser.ease !== idle) poser.ease = Math.abs(idle - poser.ease) < 0.004 ? idle : poser.ease + (idle - poser.ease) * 0.12;
+        performer.show(live.actor, stage.terrain, this.lift);
+      }
     } else if (live) {
       live.actor.poser.frozen = true;
       live.actor.group.position.y = this.lift;
@@ -562,6 +701,7 @@ export class Potato {
       button('potato-next', 'Nächstes Teil wählen', 'next'),
       button('potato-clear', 'Neu anfangen', 'startOver'),
       button('potato-go', 'Ausprobieren', 'tryOut', 'Los!'),
+      button('potato-take', 'Übernehmen: im normalen Modus weitermachen', 'takeOver', 'Über\u00adnehmen'),
     );
     partTools.setAttribute('role', 'group');
     partTools.setAttribute('aria-label', 'Gewähltes Teil');
@@ -572,7 +712,7 @@ export class Potato {
       button('potato-right', 'Nach rechts drehen', 'turnRight'),
       button('potato-away', 'Weglegen', 'remove'),
     );
-    tryBar.append(button('potato-build', 'Weiterbauen', 'wrench', 'Bauen'));
+    tryBar.append(button('potato-build', 'Weiterbauen', 'wrench', 'Bauen'), button('potato-adopt', 'Übernehmen: im normalen Modus weitermachen', 'takeOver', 'Über\u00adnehmen'));
     glow.setAttribute('aria-hidden', 'true');
     invite.innerHTML = '<span class="spot"></span><span class="arrow"></span><strong>Zieh einen Bauch hierher!</strong>';
     // The same build as the hints of the game: it is read out by `#spoken` and goes softly on its own.
@@ -615,7 +755,9 @@ export class Potato {
       this.changed('Alles weggeräumt. Mit Zurück kommt es wieder.');
     });
     on('potato-go', () => this.setTrying(true));
-    on('potato-build', () => this.setTrying(false));
+    on('potato-build', () => (this.standing ? this.toWorkshop() : this.setTrying(false)));
+    on('potato-take', () => this.stand());
+    on('potato-adopt', () => this.stand());
     on('potato-smaller', () => this.tweak(1 / SIZE_STEP, 0));
     on('potato-larger', () => this.tweak(SIZE_STEP, 0));
     on('potato-left', () => this.tweak(1, -TURN_STEP));
@@ -692,6 +834,15 @@ export class Potato {
     this.partTools.hidden = !open || trying || !ws.selected;
     if (!open) this.hint.hide();
     document.body.classList.toggle('potato-trying', open && trying);
+    document.body.classList.toggle('potato-standing', open && this.standing);
+    const [build, adopt] = [document.getElementById('potato-build')!, document.getElementById('potato-adopt')!];
+    adopt.hidden = this.standing;
+    const way = this.standing ? 'Werkstatt' : 'Bauen';
+    if (build.querySelector('span')!.textContent !== way) {
+      build.querySelector('span')!.textContent = way;
+      build.title = this.standing ? 'Zurück in die Werkstatt' : 'Weiterbauen';
+      build.setAttribute('aria-label', build.title);
+    }
     if (!open) {
       if (this.layout !== 'closed') {
         this.layout = 'closed';
@@ -704,6 +855,7 @@ export class Potato {
     set('potato-redo', !ws.canRedo);
     set('potato-clear', empty);
     set('potato-go', empty);
+    set('potato-take', empty);
     set('potato-hole', empty);
     set('potato-next', empty);
     document.getElementById('potato-both')!.setAttribute('aria-pressed', String(this.bothShown));
@@ -810,16 +962,25 @@ export class Potato {
     if (!this.open) return;
     const { plan } = this.ws;
     const { mode, level } = this.host.quality();
-    const key = `${mode}${level}${JSON.stringify(plan)}`;
+    const key = this.keyOf(plan);
     if (key === this.shownKey) {
       this.main?.actor.settle();
+      // The same skin with other joints or weights.
+      for (const shown of [this.main, this.soft]) {
+        if (!shown) continue;
+        shown.build.skeleton.plan = plan;
+        if (JSON.stringify(shown.actor.poser.weights ?? {}) !== JSON.stringify(plan.weights ?? {})) shown.actor.reweigh(plan.weights, plan.pose);
+        else shown.actor.poser.setPosture(plan.pose);
+      }
       // Nothing has changed; if a part in a hand has taken the soft skin away, `frame` orders it again.
       return;
     }
     this.unshow();
     this.shownKey = key;
+    this.mainStale = false;
     if (plan.parts.length === 0) {
       this.lift = 0;
+      this.host.rebuilt?.();
       return;
     }
     const started = performance.now();
@@ -827,6 +988,8 @@ export class Potato {
     this.times.build = performance.now() - started;
     this.lift = this.liftOf(this.main.build);
     this.bump();
+    this.introduce();
+    this.host.rebuilt?.();
   }
 
   /** The soft skin is wanted once nothing has changed for a moment. */
@@ -838,6 +1001,7 @@ export class Potato {
   private orderSoft(): void {
     const { mode, level } = this.host.quality();
     this.softStarted = performance.now();
+    this.softClay = JSON.stringify(this.ws.plan.kneading ?? []);
     this.skin.request({ plan: this.ws.plan, joint: 'soft', mode, level });
   }
   private softStarted = 0;
@@ -849,6 +1013,11 @@ export class Potato {
       this.bump();
       return;
     }
+    if (this.softClay !== JSON.stringify(this.ws.plan.kneading ?? [])) {
+      // Kneaded while the skin grew: it is ordered again with the clay of now.
+      this.bump();
+      return;
+    }
     const build = adoptSkin(this.ws.plan, answer);
     if (!build) return this.softly.failed(this.shownKey);
     this.times.soft = performance.now() - this.softStarted;
@@ -857,10 +1026,14 @@ export class Potato {
     this.soft = this.make(build);
     this.soft.actor.poser.frozen = !this.trying;
     this.main.actor.group.visible = false;
+    this.mainStale = false;
+    this.introduce();
+    this.host.rebuilt?.();
   }
 
   /** Back to the creature with plugs, which reacts at once. */
   private harden(): void {
+    if (this.mainStale) return this.renew();
     if (this.soft) {
       this.free(this.soft);
       this.soft = null;
@@ -868,6 +1041,8 @@ export class Potato {
     if (this.main) this.main.actor.group.visible = true;
     this.softly.stop();
     this.skin.forget();
+    this.introduce();
+    this.host.rebuilt?.();
   }
 
   private liftOf(build: PotatoBuild): number {
@@ -1804,8 +1979,8 @@ export class Potato {
     // The 2D mode has left the camera at the side.
     const goal = on ? undefined : this.host.rig()?.goal;
     if (goal && Math.abs(goal.polar - Math.PI / 2) < 1e-6) this.host.rig()!.glideTo({ ...goal, azimuth: 0.7, polar: 1.32 });
-    this.say(on ? 'Dein Wesen steht auf.' : 'Weiterbauen');
-    (document.getElementById(on ? 'potato-build' : 'potato-go') as HTMLElement | null)?.focus({ preventScroll: true });
+    this.say(on ? (this.standing ? 'Dein Wesen ist jetzt im normalen Modus.' : 'Dein Wesen steht auf.') : 'Weiterbauen');
+    if (!this.standing) (document.getElementById(on ? 'potato-build' : 'potato-go') as HTMLElement | null)?.focus({ preventScroll: true });
     if (!on) this.list.reveal();
   }
 
