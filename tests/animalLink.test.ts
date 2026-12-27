@@ -74,6 +74,12 @@ const crabBeaver: Animal = {
   shaping: NATURAL,
 };
 
+/** Parts of all species of the sixth group of arrivals. */
+const toucanSkunk: Animal = {
+  selection: { ...uniformSelection('skunk'), legFrontLeft: 'walrus', legFrontRight: 'walrus', footFrontLeft: 'walrus', footFrontRight: 'walrus', tail: 'turkey', legHindLeft: 'anteater', footHindLeft: 'anteater', legHindRight: 'platypus', footHindRight: 'platypus', wings: 'toucan', earLeft: 'axolotl', earRight: 'armadillo', mouth: 'toucan', eyes: 'axolotl', hairFace: 'walrus', hairTail: 'anteater', nose: 'armadillo', belly: 'armadillo', head: 'turkey' },
+  shaping: NATURAL,
+};
+
 /** Every joint moved as far as it goes and every part weighted. */
 const everywhere = {
   pose: Object.fromEntries(JOINT_IDS.map((joint, i) => [joint, POSE_LIMITS[joint].map((range) => range[i % 2] || range[0] || range[1])])) as Pose,
@@ -111,12 +117,13 @@ describe('old links', () => {
     ['tier1-AEIR2QU4YOGAAQ2EIZEUQRKGI5BUIQYFBNF4HJDGMVZHE33CMJS577Y', ladybugSeal, 'Käferrobbe'],
     ['tier1-AEJR2T74YMGAEUKKKBIEWTCNJJHE2UKKKECQ6U3DNBXGKY3LMVXHGY3IO5QW5SMK', snailSwan, 'Schneckenschwan'],
     ['tier1-AEMB2WP7YM7QAUSSKRMFGVSXKJLFOWCVKJJFIWCXLACQYS3SMFRGEZLOMJUWEZLSVHRQ', crabBeaver, 'Krabbenbiber'],
+    ['tier1-AEMR2YP7VMXQQXS6L5OFUYC3LVOWAYC2LNPF4X24LZPQKDCUOVVWC3TTORUW423FOI5SC', toucanSkunk, 'Tukanstinker'],
   ])('%s', (text, animal, name) => {
     expect(read(text)).toEqual({ animal, name, replaced: [] });
   });
 
   test('numbers never change, new ones are only appended', () => {
-    const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin mammoth kangaroo hedgehog owl flamingo peacock chameleon butterfly lobster meerkat wombat wolf koala duck octopus snake polarBear gorilla parrot cheetah squirrel donkey raccoon whale orca seal sloth otter redPanda bee ladybug guineaPig hamster llama leopard blackPanther bat seahorse swan snail spider crab clownfish velociraptor pterosaur chimpanzee wildBoar moose beaver';
+    const species = 'elephant dog cat fox lion tiger bear panda mouse rabbit horse zebra cow pig sheep goat deer giraffe camel rhino hippo monkey human chicken eagle penguin ostrich crocodile turtle frog goldfish shark dolphin trex triceratops brachiosaurus stegosaurus dragon unicorn pegasus griffin mammoth kangaroo hedgehog owl flamingo peacock chameleon butterfly lobster meerkat wombat wolf koala duck octopus snake polarBear gorilla parrot cheetah squirrel donkey raccoon whale orca seal sloth otter redPanda bee ladybug guineaPig hamster llama leopard blackPanther bat seahorse swan snail spider crab clownfish velociraptor pterosaur chimpanzee wildBoar moose beaver turkey toucan platypus axolotl walrus anteater armadillo skunk';
     const slots = 'legFrontLeft legFrontRight legHindLeft legHindRight tail nose mouth eyes earLeft earRight chest belly rump head horns wings footFrontLeft footFrontRight footHindLeft footHindRight hairHead hairFace hairBrows hairArms hairLegs hairBelly hairRump hairTail tongue';
     const joints = 'body torso back neck nape head tail0 tail1 tail2 trunk0 trunk1 trunk2 earLeft earRight wingLeft wingRight wingTipLeft wingTipRight stepFrontLeft stepFrontRight stepHindLeft stepHindRight kneeFrontLeft kneeFrontRight kneeHindLeft kneeHindRight armLeft armRight elbowLeft elbowRight finFrontLeft finFrontRight finHindLeft finHindRight';
     for (const [codes, first] of [[SPECIES_CODES, species], [SLOT_CODES, slots], [JOINT_CODES, joints]] as [Record<string, number>, string][]) {

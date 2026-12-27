@@ -11,13 +11,17 @@ export interface PaddleTailOptions {
   form: string;
   coat: string;
   motion?: string;
+  /** Thickness of the paddle compared to that of a beaver. */
+  thick?: number;
+  /** False for a paddle in fur, without the lines between scales. */
+  scales?: boolean;
 }
 
 /**
  * Tail of a beaver: a short, furred root and a wide, flat paddle that lies on the ground behind the animal. The
  * paddle is a closed blade; crossing lines on its upper side stand for the scales.
  */
-export function paddleTail({ surface, size: s = 1, color, line, form, coat, motion = 'Klatscht aufs Wasser, steuert beim Schwimmen' }: PaddleTailOptions): PartDef {
+export function paddleTail({ surface, size: s = 1, color, line, form, coat, motion = 'Klatscht aufs Wasser, steuert beim Schwimmen', thick = 1, scales = true }: PaddleTailOptions): PartDef {
   const at: Vec3[] = [[0, 0, 0.12 * s], [0, -0.06 * s, -0.14 * s], [0, -0.16 * s, -0.36 * s]];
   const radii = [0.2 * s, 0.15 * s, 0.1 * s];
   // Stations of the paddle: way along it, half width and half thickness.
@@ -31,7 +35,7 @@ export function paddleTail({ surface, size: s = 1, color, line, form, coat, moti
   };
   // Lines from rim to rim that cross each other, a hair above the upper side.
   const lines: DetailDef[] = [];
-  for (const way of [1, -1]) {
+  for (const way of scales ? [1, -1] : []) {
     for (let i = 0; i < 6; i++) {
       const [a, b] = [0.06 + i * 0.15, 0.24 + i * 0.15];
       const points = [0, 0.5, 1].map((u): Vec3 => {
@@ -48,7 +52,7 @@ export function paddleTail({ surface, size: s = 1, color, line, form, coat, moti
     bones: at.slice(0, -1).map((p, i) => ({ name: `seg${i}`, parent: i > 0 ? `seg${i - 1}` : undefined, at: p })),
     shapes: at.slice(0, -1).map((p, i) => ({ kind: 'capsule', bone: `seg${i}`, from: p, to: at[i + 1], radii: [radii[i], radii[i + 1]] })),
     details: [
-      { kind: 'limb', bone: 'seg1', color, gloss: 0.18, points: P.map(([t]) => along(t)), radii: P.map(([, , r]) => r * s), widths: P.map(([, w]) => w * s), across: [[1, 0, 0], [0, 1, 0]] },
+      { kind: 'limb', bone: 'seg1', color, gloss: scales ? 0.18 : 0.04, points: P.map(([t]) => along(t)), radii: P.map(([, , r]) => r * s * thick), widths: P.map(([, w]) => w * s), across: [[1, 0, 0], [0, 1, 0]] },
       ...lines,
     ],
   };

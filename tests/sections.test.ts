@@ -70,7 +70,7 @@ describe('sections of a long list', () => {
     expect(GROUPS.slice(0, 3)).toEqual(['Raubtiere', 'Kleine Säugetiere', 'Andere Säugetiere']);
     // The order inside a group is the one in which the species came into the game.
     expect(names.Raubtiere).toEqual(['Hund', 'Katze', 'Fuchs', 'Löwe', 'Tiger', 'Bär', 'Panda', 'Wolf', 'Eisbär', 'Gepard', 'Leopard', 'Schwarzer Panther']);
-    expect(names['Kleine Säugetiere']).toEqual(['Maus', 'Hase', 'Igel', 'Erdmännchen', 'Eichhörnchen', 'Waschbär', 'Otter', 'Roter Panda', 'Meerschweinchen', 'Hamster', 'Fledermaus', 'Biber']);
-    expect(names['Andere Säugetiere']).toEqual(['Elefant', 'Mammut', 'Känguru', 'Wombat', 'Koala', 'Faultier']);
+    expect(names['Kleine Säugetiere']).toEqual(['Maus', 'Hase', 'Igel', 'Erdmännchen', 'Eichhörnchen', 'Waschbär', 'Otter', 'Roter Panda', 'Meerschweinchen', 'Hamster', 'Fledermaus', 'Biber', 'Schnabeltier', 'Gürteltier', 'Stinktier']);
+    expect(names['Andere Säugetiere']).toEqual(['Elefant', 'Mammut', 'Känguru', 'Wombat', 'Koala', 'Faultier', 'Ameisenbär']);
   });
 });

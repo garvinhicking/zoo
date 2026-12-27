@@ -15,6 +15,8 @@ const [LLAMA, LLAMA_TIP] = [0xa9683a, 0xc98a58];
 const CHIMP = 0x2e2a2b;
 const BOAR = 0x3a2e26;
 const MOOSE = 0x4a3428;
+const [SKUNK, SKUNK_WHITE] = [0x1e1c1e, 0xf6f3ec];
+const ANTEATER = 0x6e645c;
 const close = (parts: ReturnType<typeof g.shag>) => parts.map((part) => ({ ...part, lift: 0.08, droop: 0.8 }));
 const whiskers = (length: number) => hair('Kurze Tasthaare', 'Feine dunkle Haare', 0x2b1d14, undefined, g.whiskers(length, 0x2b1d14, 0.005), STIFF);
 
@@ -176,5 +178,37 @@ export const ARRIVAL_EXTRAS: Record<ArrivalId, Partial<Record<HairSlot | 'tongue
   beaver: {
     hairFace: hair('Kurze, helle Schnurrhaare', 'Steife Tasthaare', 0xf3efe6, undefined, g.whiskers(0.22), STIFF),
     tongue: tongue('Klein und rosa', { width: 0.85, reach: 0.05, every: 11 }),
+  },
+  turkey: {
+    // The beard: a tuft of stiff, dark bristles that hangs from the middle of the breast.
+    hairBelly: hair('Borstiger Bart mitten auf der Brust', 'Steife, dunkle Borsten', 0x2a2220, undefined, [{ place: 'torso', along: [-0.42, -0.3], rows: 2, around: [150, 180], columns: 2, length: 0.34, comb: [0, -1, 0.25], lift: 0.3, droop: 0.6, soft: 0.3, full: 1.6, stout: 0.12 }]),
+    tongue: tongue('Schmal und spitz', { tip: 'pointed', width: 0.7, reach: 0.03, every: 13, color: 0xd87f7c }),
+  },
+  // The tongue of a toucan never leaves the closed halves of the beak, so it has none to choose; its beak still has room for one.
+  toucan: {},
+  platypus: { tongue: tongue('Kurz und breit', { reach: 0.04, every: 13 }) },
+  axolotl: { tongue: tongue('Kurz und breit', { reach: 0.04, every: 14, color: 0xe58a9c }) },
+  walrus: {
+    hairFace: hair('Dichter Schnurrbart aus dicken, hellen Borsten', 'Steife, helle Borsten', 0xf2e6cc, undefined, [{ place: 'snout', along: [0.5, 0.95], rows: 3, around: [70, 150], columns: 5, length: 0.2, comb: [0.5, -0.7, 0.5], lift: 0.6, droop: 0.1, soft: 0.05, fine: 0.011 }], STIFF),
+    tongue: tongue('Dick und kräftig', { reach: 0.06, every: 13 }),
+  },
+  anteater: {
+    hairTail: hair('Sehr lange Haare, die nach oben und unten wie eine Fahne abstehen', 'Langes, grobes Fell', ANTEATER, 0x4a403a, [
+      { place: 'tail', along: [0.02, 1.03], rows: 11, around: [0, 180], columns: 5, length: [0.4, 0.56], comb: [0, -0.45, -0.9], lift: 0.4, droop: 0.7, soft: 0.6, full: 2.5 },
+    ]),
+    hairLegs: hair('Zottiges Beinfell', 'Langes, grobes Fell', 0x3a322e, undefined, g.shag(0.14, [0.06, 0.7]).map((part) => ({ ...part, lift: 0.1, droop: 0.7 }))),
+    tongue: tongue('Sehr lang und dünn wie ein Wurm', { tip: 'round', habit: 'flick', width: 0.6, reach: 0.5, every: 3.5, color: 0xd9788a }, 'Schnellt weit heraus und leckt Ameisen auf', 'Rosa, klebrig'),
+  },
+  armadillo: { tongue: tongue('Lang, schmal und klebrig', { width: 0.7, reach: 0.12, every: 9 }) },
+  skunk: {
+    // The white of the stripes is long hair as well: it dyes the skin below it and lies over the black flanks.
+    hairBelly: hair('Lange weiße Haare auf den beiden Rückenstreifen', 'Langes weißes Fell', SKUNK_WHITE, undefined, [{ place: 'torso', along: [-0.3, 1.1], rows: 9, around: [14, 42], columns: 2, length: 0.2, comb: [0.25, -0.15, -1], lift: 0.2, droop: 0.4, soft: 0.4, full: 2.6 }]),
+    hairTail: hair('Sehr buschig, schwarz mit weißem Streifen und weißer Spitze', 'Sehr langes Fell', SKUNK, undefined, [
+      ...g.brush(0.26, 0.1, 0.86, 6).map((part) => ({ ...part, columns: 7 })),
+      ...g.brush(0.3, 0.86, 1.03, 2).map((part) => ({ ...part, columns: 7, color: SKUNK_WHITE })),
+      { place: 'tail', along: [0.1, 0.86], rows: 7, around: [-14, 14], columns: 1, mirror: false, length: 0.3, comb: [0, 0, 0], lift: 0.2, droop: 0.08, soft: 0.3, full: 2.8, color: SKUNK_WHITE },
+    ]),
+    hairFace: whiskers(0.2),
+    tongue: tongue('Klein und rosa', { width: 0.85, reach: 0.06, every: 11 }),
   },
 };

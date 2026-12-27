@@ -11,7 +11,7 @@ const [P, S, O, H, A, V, R, W, D, , I] = ['Raubtiere', 'Kleine Säugetiere', 'An
 const NAMES = [
 
 
-  ['Truthahn', V, 'peacock'], ['Tukan', V, 'eagle'], ['Schnabeltier', S, 'duck'], ['Axolotl', R, 'chameleon'], ['Walross', W, 'hippo'], ['Ameisenbär', O, 'bear'], ['Gürteltier', S, 'hedgehog'], ['Stinktier', S, 'fox'],
+
   ['Pelikan', V, 'flamingo'], ['Lemur (Katta)', A, 'monkey'], ['Qualle', W, 'octopus'], ['Rochen', W, 'shark'], ['Hammerhai', W, 'shark'], ['Kugelfisch', W, 'goldfish'], ['Libelle', I, 'butterfly'], ['Skorpion', I, 'lobster'],
   ['Hyäne', P, 'wolf'], ['Bison', H, 'cow'], ['Stachelschwein', S, 'hedgehog'], ['Tapir', O, 'pig'], ['Warzenschwein', H, 'pig'], ['Kiwi', V, 'ostrich'],
 ];

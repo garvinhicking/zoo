@@ -1,0 +1,160 @@
+{
+ "symbols": {
+  "turkey": "15yytcn6i1x",
+  "toucan": "2o60akfk3m",
+  "platypus": "u1domjepuf",
+  "axolotl": "1rfeyzjsxck",
+  "walrus": "nux031o84o",
+  "anteater": "i6iuc2eo93",
+  "armadillo": "x3908vvs2t",
+  "skunk": "11sc5qb6bkr"
+ },
+ "legFront": {
+  "platypus": "1wt16w4tus2",
+  "axolotl": "2cb4rqi04nv",
+  "walrus": "22lkaaq9jmq",
+  "anteater": "1joapy0nqpu",
+  "armadillo": "dx20ykyfft",
+  "skunk": "hfxze5r8pr"
+ },
+ "legHind": {
+  "turkey": "qacmo266z5",
+  "toucan": "7rah2qsx78",
+  "platypus": "1igtpe4x2tf",
+  "axolotl": "1wbo4rykvfr",
+  "anteater": "1ko2y2tgk8u",
+  "armadillo": "epo89aea8w",
+  "skunk": "2g2tqry6y44"
+ },
+ "feet": {
+  "turkey": "2bu6qjqta91",
+  "toucan": "rqkymy0s7s",
+  "platypus": "aag2sf4wc6",
+  "platypus:hind": "1a7rdw07cc1",
+  "axolotl": "d4unhvxy13",
+  "walrus": "17rounfzas8",
+  "anteater": "1td8uiyu3v0",
+  "anteater:hind": "my0xh0ixn5",
+  "armadillo": "27bxbtljlzt",
+  "armadillo:hind": "1zpumizt22a",
+  "skunk": "19v0egzqvy6"
+ },
+ "tail": {
+  "turkey": "9kfcdktuq7",
+  "toucan": "26uxvpjepqm",
+  "platypus": "3vb9ndp5cy",
+  "axolotl": "273er0lcodc",
+  "walrus": "kwh1fhwd1j",
+  "anteater": "gomyma7tmv",
+  "armadillo": "l8kuk411ug",
+  "skunk": "1os1p7og8vn"
+ },
+ "nose": {
+  "turkey": "2glrjdjzhxp",
+  "toucan": "1ifb3qt9n46",
+  "platypus": "26gofzl3icl",
+  "axolotl": "1078gnln85a",
+  "walrus": "6bs1b7d0ii",
+  "anteater": "crp7i5d41m",
+  "armadillo": "w1noy6m3t7",
+  "skunk": "20n0cpaa68v"
+ },
+ "mouth": {
+  "turkey": "20ypn062fo5",
+  "toucan": "cwkyl4vhhc",
+  "platypus": "jt0k4yi4b6",
+  "axolotl": "641y30gmsw",
+  "walrus": "bv3h4eg95",
+  "anteater": "2420ulowxps",
+  "armadillo": "pka8ci6jw9",
+  "skunk": "1948swkndb4"
+ },
+ "eyes": {
+  "turkey": "1wt7y8v4odo",
+  "toucan": "13d4j0w7d69",
+  "platypus": "fjwds5zwxd",
+  "axolotl": "1qo74h04v75",
+  "walrus": "21vb38u7hq",
+  "anteater": "19favjs176t",
+  "armadillo": "124hrnmsv3d",
+  "skunk": "1fn4963fr1u"
+ },
+ "ear": {
+  "turkey": "1lkbbfwep0s",
+  "toucan": "h9gj41e43x",
+  "platypus": "1ex6uuzirpx",
+  "axolotl": "1gmzs79heu4",
+  "walrus": "21mxk8ihjy4",
+  "anteater": "ms6tw05vfh",
+  "armadillo": "27s6y5583pg",
+  "skunk": "5uvm4v9tmg"
+ },
+ "chest": {
+  "turkey": "13fwqjfh03v",
+  "toucan": "1fyb68qemnt",
+  "platypus": "11z2e9vjw04",
+  "axolotl": "11q4k7ih7v8",
+  "walrus": "29qwxnz979x",
+  "anteater": "82viycfu5d",
+  "armadillo": "2c3768g07ty",
+  "skunk": "bvdp23xyzq"
+ },
+ "belly": {
+  "turkey": "pdtaj4dwlg",
+  "toucan": "guc40j0l70",
+  "platypus": "19mlkzuq2ys",
+  "axolotl": "27mq175vhgk",
+  "walrus": "1uupb5g6wk5",
+  "anteater": "1cu6lfgtst9",
+  "armadillo": "2454zosktxp",
+  "skunk": "13br988v6pr"
+ },
+ "rump": {
+  "turkey": "lyegwfanaj",
+  "toucan": "z9q20u4t5a",
+  "platypus": "muwib1haqz",
+  "axolotl": "1tbvbn7jnup",
+  "walrus": "3a1e2gufs7",
+  "anteater": "iaazbpcsqm",
+  "armadillo": "28h8hym3f87",
+  "skunk": "e9jtsn0wsn"
+ },
+ "head": {
+  "turkey": "22td0wg4b1h",
+  "toucan": "llf5fxl1ry",
+  "platypus": "ljmwdun8x0",
+  "axolotl": "1wi0fjkdemi",
+  "walrus": "2ezucotiqkr",
+  "anteater": "28ffsb598s6",
+  "armadillo": "vt12e1jc17",
+  "skunk": "20oqwgbdhxu"
+ },
+ "wings": {
+  "turkey": "4jhul784mq",
+  "toucan": "1papn98u6fk"
+ },
+ "hairFace": {
+  "walrus": "tff7dhzhph",
+  "skunk": "22fe321b9hl"
+ },
+ "hairLegs": {
+  "anteater": "1e6p95sytzv"
+ },
+ "hairBelly": {
+  "turkey": "210wzrz1akj",
+  "skunk": "29zvglgapam"
+ },
+ "hairTail": {
+  "anteater": "dt57s9be2f",
+  "skunk": "jsbn0a164y"
+ },
+ "tongue": {
+  "turkey": "2b1kwowxmye",
+  "platypus": "2f3zv7v81as",
+  "axolotl": "1cdfehjm794",
+  "walrus": "1zei8kldjhp",
+  "anteater": "17wy50q6k8m",
+  "armadillo": "1325e68xc31",
+  "skunk": "29fecgfjwcc"
+ }
+}

@@ -28,7 +28,7 @@ test('the order by quality names each species exactly once and starts with the b
 test('umlauts follow the German alphabet', () => {
   const [[title, names]] = labels('name');
   expect(title).toBeNull();
-  expect(names.slice(0, 6)).toEqual(['Adler', 'Affe', 'Bär', 'Biber', 'Biene', 'Brachiosaurus']);
+  expect(names.slice(0, 6)).toEqual(['Adler', 'Affe', 'Ameisenbär', 'Axolotl', 'Bär', 'Biber']);
   expect(names[names.length - 1]).toBe('Ziege');
 });
 
